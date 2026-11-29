@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.6.0 (2026-11-29)
+
+### Features
+
+* Notifications on Android show Zobel's own icon in the status bar, a soft speech bubble, instead of Sable's.
+* On a phone, Zobel now starts with the list of chats instead of the chat you had open last. Where the chat shows next to the list, as on an unfolded foldable, it still reopens.
+
+### Fixes
+
+* The chats tab in the phone's bottom bar is now also lit on "Rooms outside spaces", so the highlight no longer slides away into nothing. Switching to another tab fades the list out instead of leaving an empty screen for a moment.
+* Opening a chat on a phone is calmer: its messages fade in instead of appearing all at once, they no longer jump up when the "Seen" button shows, and the grey stand-in lines only appear when loading really takes a while. Going from Profile, Inbox or Navigate back to the chats no longer shows the last chat sliding away underneath.
+
+Based on Sable 26.11.5.
+
 ## 0.5.0 (2026-11-29)
 
 ### Features
