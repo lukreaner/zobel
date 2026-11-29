@@ -31,7 +31,8 @@ android {
     }
     // whisper.cpp is C++, and its Rust bindings link the NDK's shared C++ runtime, which no
     // other part of the app ships. It is copied from the NDK the app is built with.
-    sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("zobel-cxx"))
+    // A plain directory: the source set API takes no providers.
+    sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.get().asFile.resolve("zobel-cxx"))
 }
 
 val ndkDir = providers.environmentVariable("ANDROID_NDK_HOME")
