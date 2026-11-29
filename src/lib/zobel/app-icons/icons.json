@@ -4,6 +4,7 @@
     "backgroundColor": "#C9B8EC",
     "monochrome": "default-monochrome.svg"
   },
+  "notification": "notification.svg",
   "icons": [
     { "id": "zobel_papercut", "source": "papercut.svg", "backgroundColor": "#F6D9A8" },
     { "id": "zobel_linocut", "source": "linocut.svg", "backgroundColor": "#EFE4CC" },

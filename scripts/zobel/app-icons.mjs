@@ -3,6 +3,7 @@
 // Sable's (src-tauri/app-icons.json), and writes Zobel's main icon to zobel/android/res:
 //
 //   node scripts/zobel/app-icons.mjs
+//   node scripts/zobel/app-icons.mjs --notification-only   # only the status bar icon
 //
 // Needs Playwright's Chromium (`pnpm exec playwright install chromium`) to render the SVGs.
 // It uses the generator of tauri-plugin-app-icon, the plugin Sable switches icons with, at the
@@ -160,6 +161,42 @@ function writeMainIcon(icon, monochrome, temporary) {
   );
 }
 
+/** Edge of the status bar icon in pixels: 24dp at each density, the size of Sable's own. */
+const NOTIFICATION_PX = { mdpi: 24, hdpi: 36, xhdpi: 48, xxhdpi: 72, xxxhdpi: 96 };
+
+/**
+ * Writes the icon that notifications carry in the status bar: a white shape on nothing, which
+ * Android tints. Sable's `notification_icon` drawable points at `@mipmap/ic_notification`, so a
+ * mipmap of that name in the build type's resources takes the place of Sable's bird.
+ */
+async function writeNotificationIcon() {
+  const { chromium } = await import('@playwright/test');
+  const svg = readFileSync(fromConfig(zobel.notification), 'utf8');
+  const browser = await chromium.launch();
+  try {
+    for (const [density, size] of Object.entries(NOTIFICATION_PX)) {
+      const page = await browser.newPage({ viewport: { width: size, height: size } });
+      const sized = svg.replace(
+        '<svg ',
+        `<svg width="${String(size)}" height="${String(size)}" style="display:block" `
+      );
+      await page.setContent(`<body style="margin:0">${sized}</body>`);
+      const target = join(root, 'zobel/android/res', `mipmap-${density}`);
+      mkdirSync(target, { recursive: true });
+      await page.screenshot({ path: join(target, 'ic_notification.png'), omitBackground: true });
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+// `--notification-only` redraws just that icon, without the tools the launcher icons need.
+if (process.argv.includes('--notification-only')) {
+  await writeNotificationIcon();
+  process.exit(0);
+}
+
 const temporary = mkdtempSync(join(tmpdir(), 'zobel-app-icons-'));
 try {
   const plugin = pluginDirectory(temporary);
@@ -168,6 +205,7 @@ try {
     temporary
   );
   writeMainIcon(main, mono, temporary);
+  await writeNotificationIcon();
 
   // The generator also rewrites the manifest; let it write a copy, and write the real one below
   // with every icon, so Sable's aliases stay.

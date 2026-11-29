@@ -51,6 +51,23 @@ test("Zobel's main icon is there at every density, named like Sable's", () => {
   assert.ok(existsSync(join(resources, 'mipmap-anydpi-v26/ic_launcher.xml')));
 });
 
+test("the status bar icon of notifications is there at every density, named like Sable's", () => {
+  const edges = { mdpi: 24, hdpi: 36, xhdpi: 48, xxhdpi: 72, xxxhdpi: 96 };
+  for (const [density, edge] of Object.entries(edges)) {
+    const image = join(root, 'zobel/android/res', `mipmap-${density}`, 'ic_notification.png');
+    assert.ok(existsSync(image), image);
+    // Width and height sit at bytes 16 to 23 of a PNG.
+    const header = readFileSync(image).subarray(16, 24);
+    assert.deepEqual([header.readUInt32BE(0), header.readUInt32BE(4)], [edge, edge], image);
+    // Sable's drawable `notification_icon` points at this mipmap, which Zobel's then replaces.
+    assert.ok(existsSync(join(resources, `mipmap-${density}`, 'ic_notification.png')));
+  }
+  assert.match(
+    readFileSync(join(resources, 'drawable/notification_icon.xml'), 'utf8'),
+    /@mipmap\/ic_notification/
+  );
+});
+
 test("the Gradle init script lays the main icon over Sable's", () => {
   const init = readFileSync(join(root, 'scripts/zobel/android/zobel.init.gradle'), 'utf8');
   assert.match(init, /zobel\/android\/res/);
