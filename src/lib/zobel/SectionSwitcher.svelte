@@ -212,7 +212,7 @@
     <a
       class="zobel-floating-search selection-open"
       href={searchHref}
-      aria-label={i18n.t('nav.messageSearch')}
+      aria-label={i18n.t('zobel.search')}
       draggable="false"
       onclick={() => onNavigate?.(searchHref)}
     >

@@ -84,7 +84,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `plugins/tauri-plugin-sable-push/android/src/main/java/moe/sable/push/PushNotifier.kt` | A notification for a chat named after its sender is shown as a direct chat (test in `PushNotifierTest.kt`)                                                                                 |
 | `src/lib/features/settings/AppIconSettings.svelte`                                     | Adds Zobel's icons to the app icon picker: previews, names and order from `src/lib/zobel/app-icons.ts`                                                                                     |
 | `src-tauri/gen/android/app/src/main/AndroidManifest.xml`                               | One launcher alias per Zobel icon, before Sable's (written by `scripts/zobel/app-icons.mjs`)                                                                                               |
-| `src/lib/features/search/SearchView.svelte`                                            | Calls `focusSearchWhenOpened` (`src/lib/zobel/search-focus.ts`)                                                                                                                            |
+| `src/lib/features/search/SearchView.svelte`                                            | Calls `focusSearchWhenOpened` (`src/lib/zobel/search-focus.ts`) and shows `src/lib/zobel/ChatMatches.svelte` above the messages it finds                                                   |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/sidebar.ts`              | Add the setting `chatListStatus` and list it under Sidebar, after message previews                                                                                                         |
 | `src/lib/features/sidebar/RoomRowText.svelte`                                          | Puts `src/lib/zobel/RowMessageStatus.svelte` in front of the message preview                                                                                                               |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the setting `zobelMotion` and list it under Appearance, after the look                                                                                                                 |
@@ -196,6 +196,11 @@ in the table above.
   `src/lib/zobel/app-icons/notification.svg` (named in `icons.json`, a white shape that Android
   tints) to a mipmap of that name in `zobel/android/res`, which replaces Sable's bird like the main
   icon does. `node scripts/zobel/app-icons.mjs --notification-only` redraws just that icon.
+- **Search finds chats and people.** Sable's search page only looks through messages; names are
+  looked up under "Navigate". `src/lib/zobel/ChatMatches.svelte` shows up to five chats whose name
+  matches what was typed above the messages, with the matching of "Navigate" (`room-jump.ts`), so
+  a chat with one person is found by that person's name. The search button of the floating list
+  menu is named accordingly. Test: `tests/e2e/zobel-search-chats.spec.ts`.
 - **Search opens with the keyboard.** Sable focuses the message search field only in the wide
   layout. `src/lib/zobel/search-focus.ts` focuses it on narrow screens too when search was opened
   by tapping a link, such as the search button in the chat list, so the keyboard comes up with it;
@@ -241,6 +246,18 @@ in the table above.
     new one and without the browser's cross-fade blending, so the bar at the bottom stays as it is.
   - `SeenBar.svelte` keeps the place of the "Seen" button free in an unread chat from the start,
     so the messages do not jump up when the button shows a moment after them.
+  - Springs: `motion.css` defines two spring curves as `linear()` functions (the step response of
+    a damped spring, sampled; the comment there says which is for what). Sheets rise with the soft
+    one, buttons and the bottom bar's icons give way under a finger and come back with the lively
+    one, and the bar's marker glides between tabs.
+  - The list of chats on a phone marks no chat as open. Sable keeps the open chat marked, which
+    lit two rows when another was tapped. As in iOS, the tapped row stays lit while its chat
+    covers the list, and fades once the list is back. A tap also no longer leaves the row looking
+    hovered, which Sable shows for keyboard focus. Next to the chat, where the mark belongs, it
+    moves the moment another row is tapped.
+  - Where the chat stands next to the list, `tap-feedback.ts` fades the messages out when another
+    chat is tapped and `list-motion.ts` fades the new ones in, so one chat dissolves into the next
+    instead of cutting to an empty pane. A message that arrives or is sent rises into place.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal

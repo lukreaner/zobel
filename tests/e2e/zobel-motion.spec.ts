@@ -18,6 +18,8 @@ test.use({
 });
 test.setTimeout(240_000);
 
+/** A chat with a dozen messages. The tests look for an early one: on a busy machine the newest
+    can take long to reach the app. */
 async function chat(me: MatrixAdmin, name: string): Promise<string> {
   const roomId = await me.createRoom({ name: `${name} ${String(Date.now())}` });
   for (let index = 0; index < 12; index += 1) {
@@ -57,7 +59,7 @@ test('a chat slides over the list, and arrives with something in it', async ({
 
   // Opened once, so the second chat below is a change of chat with the route's code loaded.
   await row(page, first).tap();
-  await expect(page.getByText('Erster 11', { exact: true })).toBeVisible({
+  await expect(page.getByText('Erster 3', { exact: true })).toBeVisible({
     timeout: COLD_BOOT_TIMEOUT,
   });
   await settled(page);
@@ -66,6 +68,13 @@ test('a chat slides over the list, and arrives with something in it', async ({
   await expect(page.locator('.drawer-track.open')).toBeVisible();
   await settled(page);
   expect(await listOffset(page)).toBe(0);
+  // Back on the list no chat stays marked: the row that was open has faded to nothing.
+  const mark = await row(page, first).evaluate((node) => ({
+    background: getComputedStyle(node).backgroundColor,
+    lit: getComputedStyle(node, '::after').opacity,
+    current: node.getAttribute('aria-current'),
+  }));
+  expect(mark).toEqual({ background: 'rgba(0, 0, 0, 0)', lit: '0', current: 'page' });
 
   // What the page holds at the moment the slide to the second chat starts.
   await page.evaluate(() => {
@@ -84,7 +93,7 @@ test('a chat slides over the list, and arrives with something in it', async ({
     );
   });
   await row(page, second).tap();
-  await expect(page.getByText('Zweiter 11', { exact: true })).toBeVisible({
+  await expect(page.getByText('Zweiter 3', { exact: true })).toBeVisible({
     timeout: COLD_BOOT_TIMEOUT,
   });
   const slide = await page.evaluate(
@@ -101,7 +110,7 @@ test('going from a tab back to the chats does not slide the last chat away', asy
   const roomId = await chat(me, 'Tabs');
   await page.goto('/rooms');
   await row(page, roomId).tap({ timeout: COLD_BOOT_TIMEOUT });
-  await expect(page.getByText('Tabs 11', { exact: true })).toBeVisible({
+  await expect(page.getByText('Tabs 3', { exact: true })).toBeVisible({
     timeout: COLD_BOOT_TIMEOUT,
   });
   await settled(page);
@@ -140,7 +149,7 @@ test('a drag tells the stylesheet how far it is and how to finish', async ({
   const roomId = await chat(me, 'Wischen');
   await page.goto('/rooms');
   await row(page, roomId).tap({ timeout: COLD_BOOT_TIMEOUT });
-  await expect(page.getByText('Wischen 11', { exact: true })).toBeVisible({
+  await expect(page.getByText('Wischen 3', { exact: true })).toBeVisible({
     timeout: COLD_BOOT_TIMEOUT,
   });
   await settled(page);
@@ -213,7 +222,7 @@ test('a menu rises from the bottom edge, and Sable’s motion is one switch away
   await expect(row(page, roomId)).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
   expect(await sheetAnimation()).not.toBe('zobel-sheet-in');
   await row(page, roomId).tap();
-  await expect(page.getByText('Menü 11', { exact: true })).toBeVisible({
+  await expect(page.getByText('Menü 3', { exact: true })).toBeVisible({
     timeout: COLD_BOOT_TIMEOUT,
   });
   await settled(page);
