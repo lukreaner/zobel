@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 
 import {
   AT_REST,
+  carriedOn,
   scrollLag,
   shareBehind,
   springBack,
@@ -67,4 +68,27 @@ test('messages may be pulled apart but are not pushed into each other', () => {
   // The same above the finger, mirrored.
   expect(withoutOverlap([14, 6, 0, 0, 0], 2, 2)).toEqual([4, 2, 0, 0, 0]);
   expect(withoutOverlap([-9, -4, 0, 0, 0], 2, 2)).toEqual([-9, -4, 0, 0, 0]);
+});
+
+test('a chat that arrives at its end fast lets its messages swing on the way they were going', () => {
+  // Toward the end the messages move up the screen, and go on doing so.
+  expect(carriedOn(2500, 'medium')).toBeLessThan(0);
+  expect(carriedOn(-2500, 'medium')).toBeGreaterThan(0);
+  expect(Math.abs(carriedOn(2500, 'strong'))).toBeGreaterThan(Math.abs(carriedOn(2500, 'light')));
+  expect(carriedOn(2500, 'off')).toBe(0);
+  // Following a new message to the end is too slow to carry anything on.
+  expect(carriedOn(400, 'medium')).toBe(0);
+});
+
+test('swinging on, a message goes past its place by about its limit at most and comes to rest', () => {
+  // It was still behind the scroll when the chat stopped: below its place, on its way up.
+  let lag: Lag = { offset: 12, speed: carriedOn(50_000, 'medium') };
+  let highest = 0;
+  for (let frame = 0; frame < 90; frame += 1) {
+    lag = springBack(lag, 1 / 60);
+    highest = Math.min(highest, lag.offset);
+  }
+  expect(highest).toBeLessThan(-8);
+  expect(highest).toBeGreaterThan(-26);
+  expect(Math.abs(lag.offset)).toBeLessThan(0.5);
 });
