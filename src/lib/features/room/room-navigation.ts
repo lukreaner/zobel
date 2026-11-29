@@ -13,6 +13,7 @@ import {
 import { isEditableTarget } from '#lib/ui/shortcuts/binding.js';
 import { matchesAppLayout } from '#lib/ui/app-layout.svelte.js';
 import { focusRegion } from '#lib/ui/shortcuts/focus-regions.js';
+import { chatDrawn } from '#lib/zobel/chat-drawn.js';
 import { focusComposerOnOpen } from '#lib/zobel/composer-focus.js';
 
 let enteredFrom: string | null = null;
@@ -234,7 +235,8 @@ export function goToPage(href: string): void {
       replace: roomSwitch,
       state: { mobileDrawer: 'open' },
       persistState: true,
-    }).then(() => {
+    }).then(async () => {
+      await chatDrawn();
       if (page.url.pathname === target) revealMobileRoom(href, hasThread);
     });
     return;

@@ -1,0 +1,187 @@
+/*
+ * Zobel's motion (Appearance → Motion), which makes the phone layout move like an installed app.
+ * Everything here applies only while `<html data-zobel-motion="on">`, which `trackMotion()` sets.
+ * The selectors reach into Sable's components by their class names, so after a merge from Sable
+ * check it with `tests/e2e/zobel-motion.spec.ts`.
+ */
+
+html[data-zobel-motion='on'] {
+  /* Starts at once and lands softly, as system sheets and page pushes do. */
+  --zobel-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --zobel-ease-leave: cubic-bezier(0.4, 0, 1, 1);
+  --zobel-page-ms: 420ms;
+  --zobel-sheet-ms: 380ms;
+  --zobel-leave-ms: 220ms;
+
+  /* How far the list stays behind while a chat covers it. */
+  --zobel-list-lag: 70%;
+}
+
+/* ── Sheets rise from the bottom edge ──────────────────────────────────────────────────── */
+
+/* Sable fades them in place, so for a moment their text lies over the text behind them. */
+@keyframes zobel-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes zobel-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-sheet[data-state='open'] {
+    animation: zobel-sheet-in var(--zobel-sheet-ms) var(--zobel-ease);
+  }
+
+  /* A sheet flicked away is already below the edge and leaves without an animation. */
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-sheet[data-state='closed']:not(.sheet-dismissing) {
+    animation: zobel-sheet-out var(--zobel-leave-ms) var(--zobel-ease-leave) forwards;
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-sheet.sheet-settling {
+    transition: transform var(--zobel-sheet-ms) var(--zobel-ease);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (width < 42rem) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-verification[data-state='open'] {
+    animation: zobel-sheet-in var(--zobel-sheet-ms) var(--zobel-ease);
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-verification[data-state='closed'] {
+    animation: zobel-sheet-out var(--zobel-leave-ms) var(--zobel-ease-leave) forwards;
+  }
+}
+
+/* ── The chat slides over the list ─────────────────────────────────────────────────────── */
+
+/*
+ * Sable moves list and chat side by side on one strip. Here the chat lies on top and the list
+ * stays behind it by `--zobel-list-lag`, darkening as it is covered. `drawer-motion.ts` writes
+ * `--zobel-drawer-progress` (0 list, 1 chat) while a finger drags the strip, and the duration and
+ * curve of the slide that follows when the finger lets go.
+ */
+@media (--compact-layout) {
+  html[data-zobel-motion='on'] .drawer-track > .content-panel {
+    box-shadow: var(--shadow-dialog);
+    position: relative;
+    z-index: 1;
+  }
+
+  html[data-zobel-motion='on'] .drawer-track > .navigation-panel {
+    position: relative;
+    transform: translateX(calc(var(--zobel-list-lag) * var(--inline-sign)));
+  }
+
+  html[data-zobel-motion='on'] .drawer-track > .navigation-panel::after {
+    background: var(--media-scrim-solid);
+    content: '';
+    inset: 0;
+    opacity: 0.2;
+    pointer-events: none;
+    position: absolute;
+    z-index: 10;
+  }
+
+  html[data-zobel-motion='on'] .drawer-track.open > .navigation-panel {
+    transform: none;
+  }
+
+  html[data-zobel-motion='on'] .drawer-track.open > .navigation-panel::after {
+    opacity: 0;
+  }
+
+  /* The strip carries an inline offset exactly while a finger holds it. */
+  html[data-zobel-motion='on'] .drawer-track[style*='translate3d'] > .navigation-panel {
+    transform: translateX(
+      calc(var(--zobel-drawer-progress, 1) * var(--zobel-list-lag) * var(--inline-sign))
+    );
+    transition: none;
+  }
+
+  html[data-zobel-motion='on'] .drawer-track[style*='translate3d'] > .navigation-panel::after {
+    opacity: calc(var(--zobel-drawer-progress, 1) * 0.2);
+    transition: none;
+  }
+}
+
+@media (--compact-layout) and (prefers-reduced-motion: no-preference) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .drawer-viewport
+    > .drawer-track:not(.dragging, .route-changing) {
+    transition: transform var(--zobel-slide-ms, var(--zobel-page-ms))
+      var(--zobel-slide-ease, var(--zobel-ease));
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .drawer-track:not(.dragging, .route-changing, [style*='translate3d'])
+    > .navigation-panel {
+    transition: transform var(--zobel-slide-ms, var(--zobel-page-ms))
+      var(--zobel-slide-ease, var(--zobel-ease));
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .drawer-track:not(.dragging, .route-changing, [style*='translate3d'])
+    > .navigation-panel::after {
+    transition: opacity var(--zobel-slide-ms, var(--zobel-page-ms))
+      var(--zobel-slide-ease, var(--zobel-ease));
+  }
+
+  /* Messages fade in when they replace the empty chat, rather than popping in. */
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .timeline-viewport:not(.initial)
+    .window-rows {
+    animation: zobel-rows-in 160ms ease-out;
+  }
+}
+
+@keyframes zobel-rows-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── A press shows the moment the finger lands ─────────────────────────────────────────── */
+
+@media (pointer: coarse) {
+  /* Sable fades the pressed state in over 150 ms, which a quick tap never gets to see. */
+  html[data-zobel-motion='on'] .selection-layer:active::after {
+    transition: none;
+  }
+
+  /* The row keeps its pressed state from the tap until its chat is on screen. */
+  html[data-zobel-motion='on'] .room-row[data-zobel-pressed]::after {
+    opacity: 1;
+    transition: none;
+  }
+
+  html[data-zobel-motion='on']
+    :is(.btn, .menu-item, .option-card):active:not(
+      :disabled,
+      [aria-disabled='true'],
+      [data-disabled]
+    ) {
+    transition-duration: 0s, 60ms, 60ms;
+  }
+}
+
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    :is(.btn, .option-card):active:not(
+      :disabled,
+      [aria-disabled='true'],
+      [data-disabled],
+      [data-no-button-motion]
+    ) {
+    scale: 0.96;
+  }
+}

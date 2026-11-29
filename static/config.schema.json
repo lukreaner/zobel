@@ -334,6 +334,11 @@
           ],
           "default": "top"
         },
+        "zobelMotion": {
+          "title": "Motion and touch feedback like an app",
+          "type": "boolean",
+          "default": true
+        },
         "threadPresentation": {
           "title": "Threads and discussions",
           "enum": [
@@ -1922,6 +1927,11 @@
             "bottom"
           ],
           "default": "top"
+        },
+        "zobelMotion": {
+          "title": "Motion and touch feedback like an app",
+          "type": "boolean",
+          "default": true
         },
         "threadPresentation": {
           "title": "Threads and discussions",

@@ -87,6 +87,11 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/search/SearchView.svelte`                                            | Calls `focusSearchWhenOpened` (`src/lib/zobel/search-focus.ts`)                                                                                                                            |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/sidebar.ts`              | Add the setting `chatListStatus` and list it under Sidebar, after message previews                                                                                                         |
 | `src/lib/features/sidebar/RoomRowText.svelte`                                          | Puts `src/lib/zobel/RowMessageStatus.svelte` in front of the message preview                                                                                                               |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the setting `zobelMotion` and list it under Appearance, after the look                                                                                                                 |
+| `src/lib/features/room/room-navigation.ts`                                             | A chat opened from the list on a phone waits for `chatDrawn()` (`src/lib/zobel/chat-drawn.ts`) before it slides in                                                                         |
+| `src/lib/features/room/timeline/TimelineList.svelte`                                   | Takes what it shows while loading from `src/lib/zobel/TimelinePlaceholder.svelte` and attaches `fadeInArrivals` (`src/lib/zobel/list-motion.ts`)                                           |
+| `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `reorderSmoothly` (`src/lib/zobel/list-motion.ts`) to the list of rooms                                                                                                           |
+| `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/config/config-reference.test.ts`                                              | Reads the names of Zobel's settings for those generated files                                                                                                                              |
 | Tests next to these files                                                              | Expect "Zobel" where they expected "Sable"                                                                                                                                                 |
 
@@ -190,6 +195,41 @@ in the table above.
   need the receipts of the other members, which Sable's core only reports for open timelines, so
   it would take a change to the Rust core. Tests: `src/lib/zobel/RowMessageStatus.svelte.test.ts`
   and `tests/e2e/zobel-list-status.spec.ts` (the clock only with `ZOBEL_E2E_HOMESERVER_PGID`).
+
+- **Motion and touch feedback like an app.** Sable's phone layout animates the way websites do:
+  sheets fade in place, list and chat move side by side on one strip, a slide after a drag starts
+  over with a fixed curve, and the chat is built while it already slides in. The setting
+  `zobelMotion` (Appearance, on by default) changes that; off gives Sable's behaviour back.
+  - `src/lib/zobel/motion.css` holds everything visual, under `<html data-zobel-motion="on">`, which
+    `trackMotion()` in `src/lib/zobel/motion.svelte.ts` sets (called from `trackChatLook()`): sheets
+    rise from the bottom edge, the chat slides over the list, which stays behind and darkens, a
+    gentler curve, messages fade in, and a press shows without a fade. Like `messenger-look.css`
+    it reaches into Sable's components by their class names.
+  - `src/lib/zobel/drawer-motion.ts` listens beside Sable's own touch handlers in
+    `MobileNavDrawer.svelte`. It writes how far a finger has dragged the strip
+    (`--zobel-drawer-progress`) and, when the finger lets go, a duration and curve that carry on at
+    the finger's speed (`--zobel-slide-ms`, `--zobel-slide-ease`). Where the strip ends up stays
+    Sable's decision; the module repeats that rule only to know how far the slide has to go.
+  - `src/lib/zobel/chat-drawn.ts` makes a chat opened from the list wait until it has put
+    something on the screen, at most 400 ms, before it slides in. `tap-feedback.ts` keeps the
+    tapped row pressed meanwhile, and answers taps on switches and reactions with a short tick.
+  - `src/lib/zobel/TimelinePlaceholder.svelte` stands in for Sable's `TimelineSkeleton` in the
+    timeline: a few plain lines that only show when loading takes longer than a moment, instead
+    of a screenful of real message components. This one is not behind the setting.
+  - `src/lib/zobel/list-motion.ts`: chats that change places in the list glide there, and a
+    message arriving at the newest end fades in. The timeline measures its rows, so only the new
+    row's opacity is animated. Messages above it still move up in one step; changing that needs
+    Sable's `timeline-window.ts`.
+  - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
+    that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
+    tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal
+    something (opacity, display, filter …) are left alone, since a tap is the only way to them on
+    a touch screen. This one is not behind the setting.
+
+  Tests: `src/lib/zobel/drawer-motion.test.ts`, `src/lib/zobel/list-motion.test.ts`,
+  `node --test scripts/zobel/postcss-hover.test.mjs` and, in the browser,
+  `tests/e2e/zobel-motion.spec.ts`. Run the last one after a merge from Sable has touched
+  `MobileNavDrawer.svelte`, `DialogFrame.svelte` or the room list.
 
 ## End-to-end tests without Docker
 
