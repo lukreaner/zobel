@@ -117,7 +117,10 @@ class ZobelAiPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.reject("The audio is empty", "bad_audio")
             return
         }
-        main.post { transcribe(args.language, pcm, invoke) }
+        main.post {
+            // The recognizer wants the tag it has installed ("de-DE"), the app knows "de".
+            installedTag(args.language) { tag -> transcribe(tag, pcm, invoke) }
+        }
     }
 
     @Command
@@ -154,6 +157,26 @@ class ZobelAiPlugin(private val activity: Activity) : Plugin(activity) {
                 override fun onError(error: Int) {
                     recognizer.destroy()
                     done(unavailable("error_$error"))
+                }
+            },
+        )
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun installedTag(language: String, done: (String) -> Unit) {
+        val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
+        recognizer.checkRecognitionSupport(
+            intent(language),
+            onMain,
+            object : RecognitionSupportCallback {
+                override fun onSupportResult(support: RecognitionSupport) {
+                    recognizer.destroy()
+                    done(Languages.match(language, support.installedOnDeviceLanguages) ?: language)
+                }
+
+                override fun onError(error: Int) {
+                    recognizer.destroy()
+                    done(language)
                 }
             },
         )
