@@ -207,6 +207,85 @@ html[data-zobel-look='messenger'][data-zobel-chat='one-to-one']
   padding-inline-start: calc(var(--row-inset-start) + var(--selection-gutter));
 }
 
+/*
+ * Messages that mention you, replies to yours among them. Sable tints the whole row and draws a
+ * bar at its edge; in bubbles that reads as a box around a box, and it stays still while the
+ * bubbles swing (message-physics.ts may only move what is inside a row). Here the bubble itself
+ * gets a ring, and in a chat with one other person nothing at all: everything there is for you.
+ * The row keeps Sable's geometry, only its paint goes.
+ */
+html[data-zobel-look='messenger'] .message.layout-bubble:is(.mention-silent, .mention-loud) {
+  background: none;
+  border-inline-start-color: transparent;
+}
+
+html[data-zobel-look='messenger']:not([data-zobel-chat='one-to-one'])
+  .message.layout-bubble.mention-loud
+  :is(.content-bubble, .formatted-body:not(.content-bubble *)) {
+  box-shadow: 0 0 0 1.5px var(--warn-container-line);
+}
+
+html[data-zobel-look='messenger']:not([data-zobel-chat='one-to-one'])
+  .message.layout-bubble.mention-silent
+  :is(.content-bubble, .formatted-body:not(.content-bubble *)) {
+  box-shadow: 0 0 0 1.5px var(--sec-container-line);
+}
+
+/*
+ * What a message answers: a quote card above the bubble, as in Signal and WhatsApp, with a bar
+ * in the accent colour, the name on its own line and up to two lines of the text. Sable shows a
+ * single line with an arrow or a connecting line, which in bubbles floats loose above them.
+ */
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview {
+  background: color-mix(in srgb, var(--bg-container-active) 65%, transparent);
+  border-inline-start: 3px solid var(--primary-main);
+  border-radius: calc(var(--zobel-bubble-radius) * 0.6);
+  display: block;
+  margin-bottom: var(--space-050);
+  max-width: min(50rem, 85%);
+  min-height: 0;
+  padding: var(--space-100) var(--space-300);
+  text-align: start;
+  width: fit-content;
+}
+
+/* Sable aligns your own replies' text to the end; a card reads from its bar. */
+html[data-zobel-look='messenger'] .message.layout-bubble.own.align-own .reply-preview {
+  justify-self: end;
+  margin-inline-start: auto;
+  text-align: start;
+}
+
+/* Name, then what it answers, then the message: Sable puts the reply above the name. */
+html[data-zobel-look='messenger'] .message.layout-bubble .message-content > header {
+  order: -1;
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview::before,
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-icon {
+  display: none;
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-copy {
+  display: grid;
+  gap: 1px;
+  white-space: normal;
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-name {
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-body {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  filter: none;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  opacity: 0.8;
+  overflow: hidden;
+}
+
 /* ── The message field ────────────────────────────────────────────────────────────────── */
 
 html[data-zobel-look='messenger'] .composer {

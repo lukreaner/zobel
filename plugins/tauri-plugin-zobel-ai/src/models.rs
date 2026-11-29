@@ -127,9 +127,11 @@ pub(crate) async fn download(
     let mut hasher = Sha256::new();
     let mut received = hash_existing(&partial, model.bytes, &mut hasher).await?;
 
-    let client = reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(20))
-        .build()?;
+    // Sable's own TLS setup and proxy. A bare reqwest client on Android picks rustls's
+    // platform verifier, which panics there, and the release build aborts on a panic.
+    let client =
+        sable_core::tls::apply(reqwest::Client::builder().connect_timeout(Duration::from_secs(20)))
+            .build()?;
     let mut request = client.get(format!("{SOURCE}{}", model.file));
     if received > 0 {
         request = request.header(reqwest::header::RANGE, format!("bytes={received}-"));

@@ -155,6 +155,11 @@ in the table above.
   which then leaves the list
   (`data-zobel-list-menu` on `<html>`).
 
+  A reply shows what it answers as a quote card above the bubble (Sable's `.reply-preview`,
+  restyled), and a message that mentions you, a reply to yours included, gets a ring around its
+  bubble instead of Sable's tinted row with a bar, none in a chat with one other person. The row
+  could not swing with `message-physics.ts`, which only moves what is inside a row.
+
   After a merge from Sable has touched the room list, the timeline or the message field, run
   `tests/e2e/zobel-look.spec.ts`, with `ZOBEL_SHOTS=<directory>` to also get screenshots to look at.
 
@@ -369,8 +374,11 @@ in the table above.
 
 - **AI: voice messages to text.** Settings → AI (`src/lib/zobel/ai/AiSettings.svelte`) is
   Zobel's page for AI features. The first: with an engine chosen, voice messages get a
-  "Transcribe" button (`VoiceTranscript.svelte`, under the player in `MessageBody.svelte`). The
-  transcript shows under the message, folds away and is kept on this device in `localStorage`
+  "Transcribe" button (`VoiceTranscript.svelte`, under the player in `MessageBody.svelte`).
+  Bridges do not always mark voice messages (mautrix-signal sends Signal's voice notes as plain
+  audio files), so `speech.ts` offers the button for every audio message without a title or
+  artist. The transcript shows under the message, folds away and is kept on this device in
+  `localStorage`
   (`zobel.ai.transcripts`, keyed by event ID, the latest 500). The settings are in
   `localStorage` too (`zobel.ai`), on purpose outside Sable's settings, so API keys never reach
   its sync, export or account data. `transcripts.svelte.ts` fetches the voice message the way
@@ -386,8 +394,11 @@ in the table above.
     in the native apps. The app decodes the message with the web view
     (`audio.ts`: `decodeAudioData` at 16 kHz, mixed to mono 16-bit PCM) and hands it over as
     base64, since Android's IPC carries no raw bodies. The plugin downloads whisper.cpp's
-    quantized models from Hugging Face (`models.rs`: tiny, base, small, medium,
-    large-v3-turbo; a range request continues an interrupted download; a model only gets its
+    quantized models from Hugging Face through Sable's HTTP setup (`sable_core::tls::apply`; on
+    Android a bare reqwest client falls back to rustls's platform verifier, which nobody
+    initialises there and which panics, and the release build aborts on a panic;
+    `models.rs`: tiny, base, small, medium, large-v3-turbo; a range request continues an
+    interrupted download; a model only gets its
     name once its SHA-256 matches), reads free memory from `/proc/meminfo` and runs on the fast
     cores only (`device.rs`, at most four on a phone). It loads the model for the first message
     and lets go of it a minute after the last (`whisper.rs`), with flash attention and greedy
