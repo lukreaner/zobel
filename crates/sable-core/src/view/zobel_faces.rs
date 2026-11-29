@@ -143,7 +143,10 @@ mod tests {
     }
 
     fn names(people: Vec<GroupMemberView>) -> Vec<String> {
-        people.into_iter().filter_map(|person| person.name).collect()
+        people
+            .into_iter()
+            .filter_map(|person| person.name)
+            .collect()
     }
 
     #[test]
