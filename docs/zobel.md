@@ -217,9 +217,14 @@ in the table above.
     timeline: a few plain lines that only show when loading takes longer than a moment, instead
     of a screenful of real message components. This one is not behind the setting.
   - `src/lib/zobel/list-motion.ts`: chats that change places in the list glide there, and a
-    message arriving at the newest end fades in. The timeline measures its rows, so only the new
-    row's opacity is animated. Messages above it still move up in one step; changing that needs
-    Sable's `timeline-window.ts`.
+    chat's first messages and each message arriving at the newest end fade in. The timeline
+    measures its rows, so only opacity is animated. Messages above a new one still move up in
+    one step; changing that needs Sable's `timeline-window.ts`.
+  - Going from a tab of the bottom bar back to the chats lands on the list with the last chat
+    still behind it, and Sable slides that chat away while the tab page fades. `trackMotion()`
+    marks the page with `data-zobel-jump` for that navigation, and the list is simply there.
+  - `SeenBar.svelte` keeps the place of the "Seen" button free in an unread chat from the start,
+    so the messages do not jump up when the button shows a moment after them.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal

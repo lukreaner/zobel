@@ -1,6 +1,8 @@
 <!--
   The "Seen" button below a timeline whose read receipts are sent by hand. It shows once
   the reader has had unread messages on screen, and sends the receipt the timeline kept back.
+  An unread chat keeps the button's place free from the start, so the messages do not jump up
+  when it appears a moment after them.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -99,6 +101,8 @@
   let waiting = $derived(
     manual && receipt.eventId !== null && (threadRootId === null ? unread : threadUnread)
   );
+  /** The button is about to come: nothing has been on screen yet, but the chat is unread. */
+  let expected = $derived(manual && threadRootId === null && unread && receipt.eventId === null);
 
   // Switched off while a receipt was waiting: it goes out now, as it would have without this.
   $effect(() => {
@@ -123,6 +127,13 @@
       {i18n.t('zobel.seen')}
     </Button>
   </div>
+{:else if expected}
+  <div class="seen-bar expected" aria-hidden="true" inert>
+    <Button class="seen-button" tabindex={-1}>
+      <ChecksIcon aria-hidden="true" />
+      {i18n.t('zobel.seen')}
+    </Button>
+  </div>
 {/if}
 
 <style>
@@ -135,6 +146,22 @@
 
   .seen-bar :global(.seen-button) {
     border-radius: var(--radii-pill);
+  }
+
+  .seen-bar.expected {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .seen-bar:not(.expected) :global(.seen-button) {
+      animation: seen-in 160ms ease-out;
+    }
+  }
+
+  @keyframes seen-in {
+    from {
+      opacity: 0;
+    }
   }
 
   /* In this layout the composer below reaches up into the timeline by this much. */

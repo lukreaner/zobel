@@ -60,7 +60,7 @@
   /* Messages that are on the device arrive sooner than this, and then no stand-in shows at all. */
   @media (prefers-reduced-motion: no-preference) {
     .zobel-placeholder {
-      animation: zobel-placeholder-in 200ms 350ms both;
+      animation: zobel-placeholder-in 200ms 700ms both;
     }
   }
 

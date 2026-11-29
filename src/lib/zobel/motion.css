@@ -115,38 +115,31 @@ html[data-zobel-motion='on'] {
 }
 
 @media (--compact-layout) and (prefers-reduced-motion: no-preference) {
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
     .drawer-viewport
     > .drawer-track:not(.dragging, .route-changing) {
     transition: transform var(--zobel-slide-ms, var(--zobel-page-ms))
       var(--zobel-slide-ease, var(--zobel-ease));
   }
 
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
     .drawer-track:not(.dragging, .route-changing, [style*='translate3d'])
     > .navigation-panel {
     transition: transform var(--zobel-slide-ms, var(--zobel-page-ms))
       var(--zobel-slide-ease, var(--zobel-ease));
   }
 
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
     .drawer-track:not(.dragging, .route-changing, [style*='translate3d'])
     > .navigation-panel::after {
     transition: opacity var(--zobel-slide-ms, var(--zobel-page-ms))
       var(--zobel-slide-ease, var(--zobel-ease));
   }
 
-  /* Messages fade in when they replace the empty chat, rather than popping in. */
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
-    .timeline-viewport:not(.initial)
-    .window-rows {
-    animation: zobel-rows-in 160ms ease-out;
-  }
-}
-
-@keyframes zobel-rows-in {
-  from {
-    opacity: 0;
+  /* Leaving a tab for the chats: `trackMotion()` marks the page, and nothing slides. The class is
+     doubled to outweigh Sable's own rule for the strip. */
+  html[data-zobel-motion='on'][data-zobel-jump] .drawer-viewport > .drawer-track.drawer-track {
+    transition: none;
   }
 }
 
