@@ -144,6 +144,9 @@ jobs:
           "$sdkmanager" --install "platform-tools" "platforms;$(pin ANDROID_PLATFORM)" \
             "build-tools;$(pin ANDROID_BUILD_TOOLS_VERSION)" "ndk;$ndk" > /dev/null
           {
+            # Both names: the runner sets ANDROID_NDK_HOME to an NDK of its own, and Sable's
+            # build script takes that name first and refuses any NDK but the pinned one.
+            echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk"
             echo "NDK_HOME=$ANDROID_HOME/ndk/$ndk"
             # The vendored OpenSSL looks for aarch64-linux-android-ranlib, which current NDKs
             # no longer ship; Sable points it at llvm-ranlib the same way (.mise/config.toml).
