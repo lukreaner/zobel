@@ -26,6 +26,9 @@
     "chatLookMenuHint": "Where the menu for switching lists sits.",
     "chatLookMenuTop": "At the top",
     "chatLookMenuBottom": "Floating at the bottom",
+    "motion": "Motion and touch feedback like an app",
+    "motionHint": "On a phone, menus rise from the bottom edge, a chat slides over the list and follows your finger, and a press shows the moment you touch. Off uses Sable’s animations.",
+    "motionTerms": "animation, transition, slide, sheet, swipe, haptics, vibration, press, native, smooth",
     "appIcons": {
       "zobel_papercut": "Paper cut",
       "zobel_linocut": "Linocut",

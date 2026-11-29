@@ -82,6 +82,7 @@
   import { replacesOpenChat } from '#lib/zobel/room-history.svelte.js';
   import { messengerLook } from '#lib/zobel/chat-look.svelte.js';
   import RoomRowTime from '#lib/zobel/RoomRowTime.svelte';
+  import { reorderSmoothly } from '#lib/zobel/list-motion.js';
   import { claimedRoomIds, markRoomsRead } from './nav-rooms.js';
   import { roomRow, type RoomNavRow } from './nav-rows.js';
   import { PeerProfiles } from './peer-profiles.svelte.js';
@@ -989,7 +990,7 @@
             </div>
           {/if}
         {:else}
-          <div class={['room-list', { collapsed }]}>
+          <div class={['room-list', { collapsed }]} {@attach reorderSmoothly}>
             <div
               aria-hidden="true"
               style:height="{rowWindow.spaceBefore}px"

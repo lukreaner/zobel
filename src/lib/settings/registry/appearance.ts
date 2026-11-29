@@ -1,4 +1,5 @@
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
+import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import ListIcon from 'phosphor-svelte/lib/ListIcon';
 import LockSimpleIcon from 'phosphor-svelte/lib/LockSimpleIcon';
 import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
@@ -45,6 +46,15 @@ export const appearanceCategory: SettingsCategory = {
         { value: 'bottom', label: 'zobel.chatLookMenuBottom' },
       ],
       shownWhen: { key: 'chatLook', value: 'messenger' },
+    },
+    {
+      key: 'zobelMotion',
+      section: 'look',
+      icon: HandTapIcon,
+      name: 'zobel.motion',
+      description: 'zobel.motionHint',
+      terms: ['zobel.motionTerms'],
+      type: 'boolean',
     },
     {
       key: 'theme',

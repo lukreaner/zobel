@@ -26,6 +26,9 @@
     "chatLookMenuHint": "Wo das Menü zum Wechseln der Liste sitzt.",
     "chatLookMenuTop": "Oben",
     "chatLookMenuBottom": "Schwebend unten",
+    "motion": "Bewegung und Tastgefühl wie in einer App",
+    "motionHint": "Auf dem Handy fahren Menüs vom unteren Rand hoch, ein Chat schiebt sich über die Liste und folgt dem Finger, und ein Druck ist sofort zu sehen. Aus verwendet Sables Animationen.",
+    "motionTerms": "Animation, Übergang, schieben, Menü, wischen, Haptik, Vibration, Druck, nativ, flüssig",
     "appIcons": {
       "zobel_papercut": "Papierschnitt",
       "zobel_linocut": "Linoldruck",
