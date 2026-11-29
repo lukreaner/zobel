@@ -37,6 +37,7 @@
   import Select from '#lib/ui/primitives/Select.svelte';
   import Switch from '#lib/ui/primitives/Switch.svelte';
   import '#lib/ui/primitives/settings-row.css';
+  import Changelog from '#lib/zobel/Changelog.svelte';
   import CodeIcon from 'phosphor-svelte/lib/CodeIcon';
   import HeartIcon from 'phosphor-svelte/lib/HeartIcon';
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
@@ -332,6 +333,7 @@
       {/if}
     </ul>
   </SettingsSection>
+  <Changelog />
 </div>
 
 <ConfirmDialog

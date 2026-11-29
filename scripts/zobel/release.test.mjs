@@ -7,7 +7,10 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
 import {
+  appChangelogEntry,
   bumpFor,
+  entriesFromChangelog,
+  groupsOf,
   nextVersion,
   parseChange,
   plainText,
@@ -15,6 +18,7 @@ import {
   renderSections,
   sableReleasesBetween,
   withoutBullets,
+  withRelease,
 } from './release.mjs';
 
 const SCRIPT = resolve(import.meta.dirname, 'release.mjs');
@@ -115,6 +119,90 @@ test('the changelog keeps its title and the newest entry first', () => {
   );
 });
 
+test('Markdown is read into the groups the app lists', () => {
+  assert.deepEqual(
+    groupsOf(
+      '### Features\n\n* One.\n* Two,\n  on two lines.\n\n### Fixes\n\n- Three.\n\n### Notes\n'
+    ),
+    [
+      { title: 'Features', items: ['One.', 'Two,\non two lines.'] },
+      { title: 'Fixes', items: ['Three.'] },
+    ]
+  );
+  // Text outside a list is kept, and what stands before any heading has no title.
+  assert.deepEqual(groupsOf('A word first.\n\n#### Features\n\n* One.'), [
+    { title: '', items: ['A word first.'] },
+    { title: 'Features', items: ['One.'] },
+  ]);
+});
+
+test('a release is told to the app with what came from Sable', () => {
+  const entry = appChangelogEntry({
+    version: '0.2.0',
+    date: '2026-11-20',
+    sableVersion: '26.11.2',
+    sableCommit: 'abc123',
+    changes: [
+      { type: 'patch', summary: 'A fix.' },
+      { type: 'minor', summary: 'A feature.' },
+    ],
+    sableReleases: [
+      { version: '26.11.2', date: '2026-11-16', body: '### Fixes\n\n* Battery.' },
+      { version: '26.11.1', date: '2026-11-16', body: '' },
+    ],
+    sablePending: [{ type: 'minor', summary: 'Something unreleased.' }],
+  });
+  assert.deepEqual(entry, {
+    version: '0.2.0',
+    date: '2026-11-20',
+    sable: { version: '26.11.2', commit: 'abc123' },
+    zobel: [
+      { title: 'Features', items: ['A feature.'] },
+      { title: 'Fixes', items: ['A fix.'] },
+    ],
+    fromSable: [
+      { version: '26.11.2', date: '2026-11-16', groups: [{ title: 'Fixes', items: ['Battery.'] }] },
+      {
+        version: null,
+        date: null,
+        groups: [{ title: 'Features', items: ['Something unreleased.'] }],
+      },
+    ],
+  });
+});
+
+test('the app changelog starts from the written one and keeps the latest releases', () => {
+  const written = entriesFromChangelog(
+    '# Zobel Changelog\n\n## 0.2.0 (2026-11-20)\n\n### Fixes\n\n* A fix.\n\nBased on Sable 26.11.2, with the changes of Sable 26.11.1.\n\n## 0.1.0 (2026-11-18)\n\n### Features\n\n* The name.\n\nBased on Sable 26.11.0.\n'
+  );
+  assert.deepEqual(written, [
+    {
+      version: '0.2.0',
+      date: '2026-11-20',
+      sable: { version: '26.11.2', commit: null },
+      zobel: [{ title: 'Fixes', items: ['A fix.'] }],
+      fromSable: [],
+    },
+    {
+      version: '0.1.0',
+      date: '2026-11-18',
+      sable: { version: '26.11.0', commit: null },
+      zobel: [{ title: 'Features', items: ['The name.'] }],
+      fromSable: [],
+    },
+  ]);
+  const next = { version: '0.3.0' };
+  assert.deepEqual(
+    withRelease(written, next, 2).map((entry) => entry.version),
+    ['0.3.0', '0.2.0']
+  );
+  // Worked out twice, as the workflow does, a release is still listed once.
+  assert.deepEqual(
+    withRelease(withRelease(written, next), next).map((entry) => entry.version),
+    ['0.3.0', '0.2.0', '0.1.0']
+  );
+});
+
 test('a release in a repository lists Zobel changes and the Sable releases since the last one', () => {
   const repo = mkdtempSync(join(tmpdir(), 'zobel-release-'));
   const out = join(repo, '.out');
@@ -183,8 +271,37 @@ test('a release in a repository lists Zobel changes and the Sable releases since
       /### Not yet in a Sable release\n\n#### Features\n\n\* Something unreleased\./
     );
     assert.equal(JSON.parse(readFileSync(join(out, 'latest.json'), 'utf8')).version, '0.1.1');
+    // What the app shows: this release with Sable's part, then the one before.
+    const shown = JSON.parse(readFileSync(join(out, 'changelog.json'), 'utf8'));
+    assert.deepEqual(
+      shown.map((entry) => entry.version),
+      ['0.1.1', '0.1.0']
+    );
+    assert.deepEqual(shown[0].zobel, [{ title: 'Fixes', items: ['The Seen button stays put.'] }]);
+    assert.deepEqual(shown[0].fromSable, [
+      {
+        version: '26.11.2',
+        date: '2026-11-16',
+        groups: [
+          { title: 'Features', items: ['Profile JSON.'] },
+          { title: 'Fixes', items: ['Emoji rows.', 'Battery.'] },
+        ],
+      },
+      {
+        version: null,
+        date: null,
+        groups: [{ title: 'Features', items: ['Something unreleased.'] }],
+      },
+    ]);
+    assert.deepEqual(shown[1].zobel, [{ title: 'Features', items: ['The app is called Zobel.'] }]);
     // Without --write nothing in the tree changes.
     assert.ok(existsSync(join(repo, 'zobel/changes/seen.md')));
+    assert.deepEqual(
+      JSON.parse(readFileSync(join(repo, 'zobel/changelog.json'), 'utf8')).map(
+        (entry) => entry.version
+      ),
+      ['0.1.0']
+    );
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

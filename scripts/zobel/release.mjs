@@ -9,8 +9,10 @@
 //   release-notes.md   notes for the GitHub release
 //   release-notes.txt  the same as plain text, short enough for Firebase App Distribution
 //   latest.json        the update manifest the app reads from the latest GitHub release
-// With --write it also adds the entry to zobel/CHANGELOG.md and deletes the change files
-// in zobel/changes it used. docs/zobel.md describes the change files.
+//   changelog.json     what the app shows under Settings → About: this release and the ones
+//                      before it, each with Zobel's changes and those that came from Sable
+// With --write it also adds the entry to zobel/CHANGELOG.md, replaces zobel/changelog.json and
+// deletes the change files in zobel/changes it used. docs/zobel.md describes the change files.
 //
 // Uses only Node's standard library, so it runs before `pnpm install`.
 import { execFileSync } from 'node:child_process';
@@ -22,6 +24,9 @@ export const TAG_PREFIX = 'zobel-v';
 export const FIRST_VERSION = '0.1.0';
 export const CHANGES_DIR = 'zobel/changes';
 export const ZOBEL_CHANGELOG = 'zobel/CHANGELOG.md';
+export const APP_CHANGELOG = 'zobel/changelog.json';
+// The app carries the changelog with it, so only the latest releases are kept.
+export const APP_CHANGELOG_RELEASES = 12;
 const SABLE_CHANGELOG = 'CHANGELOG.md';
 const REPOSITORY = 'https://github.com/lukreaner/zobel';
 const SABLE_REPOSITORY = 'https://github.com/SableClient/sable-next';
@@ -296,6 +301,123 @@ export function prependChangelog(existing, entry) {
 }
 
 // ---------------------------------------------------------------------------
+// The changelog the app shows
+
+/** Changes as the groups the app lists them in: [{ title: 'Features', items: [...] }]. */
+export function groupsOfChanges(changes) {
+  return SECTIONS.map((section) => ({
+    title: section.name,
+    items: changes
+      .filter((change) => section.types.includes(change.type))
+      .map((change) => change.summary),
+  })).filter((group) => group.items.length > 0);
+}
+
+/**
+ * The same groups read from Markdown, as in a release of Sable's changelog: a heading starts a
+ * group, a bullet an item, and indented lines carry an item on.
+ */
+export function groupsOf(markdown) {
+  const groups = [];
+  let group;
+  let open = false;
+  const item = (text) => {
+    if (!group) {
+      group = { title: '', items: [] };
+      groups.push(group);
+    }
+    group.items.push(text);
+  };
+  for (const line of markdown.split('\n')) {
+    const heading = /^#{2,6} (.*)$/.exec(line);
+    const bulleted = /^[*-] (.*)$/.exec(line);
+    if (heading) {
+      group = { title: heading[1].trim(), items: [] };
+      groups.push(group);
+      open = false;
+    } else if (bulleted) {
+      item(bulleted[1].trim());
+      open = true;
+    } else if (open && /^\s+\S/.test(line)) {
+      group.items[group.items.length - 1] += `\n${line.trim()}`;
+    } else if (line.trim()) {
+      item(line.trim());
+      open = true;
+    } else {
+      open = false;
+    }
+  }
+  return groups.filter((entry) => entry.items.length > 0);
+}
+
+/** One release as the app shows it: what Zobel changed, and what came from Sable with it. */
+export function appChangelogEntry({
+  version,
+  date,
+  sableVersion,
+  sableCommit,
+  changes,
+  sableReleases: released,
+  sablePending,
+}) {
+  const fromSable = released
+    .filter((release) => release.body)
+    .map((release) => ({
+      version: release.version,
+      date: release.date ?? null,
+      groups: groupsOf(release.body),
+    }));
+  // Sable's changes that Zobel has merged and Sable has not released yet.
+  if (sablePending.length > 0) {
+    fromSable.push({ version: null, date: null, groups: groupsOfChanges(sablePending) });
+  }
+  return {
+    version,
+    date,
+    sable: { version: sableVersion ?? null, commit: sableCommit ?? null },
+    zobel: groupsOfChanges(changes),
+    fromSable,
+  };
+}
+
+/**
+ * The releases in zobel/CHANGELOG.md as the app shows them. That file lists Zobel's own changes
+ * only, so these entries say nothing about Sable's. Used while there is no zobel/changelog.json.
+ */
+export function entriesFromChangelog(markdown) {
+  return sableReleases(markdown).map((release) => {
+    const based = /^Based on Sable (\d+\.\d+\.\d+)[^\n]*$/m.exec(release.body);
+    const body = based ? release.body.replace(based[0], '') : release.body;
+    return {
+      version: release.version,
+      date: release.date ?? null,
+      sable: { version: based ? based[1] : null, commit: null },
+      zobel: groupsOf(body),
+      fromSable: [],
+    };
+  });
+}
+
+/** The app's changelog with `entry` as its newest release. */
+export function withRelease(entries, entry, limit = APP_CHANGELOG_RELEASES) {
+  return [entry, ...entries.filter((other) => other.version !== entry.version)].slice(0, limit);
+}
+
+function readAppChangelog() {
+  try {
+    return JSON.parse(readFileSync(APP_CHANGELOG, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  try {
+    return entriesFromChangelog(readFileSync(ZOBEL_CHANGELOG, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Git
 
 function git(...args) {
@@ -384,7 +506,7 @@ export function prepare({ bump = 'auto', version: forced, date = today() } = {})
       )
     : [];
 
-  const notes = renderNotes({
+  const found = {
     version,
     date,
     previous,
@@ -393,8 +515,10 @@ export function prepare({ bump = 'auto', version: forced, date = today() } = {})
     changes,
     sableReleases: released,
     sablePending: previousTagName ? pending : [],
-  });
+  };
+  const notes = renderNotes(found);
   return {
+    appChangelog: withRelease(readAppChangelog(), appChangelogEntry(found)),
     release: {
       version,
       tag: `${TAG_PREFIX}${version}`,
@@ -429,7 +553,7 @@ function main() {
     process.exit(2);
   }
 
-  const { release, changes, notes } = prepare({
+  const { release, changes, notes, appChangelog } = prepare({
     bump: values.bump,
     version: values.version?.replace(/^v/, ''),
     date: values.date || undefined,
@@ -456,7 +580,11 @@ function main() {
     )}\n`
   );
 
+  const appChangelogJson = `${JSON.stringify(appChangelog, null, 2)}\n`;
+  writeFileSync(join(values.out, 'changelog.json'), appChangelogJson);
+
   if (values.write) {
+    writeFileSync(APP_CHANGELOG, appChangelogJson);
     let existing = '';
     try {
       existing = readFileSync(ZOBEL_CHANGELOG, 'utf8');

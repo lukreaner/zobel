@@ -94,6 +94,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `edgeStretch` (`src/lib/zobel/edge-stretch.ts`) to the element that scrolls the list                                                                                              |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
+| `src/lib/features/settings/AboutSettings.svelte`                                       | Also shows `src/lib/zobel/Changelog.svelte` below the options                                                                                                                              |
 | `src/lib/ui/long-press.svelte.ts`                                                      | `LongPress.start` asks `pressCaughtAScroll()` (`src/lib/zobel/scroll-stop.ts`) and ignores a finger that stopped a gliding list                                                            |
 | `crates/sable-core/src/view/mod.rs`, `crates/sable-core/src/view/room.rs`              | Declare `zobel_faces.rs` and, in `room_info`, ask it for the people of a chat without a picture that is no direct chat                                                                     |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Asks `src/lib/zobel/chat-faces.ts` whose faces a row without a picture shows, and draws a single one with `src/lib/zobel/ChatFace.svelte`                                                  |
@@ -152,6 +153,16 @@ in the table above.
 
   After a merge from Sable has touched the room list, the timeline or the message field, run
   `tests/e2e/zobel-look.spec.ts`, with `ZOBEL_SHOTS=<directory>` to also get screenshots to look at.
+
+- **A changelog in the app.** Settings → About lists the latest releases
+  (`src/lib/zobel/Changelog.svelte`), each with two parts: what Zobel changed, and what came
+  from Sable with the merges since the release before, under Sable's release or as "not yet in
+  a release of Sable". The data is [`zobel/changelog.json`](../zobel/changelog.json), which the
+  app loads when the page is opened. `scripts/zobel/release.mjs` writes it from what it works
+  out for the release notes anyway (see [Releases](#releases)) and keeps the twelve latest
+  releases. The entries are in English, as the change files are; the headings are translated.
+  Tests: `src/lib/zobel/changelog.test.ts`, `tests/e2e/zobel-changelog.spec.ts` and
+  `node --test scripts/zobel/release.test.mjs`.
 
 - **Stopping a scroll is no long press.** Sable times long presses itself (`LongPress`), so a
   finger put down to stop a list that is still gliding, and left there, opened the menu of the
@@ -401,11 +412,14 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
 1. works out the version and the notes with
    [`scripts/zobel/release.mjs`](../scripts/zobel/release.mjs). The notes list Zobel's change
    files, the Sable releases merged since the last Zobel release, and Sable's change sets that
-   are merged but not yet in a Sable release;
-2. builds the Android app for 64-bit ARM, signs it, and checks it is called Zobel and has
-   Zobel's application ID;
-3. moves the change files into [`zobel/CHANGELOG.md`](../zobel/CHANGELOG.md), commits that
-   onto the built commit, tags it and merges it into `main`;
+   are merged but not yet in a Sable release. The same goes into `changelog.json`, the
+   changelog the app shows, with this release as its newest;
+2. builds the Android app for 64-bit ARM with that `changelog.json` in place of
+   `zobel/changelog.json`, signs it, and checks it is called Zobel and has Zobel's
+   application ID;
+3. moves the change files into [`zobel/CHANGELOG.md`](../zobel/CHANGELOG.md), writes
+   [`zobel/changelog.json`](../zobel/changelog.json), commits both onto the built commit, tags
+   it and merges it into `main`;
 4. publishes the GitHub release with the notes, the APK and `latest.json`. The app's update
    check in Settings → About reads that file from the latest release;
 5. uploads the APK to Firebase App Distribution with the notes as plain text.
