@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.10.0",
+    "date": "2026-11-29",
+    "sable": {
+      "version": "26.11.5",
+      "commit": "2d348c7e7e4e5143a0bf43538d76107c08e28f9f"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "In the messenger look, a reply shows what it answers as a quote card above the bubble, with the name and up to two lines of the text. A message that mentions you or answers yours gets a ring around its bubble instead of a tinted row, and swings with the others when you scroll; in a chat with one other person it is not marked at all."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "Downloading a Whisper model no longer closes the app on Android, and goes through the proxy set in the app, if any.",
+          "Voice messages bridged from Signal, which arrive as plain audio files, can be transcribed too: every audio message without a song title or artist gets the \"Transcribe\" button."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.9.0",
     "date": "2026-11-29",
     "sable": {

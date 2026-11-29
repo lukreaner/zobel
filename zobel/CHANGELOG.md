@@ -1,5 +1,18 @@
 # Zobel Changelog
 
+## 0.10.0 (2026-11-29)
+
+### Features
+
+* In the messenger look, a reply shows what it answers as a quote card above the bubble, with the name and up to two lines of the text. A message that mentions you or answers yours gets a ring around its bubble instead of a tinted row, and swings with the others when you scroll; in a chat with one other person it is not marked at all.
+
+### Fixes
+
+* Downloading a Whisper model no longer closes the app on Android, and goes through the proxy set in the app, if any.
+* Voice messages bridged from Signal, which arrive as plain audio files, can be transcribed too: every audio message without a song title or artist gets the "Transcribe" button.
+
+Based on Sable 26.11.5.
+
 ## 0.9.0 (2026-11-29)
 
 ### Features
