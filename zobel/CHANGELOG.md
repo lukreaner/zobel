@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.7.0 (2026-11-29)
+
+### Features
+
+* Messages swing when you scroll a chat fast: each stays a little behind and springs back, more the further it is from your finger. Settings → Appearance → "Messages swing when scrolling" makes it lighter or stronger, or switches it off.
+* Search also finds chats and people: typing a name lists the matching chats above the messages. The search button in the floating list menu is therefore one place to look for anything.
+* More of the app moves the way iOS does. Menus, buttons and the bottom bar follow spring curves, a sent or received message rises into place, and on a phone only the chat you tap lights up in the list and fades when you come back, instead of two rows being lit at once. On an unfolded foldable, switching chats dissolves from one into the next.
+
+### Fixes
+
+* In the Messenger look, the messages of one sender stand a little further apart instead of almost touching.
+
+Based on Sable 26.11.5.
+
 ## 0.6.0 (2026-11-29)
 
 ### Features
