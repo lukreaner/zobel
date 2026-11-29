@@ -40,7 +40,8 @@ The sync script keeps Zobel's version of these and drops Sable's changes to them
   removed them.
 
 Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `scripts/zobel`), the
-end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs`
+end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs`,
+the plugin `plugins/tauri-plugin-zobel-ai`, the capability `src-tauri/capabilities/zobel-ai.json`
 and this page exist only in Zobel, so they never conflict.
 
 ## Keeping the README's list current
@@ -93,6 +94,9 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `reorderSmoothly` (`src/lib/zobel/list-motion.ts`) to the list of rooms                                                                                                           |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `edgeStretch` (`src/lib/zobel/edge-stretch.ts`) to the element that scrolls the list                                                                                              |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
+| `src/lib/features/settings/sections.ts`                                                | Adds the page AI (`src/lib/zobel/ai/AiSettings.svelte`) to the settings, before Developer                                                                                                  |
+| `src/lib/features/room/messages/MessageBody.svelte`                                    | Puts `src/lib/zobel/ai/VoiceTranscript.svelte` under a voice message                                                                                                                       |
+| `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `Cargo.lock`                           | Depend on `plugins/tauri-plugin-zobel-ai` and register it (one line each)                                                                                                                 |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | Also shows `src/lib/zobel/Changelog.svelte` below the options                                                                                                                              |
 | `src/lib/ui/long-press.svelte.ts`                                                      | `LongPress.start` asks `pressCaughtAScroll()` (`src/lib/zobel/scroll-stop.ts`) and ignores a finger that stopped a gliding list                                                            |
@@ -362,6 +366,54 @@ in the table above.
   `node --test scripts/zobel/postcss-hover.test.mjs` and, in the browser,
   `tests/e2e/zobel-motion.spec.ts`. Run the last one after a merge from Sable has touched
   `MobileNavDrawer.svelte`, `DialogFrame.svelte` or the room list.
+
+- **AI: voice messages to text.** Settings → AI (`src/lib/zobel/ai/AiSettings.svelte`) is
+  Zobel's page for AI features. The first: with an engine chosen, voice messages get a
+  "Transcribe" button (`VoiceTranscript.svelte`, under the player in `MessageBody.svelte`). The
+  transcript shows under the message, folds away and is kept on this device in `localStorage`
+  (`zobel.ai.transcripts`, keyed by event ID, the latest 500). The settings are in
+  `localStorage` too (`zobel.ai`), on purpose outside Sable's settings, so API keys never reach
+  its sync, export or account data. `transcripts.svelte.ts` fetches the voice message the way
+  the player does (`loadMediaUrl`, so it is decrypted), and runs one transcription at a time.
+  There are three engines:
+  - **API** (`providers.ts`), on every build: the voice message's own file goes straight from
+    the app to OpenAI, Mistral, Groq or any OpenAI-compatible server
+    (`POST <base>/audio/transcriptions`, a form with `file`, `model` and `language`), or to
+    Gemini (`models/<model>:generateContent` with the audio inline; `*-transcribe` models get
+    `audioTranscriptionConfig`, others a prompt). All of them answer browsers (CORS), checked
+    in November 2026.
+  - **Whisper** (`plugins/tauri-plugin-zobel-ai`, Rust, `whisper-rs` 0.16 = whisper.cpp 1.8.3),
+    in the native apps. The app decodes the message with the web view
+    (`audio.ts`: `decodeAudioData` at 16 kHz, mixed to mono 16-bit PCM) and hands it over as
+    base64, since Android's IPC carries no raw bodies. The plugin downloads whisper.cpp's
+    quantized models from Hugging Face (`models.rs`: tiny, base, small, medium,
+    large-v3-turbo; a range request continues an interrupted download; a model only gets its
+    name once its SHA-256 matches), reads free memory from `/proc/meminfo` and runs on the fast
+    cores only (`device.rs`, at most four on a phone). It loads the model for the first message
+    and lets go of it a minute after the last (`whisper.rs`), with flash attention and greedy
+    decoding; nothing runs in the background. The memory each model needs (`ram_bytes`) was
+    measured as the peak resident set while transcribing German speech. On Android whisper.cpp
+    is built with `GGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16`; `device.rs` refuses older cores
+    instead of letting them crash. whisper-rs links the NDK's `libc++_shared.so`, which no other
+    part of the app ships; the plugin's `android/build.gradle.kts` copies it from the NDK into
+    the APK. `scripts/zobel/android-build.sh` sets what the C++ build needs (`CMAKE_ANDROID_NDK`,
+    the ABI and API level, prebuilt bindings), so the build needs `cmake` on the `PATH`.
+  - **System** (`android/…/ZobelAiPlugin.kt`), Android 13 and later: Android's on-device
+    `SpeechRecognizer`, handed the PCM through a pipe (`EXTRA_AUDIO_SOURCE`) in one segmented
+    session, with `checkRecognitionSupport` for the installed languages and
+    `triggerModelDownload` to install one. The recognizer insists on the microphone
+    permission even for audio it is handed, so the first transcription asks for it. ML Kit's
+    GenAI speech recognition would be the other choice, but its current version is built with
+    Kotlin 2.4, which Sable's Android build (Kotlin 2.2) cannot read, and the version before
+    only takes audio in real time.
+
+  Tests: `src/lib/zobel/ai/*.test.ts`, `src/lib/zobel/ai/audio.browser.test.ts`, the Rust unit
+  tests of the plugin and `tests/e2e/zobel-voice-transcript.spec.ts`. With
+  `ZOBEL_E2E_STT_URL` pointing at a real OpenAI-compatible server and `ZOBEL_E2E_VOICE` at a
+  recording, that test sends the recording there and prints the transcript. The plugin only
+  builds for the host where Tauri does (GTK on Linux); its Android build can be checked with
+  `cargo clippy -p tauri-plugin-zobel-ai --target aarch64-linux-android` and the environment of
+  `scripts/zobel/android-build.sh`.
 
 ## End-to-end tests without Docker
 

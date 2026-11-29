@@ -1,0 +1,28 @@
+[package]
+name = "tauri-plugin-zobel-ai"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Zobel's on-device AI: Whisper speech to text, its models, and the system's own speech recognition on Android."
+links = "tauri-plugin-zobel-ai"
+
+[dependencies]
+tauri = { version = "2", default-features = false }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+base64 = "0.23"
+sha2 = "0.11"
+hex = "0.4"
+tokio = { workspace = true }
+# TLS comes from the app's other reqwest users (rustls).
+reqwest = { version = "0.13", default-features = false, features = ["stream"] }
+whisper-rs = { version = "0.16", default-features = false }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[lints]
+workspace = true

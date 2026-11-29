@@ -829,6 +829,8 @@ fn app_builder(sentry_client: Option<&::sentry::Client>) -> tauri::Builder<tauri
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notifications::init())
+        // Zobel: voice messages to text (docs/zobel.md, "AI").
+        .plugin(tauri_plugin_zobel_ai::init())
         .register_asynchronous_uri_scheme_protocol(map_tiles::TILE_URI_SCHEME, map_tiles::respond)
         .on_page_load(|webview, payload| {
             if payload.event() != tauri::webview::PageLoadEvent::Started {

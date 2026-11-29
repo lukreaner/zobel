@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "zobel-ai-capability",
+  "description": "Zobel: turns voice messages into text on the device (docs/zobel.md, \"AI\")",
+  "windows": ["main"],
+  "permissions": ["zobel-ai:default"]
+}
