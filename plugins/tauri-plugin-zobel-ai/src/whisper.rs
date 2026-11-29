@@ -4,6 +4,7 @@
 //! the model is loaded for the first one and let go a minute after the last, so a phone
 //! does not carry hundreds of megabytes around for a feature it uses now and then.
 
+use std::ffi::{c_int, c_void};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -159,8 +160,9 @@ fn run(
     params.set_print_realtime(false);
     params.set_print_special(false);
     params.set_print_timestamps(false);
-    params.set_progress_callback_safe(progress);
-    params.set_abort_callback_safe(move || abort.load(Ordering::Relaxed));
+    // Both live until `full` has returned, which is all the callbacks need.
+    let mut sink: Progress = Box::new(progress);
+    install_callbacks(&mut params, &abort, &mut sink);
 
     // whisper.cpp wants at least a second.
     if pcm.len() < SAMPLE_RATE + SAMPLE_RATE / 10 {
@@ -189,6 +191,57 @@ fn run(
         .flatten()
         .map(str::to_owned);
     Ok((text, language))
+}
+
+type Progress = Box<dyn FnMut(i32)>;
+
+/// whisper-rs 0.16's `set_abort_callback_safe` hands whisper.cpp a pointer of another type
+/// than its trampoline reads, and `set_progress_callback_safe` leaks its closure on every
+/// call. These take the raw route instead: each callback gets a pointer to exactly what it
+/// reads, owned by `run`.
+///
+/// The caller keeps `abort` and `sink` alive and in place until `full` with these `params`
+/// has returned.
+#[expect(
+    unsafe_code,
+    reason = "whisper.cpp's callbacks are C functions with a data pointer"
+)]
+fn install_callbacks(
+    params: &mut FullParams<'_, '_>,
+    abort: &Arc<AtomicBool>,
+    sink: &mut Progress,
+) {
+    let flag: *const AtomicBool = Arc::as_ptr(abort);
+    let progress: *mut Progress = sink;
+    // SAFETY: `should_abort` matches `ggml_abort_callback` and only reads its data pointer.
+    unsafe { params.set_abort_callback(Some(should_abort)) };
+    // SAFETY: the flag outlives `full`, as the caller promises; it is only read, atomically.
+    unsafe { params.set_abort_callback_user_data(flag.cast_mut().cast::<c_void>()) };
+    // SAFETY: `report_progress` matches `whisper_progress_callback`.
+    unsafe { params.set_progress_callback(Some(report_progress)) };
+    // SAFETY: the sink outlives `full`, as the caller promises, and only whisper.cpp's
+    // calling thread uses it while `full` runs.
+    unsafe { params.set_progress_callback_user_data(progress.cast::<c_void>()) };
+}
+
+#[expect(unsafe_code, reason = "called by whisper.cpp")]
+unsafe extern "C" fn should_abort(data: *mut c_void) -> bool {
+    // SAFETY: `data` is the `AtomicBool` that `install_callbacks` was given, still alive.
+    let flag = unsafe { &*data.cast::<AtomicBool>() };
+    flag.load(Ordering::Relaxed)
+}
+
+#[expect(unsafe_code, reason = "called by whisper.cpp")]
+unsafe extern "C" fn report_progress(
+    _context: *mut whisper_rs::whisper_rs_sys::whisper_context,
+    _state: *mut whisper_rs::whisper_rs_sys::whisper_state,
+    progress: c_int,
+    data: *mut c_void,
+) {
+    // SAFETY: `data` is the `Progress` that `install_callbacks` was given, still alive and
+    // used by no one else while whisper.cpp runs.
+    let sink = unsafe { &mut *data.cast::<Progress>() };
+    sink(progress);
 }
 
 /// 16-bit little-endian PCM to the floats Whisper takes.

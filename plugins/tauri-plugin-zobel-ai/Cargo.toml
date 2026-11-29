@@ -19,7 +19,7 @@ hex = "0.4"
 tokio = { workspace = true }
 # TLS comes from the app's other reqwest users (rustls).
 reqwest = { version = "0.13", default-features = false, features = ["stream"] }
-whisper-rs = { version = "0.16", default-features = false }
+whisper-rs = { version = "0.16", default-features = false, features = ["raw-api"] }
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }
