@@ -12,6 +12,7 @@ import LockSimpleIcon from 'phosphor-svelte/lib/LockSimpleIcon';
 import MegaphoneIcon from 'phosphor-svelte/lib/MegaphoneIcon';
 import PaperPlaneTiltIcon from 'phosphor-svelte/lib/PaperPlaneTiltIcon';
 import QuotesIcon from 'phosphor-svelte/lib/QuotesIcon';
+import RobotIcon from 'phosphor-svelte/lib/RobotIcon';
 import ShieldIcon from 'phosphor-svelte/lib/ShieldIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import TextAaIcon from 'phosphor-svelte/lib/TextAaIcon';
@@ -224,6 +225,15 @@ export const timelineCategory: SettingsCategory = {
       section: 'room-events',
       icon: TextAlignLeftIcon,
       name: 'settings.hideTopicChanges',
+      type: 'boolean',
+    },
+    {
+      key: 'hideBridgeMessages',
+      section: 'room-events',
+      icon: RobotIcon,
+      name: 'zobel.hideBridgeMessages',
+      description: 'zobel.hideBridgeMessagesHint',
+      terms: ['zobel.hideBridgeMessagesTerms'],
       type: 'boolean',
     },
     {

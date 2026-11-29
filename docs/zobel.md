@@ -93,6 +93,8 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `reorderSmoothly` (`src/lib/zobel/list-motion.ts`) to the list of rooms                                                                                                           |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/timeline.ts`             | Add the setting `hideBridgeMessages` and list it under Timeline, with the other hidden room events                                                                                         |
+| `src/lib/features/room/timeline/timeline-format.ts`                                    | `isVisibleEvent` asks `fromBridgeBot()` (`src/lib/zobel/bridge-bots.svelte.ts`)                                                                                                            |
 | `src/routes/(app)/+page.svelte`                                                        | Asks `startsInLastChat()` (`src/lib/zobel/start-page.ts`) before it restores the last chat                                                                                                 |
 | `src/lib/config/config-reference.test.ts`                                              | Reads the names of Zobel's settings for those generated files                                                                                                                              |
 | Tests next to these files                                                              | Expect "Zobel" where they expected "Sable"                                                                                                                                                 |
@@ -214,6 +216,19 @@ in the table above.
   it would take a change to the Rust core. Tests: `src/lib/zobel/RowMessageStatus.svelte.test.ts`
   and `tests/e2e/zobel-list-status.spec.ts` (the clock only with `ZOBEL_E2E_HOMESERVER_PGID`).
 
+- **Hiding what bridges write themselves.** With the setting `hideBridgeMessages` (Timeline, off
+  by default) a chat bridged from another network leaves out everything its bridge's bot sent:
+  notices such as "Successfully plumbed this room" and the bot's changes to the chat's name,
+  topic and picture. `src/lib/zobel/bridge-bots.svelte.ts` reads who the bot is from the room's
+  bridge state events (`m.bridge` and the older `uk.half-shot.bridge`, field `bridgebot`), for
+  the open chat only and only where Sable's room list says the room is bridged. Sable's
+  `isVisibleEvent` asks it, next to the settings that hide membership and topic changes, so
+  everything that follows from visibility (grouping, date lines, the unread marker) is Sable's.
+  The people on the other network have accounts of their own and are untouched; a bridge that
+  speaks for them through its bot (relay mode) loses those messages too, and so do the bot's
+  delivery errors. The preview in the list of chats comes from the core and still shows the
+  bot's last message. Tests: `src/lib/zobel/bridge-bots.test.ts` and
+  `tests/e2e/zobel-bridge-messages.spec.ts`.
 - **Motion and touch feedback like an app.** Sable's phone layout animates the way websites do:
   sheets fade in place, list and chat move side by side on one strip, a slide after a drag starts
   over with a fixed curve, and the chat is built while it already slides in. The setting

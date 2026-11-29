@@ -5,6 +5,7 @@ import type {
 } from '#src/generated/protocol';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import type { ReplyPreviewStyle, TimelinePreferences } from '#lib/settings/definitions.js';
+import { fromBridgeBot } from '#lib/zobel/bridge-bots.svelte.js';
 import { dayKey } from '#lib/ui/date-time.js';
 
 export { senderColor } from '#lib/ui/primitives/identity-color.js';
@@ -61,6 +62,7 @@ function isVisibleEvent(
   context: TimelineFilterContext
 ): boolean {
   const memberEventsHidden = Boolean(context.readOnly) && preferences.hideMemberInReadOnly;
+  if (fromBridgeBot(item)) return false;
   switch (item.visibility) {
     case 'membership':
       return !preferences.hideMembershipEvents && !memberEventsHidden;

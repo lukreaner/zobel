@@ -5,6 +5,7 @@ import { preferences, setPreference } from '#lib/settings/preferences.svelte.js'
 import type { Preferences } from '#lib/settings/definitions.js';
 
 import './messenger-look.css';
+import { trackBridgeBots } from './bridge-bots.svelte.js';
 import { trackMotion } from './motion.svelte.js';
 
 export type ChatLook = 'sable' | 'messenger';
@@ -60,6 +61,7 @@ export function chooseChatLook(look: string): void {
 export function trackChatLook(): void {
   const roomList = useRoomList();
   trackMotion();
+  trackBridgeBots();
   $effect(() => {
     document.documentElement.dataset.zobelLook = preferences.chatLook;
     document.documentElement.dataset.zobelListMenu = listMenuAtBottom() ? 'bottom' : 'top';

@@ -1,0 +1,75 @@
+import { registerUser } from './fixtures/continuwuity';
+import { LOGIN_PASSWORD } from './fixtures/loginAccount';
+import { MatrixAdmin } from './fixtures/matrix';
+import { expect, test, SIGNED_OUT } from './fixtures/test';
+import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
+
+/**
+ * "Hide what bridges write themselves" (Settings → Timeline, `src/lib/zobel/bridge-bots.svelte.ts`):
+ * in a chat bridged from another network, what the bridge's own bot posts is left out.
+ */
+test.use({ storageState: SIGNED_OUT, viewport: { width: 1100, height: 800 } });
+test.setTimeout(240_000);
+
+test('the bot of a bridge can be hidden, the people it relays stay', async ({
+  page,
+  homeserver,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const stamp = String(Date.now());
+  const account = async (name: string): Promise<MatrixAdmin> => {
+    const registered = await registerUser(
+      homeserver.baseUrl,
+      `${name.toLowerCase().replaceAll(' ', '-')}-${stamp}`,
+      LOGIN_PASSWORD
+    );
+    const user = new MatrixAdmin(homeserver.baseUrl, registered.accessToken, registered.userId);
+    await user.setDisplayName(name);
+    return user;
+  };
+  const bot = await account('Signal bridge bot');
+  const paul = await account('Paul');
+
+  // A chat as a Signal bridge sets it up: the bot owns it and says so in the bridge state.
+  const roomId = await bot.createRoom({ name: `Paul ${stamp}`, invite: [me.userId, paul.userId] });
+  await me.join(roomId);
+  await paul.join(roomId);
+  await bot.sendStateEvent(roomId, 'm.bridge', `signal-${stamp}`, {
+    bridgebot: bot.userId,
+    creator: bot.userId,
+    protocol: { id: 'signal', displayname: 'Signal' },
+    channel: { id: stamp, displayname: 'Paul' },
+  });
+  await bot.sendEvent(roomId, 'm.room.message', {
+    msgtype: 'm.notice',
+    body: 'Successfully plumbed this room',
+  });
+  await paul.sendMessage(roomId, 'Hallo von Paul');
+  await bot.sendStateEvent(roomId, 'm.room.topic', '', { topic: 'Signal private chat' });
+  await me.sendMessage(roomId, 'Hallo zurück');
+  await paul.sendMessage(roomId, 'Bis später');
+
+  const room = `/rooms/${encodeURIComponent(roomId)}`;
+  await page.goto(room);
+  const feed = page.getByRole('feed');
+  await expect(feed.getByText('Hallo von Paul', { exact: true })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  // Off by default: the bridge's notice and its change of the topic are there, as in Sable.
+  await expect(feed.getByText('Successfully plumbed this room')).toBeVisible();
+  await expect(feed.getByText('Signal private chat')).toBeVisible();
+
+  await page.goto('/settings/timeline');
+  const hide = page.getByRole('switch', { name: 'Hide what bridges write themselves' });
+  await hide.click({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(hide).toBeChecked();
+
+  await page.goto(room);
+  await expect(feed.getByText('Hallo von Paul', { exact: true })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  await expect(feed.getByText('Hallo zurück', { exact: true })).toBeVisible();
+  await expect(feed.getByText('Successfully plumbed this room')).toHaveCount(0);
+  await expect(feed.getByText('Signal private chat')).toHaveCount(0);
+});

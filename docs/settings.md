@@ -29,6 +29,7 @@ accepts the same settings except those marked deployment only.
 - `hideMembershipEvents` (Hide joins and leaves): `true` or `false`. Default `false`.
 - `hideProfileChanges` (Hide name and avatar changes): `true` or `false`. Default `true`.
 - `hideTopicChanges` (Hide topic changes): `true` or `false`. Default `false`.
+- `hideBridgeMessages` (Hide what bridges write themselves): `true` or `false`. Default `false`.
 - `hideMemberInReadOnly` (Hide members in read-only rooms): `true` or `false`. Default `true`.
 - `hideSentBeforeJoined` (Hide messages sent before you joined): `true` or `false`. Default `false`.
 - `showTombstoneEvents` (Show removed-message placeholders): `true` or `false`. Default `true`.
