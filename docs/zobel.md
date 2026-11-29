@@ -92,6 +92,8 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/timeline/TimelineList.svelte`                                   | Takes what it shows while loading from `src/lib/zobel/TimelinePlaceholder.svelte` and attaches `fadeInArrivals` (`src/lib/zobel/list-motion.ts`)                                           |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `reorderSmoothly` (`src/lib/zobel/list-motion.ts`) to the list of rooms                                                                                                           |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
+| `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
+| `src/routes/(app)/+page.svelte`                                                        | Asks `startsInLastChat()` (`src/lib/zobel/start-page.ts`) before it restores the last chat                                                                                                 |
 | `src/lib/config/config-reference.test.ts`                                              | Reads the names of Zobel's settings for those generated files                                                                                                                              |
 | Tests next to these files                                                              | Expect "Zobel" where they expected "Sable"                                                                                                                                                 |
 
@@ -184,6 +186,16 @@ in the table above.
   name it under `zobel.appIcons` in `src/lib/zobel/locales`. iOS is left out: Zobel builds no iOS
   app.
 
+- **The app starts with the list of chats on a phone.** Sable's setting "Restore last viewed
+  room" (Sidebar, on by default) reopens the last chat when the app starts, which on a phone covers
+  the list. `src/lib/zobel/start-page.ts` only lets it do that where the chat opens next to the
+  list. Test: `tests/e2e/zobel-start-page.spec.ts`, which also checks that the chats tab of the
+  bottom bar is the current one on that list.
+- **Notification icon (Android).** Sable's drawable `notification_icon`, which notifications show
+  in the status bar, points at `@mipmap/ic_notification`. `scripts/zobel/app-icons.mjs` renders
+  `src/lib/zobel/app-icons/notification.svg` (named in `icons.json`, a white shape that Android
+  tints) to a mipmap of that name in `zobel/android/res`, which replaces Sable's bird like the main
+  icon does. `node scripts/zobel/app-icons.mjs --notification-only` redraws just that icon.
 - **Search opens with the keyboard.** Sable focuses the message search field only in the wide
   layout. `src/lib/zobel/search-focus.ts` focuses it on narrow screens too when search was opened
   by tapping a link, such as the search button in the chat list, so the keyboard comes up with it;
@@ -223,6 +235,10 @@ in the table above.
   - Going from a tab of the bottom bar back to the chats lands on the list with the last chat
     still behind it, and Sable slides that chat away while the tab page fades. `trackMotion()`
     marks the page with `data-zobel-jump` for that navigation, and the list is simply there.
+  - Changing tabs: Sable fades the page of a tab and swaps everything else in one step, so the
+    list of chats vanished at once and left an empty screen until the tab had faded in.
+    `motion.css` lets the old screen fade out too (`::view-transition-old(root)`), drawn above the
+    new one and without the browser's cross-fade blending, so the bar at the bottom stays as it is.
   - `SeenBar.svelte` keeps the place of the "Seen" button free in an unread chat from the start,
     so the messages do not jump up when the button shows a moment after them.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin

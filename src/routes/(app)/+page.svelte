@@ -9,6 +9,7 @@
   import { lastRoomId, lastRoomSection, restoredRoomPath } from '#lib/rooms/last-room.js';
   import { useRoomList } from '#lib/rooms/room-list.svelte.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
+  import { startsInLastChat } from '#lib/zobel/start-page.js';
 
   const core = useCoreClient();
   const roomList = useRoomList();
@@ -22,7 +23,8 @@
     if (hasPendingSetup({ getItem: readText }, session.user_id, session.device_id)) return;
 
     requestedPath ??= takeAfterLogin('');
-    const savedRoomId = preferences.restoreLastRoom ? lastRoomId(session.account_id) : null;
+    const restores = preferences.restoreLastRoom && startsInLastChat();
+    const savedRoomId = restores ? lastRoomId(session.account_id) : null;
     if (!requestedPath && savedRoomId && !roomList.settled) return;
     const room = roomList.byId(savedRoomId);
     const target =
