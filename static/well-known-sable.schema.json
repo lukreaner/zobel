@@ -510,6 +510,11 @@
           "type": "boolean",
           "default": false
         },
+        "hideBridgeMessages": {
+          "title": "Hide what bridges write themselves",
+          "type": "boolean",
+          "default": false
+        },
         "hideMemberInReadOnly": {
           "title": "Hide members in read-only rooms",
           "type": "boolean",
@@ -1445,6 +1450,11 @@
         },
         "hideTopicChanges": {
           "title": "Hide topic changes",
+          "type": "boolean",
+          "default": false
+        },
+        "hideBridgeMessages": {
+          "title": "Hide what bridges write themselves",
           "type": "boolean",
           "default": false
         },

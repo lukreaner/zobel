@@ -354,6 +354,7 @@ const SETTINGS = {
   hideMembershipEvents: toggle(false, { account: true }),
   hideProfileChanges: toggle(true, { account: true }),
   hideTopicChanges: toggle(false, { account: true }),
+  hideBridgeMessages: toggle(false, { account: true }),
   hideMemberInReadOnly: toggle(true, { account: true }),
   hideSentBeforeJoined: toggle(false, { account: true }),
   showTombstoneEvents: toggle(true, { account: true }),
