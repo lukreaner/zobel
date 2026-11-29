@@ -17,10 +17,20 @@ const STRENGTH: Record<PhysicsStrength, { gain: number; limit: number }> = {
 /** A row this far from the finger stays behind by the largest share. */
 const REACH_PX = 1500;
 const LARGEST_SHARE = 0.45;
+/** A spring by how hard it pulls and how much it brakes. */
+export interface Spring {
+  stiffness: number;
+  damping: number;
+}
+
+/** A spring that swings `swingsPerSecond` times a second; `damping` 1 comes to rest without swinging past. */
+export function spring(swingsPerSecond: number, damping: number): Spring {
+  const swing = 2 * Math.PI * swingsPerSecond;
+  return { stiffness: swing * swing, damping: 2 * damping * swing };
+}
+
 /** The spring that pulls a row back: about two and a half swings a second, soon at rest. */
-const SWING = 2 * Math.PI * 2.4;
-const STIFFNESS = SWING * SWING;
-const DAMPING = 2 * 0.72 * SWING;
+const ROW_SPRING = spring(2.4, 0.72);
 const LONGEST_STEP_S = 0.008;
 /** A scroll counts as going on for this long after the browser last reported one. */
 const STILL_SCROLLING_MS = 150;
@@ -54,19 +64,20 @@ export function scrollLag(
 }
 
 /** The lag `seconds` later, with the spring pulling the row back to its place. */
-export function springBack(lag: Lag, seconds: number): Lag {
+export function springBack(lag: Lag, seconds: number, pull: Spring = ROW_SPRING): Lag {
+  const { stiffness, damping } = pull;
   let { offset, speed } = lag;
   let left = seconds;
   while (left > 0) {
     const step = Math.min(left, LONGEST_STEP_S);
-    speed += (-STIFFNESS * offset - DAMPING * speed) * step;
+    speed += (-stiffness * offset - damping * speed) * step;
     offset += speed * step;
     left -= step;
   }
   return { offset, speed };
 }
 
-function resting(lag: Lag): boolean {
+export function resting(lag: Lag): boolean {
   return Math.abs(lag.offset) < 0.1 && Math.abs(lag.speed) < 2;
 }
 
