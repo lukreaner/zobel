@@ -15,6 +15,8 @@
   import { filterRoomsByQuery, parentSpaceNames } from '#lib/ui/shortcuts/room-jump.js';
   import '#lib/ui/primitives/menu.css';
 
+  import { hasFace, soleFace } from './chat-faces.js';
+
   interface Props {
     /** What has been typed, without the filters such as `in:` that only concern messages. */
     query: string;
@@ -37,7 +39,8 @@
     <ul>
       {#each matches as room (room.room_id)}
         {@const name = room.display_name}
-        {@const avatar = room.display_avatar_url}
+        {@const avatar = room.display_avatar_url ?? soleFace(room)?.avatar_url ?? null}
+        {@const lettered = !avatar && hasFace(room)}
         {@const parent = parents.get(room.room_id)}
         <li>
           <!-- eslint-disable svelte/no-navigation-without-resolve -- roomSectionPath() resolves the route itself -->
@@ -47,19 +50,21 @@
             draggable="false"
           >
             <Avatar
-              class={['match-avatar', { glyph: !avatar }]}
+              class={['match-avatar', { glyph: !avatar && !lettered }]}
               size="small"
-              id={avatar ? room.room_id : null}
+              id={avatar || lettered ? room.room_id : null}
               src={avatar}
               {name}
               uniform
-            >
+              children={lettered ? undefined : symbol}
+            />
+            {#snippet symbol()}
               <RoomIcon
                 roomKind={room.room_kind}
                 hasParent={parents.has(room.room_id)}
                 joinRule={room.join_rule}
               />
-            </Avatar>
+            {/snippet}
             <span class="text">
               <span class="name"
                 >{#each fuzzyMatchParts(name, text) as part, index (index)}{#if part.match}<mark

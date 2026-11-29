@@ -111,3 +111,91 @@ test('messages swing while the chat scrolls, come to rest, and can be switched o
   await flick(cdp);
   expect((await still).most).toBe(0);
 });
+
+test('the lines between messages swing too, and stopping the scroll is no long press', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await me.createRoom({ name: `Linien ${String(Date.now())}` });
+  for (let index = 0; index < 28; index += 1) {
+    await me.sendMessage(roomId, `Linie ${String(index)} ${'und noch etwas Text '.repeat(3)}`);
+    // A line about the room in the middle of the messages.
+    if (index === 20) {
+      await me.sendStateEvent(roomId, 'm.room.topic', '', { topic: 'Mitten im Gespräch' });
+    }
+  }
+  await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
+  await expect(page.getByText(/^Linie 2\d/).first()).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await page.waitForFunction(() => {
+    const feed = document.querySelector('[role="feed"]');
+    return (
+      feed !== null &&
+      feed.scrollHeight - feed.clientHeight - feed.scrollTop < 2 &&
+      document.getAnimations().every((animation) => animation.playState !== 'running')
+    );
+  });
+  const cdp = await page.context().newCDPSession(page);
+
+  // How far the day's line and the line about the room were off their place at most.
+  const watching = page.evaluate(
+    () =>
+      new Promise<{ day: number; event: number }>((resolve) => {
+        const started = performance.now();
+        const furthest = { day: 0, event: 0 };
+        const look = (): void => {
+          for (const line of document.querySelectorAll<HTMLElement>(
+            '[role="feed"] .date-divider'
+          )) {
+            // What the stylesheet makes of the lag it is told.
+            const text = line.querySelector('span');
+            const shown = text
+              ? Number.parseFloat(getComputedStyle(text).translate.split(' ')[1] ?? '0')
+              : 0;
+            furthest.day = Math.max(furthest.day, Math.abs(shown));
+          }
+          for (const part of document.querySelectorAll<HTMLElement>(
+            '[role="feed"] .event-row > *'
+          )) {
+            const shown = Number.parseFloat(part.style.translate.split(' ')[1] ?? '0');
+            furthest.event = Math.max(furthest.event, Math.abs(shown));
+          }
+          if (performance.now() - started < 1200) requestAnimationFrame(look);
+          else resolve(furthest);
+        };
+        requestAnimationFrame(look);
+      })
+  );
+  await flick(cdp);
+  // A finger put down while the chat still glides stops it, and stays there.
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: 206, y: 400 }],
+  });
+  const swing = await watching;
+  expect(swing.event).toBeGreaterThan(0.5);
+  expect(swing.day).toBeGreaterThan(0.5);
+  // Held for longer than a long press takes (the 1.2 seconds above): no menu of a message.
+  await expect(page.locator('.dialog-content-sheet')).toHaveCount(0);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+  // The same hold on a chat at rest is a long press.
+  await expect.poll(() => offPlace(page), { timeout: 5000 }).toBe(0);
+  const box = await page.evaluate(() => {
+    const feed = document.querySelector('[role="feed"]')?.getBoundingClientRect();
+    if (!feed) return null;
+    const middle = feed.top + feed.height / 2;
+    for (const bubble of document.querySelectorAll('[role="feed"] .message-content')) {
+      const { x, y, width, height } = bubble.getBoundingClientRect();
+      if (y > feed.top + 40 && y + height < middle + 200) return { x, y, width, height };
+    }
+    return null;
+  });
+  if (!box) throw new Error('no message to press');
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+  });
+  await expect(page.locator('.dialog-content-sheet')).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+});

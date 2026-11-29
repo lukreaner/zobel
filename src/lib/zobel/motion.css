@@ -385,3 +385,22 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
     transition: opacity 480ms ease-out 140ms;
   }
 }
+
+/* ── Lines across the chat swing with the messages ─────────────────────────────────────── */
+
+/*
+ * `message-physics.ts` moves what is inside a message by itself. The day, "new messages" and
+ * "read up to here" are a text between two rules that are no elements, so it tells the line how
+ * far it lags and this moves the three. The line itself stays put: the timeline measures it.
+ */
+html[data-zobel-motion='on'] .window-rows > .item > :is(.date-divider, .unread, .read-marker) > *,
+html[data-zobel-motion='on']
+  .window-rows
+  > .item
+  > :is(.date-divider, .unread, .read-marker)::before,
+html[data-zobel-motion='on']
+  .window-rows
+  > .item
+  > :is(.date-divider, .unread, .read-marker)::after {
+  translate: 0 var(--zobel-lag, 0);
+}

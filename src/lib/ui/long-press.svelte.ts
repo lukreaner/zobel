@@ -1,5 +1,6 @@
 import { hapticFeedback } from '#lib/platform/haptics.js';
 import { armTrailingClickSwallow, touchActive } from '#lib/ui/trailing-click.js';
+import { pressCaughtAScroll } from '#lib/zobel/scroll-stop.js';
 
 // iOS's own long press; Android's default is 400 ms plus the 150 ms its WebView adds.
 export const LONG_PRESS_MS = 500;
@@ -74,6 +75,8 @@ export class LongPress {
     this.touch = event.pointerType !== 'mouse';
     this.fired = false;
     if (event.pointerType === 'mouse') return;
+    // Zobel: a finger that stops a gliding list is not pressing on what is under it.
+    if (pressCaughtAScroll()) return;
     if (this.options.enabled && !this.options.enabled(event)) return;
 
     this.pressing = true;
