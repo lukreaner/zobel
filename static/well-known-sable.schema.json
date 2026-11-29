@@ -173,6 +173,16 @@
           "type": "boolean",
           "default": true
         },
+        "messagePhysics": {
+          "title": "Messages swing when scrolling",
+          "enum": [
+            "off",
+            "light",
+            "medium",
+            "strong"
+          ],
+          "default": "medium"
+        },
         "threadPresentation": {
           "title": "Threads and discussions",
           "enum": [
@@ -1100,6 +1110,16 @@
           "title": "Motion and touch feedback like an app",
           "type": "boolean",
           "default": true
+        },
+        "messagePhysics": {
+          "title": "Messages swing when scrolling",
+          "enum": [
+            "off",
+            "light",
+            "medium",
+            "strong"
+          ],
+          "default": "medium"
         },
         "threadPresentation": {
           "title": "Threads and discussions",

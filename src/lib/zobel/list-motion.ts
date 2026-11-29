@@ -3,6 +3,8 @@ import type { Attachment } from 'svelte/attachments';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { shouldReduceMotion } from '#lib/ui/motion.js';
 
+import { messagePhysics } from './message-physics.js';
+
 const MOVE_MS = 260;
 const EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const ROW = ':scope > .window-row';
@@ -92,7 +94,7 @@ const FADE_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
  * measures its rows and the first element in each, so only opacity is animated on those, and the
  * rise on the bubble inside.
  */
-export const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
+const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
   if (!preferences.zobelMotion) return;
   const rows = viewport.querySelector('.window-rows');
   if (!rows) return;
@@ -138,5 +140,13 @@ export const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
   observer.observe(rows, { childList: true });
   return () => {
     observer.disconnect();
+  };
+};
+
+/** Everything Zobel adds to how the messages of a chat move, for `TimelineList.svelte`. */
+export const timelineMotion: Attachment<HTMLElement> = (viewport) => {
+  const stop = [fadeInArrivals(viewport), messagePhysics(viewport)];
+  return () => {
+    for (const off of stop) off?.();
   };
 };

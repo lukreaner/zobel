@@ -209,3 +209,14 @@ html[data-zobel-look='messenger'][data-zobel-chat='one-to-one']
 html[data-zobel-look='messenger'] .composer {
   border-radius: calc(var(--zobel-bubble-radius) + var(--space-100));
 }
+
+/* ── Room between the messages ─────────────────────────────────────────────────────────── */
+
+/*
+ * Sable's bubble layout leaves two pixels between the messages of one sender, whatever "Message
+ * spacing" is set to, which reads as one crowded block. Six pixels keep them a group and still
+ * let each bubble stand for itself. The distance to the next sender grows by the same four.
+ */
+html[data-zobel-look='messenger'] .message.layout-bubble {
+  padding-bottom: calc(var(--space-100) + var(--space-050));
+}
