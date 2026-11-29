@@ -40,8 +40,8 @@ The sync script keeps Zobel's version of these and drops Sable's changes to them
   removed them.
 
 Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `scripts/zobel`), the
-end-to-end tests named `tests/e2e/zobel-*` and this page exist only in Zobel, so they never
-conflict.
+end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs`
+and this page exist only in Zobel, so they never conflict.
 
 ## Keeping the README's list current
 
@@ -93,6 +93,10 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `reorderSmoothly` (`src/lib/zobel/list-motion.ts`) to the list of rooms                                                                                                           |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
+| `src/lib/ui/long-press.svelte.ts`                                                      | `LongPress.start` asks `pressCaughtAScroll()` (`src/lib/zobel/scroll-stop.ts`) and ignores a finger that stopped a gliding list                                                            |
+| `crates/sable-core/src/view/mod.rs`, `crates/sable-core/src/view/room.rs`              | Declare `zobel_faces.rs` and, in `room_info`, ask it for the people of a chat without a picture that is no direct chat                                                                     |
+| `src/lib/features/sidebar/RoomNav.svelte`                                              | Asks `src/lib/zobel/chat-faces.ts` whose faces a row without a picture shows, and draws a single one with `src/lib/zobel/ChatFace.svelte`                                                  |
+| `src/lib/features/room/RoomView.svelte`                                                | The header of a chat without a picture shows its one other person (`soleFace()`)                                                                                                           |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/timeline.ts`             | Add the setting `hideBridgeMessages` and list it under Timeline, with the other hidden room events                                                                                         |
 | `src/lib/features/room/timeline/timeline-format.ts`                                    | `isVisibleEvent` asks `fromBridgeBot()` (`src/lib/zobel/bridge-bots.svelte.ts`)                                                                                                            |
 | `src/routes/(app)/+page.svelte`                                                        | Asks `startsInLastChat()` (`src/lib/zobel/start-page.ts`) before it restores the last chat                                                                                                 |
@@ -147,6 +151,32 @@ in the table above.
 
   After a merge from Sable has touched the room list, the timeline or the message field, run
   `tests/e2e/zobel-look.spec.ts`, with `ZOBEL_SHOTS=<directory>` to also get screenshots to look at.
+
+- **Stopping a scroll is no long press.** Sable times long presses itself (`LongPress`), so a
+  finger put down to stop a list that is still gliding, and left there, opened the menu of the
+  message or chat under it. `src/lib/zobel/scroll-stop.ts` notes in the capture phase when the
+  page last scrolled and whether a finger went down within 120 ms of that; `LongPress.start`
+  then does not start. This holds for every long press in the app, with or without Zobel's
+  motion. Tests: `src/lib/zobel/scroll-stop.test.ts` and the second test of
+  `tests/e2e/zobel-message-physics.spec.ts`.
+
+- **Faces for chats without a picture.** Sable shows the people of a room in place of a missing
+  picture only for a direct chat of several; every other room without one gets the symbol of
+  its kind. Chats bridged from another network are no direct chats to Matrix and mostly have no
+  picture, so a list of them was a column of the same symbol. Zobel's core names the people of
+  every plain chat without a picture (`crates/sable-core/src/view/zobel_faces.rs`, asked by
+  `room_info` and sent in Sable's own field `group_members`): the heroes the sync brings, or the
+  members already in the store for a room of up to 100 people, never a request to the server.
+  The bot of a bridge (`bridgebot` in the bridge state) is left out next to other people, the
+  latest sender comes first. `src/lib/zobel/chat-faces.ts` decides what the app draws from that.
+  In the messenger look a chat with one other person shows that person's picture, in the list,
+  in the chat's header and among search's chat matches; a group shows two faces the way Sable
+  draws a direct chat of several; a chat where nobody is known shows the first letter of its
+  name. Voice rooms, forums and spaces keep their symbols, and so does Sable's own look, which is
+  built around them. A bridge's portal only names the people who have written lately, so a quiet
+  group can show a letter until someone speaks. Tests: the unit tests in `zobel_faces.rs`
+  (`cargo test -p sable-core zobel_faces`), `src/lib/zobel/chat-faces.test.ts` and
+  `tests/e2e/zobel-chat-faces.spec.ts`, which needs the core rebuilt.
 
 - **Message field focus when opening a chat.** Sable focuses the message field of a chat opened
   from the list in the wide layout, which opens the keyboard on touch screens in the split view.
@@ -279,7 +309,11 @@ in the table above.
     message stays behind the scroll by a share that grows with its distance from the finger, and
     a spring pulls it back; rows may be pulled apart but are held before they overlap. Only what
     is inside a message is moved, with `translate`, since the timeline measures the row and its
-    first element. The browser scrolls by itself and this runs a frame behind on the thread that
+    first element. The lines between messages swing with them: a line about the room (who
+    joined, what was renamed) moves everything in it, and the day, "new messages" and "read up
+    to here" are told their lag in `--zobel-lag`, which `motion.css` applies to their text and
+    to the rules beside it, which are no elements. A row with nothing to move takes no part,
+    so it cannot hold back the rows beyond it. The browser scrolls by itself and this runs a frame behind on the thread that
     also builds the messages, so it can stutter on a busy phone, hence the strengths. A frame
     only writes: positions are read in the resize observer and in the scroll event's capture
     phase, when the browser has them at hand, and a row keeps its `translate` until everything is
