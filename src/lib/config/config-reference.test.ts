@@ -46,6 +46,8 @@ type Spec = Settings['specs'][number];
 
 const code = (value: unknown) => `\`${typeof value === 'string' ? value : JSON.stringify(value)}\``;
 
+const replacedText = (key: string) => `Read by older versions; use \`${key}\`.`;
+
 function settingSchema(spec: Spec, label: string | undefined): Schema {
   const schema: Schema = label ? { title: label } : {};
   switch (spec.type) {
@@ -66,6 +68,8 @@ function settingSchema(spec: Spec, label: string | undefined): Schema {
       else schema.enum = spec.values;
   }
   if (!PLATFORM_DEFAULTS.has(spec.key)) schema.default = spec.default;
+  if (spec.replacedBy)
+    Object.assign(schema, { deprecated: true, description: replacedText(spec.replacedBy) });
   return schema;
 }
 
@@ -117,7 +121,10 @@ function settingsMarkdown({ specs, placement }: Settings): string {
     for (const spec of entries) {
       const label = placement.get(spec.key)?.label;
       const scope = accountKeys.has(spec.key) ? '' : ' Deployment only.';
-      lines.push(`- \`${spec.key}\`${label ? ` (${label})` : ''}: ${describeValues(spec)}${scope}`);
+      const replaced = spec.replacedBy ? ` ${replacedText(spec.replacedBy)}` : '';
+      lines.push(
+        `- \`${spec.key}\`${label ? ` (${label})` : ''}: ${describeValues(spec)}${scope}${replaced}`
+      );
     }
   }
   return `${lines.join('\n')}\n`;
