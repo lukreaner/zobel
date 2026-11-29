@@ -647,6 +647,10 @@ async fn room_info(room: &Room, previous: Option<&RoomInfo>) -> RoomInfo {
     let latest_sender = latest_sender(room).await;
     let group_members = if is_direct && avatar_url.is_none() {
         group_members(room, latest_sender.as_ref()).await
+    } else if avatar_url.is_none() {
+        // Zobel: any other chat without a picture shows its people too.
+        let latest = latest_sender.as_ref().map(|latest| &*latest.user_id);
+        super::zobel_faces::room_faces(room, room_kind, latest).await
     } else {
         Vec::new()
     };

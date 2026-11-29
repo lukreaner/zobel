@@ -98,6 +98,7 @@
   import { offersCall, RoomCallSupport } from './room-call-support.svelte.js';
   import { refreshRoomMembers } from './room-member-refresh.svelte.js';
   import { mediaViewerState } from '#lib/ui/media/media-viewer-state.svelte.js';
+  import { soleFace } from '#lib/zobel/chat-faces.js';
 
   interface Props {
     roomId: string;
@@ -452,7 +453,7 @@
   voiceChatWidth.restore();
   let callShown = $derived(call.roomId === resolvedRoomId && (call.active || call.failure));
   let roomName = $derived(resolvedRoom ? resolvedRoom.display_name : roomId);
-  let roomAvatar = $derived(resolvedRoom?.avatar_url ?? null);
+  let roomAvatar = $derived(resolvedRoom?.avatar_url ?? soleFace(resolvedRoom)?.avatar_url ?? null);
   let roomTopic = $derived(resolvedRoom?.topic ?? null);
   let isTombstoned = $derived(resolvedRoom?.is_tombstoned ?? false);
 

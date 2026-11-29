@@ -13,6 +13,8 @@ mod search;
 mod space;
 mod state;
 mod thread;
+// Zobel: faces for chats without a picture.
+mod zobel_faces;
 
 pub use diff::map_diff;
 pub use directory::{public_room, room_preview_from_stripped_state, room_preview_view};

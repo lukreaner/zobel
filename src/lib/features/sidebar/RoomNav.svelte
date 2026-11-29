@@ -80,7 +80,9 @@
   } from './thread-sidebar.svelte.js';
   import RoomVoiceLive from './RoomVoiceLive.svelte';
   import { replacesOpenChat } from '#lib/zobel/room-history.svelte.js';
+  import { facesOf, hasFace, soleFace } from '#lib/zobel/chat-faces.js';
   import { messengerLook } from '#lib/zobel/chat-look.svelte.js';
+  import ChatFace from '#lib/zobel/ChatFace.svelte';
   import RoomRowTime from '#lib/zobel/RoomRowTime.svelte';
   import { reorderSmoothly } from '#lib/zobel/list-motion.js';
   import { claimedRoomIds, markRoomsRead } from './nav-rooms.js';
@@ -585,6 +587,8 @@
     {@const room = item.room}
     {@const name = room ? room.display_name : item.roomId}
     {@const avatarUrl = room ? room.display_avatar_url : null}
+    {@const faces = facesOf(room)}
+    {@const soleFaceOfRoom = soleFace(room)}
     {@const href = roomHref(item)}
     {@const active = pathname === href}
     {@const counts = room ? roomList.badgeUnreadFor(room) : NO_UNREAD}
@@ -669,7 +673,7 @@
             WARM_DWELL_MS
           )}
         >
-          {#if (room?.is_direct ?? false) || showsRoomAvatar(iconMode, collapsed, Boolean(avatarUrl))}
+          {#if (room?.is_direct ?? false) || showsRoomAvatar(iconMode, collapsed, Boolean(avatarUrl) || hasFace(room))}
             {#snippet glyph()}
               <RoomIcon
                 roomKind={room?.room_kind ?? null}
@@ -690,9 +694,11 @@
                 >
                   {@render glyph()}
                 </Avatar>
-              {:else if room && room.group_members.length > 0}
-                <GroupAvatar members={room.group_members.slice(0, 2)} />
-              {:else if room && (room.is_direct || unspacedSection)}
+              {:else if soleFaceOfRoom}
+                <ChatFace class="room-avatar-icon" member={soleFaceOfRoom} />
+              {:else if faces.length > 0}
+                <GroupAvatar members={faces.slice(0, 2)} />
+              {:else if room && (room.is_direct || unspacedSection || hasFace(room))}
                 <Avatar class="room-avatar-icon" id={item.roomId} {name} size="small" />
               {:else}
                 <div

@@ -72,7 +72,10 @@ html[data-zobel-look='messenger'] .room-list:not(.collapsed) .room-row .group-av
   font-size: var(--font-size-subheading);
 }
 
+/* The faces of a group fill the place of the picture: `GroupAvatar` sizes them by this. */
 html[data-zobel-look='messenger'] .room-list:not(.collapsed) .room-row .group-avatar {
+  --group-avatar-size: var(--zobel-list-avatar);
+
   height: var(--zobel-list-avatar);
   width: var(--zobel-list-avatar);
 }
