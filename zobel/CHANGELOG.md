@@ -1,5 +1,17 @@
 # Zobel Changelog
 
+## 0.9.0 (2026-11-29)
+
+### Features
+
+* A new page Settings → AI starts Zobel's AI features: voice messages can be turned into text, by Android's own speech recognition, by Whisper on the device with a model of your choice, or by a provider's API (OpenAI, Mistral, Google, Groq or your own server). The transcript appears under the voice message and folds away.
+
+### Fixes
+
+* Scrolling fast into the start or the end of a chat no longer ends flat: the messages swing on a little in the direction they were moving and settle, instead of only creeping back into place.
+
+Based on Sable 26.11.5.
+
 ## 0.8.0 (2026-11-29)
 
 ### Features
