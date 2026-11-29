@@ -79,12 +79,13 @@ export const reorderSmoothly: Attachment<HTMLElement> = (list) => {
 };
 
 const ARRIVE_MS = 180;
+const FADE_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
 
 /**
- * A message that arrives or is sent while the chat is at its newest end fades in. Sable puts it
- * there in one step. For the scrolling element of `TimelineList.svelte`. Only the new row's
- * opacity is animated: the timeline measures its rows, and anything that moved them would
- * mislead it.
+ * A chat's first messages fade in, and so does a message that arrives or is sent while the chat
+ * is at its newest end. Sable puts them there in one step. For the scrolling element of
+ * `TimelineList.svelte`. Only opacity is animated: the timeline measures its rows, and anything
+ * that moved them would mislead it.
  */
 export const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
   if (!preferences.zobelMotion) return;
@@ -95,7 +96,12 @@ export const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
   const observer = new MutationObserver((records) => {
     const settled = hadRows;
     hadRows = rows.childElementCount > 0;
-    if (!settled || shouldReduceMotion()) return;
+    if (shouldReduceMotion()) return;
+    if (!settled) {
+      // The chat's first messages: they replace an empty page, so all of them fade in together.
+      if (hadRows) rows.animate(FADE_IN, { duration: ARRIVE_MS, easing: 'ease-out' });
+      return;
+    }
     const last = rows.lastElementChild;
     if (!(last instanceof HTMLElement)) return;
     const arrived = records.some((record) => [...record.addedNodes].includes(last));
@@ -103,7 +109,7 @@ export const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
     // The new row has made the chat taller by its own height and the timeline has yet to follow.
     const fromEnd = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
     if (fromEnd > last.offsetHeight + 8) return;
-    last.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ARRIVE_MS, easing: 'ease-out' });
+    last.animate(FADE_IN, { duration: ARRIVE_MS, easing: 'ease-out' });
   });
   observer.observe(rows, { childList: true });
   return () => {

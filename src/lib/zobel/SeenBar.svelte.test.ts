@@ -215,3 +215,27 @@ test('a thread never read in has no button when the main read receipt is newer',
   expect(core.rpc.timeline.unreadDiagnostics).toHaveBeenCalled();
   expect(seenButton()).not.toBeInTheDocument();
 });
+
+test('an unread chat keeps the place of the button free until it shows', () => {
+  const view = render(SeenBar, {
+    manual: true,
+    receipt: held(null),
+    unread: true,
+    onSeen: vi.fn(),
+  });
+
+  const slot = view.container.querySelector('.seen-bar.expected');
+  expect(slot).toHaveAttribute('aria-hidden', 'true');
+  expect(slot).toHaveAttribute('inert');
+});
+
+test('a chat that is already read keeps no place free', () => {
+  const view = render(SeenBar, {
+    manual: true,
+    receipt: held(null),
+    unread: false,
+    onSeen: vi.fn(),
+  });
+
+  expect(view.container.querySelector('.seen-bar')).toBeNull();
+});

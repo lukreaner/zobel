@@ -93,6 +93,45 @@ test('a chat slides over the list, and arrives with something in it', async ({
   expect(slide).toEqual({ filled: true, pressed: true });
 });
 
+test('going from a tab back to the chats does not slide the last chat away', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await chat(me, 'Tabs');
+  await page.goto('/rooms');
+  await row(page, roomId).tap({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(page.getByText('Tabs 11', { exact: true })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  await settled(page);
+  // Back at the list, with the chat still behind it.
+  await page.goBack();
+  await expect(page.locator('.drawer-track.open')).toBeVisible();
+  await settled(page);
+
+  await page.locator('.navigation-panel .mobile-tools a.mobile-tool').last().tap();
+  await expect(page).toHaveURL(/\/profile$/);
+  await settled(page);
+
+  await page.evaluate(() => {
+    const track = document.querySelector('.drawer-track');
+    const record = window as unknown as { zobelSlides: number };
+    record.zobelSlides = 0;
+    track?.addEventListener('transitionrun', (event) => {
+      if (event.target === track) record.zobelSlides += 1;
+    });
+  });
+  await page.locator('.content-panel .mobile-tools a.mobile-tool').first().tap();
+  await expect(page.locator('.drawer-track.open')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.zobelJump === undefined))
+    .toBe(true);
+  expect(
+    await page.evaluate(() => (window as unknown as { zobelSlides: number }).zobelSlides)
+  ).toBe(0);
+});
+
 test('a drag tells the stylesheet how far it is and how to finish', async ({
   page,
   freshLogin,
