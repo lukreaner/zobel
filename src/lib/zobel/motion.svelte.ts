@@ -5,7 +5,7 @@ import { afterNextPaint } from '#lib/ui/after-paint.js';
 
 import { watchDrawer } from './drawer-motion.js';
 import './motion.css';
-import { listenForTaps } from './tap-feedback.js';
+import { endChatLeave, listenForTaps } from './tap-feedback.js';
 
 /** The pages behind the phone's bottom bar, apart from the chats themselves. */
 const TAB_PAGES = ['/navigate', '/inbox', '/bookmarks', '/profile', '/alerts'];
@@ -40,6 +40,8 @@ export function trackMotion(): void {
     document.documentElement.dataset.zobelJump = '';
   });
   afterNavigate(() => {
+    // The chat that was faded out for this change is gone, or has to show again.
+    endChatLeave();
     if (document.documentElement.dataset.zobelJump === undefined) return;
     settle?.();
     settle = afterNextPaint(() => {

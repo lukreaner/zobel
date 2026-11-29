@@ -10,8 +10,77 @@ html[data-zobel-motion='on'] {
   --zobel-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --zobel-ease-leave: cubic-bezier(0.4, 0, 1, 1);
   --zobel-page-ms: 420ms;
-  --zobel-sheet-ms: 380ms;
+  --zobel-sheet-ms: 500ms;
   --zobel-leave-ms: 220ms;
+
+  /*
+   * Springs, as iOS and the Android skins from China move things: the step response of a damped
+   * spring, sampled for `linear()`. The soft one overshoots its goal by one percent and is for
+   * surfaces that arrive, the lively one by nine and is for small things that answer a finger.
+   * Both have come to rest at the end of the duration, most of the way after half of it.
+   */
+  --zobel-spring-soft: linear(
+    0,
+    0.037,
+    0.1258,
+    0.2404,
+    0.363,
+    0.4823,
+    0.5912,
+    0.6864,
+    0.7666,
+    0.8319,
+    0.8838,
+    0.9237,
+    0.9535,
+    0.9751,
+    0.9901,
+    1,
+    1.0061,
+    1.0095,
+    1.0109,
+    1.011,
+    1.0104,
+    1.0092,
+    1.0079,
+    1.0065,
+    1.0053,
+    1.0041,
+    1.0031,
+    1.0023,
+    1
+  );
+  --zobel-spring-lively: linear(
+    0,
+    0.0626,
+    0.2111,
+    0.3966,
+    0.5839,
+    0.7506,
+    0.8848,
+    0.9829,
+    1.0469,
+    1.0818,
+    1.0943,
+    1.0913,
+    1.0787,
+    1.0617,
+    1.0437,
+    1.0273,
+    1.0138,
+    1.0036,
+    0.9968,
+    0.9928,
+    0.9912,
+    0.9912,
+    0.9922,
+    0.9937,
+    0.9954,
+    0.997,
+    0.9984,
+    0.9994,
+    1
+  );
 
   /* How far the list stays behind while a chat covers it. */
   --zobel-list-lag: 70%;
@@ -26,6 +95,14 @@ html[data-zobel-motion='on'] {
   }
 }
 
+/* A sheet that springs up rises a few pixels past its place. This strip below it, in its own
+   colour, keeps the page behind from showing through there. */
+html[data-zobel-motion='on'] .dialog-content-sheet {
+  box-shadow:
+    var(--shadow-dialog),
+    0 2rem 0 0 var(--surface-container);
+}
+
 @keyframes zobel-sheet-out {
   to {
     transform: translateY(100%);
@@ -35,7 +112,7 @@ html[data-zobel-motion='on'] {
 @media (prefers-reduced-motion: no-preference) {
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
     .dialog-content-sheet[data-state='open'] {
-    animation: zobel-sheet-in var(--zobel-sheet-ms) var(--zobel-ease);
+    animation: zobel-sheet-in var(--zobel-sheet-ms) var(--zobel-spring-soft);
   }
 
   /* A sheet flicked away is already below the edge and leaves without an animation. */
@@ -46,14 +123,14 @@ html[data-zobel-motion='on'] {
 
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
     .dialog-content-sheet.sheet-settling {
-    transition: transform var(--zobel-sheet-ms) var(--zobel-ease);
+    transition: transform var(--zobel-sheet-ms) var(--zobel-spring-soft);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) and (width < 42rem) {
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
     .dialog-content-verification[data-state='open'] {
-    animation: zobel-sheet-in var(--zobel-sheet-ms) var(--zobel-ease);
+    animation: zobel-sheet-in var(--zobel-sheet-ms) var(--zobel-spring-soft);
   }
 
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
@@ -136,6 +213,14 @@ html[data-zobel-motion='on'] {
       var(--zobel-slide-ease, var(--zobel-ease));
   }
 
+  /* Messages fade in when the timeline uncovers them. Where it shows them as they come,
+     `fadeInArrivals` in `list-motion.ts` does the same once the first are there. */
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .timeline-viewport:not(.initial)
+    .window-rows {
+    animation: zobel-fade-in 180ms ease-out;
+  }
+
   /* Leaving a tab for the chats: `trackMotion()` marks the page, and nothing slides. The class is
      doubled to outweigh Sable's own rule for the strip. */
   html[data-zobel-motion='on'][data-zobel-jump] .drawer-viewport > .drawer-track.drawer-track {
@@ -167,13 +252,19 @@ html[data-zobel-motion='on'] {
   }
 }
 
+@keyframes zobel-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes zobel-fade-out {
   to {
     opacity: 0;
   }
 }
 
-/* ── A press shows the moment the finger lands ─────────────────────────────────────────── */
+/* ── A press shows the moment the finger lands, and lets go with a spring ──────────────── */
 
 @media (pointer: coarse) {
   /* Sable fades the pressed state in over 150 ms, which a quick tap never gets to see. */
@@ -182,9 +273,17 @@ html[data-zobel-motion='on'] {
   }
 
   /* The row keeps its pressed state from the tap until its chat is on screen. */
-  html[data-zobel-motion='on'] .room-row[data-zobel-pressed]::after {
+  html[data-zobel-motion='on'] .room-list .room-row[data-zobel-pressed]::after {
     opacity: 1;
     transition: none;
+  }
+
+  /* A tap leaves the keyboard's focus on the row, which Sable shows like a hover. With no
+     keyboard in use that is a second highlighted row beside the pressed one. */
+  html[data-zobel-motion='on'] .room-row-wrap:focus-within:not(:has(:focus-visible)) {
+    --room-icon-plate: initial;
+
+    background: transparent;
   }
 
   html[data-zobel-motion='on']
@@ -194,10 +293,19 @@ html[data-zobel-motion='on'] {
       [data-disabled]
     ) {
     transition-duration: 0s, 60ms, 60ms;
+    transition-timing-function: ease-out;
   }
 }
 
 @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  /* Pressed things give way a little, and come back with a spring when the finger lifts. */
+  html[data-zobel-motion='on']:not([data-reduced-motion='on']) :is(.btn, .option-card) {
+    transition:
+      background-color var(--motion-normal) var(--motion-easing-standard),
+      translate var(--motion-fast) var(--ease-smooth-out),
+      scale 420ms var(--zobel-spring-lively);
+  }
+
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
     :is(.btn, .option-card):active:not(
       :disabled,
@@ -206,5 +314,74 @@ html[data-zobel-motion='on'] {
       [data-no-button-motion]
     ) {
     scale: 0.96;
+  }
+
+  /* Small round buttons need more of it to show at all. */
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .btn.icon-button:active:not(:disabled, [aria-disabled='true'], [data-no-button-motion]) {
+    scale: 0.88;
+  }
+
+  /* The bottom bar: the icon dips under the finger, and the marker glides over with a spring. */
+  html[data-zobel-motion='on']:not([data-reduced-motion='on']) .mobile-tool .mobile-icon {
+    transition: scale 420ms var(--zobel-spring-lively);
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on']) .mobile-tool:active .mobile-icon {
+    scale: 0.84;
+    transition: scale 60ms ease-out;
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .mobile-tools
+    .mobile-tools-row::before {
+    transition:
+      translate 460ms var(--zobel-spring-soft),
+      opacity var(--motion-normal) var(--motion-easing-standard);
+  }
+}
+
+/* Next to the chat, the list keeps the open chat marked. The mark moves the moment another
+   row is tapped, not only when that chat has opened, so two rows are never lit together. */
+@media (--app-layout) and (pointer: coarse) {
+  html[data-zobel-motion='on']
+    .room-list:has(.room-row[data-zobel-pressed])
+    .room-row.room-row[aria-current='page']:not([data-zobel-pressed]) {
+    --room-icon-plate: initial;
+
+    background: transparent;
+  }
+}
+
+/* ── The list of chats on a phone has no selected chat ─────────────────────────────────── */
+
+/*
+ * Sable keeps the open chat marked in the list, which is right where the chat stands next to the
+ * list. On a phone the list is a screen of its own: tapping another chat lit two rows at once,
+ * and coming back the old mark just stood there. As in the lists of iOS, a row is lit while its
+ * chat is on top of the list, and the light fades once the list is back.
+ */
+@media (--compact-layout) {
+  html[data-zobel-motion='on'] .drawer-track .room-list .room-row.room-row[aria-current='page'] {
+    --room-icon-plate: initial;
+
+    background: transparent;
+  }
+
+  html[data-zobel-motion='on']
+    .drawer-track:not(.open)
+    .room-list
+    .room-row[aria-current='page']::after {
+    opacity: 1;
+    transition: none;
+  }
+}
+
+@media (--compact-layout) and (prefers-reduced-motion: no-preference) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .drawer-track.open
+    .room-list
+    .room-row[aria-current='page']:not([data-zobel-pressed])::after {
+    transition: opacity 480ms ease-out 140ms;
   }
 }

@@ -79,37 +79,61 @@ export const reorderSmoothly: Attachment<HTMLElement> = (list) => {
 };
 
 const ARRIVE_MS = 180;
+const RISE_MS = 420;
+/** The soft spring of `motion.css`, which a script cannot read from there in time. */
+const SPRING =
+  'linear(0, 0.037, 0.1258, 0.2404, 0.363, 0.4823, 0.5912, 0.6864, 0.7666, 0.8319, 0.8838, 0.9237, 0.9535, 0.9751, 0.9901, 1, 1.0061, 1.0095, 1.0109, 1.011, 1.0104, 1.0092, 1.0079, 1.0065, 1.0053, 1.0041, 1.0031, 1.0023, 1)';
 const FADE_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
 
 /**
- * A chat's first messages fade in, and so does a message that arrives or is sent while the chat
- * is at its newest end. Sable puts them there in one step. For the scrolling element of
- * `TimelineList.svelte`. Only opacity is animated: the timeline measures its rows, and anything
- * that moved them would mislead it.
+ * A chat's messages fade in when they replace an empty page or another chat's, and a message that
+ * arrives or is sent while the chat is at its newest end fades in and rises into place. Sable
+ * puts them there in one step. For the scrolling element of `TimelineList.svelte`. The timeline
+ * measures its rows and the first element in each, so only opacity is animated on those, and the
+ * rise on the bubble inside.
  */
 export const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
   if (!preferences.zobelMotion) return;
   const rows = viewport.querySelector('.window-rows');
   if (!rows) return;
-  let hadRows = rows.childElementCount > 0;
+  let first = rows.firstElementChild;
+  let last = rows.lastElementChild;
 
   const observer = new MutationObserver((records) => {
-    const settled = hadRows;
-    hadRows = rows.childElementCount > 0;
-    if (shouldReduceMotion()) return;
-    if (!settled) {
-      // The chat's first messages: they replace an empty page, so all of them fade in together.
-      if (hadRows) rows.animate(FADE_IN, { duration: ARRIVE_MS, easing: 'ease-out' });
+    const before = { first, last };
+    first = rows.firstElementChild;
+    last = rows.lastElementChild;
+    if (shouldReduceMotion() || !(last instanceof HTMLElement) || last === before.last) return;
+
+    // Nothing of what was there is left: these are a chat's first messages, another chat's, or a
+    // far jump within this one. Scrolling always keeps one end of what was there.
+    const replaced = !before.first?.isConnected && !before.last?.isConnected;
+    if (replaced) {
+      rows.animate(FADE_IN, { duration: ARRIVE_MS, easing: 'ease-out' });
       return;
     }
-    const last = rows.lastElementChild;
-    if (!(last instanceof HTMLElement)) return;
-    const arrived = records.some((record) => [...record.addedNodes].includes(last));
+
+    const newest = last;
+    const arrived =
+      before.last?.isConnected === true &&
+      records.some((record) => [...record.addedNodes].includes(newest));
     if (!arrived) return;
     // The new row has made the chat taller by its own height and the timeline has yet to follow.
     const fromEnd = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
-    if (fromEnd > last.offsetHeight + 8) return;
-    last.animate(FADE_IN, { duration: ARRIVE_MS, easing: 'ease-out' });
+    if (fromEnd > newest.offsetHeight + 8) return;
+    newest.animate(FADE_IN, { duration: ARRIVE_MS, easing: 'ease-out' });
+    const bubble = newest.querySelector<HTMLElement>('.message > .message-content');
+    if (!bubble) return;
+    const own = bubble.parentElement?.classList.contains('align-own') ?? false;
+    const end = getComputedStyle(bubble).direction === 'rtl' ? 'left' : 'right';
+    const origin = `bottom ${own ? end : end === 'right' ? 'left' : 'right'}`;
+    bubble.animate(
+      [
+        { transform: 'translateY(0.75rem) scale(0.94)', transformOrigin: origin },
+        { transform: 'none', transformOrigin: origin },
+      ],
+      { duration: RISE_MS, easing: SPRING }
+    );
   });
   observer.observe(rows, { childList: true });
   return () => {

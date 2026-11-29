@@ -130,7 +130,9 @@ test('the messenger look puts a list menu, times and bubbles in place', async ({
   await expect(
     page.locator('.room-nav-actions').getByRole('link', { name: 'Message search' })
   ).toBeHidden();
-  const search = page.locator('.zobel-floating-bar').getByRole('link', { name: 'Message search' });
+  const search = page
+    .locator('.zobel-floating-bar')
+    .getByRole('link', { name: 'Search chats and messages' });
   await expect(search).toBeVisible();
   await shot(page, 'messenger-phone-floating');
   await floating.click();

@@ -47,6 +47,7 @@
   import SearchStarter from './SearchStarter.svelte';
   import { SenderDirectory, type SenderIdentity } from './sender-directory.svelte.js';
   import { focusSearchWhenOpened } from '#lib/zobel/search-focus.js';
+  import ChatMatches from '#lib/zobel/ChatMatches.svelte';
 
   interface Props {
     panel?: boolean;
@@ -602,6 +603,7 @@
       />
     </div>
 
+    {#if !panel}<ChatMatches query={field.chips.length === 0 ? field.draft : ''} />{/if}
     {#if search.parsed.unsupported.length > 0}
       <p class="notice">
         {i18n.t('search.unsupported', { operators: search.parsed.unsupported.join(', ') })}
