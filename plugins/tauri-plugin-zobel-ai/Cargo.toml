@@ -19,6 +19,9 @@ hex = "0.4"
 tokio = { workspace = true }
 # TLS comes from the app's other reqwest users (rustls).
 reqwest = { version = "0.13", default-features = false, features = ["stream"] }
+# The app's HTTP setup: on Android rustls must not fall back to the platform verifier,
+# which nobody initialises there and which panics (and so ends the app) when used.
+sable-core = { path = "../../crates/sable-core", version = "0.1.0" }
 whisper-rs = { version = "0.16", default-features = false, features = ["raw-api"] }
 
 [build-dependencies]

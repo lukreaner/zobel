@@ -29,6 +29,7 @@
   import TimelineLiveLocation from '../timeline/TimelineLiveLocation.svelte';
   import TimelinePoll from '../timeline/TimelinePoll.svelte';
   import VoiceTranscript from '#lib/zobel/ai/VoiceTranscript.svelte';
+  import { mayBeSpeech } from '#lib/zobel/ai/speech.js';
   import {
     hasRoomMediaPreviews,
     useRoomMediaPreviews,
@@ -252,7 +253,7 @@
       playback={item.content.kind === 'video' ? item.content.playback : null}
       onOpen={item.event_id ? () => onOpenMedia?.(item.event_id ?? '') : undefined}
     />
-    {#if item.content.kind === 'audio' && item.content.voice && item.event_id}
+    {#if item.content.kind === 'audio' && item.event_id && mayBeSpeech(item.content)}
       <VoiceTranscript
         eventId={item.event_id}
         source={item.content.source}

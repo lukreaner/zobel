@@ -10015,6 +10015,7 @@ dependencies = [
  "base64 0.23.1",
  "hex",
  "reqwest 0.13.5",
+ "sable-core",
  "serde",
  "serde_json",
  "sha2 0.11.1",
