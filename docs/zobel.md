@@ -91,6 +91,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/room-navigation.ts`                                             | A chat opened from the list on a phone waits for `chatDrawn()` (`src/lib/zobel/chat-drawn.ts`) before it slides in                                                                         |
 | `src/lib/features/room/timeline/TimelineList.svelte`                                   | Takes what it shows while loading from `src/lib/zobel/TimelinePlaceholder.svelte` and attaches `timelineMotion` (`src/lib/zobel/list-motion.ts`)                                           |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `reorderSmoothly` (`src/lib/zobel/list-motion.ts`) to the list of rooms                                                                                                           |
+| `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `rubberBand` (`src/lib/zobel/rubber-band.ts`) to the element that scrolls the list                                                                                                |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
 | `src/lib/ui/long-press.svelte.ts`                                                      | `LongPress.start` asks `pressCaughtAScroll()` (`src/lib/zobel/scroll-stop.ts`) and ignores a finger that stopped a gliding list                                                            |
@@ -319,6 +320,15 @@ in the table above.
     phase, when the browser has them at hand, and a row keeps its `translate` until everything is
     at rest, because giving it and taking it away each cost a layout. `timelineMotion` in
     `list-motion.ts` starts it together with the fades.
+  - The list of chats gives way at its ends like a rubber band (`src/lib/zobel/rubber-band.ts`).
+    The page has `overscroll-behavior: none`, so the browser stops a list dead where it ends and
+    shows none of Android's own overscroll. Pulled past an end the list follows the finger by
+    less and less (the curve iOS uses), and one that glides into an end is carried past it by
+    half the speed it arrived with; a spring without overshoot brings it back. The scrolling
+    element is moved as a whole, with `translate`, and cut off with `clip-path` where that
+    would push it over its neighbours. Moving what is inside it instead would mislead Sable's
+    `VirtualWindow`, which measures the rows against the element on every scroll. The module is
+    an attachment for any element that scrolls up and down; so far only the list of chats has it.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal
@@ -327,6 +337,7 @@ in the table above.
 
   Tests: `src/lib/zobel/drawer-motion.test.ts`, `src/lib/zobel/list-motion.test.ts`,
   `src/lib/zobel/message-physics.test.ts`, `tests/e2e/zobel-message-physics.spec.ts`,
+  `src/lib/zobel/rubber-band.test.ts`, `tests/e2e/zobel-rubber-band.spec.ts`,
   `node --test scripts/zobel/postcss-hover.test.mjs` and, in the browser,
   `tests/e2e/zobel-motion.spec.ts`. Run the last one after a merge from Sable has touched
   `MobileNavDrawer.svelte`, `DialogFrame.svelte` or the room list.
