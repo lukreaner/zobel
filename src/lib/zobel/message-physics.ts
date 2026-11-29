@@ -70,10 +70,14 @@ function resting(lag: Lag): boolean {
   return Math.abs(lag.offset) < 0.1 && Math.abs(lag.speed) < 2;
 }
 
-/** What moves in a row, and where its own styles already put it. */
+/**
+ * What moves in a row, and where its own styles already put it. A part with `lined` is not moved
+ * itself: it is told the lag in `--zobel-lag`, and `motion.css` moves what is in it.
+ */
 interface Part {
   element: HTMLElement;
   base: number;
+  lined: boolean;
 }
 
 interface Row {
@@ -85,20 +89,33 @@ interface Row {
 }
 
 const MOVED = ':scope > .message-content, :scope > .sender-avatar-button, :scope > .avatar-root';
+/** Lines across the chat: the day, "new messages" and "read up to here". */
+const LINED = '.date-divider, .unread, .read-marker';
 
 /**
- * Only what is inside a message moves. The timeline measures each row and the first element in
- * it, and would be misled if those were not where it put them.
+ * Only what is inside the elements of a row moves. The timeline measures each row and the first
+ * element in it, and would be misled if those were not where it put them. So a message moves its
+ * bubble and the sender's picture, a line about the room (who joined, what was renamed) all that
+ * is in it, and a line across the chat is told the lag, since the rules left and right of its
+ * text are no elements a script could move.
  */
 function partsOf(row: Element): Part[] {
-  const message = row.querySelector(':scope > .message');
-  if (!message) return [];
-  return [...message.querySelectorAll<HTMLElement>(MOVED)].map((element) => {
-    // Sable nudges the sender's picture with `translate` itself; the lag comes on top of that.
-    const own = getComputedStyle(element).translate;
-    const base = own === 'none' ? 0 : Number.parseFloat(own.split(' ')[1] ?? '0');
-    return { element, base: Number.isFinite(base) ? base : 0 };
-  });
+  const parts: Part[] = [];
+  for (const child of row.children) {
+    if (!(child instanceof HTMLElement)) continue;
+    if (child.matches(LINED)) {
+      parts.push({ element: child, base: 0, lined: true });
+      continue;
+    }
+    const moved = child.matches('.message:not(.event-row)') ? MOVED : ':scope > *';
+    for (const element of child.querySelectorAll<HTMLElement>(moved)) {
+      // Sable nudges the sender's picture with `translate` itself; the lag comes on top of that.
+      const own = getComputedStyle(element).translate;
+      const base = own === 'none' ? 0 : Number.parseFloat(own.split(' ')[1] ?? '0');
+      parts.push({ element, base: Number.isFinite(base) ? base : 0, lined: false });
+    }
+  }
+  return parts;
 }
 
 /**
@@ -125,7 +142,7 @@ export function withoutOverlap(
 const SQUEEZE_PX = 2;
 
 /**
- * Messages that swing along when the chat is scrolled fast (Appearance → "Messages swing when
+ * Messages, and the lines between them, that swing along when the chat is scrolled fast (Appearance → "Messages swing when
  * scrolling"): each stays a little behind the scroll, more the further it is from the finger, and
  * a spring pulls it back. For the scrolling element of `TimelineList.svelte`.
  *
@@ -142,6 +159,9 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   if (!list) return;
 
   let rows: Row[] = [];
+  /** The rows with something to move. One without takes no part: held in its place it would
+      hold back the rows beyond it, which may not come closer to a neighbour than `SQUEEZE_PX`. */
+  let swinging: Row[] = [];
   let known = new Map<Element, Row>();
   let listTop = 0;
   let viewTop = 0;
@@ -176,6 +196,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     }
     known = next;
     rows = [...next.values()];
+    swinging = rows.filter((row) => row.parts.length > 0);
     stale = false;
   };
 
@@ -191,8 +212,9 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     if (rounded === 0 && !moved.has(row)) return;
     row.shown = rounded;
     moved.add(row);
-    for (const { element, base } of row.parts) {
-      element.style.translate = `0 ${String(base + rounded)}px`;
+    for (const { element, base, lined } of row.parts) {
+      if (lined) element.style.setProperty('--zobel-lag', `${String(rounded)}px`);
+      else element.style.translate = `0 ${String(base + rounded)}px`;
     }
   };
 
@@ -200,7 +222,10 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     for (const row of rows) row.lag = AT_REST;
     for (const row of moved) {
       row.shown = 0;
-      for (const { element } of row.parts) element.style.translate = '';
+      for (const { element, lined } of row.parts) {
+        if (lined) element.style.removeProperty('--zobel-lag');
+        else element.style.translate = '';
+      }
     }
     moved.clear();
   };
@@ -227,9 +252,9 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     let moving = now - scrolledAt < STILL_SCROLLING_MS;
     let nearest = 0;
     let closest = Infinity;
-    const lags = rows.map((row, index) => {
+    const lags = swinging.map((row, index) => {
       const centre = listTop + row.top + row.height / 2 - top;
-      if (row.parts.length === 0 || centre < -view / 2 || centre > view * 1.5) {
+      if (centre < -view / 2 || centre > view * 1.5) {
         row.lag = AT_REST;
         return 0;
       }
@@ -245,7 +270,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
       return row.lag.offset;
     });
     const shown = withoutOverlap(lags, nearest, SQUEEZE_PX);
-    rows.forEach((row, index) => {
+    swinging.forEach((row, index) => {
       show(row, shown[index] ?? 0);
     });
     if (moving) frame = requestAnimationFrame(step);
