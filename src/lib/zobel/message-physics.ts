@@ -77,7 +77,7 @@ export function springBack(lag: Lag, seconds: number, pull: Spring = ROW_SPRING)
   return { offset, speed };
 }
 
-export function resting(lag: Lag): boolean {
+function resting(lag: Lag): boolean {
   return Math.abs(lag.offset) < 0.1 && Math.abs(lag.speed) < 2;
 }
 

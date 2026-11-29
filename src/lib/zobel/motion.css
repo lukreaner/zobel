@@ -404,3 +404,16 @@ html[data-zobel-motion='on']
   > :is(.date-divider, .unread, .read-marker)::after {
   translate: 0 var(--zobel-lag, 0);
 }
+
+/* ── The list of chats may stretch at its ends ─────────────────────────────────────────── */
+
+/*
+ * The page has `overscroll-behavior: none`, which is right for the page: it must not be dragged
+ * about as a whole. But a list that passes a pull at its end on to the page gets no effect of
+ * its own either. Keeping the pull makes the browser show its own there: Android's stretch
+ * (WebView 144 and later), the bounce on Apple's systems. Where the browser has none,
+ * `edge-stretch.ts` stands in. Not behind the setting: this is the system's behaviour, not Zobel's.
+ */
+.room-nav-content {
+  overscroll-behavior-y: contain;
+}
