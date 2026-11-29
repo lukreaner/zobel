@@ -1,5 +1,68 @@
 [
   {
+    "version": "0.8.0",
+    "date": "2026-11-29",
+    "sable": {
+      "version": "26.11.5",
+      "commit": "2d348c7e7e4e5143a0bf43538d76107c08e28f9f"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Settings → About has a changelog: for each of the latest releases it lists what Zobel changed and what came from Sable since the release before.",
+          "In the messenger look, chats without a picture of their own show the person you are talking to, two faces for a group or the first letter of the name, instead of the room symbol. This mostly concerns chats bridged from other networks.",
+          "The list of chats no longer stops dead at its first and last chat: it shows the system's own effect there, which on Android is the stretch (Android System WebView 144 or later; with an older one Zobel stretches the list itself).",
+          "New setting \"Hide what bridges write themselves\" (Settings → Timeline): chats bridged from Signal, WhatsApp and other networks leave out the notices of the bridge's bot and its changes to the chat's name, topic and picture."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "The lines between messages (the day, \"new messages\", who joined or renamed the chat) now swing with the messages when a chat is scrolled, instead of standing still between them.",
+          "Putting a finger down to stop a list that is still scrolling no longer counts as a long press on the message or chat under it."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Features",
+            "items": [
+              "In a call's focus view, the participant strip can be hidden so a screen share fills the space, with anyone speaking still shown over it.",
+              "A watched screen share in a call can be zoomed and panned.",
+              "A message can be edited while it is still sending, from the hover toolbar, the context menu or a long press.",
+              "Hold Shift while pointing at a message to show all of its actions in the hover toolbar, or turn on \"Show all message actions\" to always show them.",
+              "The message hover toolbar shows your three most recent reactions.",
+              "New join requests show as a dot on the members button and as a card above the member list, with approve and deny buttons. A space shows the same card in the sidebar.",
+              "Recent reactions in the message hover toolbar grow on hover and show their name in a tooltip. A setting hides them from the toolbar.",
+              "Ctrl+Alt+Up and Down move to the previous or next sidebar destination: Home, Rooms, Direct messages or a space.",
+              "Sync on notification also works after Android has closed Sable.",
+              "Android has a \"Sync on notification\" setting, off by default. When a notification arrives while Sable runs in the background, it syncs for a few seconds so the conversation is ready when you open it.",
+              "The clock format and first day of the week follow the system settings by default."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Message previews such as linked-message quotes and notification snippets no longer cut an emoji or accented letter in half before the ellipsis.",
+              "Deletions, reactions and edits in encrypted rooms no longer leave a stale \"Encrypted message\" entry in the notifications inbox.",
+              "Spaces in Jump to room are listed by their most recently active room instead of by name.",
+              "Notifications show the sender's avatar in group chats, and the avatar you set for someone with a nickname.",
+              "Custom emotes in reply previews, thread summaries, the room list and notifications appear where they were sent.",
+              "Settings section headings use the main text colour so they stay readable.",
+              "Per-space pronouns, names, avatars and colours in a room come from the parent space the room names, so everyone in that space sees the same ones. Adding a room to a space that isn't invite-only sets it as the room's parent when you have the rights, and removing it clears that.",
+              "The rules section now show the icon you set for a space on this device."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.7.0",
     "date": "2026-11-29",
     "sable": {

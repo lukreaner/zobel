@@ -1,5 +1,21 @@
 # Zobel Changelog
 
+## 0.8.0 (2026-11-29)
+
+### Features
+
+* Settings → About has a changelog: for each of the latest releases it lists what Zobel changed and what came from Sable since the release before.
+* In the messenger look, chats without a picture of their own show the person you are talking to, two faces for a group or the first letter of the name, instead of the room symbol. This mostly concerns chats bridged from other networks.
+* The list of chats no longer stops dead at its first and last chat: it shows the system's own effect there, which on Android is the stretch (Android System WebView 144 or later; with an older one Zobel stretches the list itself).
+* New setting "Hide what bridges write themselves" (Settings → Timeline): chats bridged from Signal, WhatsApp and other networks leave out the notices of the bridge's bot and its changes to the chat's name, topic and picture.
+
+### Fixes
+
+* The lines between messages (the day, "new messages", who joined or renamed the chat) now swing with the messages when a chat is scrolled, instead of standing still between them.
+* Putting a finger down to stop a list that is still scrolling no longer counts as a long press on the message or chat under it.
+
+Based on Sable 26.11.5.
+
 ## 0.7.0 (2026-11-29)
 
 ### Features
