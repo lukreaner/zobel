@@ -1,0 +1,213 @@
+import type { Attachment } from 'svelte/attachments';
+
+import { clamp } from '#lib/clamp.js';
+import { preferences } from '#lib/settings/preferences.svelte.js';
+import { shouldReduceMotion } from '#lib/ui/motion.js';
+
+import { AT_REST, spring, springBack, type Lag } from './message-physics.js';
+
+/*
+ * The numbers of Android's own stretch (`EdgeEffect` since Android 12): how much a pull
+ * stretches, the spring that lets go of it, and how much of a fling's speed goes into it.
+ */
+const LINEAR_STRETCH = 0.016;
+const EXPONENTIAL_STRETCH = 0.016;
+const PULL_THAT_STRETCHES_MOST = 0.33;
+const RELEASE = spring(24.657 / (2 * Math.PI), 0.98);
+const ABSORBED = 13;
+
+const SLOWEST_PX_S = 250;
+/** Scroll events further apart than this are not one movement. */
+const ONE_MOVEMENT_MS = 100;
+/** A finger has to move this far before it is clear whether it moves up and down or sideways. */
+const DECIDED_PX = 8;
+
+/**
+ * Whether the browser stretches or bounces a list at its ends by itself, so that nothing here has
+ * to stand in for it. Apple's browsers always have; Android's WebView does for a list inside a
+ * page since version 144 (on Android 12 and later, which a page cannot tell reliably and which
+ * nearly every phone with such a WebView has).
+ */
+export function browserStretches(userAgent: string): boolean {
+  if (/\b(iPhone|iPad|iPod|Macintosh)\b/.test(userAgent) && !/\bChrom(e|ium)\//.test(userAgent)) {
+    return true;
+  }
+  const chrome = /\bChrome\/(\d+)/.exec(userAgent);
+  return /\bAndroid\b/.test(userAgent) && chrome !== null && Number(chrome[1]) >= 144;
+}
+
+/**
+ * By how much of its height a list is stretched when it is pulled `pulled` of its height past
+ * its end: Android's curve, which rises fast at first and comes to about three percent.
+ */
+export function stretchOf(pulled: number): number {
+  const pull = clamp(pulled, 0, 1);
+  return (
+    LINEAR_STRETCH * pull +
+    EXPONENTIAL_STRETCH * (1 - Math.exp((-pull * Math.E) / PULL_THAT_STRETCHES_MOST))
+  );
+}
+
+/**
+ * The speed a list arriving at its end at `scrollPxPerS` (positive toward the end of the list)
+ * goes on pulling at that end with, in pixels a second down the screen.
+ */
+export function absorbed(scrollPxPerS: number): number {
+  return Math.abs(scrollPxPerS) < SLOWEST_PX_S ? 0 : -scrollPxPerS * ABSORBED;
+}
+
+function atRest(lag: Lag): boolean {
+  return Math.abs(lag.offset) < 0.5 && Math.abs(lag.speed) < 20;
+}
+
+/**
+ * Stretches a list at its ends the way Android does, where the browser stops it dead and has no
+ * such effect of its own (see `browserStretches`): pulled past an end the list is stretched from
+ * that end, one that glides into an end takes the speed up as a stretch, and a spring lets go.
+ * For an element that scrolls up and down.
+ *
+ * The element is scaled as a whole and cut off where it would grow out of its place, so whatever
+ * measures inside it, as Sable's list of chats does for the rows it draws, sees nothing of it.
+ * Behind "Motion and touch feedback like an app".
+ */
+export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
+  if (!preferences.zobelMotion || browserStretches(navigator.userAgent)) return;
+
+  /** How far the list is pulled past an end, in pixels: past its start is positive. */
+  let lag: Lag = AT_REST;
+  let frame = 0;
+  let lastTime = 0;
+  let touching = false;
+  let height = scroller.clientHeight;
+  /** Where the finger was when the list reached its start or its end under it. */
+  let startY: number | null = null;
+  let endY: number | null = null;
+  let downAt: { x: number; y: number } | null = null;
+  let sideways: boolean | null = null;
+  let lastTop = scroller.scrollTop;
+  let lastAt = 0;
+  let speed = 0;
+
+  const show = (pulledPx: number): void => {
+    const scale = 1 + stretchOf(Math.abs(pulledPx) / Math.max(height, 1));
+    if (scale < 1.0002) {
+      scroller.style.scale = '';
+      scroller.style.transformOrigin = '';
+      scroller.style.clipPath = '';
+      return;
+    }
+    const fromStart = pulledPx > 0;
+    scroller.style.transformOrigin = fromStart ? 'center top' : 'center bottom';
+    scroller.style.scale = `1 ${scale.toFixed(4)}`;
+    // Cut off what the stretch pushes out of the element's place, over its neighbours.
+    const cut = (height * (1 - 1 / scale)).toFixed(1);
+    scroller.style.clipPath = fromStart ? `inset(0 0 ${cut}px 0)` : `inset(${cut}px 0 0 0)`;
+  };
+
+  const step = (now: number): void => {
+    frame = 0;
+    const side = Math.sign(lag.offset) || Math.sign(lag.speed);
+    const next = springBack(lag, Math.min((now - lastTime) / 1000, 0.05), RELEASE);
+    lag = { offset: clamp(next.offset, -height, height), speed: next.speed };
+    lastTime = now;
+    // An end only stretches outward: back in its shape the list stays there.
+    if (atRest(lag) || Math.sign(lag.offset) === -side) {
+      lag = AT_REST;
+      show(0);
+      return;
+    }
+    show(lag.offset);
+    frame = requestAnimationFrame(step);
+  };
+
+  const letGo = (): void => {
+    if (frame !== 0 || (lag.offset === 0 && lag.speed === 0)) return;
+    lastTime = performance.now();
+    frame = requestAnimationFrame(step);
+  };
+
+  const hold = (pulledPx: number): void => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lag = { offset: pulledPx, speed: 0 };
+    show(pulledPx);
+  };
+
+  const scrolled = (): void => {
+    const now = performance.now();
+    const top = scroller.scrollTop;
+    const before = lastTop;
+    const earlier = speed;
+    const passed = now - lastAt;
+    speed = passed > 0 && passed < ONE_MOVEMENT_MS ? ((top - before) / passed) * 1000 : 0;
+    lastTop = top;
+    lastAt = now;
+    if (touching || frame !== 0 || shouldReduceMotion()) return;
+    height = scroller.clientHeight;
+    // A jump, as to the start of the list at the press of a key, is no glide.
+    if (Math.abs(top - before) > height) return;
+    const end = scroller.scrollHeight - height;
+    const arrived = (top <= 0 && before > 0) || (top >= end - 0.5 && before < end - 0.5);
+    if (!arrived) return;
+    // The last step is cut short by the end itself, so the one before it tells the speed better.
+    const arriving = Math.abs(earlier) > Math.abs(speed) && earlier * speed > 0 ? earlier : speed;
+    const pull = absorbed(arriving);
+    if (pull === 0) return;
+    lag = { offset: 0, speed: pull };
+    letGo();
+  };
+
+  const moved = (event: TouchEvent): void => {
+    const touch = event.touches.item(0);
+    if (!touch || event.touches.length > 1 || shouldReduceMotion()) return;
+    downAt ??= { x: touch.clientX, y: touch.clientY };
+    if (sideways === null) {
+      const across = Math.abs(touch.clientX - downAt.x);
+      const along = Math.abs(touch.clientY - downAt.y);
+      if (Math.max(across, along) >= DECIDED_PX) sideways = across > along;
+    }
+    if (sideways !== false) return;
+    const y = touch.clientY;
+    const top = scroller.scrollTop;
+    const end = scroller.scrollHeight - height;
+    startY = top <= 0 ? (startY ?? y) : null;
+    endY = top >= end - 0.5 ? (endY ?? y) : null;
+    if (startY !== null && y > startY) hold(Math.min(y - startY, height));
+    else if (endY !== null && y < endY) hold(-Math.min(endY - y, height));
+    else if (lag.offset !== 0) letGo();
+  };
+
+  const down = (event: TouchEvent): void => {
+    touching = true;
+    startY = null;
+    endY = null;
+    sideways = null;
+    height = scroller.clientHeight;
+    const touch = event.touches.item(0);
+    downAt = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    // Caught while the spring lets go, it waits as it is for what the finger does.
+    if (frame !== 0) hold(lag.offset);
+  };
+
+  const up = (event: TouchEvent): void => {
+    if (event.touches.length > 0) return;
+    touching = false;
+    downAt = null;
+    letGo();
+  };
+
+  scroller.addEventListener('scroll', scrolled, { passive: true });
+  scroller.addEventListener('touchstart', down, { passive: true });
+  scroller.addEventListener('touchmove', moved, { passive: true });
+  scroller.addEventListener('touchend', up, { passive: true });
+  scroller.addEventListener('touchcancel', up, { passive: true });
+  return () => {
+    cancelAnimationFrame(frame);
+    scroller.removeEventListener('scroll', scrolled);
+    scroller.removeEventListener('touchstart', down);
+    scroller.removeEventListener('touchmove', moved);
+    scroller.removeEventListener('touchend', up);
+    scroller.removeEventListener('touchcancel', up);
+    show(0);
+  };
+};
