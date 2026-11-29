@@ -7,14 +7,14 @@ import { formatListTime } from './list-time.js';
 
 // Tuesday, 1 September 2026, early afternoon.
 const now = new Date(2026, 8, 1, 14, 30).getTime();
-const previousClock = preferences.hour24Clock;
+const previousClock = preferences.clockFormat;
 
 beforeEach(() => {
-  setPreference('hour24Clock', true);
+  setPreference('clockFormat', '24');
 });
 
 afterEach(() => {
-  setPreference('hour24Clock', previousClock);
+  setPreference('clockFormat', previousClock);
 });
 
 test('a message from today shows its time', () => {
