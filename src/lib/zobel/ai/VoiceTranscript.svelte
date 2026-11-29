@@ -1,0 +1,223 @@
+<!--
+  Under a voice message: the button that transcribes it, its progress, and the transcript,
+  which folds away. Shows nothing while speech to text is off (Settings → AI).
+-->
+<script lang="ts">
+  import ArrowClockwiseIcon from 'phosphor-svelte/lib/ArrowClockwiseIcon';
+  import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+  import SubtitlesIcon from 'phosphor-svelte/lib/SubtitlesIcon';
+  import XIcon from 'phosphor-svelte/lib/XIcon';
+
+  import { useCoreClient } from '#lib/core/context.js';
+  import { i18n } from '#lib/i18n.js';
+  import Button from '#lib/ui/primitives/Button.svelte';
+  import IconButton from '#lib/ui/primitives/IconButton.svelte';
+
+  import { errorMessage } from './messages.js';
+  import { activeEngine } from './settings.svelte.js';
+  import {
+    cancelTranscription,
+    failureOf,
+    jobOf,
+    setCollapsed,
+    transcribe,
+    transcriptOf,
+  } from './transcripts.svelte.js';
+
+  interface Props {
+    eventId: string;
+    source: string;
+    mime: string | null;
+  }
+
+  let { eventId, source, mime }: Props = $props();
+  const core = useCoreClient();
+
+  let transcript = $derived(transcriptOf(eventId));
+  let job = $derived(jobOf(eventId));
+  let failure = $derived(failureOf(eventId));
+  let engine = $derived(activeEngine());
+  let open = $derived(transcript ? !transcript.collapsed : false);
+  const textId = $props.id();
+
+  function start(): void {
+    void transcribe(core, { eventId, source, mime });
+  }
+</script>
+
+{#if transcript}
+  <div class="voice-transcript">
+    <button
+      type="button"
+      class="transcript-toggle"
+      aria-expanded={open}
+      aria-controls={textId}
+      onclick={() => setCollapsed(eventId, open)}
+    >
+      <SubtitlesIcon aria-hidden="true" />
+      <span>{i18n.t('zobel.ai.transcript')}</span>
+      <CaretDownIcon
+        class={open ? 'transcript-caret open' : 'transcript-caret'}
+        aria-hidden="true"
+      />
+    </button>
+    {#if open}
+      <p class="transcript-text" id={textId} dir="auto">
+        {#if transcript.text}{transcript.text}{:else}<em>{i18n.t('zobel.ai.nothingHeard')}</em>{/if}
+      </p>
+    {/if}
+  </div>
+{:else if job}
+  <div class="voice-transcript working" aria-live="polite">
+    <span class="transcript-status">
+      {#if !job.started}
+        {i18n.t('zobel.ai.waiting')}
+      {:else if job.progress !== null && job.progress > 0}
+        {i18n.t('zobel.ai.transcribingPercent', { percent: Math.round(job.progress) })}
+      {:else}
+        {i18n.t('zobel.ai.transcribing')}
+      {/if}
+    </span>
+    <span class="transcript-bar" aria-hidden="true">
+      <span
+        class={['transcript-fill', { indeterminate: !job.progress }]}
+        style:scale={job.progress ? `${job.progress / 100} 1` : null}
+      ></span>
+    </span>
+    <IconButton
+      variant="ghost"
+      size="small"
+      label={i18n.t('zobel.ai.cancel')}
+      onclick={() => cancelTranscription(eventId)}
+    >
+      <XIcon />
+    </IconButton>
+  </div>
+{:else if failure && engine !== 'off'}
+  <div class="voice-transcript failed" role="status">
+    <span class="transcript-status">{errorMessage(failure)}</span>
+    <Button size="small" variant="ghost" onclick={start}>
+      <ArrowClockwiseIcon aria-hidden="true" />
+      {i18n.t('common.retry')}
+    </Button>
+  </div>
+{:else if engine !== 'off'}
+  <div class="voice-transcript">
+    <button type="button" class="transcript-toggle transcribe" onclick={start}>
+      <SubtitlesIcon aria-hidden="true" />
+      <span>{i18n.t('zobel.ai.transcribe')}</span>
+    </button>
+  </div>
+{/if}
+
+<style>
+  .voice-transcript {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-100) var(--space-200);
+    /* The message already leaves a gap above; the button's own height adds enough. */
+    margin-top: calc(-1 * var(--space-100));
+    max-width: 100%;
+  }
+
+  .transcript-toggle {
+    align-items: center;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-pill, 999px);
+    color: var(--surface-var-on-container);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-size: var(--font-size-small);
+    gap: var(--space-100);
+    margin-inline-start: calc(-1 * var(--space-100));
+    min-height: var(--control-height-small);
+    padding: 0 var(--space-100);
+  }
+
+  .transcript-toggle:focus-visible {
+    outline: 2px solid var(--primary-main);
+  }
+
+  @media (hover: hover) {
+    .transcript-toggle:hover {
+      background: var(--surface-container-high, rgb(127 127 127 / 0.12));
+      color: var(--surface-on-container, inherit);
+    }
+  }
+
+  .transcribe {
+    color: var(--primary-main);
+  }
+
+  .voice-transcript :global(.transcript-caret) {
+    transition: rotate 180ms var(--zobel-spring-soft, ease-out);
+    rotate: -90deg;
+  }
+
+  .voice-transcript :global(.transcript-caret.open) {
+    rotate: 0deg;
+  }
+
+  .transcript-text {
+    flex-basis: 100%;
+    line-height: var(--line-height-body);
+    margin: 0;
+    overflow-wrap: anywhere;
+    unicode-bidi: plaintext;
+    user-select: text;
+    white-space: pre-wrap;
+  }
+
+  .transcript-status {
+    color: var(--surface-var-on-container);
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .failed .transcript-status {
+    color: var(--danger-main, var(--surface-var-on-container));
+  }
+
+  .transcript-bar {
+    background: var(--primary-container);
+    block-size: 4px;
+    border-radius: 2px;
+    flex: 1;
+    min-inline-size: 3rem;
+    overflow: hidden;
+  }
+
+  .transcript-fill {
+    background: var(--primary-main);
+    block-size: 100%;
+    display: block;
+    transform-origin: left center;
+    transition: scale 200ms linear;
+  }
+
+  .transcript-fill.indeterminate {
+    animation: transcript-wait 1.4s ease-in-out infinite;
+    inline-size: 30%;
+  }
+
+  @keyframes transcript-wait {
+    from {
+      translate: -100% 0;
+    }
+
+    to {
+      translate: 340% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .transcript-fill.indeterminate {
+      animation: none;
+      inline-size: 100%;
+      opacity: 0.4;
+    }
+  }
+</style>

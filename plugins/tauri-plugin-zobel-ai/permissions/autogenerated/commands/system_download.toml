@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-system-download"
+description = "Enables the system_download command without any pre-configured scope."
+commands.allow = ["system_download"]
+
+[[permission]]
+identifier = "deny-system-download"
+description = "Denies the system_download command without any pre-configured scope."
+commands.deny = ["system_download"]

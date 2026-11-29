@@ -1,0 +1,17 @@
+"$schema" = "schemas/schema.json"
+[default]
+description = "Transcribes voice messages with Whisper, manages its models, and reaches the system's speech recognition on Android."
+permissions = [
+  "allow-status",
+  "allow-download-model",
+  "allow-cancel-download",
+  "allow-delete-model",
+  "allow-transcribe",
+  "allow-cancel-transcription",
+  "allow-system-status",
+  "allow-system-download",
+  "allow-system-transcribe",
+  "allow-system-cancel",
+  "allow-check-permissions",
+  "allow-request-permissions",
+]

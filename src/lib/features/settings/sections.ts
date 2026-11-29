@@ -4,6 +4,7 @@ import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import LockKeyIcon from 'phosphor-svelte/lib/LockKeyIcon';
 import UserCircleIcon from 'phosphor-svelte/lib/UserCircleIcon';
+import SparkleIcon from 'phosphor-svelte/lib/SparkleIcon';
 
 import {
   SETTINGS_ACCOUNT_SECTION,
@@ -17,6 +18,7 @@ import AboutSettings from './AboutSettings.svelte';
 import DevicesSettings from './DevicesSettings.svelte';
 import EmoteSettings from '#lib/features/emotes/EmoteSettings.svelte';
 import KeyboardSettings from './KeyboardSettings.svelte';
+import AiSettings from '#lib/zobel/ai/AiSettings.svelte';
 
 export interface StandaloneSection {
   id: string;
@@ -56,7 +58,7 @@ export const settingsNavGroups: SettingsNavGroup[] = [
   {
     id: 'behavior',
     label: 'settings.navGroups.behavior',
-    sections: ['notifications', 'calls', 'search', 'developer'],
+    sections: ['notifications', 'calls', 'search', 'ai', 'developer'],
   },
   { id: 'about', sections: ['about'] },
 ];
@@ -85,6 +87,13 @@ const standaloneSections: StandaloneSection[] = [
     label: 'settings.security',
     icon: LockKeyIcon,
     component: DevicesSettings,
+  },
+  // Zobel: its own page for AI features (docs/zobel.md, "AI").
+  {
+    id: 'ai',
+    label: 'zobel.ai.title',
+    icon: SparkleIcon,
+    component: AiSettings,
   },
   {
     id: 'about',

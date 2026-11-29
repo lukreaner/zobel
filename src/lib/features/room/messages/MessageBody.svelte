@@ -28,6 +28,7 @@
   import { redactedLabel } from './redacted-label';
   import TimelineLiveLocation from '../timeline/TimelineLiveLocation.svelte';
   import TimelinePoll from '../timeline/TimelinePoll.svelte';
+  import VoiceTranscript from '#lib/zobel/ai/VoiceTranscript.svelte';
   import {
     hasRoomMediaPreviews,
     useRoomMediaPreviews,
@@ -251,6 +252,13 @@
       playback={item.content.kind === 'video' ? item.content.playback : null}
       onOpen={item.event_id ? () => onOpenMedia?.(item.event_id ?? '') : undefined}
     />
+    {#if item.content.kind === 'audio' && item.content.voice && item.event_id}
+      <VoiceTranscript
+        eventId={item.event_id}
+        source={item.content.source}
+        mime={item.content.mime}
+      />
+    {/if}
     {#if showCaption && item.content.html}
       <FormattedBody html={item.content.html} {senderTimezone} {onMatrixLink} />
     {:else if showCaption && item.content.caption}

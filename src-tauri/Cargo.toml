@@ -54,6 +54,8 @@ tauri-plugin-clipboard-manager = "2.4.1"
 # returns the keys a UnifiedPush distributor produces.
 tauri-plugin-notifications = { version = "0.5.0", git = "https://github.com/SableClient/tauri-plugin-notifications.git", rev = "b97e58f58dc04dc75c9e62e95ccb04f5202d47c5", default-features = false }
 sable-core = { path = "../crates/sable-core", version = "0.1.0" }
+# Zobel: voice messages to text (docs/zobel.md, "AI").
+tauri-plugin-zobel-ai = { path = "../plugins/tauri-plugin-zobel-ai", version = "0.1.0" }
 tokio = { workspace = true }
 # default-features drags in reqwest and native-tls; ureq is a sync rustls
 # transport with no async runtime of its own.
