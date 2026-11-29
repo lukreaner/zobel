@@ -199,3 +199,82 @@ test('the lines between messages swing too, and stopping the scroll is no long p
   await expect(page.locator('.dialog-content-sheet')).toBeVisible();
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 });
+
+test('arriving at the end of the chat fast, the messages swing on and come back', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await me.createRoom({ name: `Ende ${String(Date.now())}` });
+  for (let index = 0; index < 40; index += 1) {
+    await me.sendMessage(
+      roomId,
+      `Ende ${String(index)} ${'und noch etwas Text '.repeat(index % 4)}`
+    );
+  }
+  await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
+  await expect(page.getByText(/^Ende 3\d/).first()).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await page.waitForFunction(() => {
+    const feed = document.querySelector('[role="feed"]');
+    return (
+      feed !== null &&
+      feed.scrollHeight - feed.clientHeight - feed.scrollTop < 2 &&
+      document.getAnimations().every((animation) => animation.playState !== 'running')
+    );
+  });
+  const cdp = await page.context().newCDPSession(page);
+
+  // How far a flick carries depends on how fast this machine sends the finger's moves, hence
+  // more than one try.
+  await expect(async () => {
+    // Some way up from the end: further than the finger moves, so the chat arrives there gliding.
+    await page.evaluate(() => {
+      const feed = document.querySelector('[role="feed"]');
+      if (feed) feed.scrollTop = feed.scrollHeight - feed.clientHeight - 420;
+    });
+    await expect.poll(() => offPlace(page), { timeout: 5000 }).toBe(0);
+    // The furthest a message was above its place (which is where it swings on to), and whether
+    // the chat reached its end.
+    const watching = page.evaluate(
+      () =>
+        new Promise<{ above: number; atEnd: boolean }>((resolve) => {
+          const feed = document.querySelector('[role="feed"]');
+          const started = performance.now();
+          let above = 0;
+          const look = (): void => {
+            for (const bubble of document.querySelectorAll<HTMLElement>(
+              '[role="feed"] .message-content'
+            )) {
+              above = Math.min(
+                above,
+                Number.parseFloat(bubble.style.translate.split(' ')[1] ?? '0')
+              );
+            }
+            if (performance.now() - started < 2000) {
+              requestAnimationFrame(look);
+              return;
+            }
+            const atEnd =
+              feed !== null && feed.scrollHeight - feed.clientHeight - feed.scrollTop < 2;
+            resolve({ above, atEnd });
+          };
+          requestAnimationFrame(look);
+        })
+    );
+    // A finger flicking up the screen in long strides, which scrolls toward the newest message.
+    const x = 206;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y: 620 }],
+    });
+    for (let y = 556; y >= 300; y -= 64) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const seen = await watching;
+    expect(seen.atEnd).toBe(true);
+    // Staying behind the scroll puts a message below its place; above it is the swing after.
+    expect(seen.above).toBeLessThan(-3);
+  }).toPass({ timeout: 40_000 });
+  await expect.poll(() => offPlace(page), { timeout: 5000 }).toBe(0);
+});

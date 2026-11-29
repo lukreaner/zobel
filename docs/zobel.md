@@ -329,7 +329,10 @@ in the table above.
     also builds the messages, so it can stutter on a busy phone, hence the strengths. A frame
     only writes: positions are read in the resize observer and in the scroll event's capture
     phase, when the browser has them at hand, and a row keeps its `translate` until everything is
-    at rest, because giving it and taking it away each cost a layout. `timelineMotion` in
+    at rest, because giving it and taking it away each cost a layout. At the start and the end of
+    the chat the browser stops the scroll dead; a chat that arrives there fast (`carriedOn()`)
+    lets its messages keep part of that speed, so they swing on past their places by up to
+    about the strength's limit and come back, instead of only creeping back from behind. `timelineMotion` in
     `list-motion.ts` starts it together with the fades.
   - The list of chats shows the system's overscroll at its ends. The page has
     `overscroll-behavior: none`, and a list that passes a pull at its end on to the page gets no
