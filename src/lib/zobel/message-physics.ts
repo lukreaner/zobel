@@ -1,0 +1,302 @@
+import type { Attachment } from 'svelte/attachments';
+
+import { clamp } from '#lib/clamp.js';
+import { preferences } from '#lib/settings/preferences.svelte.js';
+import { shouldReduceMotion } from '#lib/ui/motion.js';
+
+export type PhysicsStrength = 'off' | 'light' | 'medium' | 'strong';
+
+/** How much of what a row would stay behind by it really does, and how far at most, in pixels. */
+const STRENGTH: Record<PhysicsStrength, { gain: number; limit: number }> = {
+  off: { gain: 0, limit: 0 },
+  light: { gain: 0.55, limit: 10 },
+  medium: { gain: 1, limit: 18 },
+  strong: { gain: 1.7, limit: 30 },
+};
+
+/** A row this far from the finger stays behind by the largest share. */
+const REACH_PX = 1500;
+const LARGEST_SHARE = 0.45;
+/** The spring that pulls a row back: about two and a half swings a second, soon at rest. */
+const SWING = 2 * Math.PI * 2.4;
+const STIFFNESS = SWING * SWING;
+const DAMPING = 2 * 0.72 * SWING;
+const LONGEST_STEP_S = 0.008;
+/** A scroll counts as going on for this long after the browser last reported one. */
+const STILL_SCROLLING_MS = 150;
+
+/** How far a row is from its place, in pixels down the screen, and how fast that changes. */
+export interface Lag {
+  offset: number;
+  speed: number;
+}
+
+export const AT_REST: Lag = { offset: 0, speed: 0 };
+
+/**
+ * The share of a scroll that a row stays behind by: none under the finger, more the further away
+ * it is, as in the message lists of iOS, where the bubbles seem to hang on springs.
+ */
+export function shareBehind(distancePx: number): number {
+  return Math.min(Math.abs(distancePx) / REACH_PX, LARGEST_SHARE);
+}
+
+/** The lag after the list has scrolled by `scrolledPx` (down the list is positive). */
+export function scrollLag(
+  lag: Lag,
+  scrolledPx: number,
+  distancePx: number,
+  strength: PhysicsStrength
+): Lag {
+  const { gain, limit } = STRENGTH[strength];
+  const offset = clamp(lag.offset + scrolledPx * shareBehind(distancePx) * gain, -limit, limit);
+  return { offset, speed: lag.speed };
+}
+
+/** The lag `seconds` later, with the spring pulling the row back to its place. */
+export function springBack(lag: Lag, seconds: number): Lag {
+  let { offset, speed } = lag;
+  let left = seconds;
+  while (left > 0) {
+    const step = Math.min(left, LONGEST_STEP_S);
+    speed += (-STIFFNESS * offset - DAMPING * speed) * step;
+    offset += speed * step;
+    left -= step;
+  }
+  return { offset, speed };
+}
+
+function resting(lag: Lag): boolean {
+  return Math.abs(lag.offset) < 0.1 && Math.abs(lag.speed) < 2;
+}
+
+/** What moves in a row, and where its own styles already put it. */
+interface Part {
+  element: HTMLElement;
+  base: number;
+}
+
+interface Row {
+  top: number;
+  height: number;
+  parts: Part[];
+  lag: Lag;
+  shown: number;
+}
+
+const MOVED = ':scope > .message-content, :scope > .sender-avatar-button, :scope > .avatar-root';
+
+/**
+ * Only what is inside a message moves. The timeline measures each row and the first element in
+ * it, and would be misled if those were not where it put them.
+ */
+function partsOf(row: Element): Part[] {
+  const message = row.querySelector(':scope > .message');
+  if (!message) return [];
+  return [...message.querySelectorAll<HTMLElement>(MOVED)].map((element) => {
+    // Sable nudges the sender's picture with `translate` itself; the lag comes on top of that.
+    const own = getComputedStyle(element).translate;
+    const base = own === 'none' ? 0 : Number.parseFloat(own.split(' ')[1] ?? '0');
+    return { element, base: Number.isFinite(base) ? base : 0 };
+  });
+}
+
+/**
+ * Where each row is drawn, given how far each lags, top to bottom. Rows lag by different amounts,
+ * which may pull them apart but must not push them into each other: a row is held where it would
+ * come closer than `squeeze` pixels to its neighbour on the side of the finger.
+ */
+export function withoutOverlap(
+  lags: readonly number[],
+  nearest: number,
+  squeeze: number
+): number[] {
+  const shown = [...lags];
+  for (let index = nearest + 1; index < shown.length; index += 1) {
+    shown[index] = Math.max(shown[index] ?? 0, (shown[index - 1] ?? 0) - squeeze);
+  }
+  for (let index = nearest - 1; index >= 0; index -= 1) {
+    shown[index] = Math.min(shown[index] ?? 0, (shown[index + 1] ?? 0) + squeeze);
+  }
+  return shown;
+}
+
+/** Rows may come this much closer to each other than the timeline laid them out. */
+const SQUEEZE_PX = 2;
+
+/**
+ * Messages that swing along when the chat is scrolled fast (Appearance → "Messages swing when
+ * scrolling"): each stays a little behind the scroll, more the further it is from the finger, and
+ * a spring pulls it back. For the scrolling element of `TimelineList.svelte`.
+ *
+ * The browser scrolls the list by itself and this runs a frame behind it, on the same thread
+ * that builds the messages. On a busy phone the swing can therefore stutter, which is why it can
+ * be made weaker or switched off. To add as little to that thread's work as it can, a frame only
+ * writes: the positions it needs are read when the browser has just worked them out anyway, in
+ * the resize observer and in the scroll event before anyone has changed the page.
+ */
+export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
+  const strength = preferences.messagePhysics;
+  if (!preferences.zobelMotion || strength === 'off') return;
+  const list = viewport.querySelector('.window-rows');
+  if (!list) return;
+
+  let rows: Row[] = [];
+  let known = new Map<Element, Row>();
+  let listTop = 0;
+  let viewTop = 0;
+  let view = viewport.clientHeight;
+  let top = viewport.scrollTop;
+  /** Set when the list changed and has not been measured since. */
+  let stale = true;
+  /** A change of what is in the list also moves the scroll position, without anything moving. */
+  let skip = true;
+  let finger: number | null = null;
+  let frame = 0;
+  let lastTop = top;
+  let lastTime = 0;
+  let scrolledAt = 0;
+
+  const measure = (): void => {
+    const next = new Map<Element, Row>();
+    viewTop = viewport.getBoundingClientRect().top;
+    view = viewport.clientHeight;
+    top = viewport.scrollTop;
+    listTop = list.getBoundingClientRect().top - viewTop + top;
+    for (const element of list.children) {
+      if (!(element instanceof HTMLElement)) continue;
+      const row = known.get(element);
+      next.set(element, {
+        top: element.offsetTop,
+        height: element.offsetHeight,
+        parts: row?.parts ?? partsOf(element),
+        lag: row?.lag ?? AT_REST,
+        shown: row?.shown ?? 0,
+      });
+    }
+    known = next;
+    rows = [...next.values()];
+    stale = false;
+  };
+
+  /** Rows that carry a `translate` of their own, which they keep until everything is at rest. */
+  const moved = new Set<Row>();
+
+  // A message that is moved for the first time, or no longer at all, makes the browser lay the
+  // row out again. So a row keeps its `translate` while the list is in motion, also at nought,
+  // and all of them give it up together at the end.
+  const show = (row: Row, offset: number): void => {
+    const rounded = Math.round(offset * 10) / 10;
+    if (rounded === row.shown && (rounded !== 0 || moved.has(row))) return;
+    if (rounded === 0 && !moved.has(row)) return;
+    row.shown = rounded;
+    moved.add(row);
+    for (const { element, base } of row.parts) {
+      element.style.translate = `0 ${String(base + rounded)}px`;
+    }
+  };
+
+  const rest = (): void => {
+    for (const row of rows) row.lag = AT_REST;
+    for (const row of moved) {
+      row.shown = 0;
+      for (const { element } of row.parts) element.style.translate = '';
+    }
+    moved.clear();
+  };
+
+  const step = (now: number): void => {
+    frame = 0;
+    if (shouldReduceMotion()) {
+      rest();
+      return;
+    }
+    const seconds = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    // A jump or a list that changed: the position is another, but nothing scrolled.
+    const jumped = skip || Math.abs(top - lastTop) > view * 0.9;
+    const scrolled = jumped ? 0 : top - lastTop;
+    lastTop = top;
+    skip = false;
+    // Only when the list changed without changing its size, which the resize observer misses.
+    if (stale) measure();
+
+    const from = finger ?? view / 2;
+    // The scroll itself keeps this going: a frame that sees no movement must not end it, or the
+    // next one would start over with nothing to compare its position to.
+    let moving = now - scrolledAt < STILL_SCROLLING_MS;
+    let nearest = 0;
+    let closest = Infinity;
+    const lags = rows.map((row, index) => {
+      const centre = listTop + row.top + row.height / 2 - top;
+      if (row.parts.length === 0 || centre < -view / 2 || centre > view * 1.5) {
+        row.lag = AT_REST;
+        return 0;
+      }
+      const distance = centre - from;
+      if (Math.abs(distance) < closest) {
+        closest = Math.abs(distance);
+        nearest = index;
+      }
+      const pushed = scrolled === 0 ? row.lag : scrollLag(row.lag, scrolled, distance, strength);
+      row.lag = springBack(pushed, seconds);
+      if (resting(row.lag)) row.lag = scrolled === 0 ? AT_REST : row.lag;
+      else moving = true;
+      return row.lag.offset;
+    });
+    const shown = withoutOverlap(lags, nearest, SQUEEZE_PX);
+    rows.forEach((row, index) => {
+      show(row, shown[index] ?? 0);
+    });
+    if (moving) frame = requestAnimationFrame(step);
+    else rest();
+  };
+
+  // Before the timeline's own listener, which changes the page: here the position costs nothing.
+  const scrolled = (event: Event): void => {
+    if (event.target !== viewport) return;
+    top = viewport.scrollTop;
+    scrolledAt = performance.now();
+    if (frame !== 0) return;
+    // The first move of a scroll is lost to this, a few pixels that nothing would show.
+    lastTop = top;
+    lastTime = scrolledAt;
+    frame = requestAnimationFrame(step);
+  };
+
+  const touched = (event: TouchEvent): void => {
+    const touch = event.touches.item(0);
+    if (touch) finger = touch.clientY - viewTop;
+  };
+  const wheeled = (event: WheelEvent): void => {
+    finger = event.clientY - viewTop;
+  };
+
+  const changed = new MutationObserver(() => {
+    stale = true;
+    skip = true;
+  });
+  changed.observe(list, { childList: true });
+  // Runs right after the browser has laid the page out, so measuring here asks for nothing extra.
+  const resized = new ResizeObserver(() => {
+    measure();
+    skip = true;
+  });
+  resized.observe(list);
+  resized.observe(viewport);
+
+  document.addEventListener('scroll', scrolled, { capture: true, passive: true });
+  viewport.addEventListener('touchstart', touched, { passive: true });
+  viewport.addEventListener('touchmove', touched, { passive: true });
+  viewport.addEventListener('wheel', wheeled, { passive: true });
+  return () => {
+    cancelAnimationFrame(frame);
+    changed.disconnect();
+    resized.disconnect();
+    document.removeEventListener('scroll', scrolled, { capture: true });
+    viewport.removeEventListener('touchstart', touched);
+    viewport.removeEventListener('touchmove', touched);
+    viewport.removeEventListener('wheel', wheeled);
+    rest();
+  };
+};

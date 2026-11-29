@@ -5,6 +5,7 @@ import LockSimpleIcon from 'phosphor-svelte/lib/LockSimpleIcon';
 import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
 import PaintBrushIcon from 'phosphor-svelte/lib/PaintBrushIcon';
 import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
+import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
 import { hasDeploymentTheme } from '#lib/deployment/theme.svelte.js';
 import { chooseChatLook } from '#lib/zobel/chat-look.svelte.js';
 import type { SettingsCategory } from '../registry';
@@ -55,6 +56,22 @@ export const appearanceCategory: SettingsCategory = {
       description: 'zobel.motionHint',
       terms: ['zobel.motionTerms'],
       type: 'boolean',
+    },
+    {
+      key: 'messagePhysics',
+      section: 'look',
+      icon: WaveSineIcon,
+      name: 'zobel.messagePhysics',
+      description: 'zobel.messagePhysicsHint',
+      terms: ['zobel.messagePhysicsTerms'],
+      type: 'select',
+      options: [
+        { value: 'off', label: 'zobel.messagePhysicsOff' },
+        { value: 'light', label: 'zobel.messagePhysicsLight' },
+        { value: 'medium', label: 'zobel.messagePhysicsMedium' },
+        { value: 'strong', label: 'zobel.messagePhysicsStrong' },
+      ],
+      shownWhen: { key: 'zobelMotion', value: true },
     },
     {
       key: 'theme',

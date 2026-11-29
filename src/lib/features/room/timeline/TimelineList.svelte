@@ -90,7 +90,7 @@
   } from '#lib/zobel/manual-read-receipts.svelte.js';
   import SeenBar from '#lib/zobel/SeenBar.svelte';
   import HoldVisibleReceipt from '#lib/zobel/HoldVisibleReceipt.svelte';
-  import { fadeInArrivals } from '#lib/zobel/list-motion.js';
+  import { timelineMotion } from '#lib/zobel/list-motion.js';
   import {
     estimatedColumnPx,
     estimateRowSize,
@@ -1443,7 +1443,7 @@
         tabindex="-1"
         onkeydown={feedKeydown}
         {@attach mountWindow}
-        {@attach fadeInArrivals}
+        {@attach timelineMotion}
         {@attach feedItems}
         {@attach userScrollMarker}
         {@attach scrollLock(scrollLocked || menuOpen)}

@@ -87,9 +87,9 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/search/SearchView.svelte`                                            | Calls `focusSearchWhenOpened` (`src/lib/zobel/search-focus.ts`) and shows `src/lib/zobel/ChatMatches.svelte` above the messages it finds                                                   |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/sidebar.ts`              | Add the setting `chatListStatus` and list it under Sidebar, after message previews                                                                                                         |
 | `src/lib/features/sidebar/RoomRowText.svelte`                                          | Puts `src/lib/zobel/RowMessageStatus.svelte` in front of the message preview                                                                                                               |
-| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the setting `zobelMotion` and list it under Appearance, after the look                                                                                                                 |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the settings `zobelMotion` and `messagePhysics` and list them under Appearance, after the look                                                                                         |
 | `src/lib/features/room/room-navigation.ts`                                             | A chat opened from the list on a phone waits for `chatDrawn()` (`src/lib/zobel/chat-drawn.ts`) before it slides in                                                                         |
-| `src/lib/features/room/timeline/TimelineList.svelte`                                   | Takes what it shows while loading from `src/lib/zobel/TimelinePlaceholder.svelte` and attaches `fadeInArrivals` (`src/lib/zobel/list-motion.ts`)                                           |
+| `src/lib/features/room/timeline/TimelineList.svelte`                                   | Takes what it shows while loading from `src/lib/zobel/TimelinePlaceholder.svelte` and attaches `timelineMotion` (`src/lib/zobel/list-motion.ts`)                                           |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `reorderSmoothly` (`src/lib/zobel/list-motion.ts`) to the list of rooms                                                                                                           |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
@@ -137,7 +137,8 @@ in the table above.
   names. Choosing the look also sets Sable's `layout` to bubbles and `messagePreviews` to all;
   going back to Sable's look resets whichever of them nobody changed since. In place of the
   bar of spaces, `src/lib/zobel/SectionSwitcher.svelte` turns the list's title into a menu of all
-  lists, and `src/lib/zobel/RoomRowTime.svelte` adds the time to each chat row. With the setting
+  lists, and `src/lib/zobel/RoomRowTime.svelte` adds the time to each chat row. Messages of one sender
+  stand six pixels apart, where Sable's bubble layout leaves two. With the setting
   `chatLookMenu` on `bottom`, that menu floats at the bottom of the list instead, next to a button for message search,
   which then leaves the list
   (`data-zobel-list-menu` on `<html>`).
@@ -258,6 +259,17 @@ in the table above.
   - Where the chat stands next to the list, `tap-feedback.ts` fades the messages out when another
     chat is tapped and `list-motion.ts` fades the new ones in, so one chat dissolves into the next
     instead of cutting to an empty pane. A message that arrives or is sent rises into place.
+  - Messages swing when the chat is scrolled fast (`src/lib/zobel/message-physics.ts`, setting
+    `messagePhysics`: off, light, medium by default, strong). As in the message lists of iOS, each
+    message stays behind the scroll by a share that grows with its distance from the finger, and
+    a spring pulls it back; rows may be pulled apart but are held before they overlap. Only what
+    is inside a message is moved, with `translate`, since the timeline measures the row and its
+    first element. The browser scrolls by itself and this runs a frame behind on the thread that
+    also builds the messages, so it can stutter on a busy phone, hence the strengths. A frame
+    only writes: positions are read in the resize observer and in the scroll event's capture
+    phase, when the browser has them at hand, and a row keeps its `translate` until everything is
+    at rest, because giving it and taking it away each cost a layout. `timelineMotion` in
+    `list-motion.ts` starts it together with the fades.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal
@@ -265,6 +277,7 @@ in the table above.
     a touch screen. This one is not behind the setting.
 
   Tests: `src/lib/zobel/drawer-motion.test.ts`, `src/lib/zobel/list-motion.test.ts`,
+  `src/lib/zobel/message-physics.test.ts`, `tests/e2e/zobel-message-physics.spec.ts`,
   `node --test scripts/zobel/postcss-hover.test.mjs` and, in the browser,
   `tests/e2e/zobel-motion.spec.ts`. Run the last one after a merge from Sable has touched
   `MobileNavDrawer.svelte`, `DialogFrame.svelte` or the room list.
