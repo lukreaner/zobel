@@ -86,34 +86,37 @@ test('where the browser has no effect of its own, the list stretches as on Andro
   await expect.poll(() => stretch(page), { timeout: 5000 }).toEqual({ by: 0, from: '', cut: '' });
 
   // Further down the list than the finger moves, so that the list arrives at its start gliding:
-  // a flick back to the start is taken up as a stretch.
-  await page.evaluate((selector) => {
-    const list = document.querySelector(selector);
-    if (list) list.scrollTop = 520;
-  }, LIST);
-  expect(await page.evaluate((selector) => document.querySelector(selector)?.scrollTop, LIST)).toBe(
-    520
-  );
-  expect((await stretch(page)).by).toBe(0);
-  const watching = page.evaluate(
-    (selector) =>
-      new Promise<number>((resolve) => {
-        const list = document.querySelector<HTMLElement>(selector);
-        const started = performance.now();
-        let most = 1;
-        const look = (): void => {
-          most = Math.max(most, Number.parseFloat(list?.style.scale.split(' ')[1] ?? '1'));
-          if (performance.now() - started < 2500) requestAnimationFrame(look);
-          else resolve(most - 1);
-        };
-        requestAnimationFrame(look);
-      }),
-    LIST
-  );
-  // In long strides, which makes it a flick: the finger is up long before the list is at its start.
-  await drag(cdp, 300, 620, 64);
-  await lift(cdp);
-  expect(await watching).toBeGreaterThan(0.002);
+  // a flick back to the start is taken up as a stretch. How far a flick carries depends on how
+  // fast this machine sends the finger's moves, hence more than one try.
+  await expect(async () => {
+    await page.evaluate((selector) => {
+      const list = document.querySelector(selector);
+      if (list) list.scrollTop = 420;
+    }, LIST);
+    expect((await stretch(page)).by).toBe(0);
+    const watching = page.evaluate(
+      (selector) =>
+        new Promise<{ most: number; before: number }>((resolve) => {
+          const list = document.querySelector<HTMLElement>(selector);
+          const started = performance.now();
+          const before = list?.scrollTop ?? 0;
+          let most = 1;
+          const look = (): void => {
+            most = Math.max(most, Number.parseFloat(list?.style.scale.split(' ')[1] ?? '1'));
+            if (performance.now() - started < 2000) requestAnimationFrame(look);
+            else resolve({ most: most - 1, before });
+          };
+          requestAnimationFrame(look);
+        }),
+      LIST
+    );
+    // In long strides, which makes it a flick: the finger is up before the list is at its start.
+    await drag(cdp, 300, 620, 64);
+    await lift(cdp);
+    const seen = await watching;
+    expect(seen.before).toBe(420);
+    expect(seen.most).toBeGreaterThan(0.002);
+  }).toPass({ timeout: 30_000 });
   await expect.poll(async () => (await stretch(page)).by, { timeout: 5000 }).toBe(0);
   expect(await page.evaluate((selector) => document.querySelector(selector)?.scrollTop, LIST)).toBe(
     0

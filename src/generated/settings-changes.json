@@ -1,4 +1,14 @@
 {
+  "upcoming": {
+    "added": [
+      "clockFormat",
+      "weekStartDay",
+      "syncOnPush",
+      "expandedMessageActions",
+      "messageActionReactions"
+    ],
+    "changed": []
+  },
   "v26.11.5": {
     "added": [
       "deploymentTheme",

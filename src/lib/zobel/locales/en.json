@@ -55,6 +55,21 @@
     "chatListStatusHint": "In the chat list, a clock in front of your last message means it is still being sent, a tick that it has been sent. Shown where message previews are on.",
     "chatListStatusTerms": "status, sent, sending, tick, check mark, delivery, chat list, message preview",
     "messageSending": "Sending",
-    "messageSent": "Sent"
+    "messageSent": "Sent",
+    "changelog": "What's new",
+    "changelogHint": "What each release changed: Zobel's own changes, and what came from Sable with the merges since the release before.",
+    "changelogBasedOn": "Based on Sable {{version}}.",
+    "changelogBasedOnCommit": "Based on Sable {{version}} and Sable's development up to {{commit}}.",
+    "changelogZobel": "New in Zobel",
+    "changelogZobelNone": "Nothing of Zobel's own in this release.",
+    "changelogSable": "New from Sable",
+    "changelogSableNone": "Nothing new from Sable in this release.",
+    "changelogSableUnreleased": "Not yet in a release of Sable",
+    "changelogFeatures": "New",
+    "changelogFixes": "Fixed",
+    "changelogSecurity": "Security",
+    "changelogBreaking": "Breaking changes",
+    "changelogDocs": "Documentation",
+    "changelogNotes": "Notes"
   }
 }

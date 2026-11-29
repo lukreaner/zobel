@@ -55,6 +55,21 @@
     "chatListStatusHint": "In der Chatliste steht vor deiner letzten Nachricht eine Uhr, solange sie noch gesendet wird, und ein Haken, sobald sie gesendet ist. Erscheint dort, wo Nachrichtenvorschauen an sind.",
     "chatListStatusTerms": "Status, gesendet, wird gesendet, Haken, Häkchen, Zustellung, Chatliste, Nachrichtenvorschau",
     "messageSending": "Wird gesendet",
-    "messageSent": "Gesendet"
+    "messageSent": "Gesendet",
+    "changelog": "Was ist neu",
+    "changelogHint": "Was sich mit jedem Release geändert hat: Zobels eigene Änderungen und das, was seit dem Release davor von Sable dazugekommen ist. Die Einträge selbst sind auf Englisch.",
+    "changelogBasedOn": "Baut auf Sable {{version}} auf.",
+    "changelogBasedOnCommit": "Baut auf Sable {{version}} und Sables Entwicklungsstand bis {{commit}} auf.",
+    "changelogZobel": "Neu in Zobel",
+    "changelogZobelNone": "Nichts Eigenes von Zobel in diesem Release.",
+    "changelogSable": "Neu von Sable",
+    "changelogSableNone": "Nichts Neues von Sable in diesem Release.",
+    "changelogSableUnreleased": "Noch in keinem Release von Sable",
+    "changelogFeatures": "Neu",
+    "changelogFixes": "Behoben",
+    "changelogSecurity": "Sicherheit",
+    "changelogBreaking": "Nicht abwärtskompatibel",
+    "changelogDocs": "Dokumentation",
+    "changelogNotes": "Hinweise"
   }
 }

@@ -13,10 +13,10 @@ accepts the same settings except those marked deployment only.
 ## Language & region
 
 - `language` (Language): One of `system`, `ar`, `bg`, `ca`, `cs`, `de`, `en`, `es`, `fi`, `fr`, `hu`, `it`, `mi`, `nl`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `th`, `tok`, `tr`, `uk`, `zh-Hans`. Default `system`.
-- `hour24Clock` (24-hour clock): `true` or `false`. Default `false`.
+- `clockFormat` (Clock format): One of `system`, `12`, `24`. Default `system`.
 - `dateFormat` (Date format): One of `auto`, `dmy`, `mdy`, `ymd`. Default `auto`.
 - `timeZone` (Time zone): An IANA time zone name or `auto`. Default `auto`.
-- `weekStart` (First day of the calendar week): One of `sunday`, `monday`, `saturday`. Default `sunday`.
+- `weekStartDay` (First day of the calendar week): One of `system`, `sunday`, `monday`, `saturday`. Default `system`.
 
 ## Timeline
 
@@ -46,6 +46,8 @@ accepts the same settings except those marked deployment only.
 - `showAllTimestamps` (Show the time on every message): `true` or `false`. Default `false`.
 - `showRoleTooltip` (Show role name on hover): `true` or `false`. Default `false`.
 - `hideMessageShields` (Hide minor security warnings): `true` or `false`. Default `false`.
+- `expandedMessageActions` (Show all message actions): `true` or `false`. Default `false`.
+- `messageActionReactions` (Show recent reactions in the hover toolbar): `true` or `false`. Default `true`.
 - `hideTypingIndicators` (Hide typing indicators): `true` or `false`. Default `false`.
 - `groupMembersByPresence` (Group members by presence): `true` or `false`. Default `true`.
 - `filterPronounsByLanguage` (Match pronouns to interface language): `true` or `false`. Default `true`.
@@ -209,6 +211,7 @@ accepts the same settings except those marked deployment only.
 
 - `systemNotifications` (System alerts): `true` or `false`. Default `true`. Deployment only.
 - `inAppBanners` (In-app banners): `true` or `false`. Default `false`. Deployment only.
+- `syncOnPush` (Sync on notification): `true` or `false`. Default `false`. Deployment only.
 - `notificationSounds` (Play notification sounds): `true` or `false`. Default `true`. Deployment only.
 - `notifyOnce` (One alert per room): `true` or `false`. Default `true`.
 - `pushInactiveTimeout` (Alert other devices after): One of `off`, `1`, `5`, `10`, `15`, `30`. Default `1`. Deployment only.
@@ -274,6 +277,8 @@ accepts the same settings except those marked deployment only.
 - `fontFamilyMono`: Text. Default empty.
 - `codeLigatures`: `true` or `false`. Default `true`.
 - `roomBannerHeight`: Number from 56 to 500. Default `190`.
+- `hour24Clock`: `true` or `false`. Default `false`. Read by older versions; use `clockFormat`.
+- `weekStart`: One of `sunday`, `monday`, `saturday`. Default `sunday`. Read by older versions; use `weekStartDay`.
 - `doubleTapReaction`: Text. Default `❤️`.
 - `memberSort`: One of `name-asc`, `name-desc`, `newest`, `oldest`. Default `name-asc`.
 - `roomSort`: One of `recent`, `unread-first`, `name-asc`, `name-desc`. Default `recent`.

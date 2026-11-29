@@ -177,6 +177,24 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     else if (lag.offset !== 0) letGo();
   };
 
+  /** What the finger went down on. Its later moves are told to that element only. */
+  let touched: EventTarget | null = null;
+
+  const unhand = (): void => {
+    touched?.removeEventListener('touchmove', moved as EventListener);
+    touched?.removeEventListener('touchend', up as EventListener);
+    touched?.removeEventListener('touchcancel', up as EventListener);
+    touched = null;
+  };
+
+  function up(event: TouchEvent): void {
+    if (event.touches.length > 0) return;
+    unhand();
+    touching = false;
+    downAt = null;
+    letGo();
+  }
+
   const down = (event: TouchEvent): void => {
     touching = true;
     startY = null;
@@ -187,27 +205,23 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     downAt = touch ? { x: touch.clientX, y: touch.clientY } : null;
     // Caught while the spring lets go, it waits as it is for what the finger does.
     if (frame !== 0) hold(lag.offset);
-  };
-
-  const up = (event: TouchEvent): void => {
-    if (event.touches.length > 0) return;
-    touching = false;
-    downAt = null;
-    letGo();
+    // A list that only draws the rows in view takes the row under the finger out while it
+    // scrolls. The finger's moves and its lifting are then told to that row alone and never
+    // reach the list, so they are listened for on the row itself.
+    unhand();
+    touched = event.target;
+    touched?.addEventListener('touchmove', moved as EventListener, { passive: true });
+    touched?.addEventListener('touchend', up as EventListener, { passive: true });
+    touched?.addEventListener('touchcancel', up as EventListener, { passive: true });
   };
 
   scroller.addEventListener('scroll', scrolled, { passive: true });
   scroller.addEventListener('touchstart', down, { passive: true });
-  scroller.addEventListener('touchmove', moved, { passive: true });
-  scroller.addEventListener('touchend', up, { passive: true });
-  scroller.addEventListener('touchcancel', up, { passive: true });
   return () => {
     cancelAnimationFrame(frame);
+    unhand();
     scroller.removeEventListener('scroll', scrolled);
     scroller.removeEventListener('touchstart', down);
-    scroller.removeEventListener('touchmove', moved);
-    scroller.removeEventListener('touchend', up);
-    scroller.removeEventListener('touchcancel', up);
     show(0);
   };
 };

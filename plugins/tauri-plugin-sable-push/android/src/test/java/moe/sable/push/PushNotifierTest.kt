@@ -570,6 +570,26 @@ class PushNotifierTest {
     }
 
     @Test
+    fun show_aChatNamedAfterItsSenderIsShownAsDirectAlsoWhenTheSessionSaysItIsNot() {
+        // Zobel: to Matrix a bridged chat with one person is no direct chat, so the session says no.
+        PushNotifier.show(context, warmNotification("!bridged:example.org", "\$one", "hi")
+            .put("room_name", "Alice").put("moe.sable.direct", false))
+        val style = androidx.core.app.NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(
+            conversations().single().notification)!!
+        assertNull(style.conversationTitle)
+        assertFalse(style.isGroupConversation)
+    }
+
+    @Test
+    fun show_aChatTheSessionKnowsIsNotDirectIsAGroupWithoutAName() {
+        PushNotifier.show(context, warmNotification("!group:example.org", "\$one", "hi")
+            .put("room_name", "").put("moe.sable.direct", false))
+        val style = androidx.core.app.NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(
+            conversations().single().notification)!!
+        assertTrue(style.isGroupConversation)
+    }
+
+    @Test
     fun show_aLineWithoutADisplayNameIsNeverTheReader() {
         val named = warmNotification("!room:example.org", "\$one", "hi")
         named.remove("sender_display_name")
