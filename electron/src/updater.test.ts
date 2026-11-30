@@ -86,9 +86,13 @@ test('MAS builds do not configure or check for updates', async () => {
   expect(mocks.checkForUpdates).not.toHaveBeenCalled();
 });
 
+// Zobel has one feed, its latest GitHub release, for both channels.
 test.each([
-  ['2.0.0', 'latest/latest-linux.yml'],
-  ['2.0.1-nightly.261102225045.g31a82d40d5f4', 'nightly/nightly-linux.yml'],
+  ['2.0.0', 'lukreaner/zobel/releases/latest/download/latest-linux.yml'],
+  [
+    '2.0.1-nightly.261102225045.g31a82d40d5f4',
+    'lukreaner/zobel/releases/latest/download/latest-linux.yml',
+  ],
 ])('Flatpak %s reads the latest version from its own channel feed', async (version, feed) => {
   vi.stubEnv('FLATPAK_ID', 'moe.sable.client');
   vi.resetModules();
@@ -109,7 +113,7 @@ test.each([
     ([channel]) => channel === 'sable-update-latest-version'
   );
   expect(await handler?.[1]({ senderFrame: {} })).toBe('2.1.0');
-  expect(fetch).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`/download/${feed}$`)), {
+  expect(fetch).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`/${feed}$`)), {
     cache: 'no-store',
   });
 });

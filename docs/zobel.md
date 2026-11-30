@@ -60,6 +60,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/deployment/default-app-name.ts`                                               | The app is called Zobel                                                                                                                                                                    |
 | `src/lib/deployment/links.ts`                                                          | Source link and update feed point to Zobel; no community rooms                                                                                                                             |
 | `src/lib/deployment/links.ts` (`bugReportUrl`)                                         | "Report a problem" leads to Zobel's GitHub issues, as there is no support room                                                                                                             |
+| `electron/src/updater.ts`                                                              | The desktop app updates from Zobel's latest GitHub release, one feed for both channels (`scripts/zobel/desktop-build.mjs`)                                                                 |
 | `src/lib/features/feedback/report-problem.svelte.ts`                                   | A report to a support room names the app by `appName()`, not as Sable                                                                                                                      |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | "Powered by Sable." is always shown                                                                                                                                                        |
 | `src/lib/i18n.ts`                                                                      | Passes each language through `src/lib/zobel/locale.ts`                                                                                                                                     |
@@ -610,9 +611,12 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
 3. moves the change files into [`zobel/CHANGELOG.md`](../zobel/CHANGELOG.md), writes
    [`zobel/changelog.json`](../zobel/changelog.json), commits both onto the built commit, tags
    it and merges it into `main`;
-4. publishes the GitHub release with the notes, the APK and `latest.json`. The app's update
-   check in Settings → About reads that file from the latest release;
-5. uploads the APK to Firebase App Distribution with the notes as plain text.
+4. builds the Linux desktop app with the same `changelog.json` as an AppImage, and checks its
+   version and update feed (see [The desktop app as Zobel](#the-desktop-app-as-zobel));
+5. publishes the GitHub release with the notes, the APK, `latest.json`, the AppImage and
+   `latest-linux.yml`. The app's update check in Settings → About reads `latest.json` from the
+   latest release, the desktop app `latest-linux.yml`;
+6. uploads the APK to Firebase App Distribution with the notes as plain text.
 
 If the Firebase upload fails, the GitHub release is already out: fix the cause and use
 **Re-run failed jobs**, which only repeats the upload.
@@ -636,6 +640,32 @@ UnifiedPush as in Sable's FOSS APK. Firebase is only used to hand the APK to tes
 
 Still Sable's: the link schemes `moe.sable.next`, `sable` and `matrix`. With
 both apps installed, Android asks which one opens such a link.
+
+### The desktop app as Zobel
+
+Sable's desktop app is Electron. [`scripts/zobel/desktop-build.mjs`](../scripts/zobel/desktop-build.mjs)
+builds it with Sable's own `electron/build.mjs` and electron-builder, but with
+[`zobel/desktop/electron-builder.yml`](../zobel/desktop/electron-builder.yml) on top of
+Sable's configuration: the name Zobel, the identifier `io.github.lukreaner.zobel` (the Android
+app's), Zobel's icon in the launcher and the tray, and only the AppImage for x86_64. Its data
+lives in `~/.local/share/io.github.lukreaner.zobel` and `~/.config/io.github.lukreaner.zobel.electron`,
+apart from an installed Sable. The icon `zobel/desktop/icon.png` is the main app icon
+(`src/lib/zobel/app-icons/sticker.svg`) with rounded corners, rendered at 512 × 512 pixels.
+
+The AppImage updates itself with Sable's updater (electron-updater): it reads
+`latest-linux.yml` from `https://github.com/lukreaner/zobel/releases/latest/download/`, set in
+`electron/src/updater.ts` and in the package's `app-update.yml`. Sable's update channel setting
+(stable or nightly) leads to the same feed, as Zobel has one. The feed needs the repository to
+stay public.
+
+Locally, after `pnpm build`: `node scripts/zobel/desktop-build.mjs --version 0.0.1`. That needs
+what Sable's Electron build needs, Rust, libclang and the headers of libpipewire, and writes
+`electron/release/zobel-<version>-x86_64.AppImage`.
+
+To install it on Linux, download the AppImage once from the latest release, make it executable
+and start it, or add it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) for a
+menu entry. Updates then arrive through Settings → About. Only the AppImage updates itself:
+the Flatpak, deb and rpm packages and Sable's AUR package are still Sable.
 
 ### What the workflow needs
 
@@ -683,9 +713,12 @@ in the email.
 
 - **Services.** `static/config.json` is unchanged: push notifications, link previews, the
   GIF proxy, the theme catalogue and supporter badges are Sable's.
-- **Desktop and iOS apps.** Their names, app identifiers, URL schemes, update feeds and
-  packaging are untouched, so a native build made from this repository is still "Sable". The
-  Android app is built as Zobel only through `scripts/zobel/android-build.sh` (see
-  [Releases](#the-android-app-as-zobel)); `pnpm android:build` alone still builds Sable.
+- **Desktop and iOS apps.** Their names, app identifiers, URL schemes and packaging are
+  untouched, so a native build made from this repository is still "Sable". The Android app is
+  built as Zobel only through `scripts/zobel/android-build.sh` (see
+  [Releases](#the-android-app-as-zobel)), the Linux AppImage only through
+  `scripts/zobel/desktop-build.mjs` ([The desktop app as Zobel](#the-desktop-app-as-zobel));
+  `pnpm android:build` and `pnpm --dir electron package` alone still build Sable. Only the
+  desktop app's update feed is Zobel's in every build.
 - **Internal names.** Crates (`sable-*`), the package name, CSS and storage keys keep their
   names. Renaming them would conflict with nearly every Sable update.

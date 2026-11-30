@@ -38,6 +38,7 @@ Zobel is at an early stage. This list is kept up to date with every change that 
 - **No community rooms.** Sable's support and feature-request rooms are for Sable's own client, so Zobel does not link to them.
 - **"Powered by Sable".** Settings → About always says that Zobel is based on Sable.
 - **Android app.** Built as Zobel with its own app identifier (`io.github.lukreaner.zobel`), so it installs next to Sable instead of replacing it. Each [release](https://github.com/lukreaner/zobel/releases) carries the APK, and testers get it through Firebase App Distribution. Like Sable's FOSS build, it receives push notifications through UnifiedPush, not Firebase Cloud Messaging. The link schemes (`sable`, `matrix`, `moe.sable.next`) are still Sable's.
+- **Linux desktop app.** Each [release](https://github.com/lukreaner/zobel/releases) carries an AppImage for x86_64, built as Zobel with the Android app's identifier, so it runs next to Sable. Download it once, make it executable and start it (or add it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever)); after that it updates itself from the latest release through Settings → About.
 - **Versions and changelog.** Zobel has its own version numbers (`zobel-v0.1.0`, …) and [its own changelog](zobel/CHANGELOG.md), which also lists what came in from Sable.
 - **GitHub workflows.** Sable's workflows, which build and publish Sable's releases, are removed. Zobel has two of its own: the daily merge of Sable's changes and the release.
 
@@ -45,7 +46,7 @@ Zobel is at an early stage. This list is kept up to date with every change that 
 
 - **Everything else in the app.** Features, design and fixes come from Sable unchanged and arrive in Zobel within a day.
 - **Services.** Push notifications, link previews, the GIF proxy, the theme catalogue and supporter badges are Sable's, as configured in [`static/config.json`](static/config.json). Sable's [privacy policy](https://sable.moe/privacy) describes them.
-- **Desktop and iOS apps.** They still build under Sable's name and app identifiers. Zobel does not publish them.
+- **Desktop and iOS apps.** Apart from the Linux AppImage, they still build under Sable's name and app identifiers. Zobel does not publish them.
 - **Web app hosting.** There is no hosted Zobel yet, so you build and serve the web app yourself.
 
 ## Running it
@@ -69,7 +70,7 @@ To merge by hand, run [`scripts/zobel/sync-upstream.sh`](scripts/zobel/sync-upst
 
 ## Releases
 
-Releases are made by hand with the [`Release`](.github/workflows/zobel-release.yml) workflow. It writes [Zobel's changelog](zobel/CHANGELOG.md) from the change files in [`zobel/changes`](zobel/changes), adds what came in from Sable, builds and signs the Android app, publishes a GitHub release and uploads the app to Firebase App Distribution. [`docs/zobel.md`](docs/zobel.md#releases) has the details.
+Releases are made by hand with the [`Release`](.github/workflows/zobel-release.yml) workflow. It writes [Zobel's changelog](zobel/CHANGELOG.md) from the change files in [`zobel/changes`](zobel/changes), adds what came in from Sable, builds and signs the Android app, builds the Linux AppImage, publishes a GitHub release and uploads the app to Firebase App Distribution. [`docs/zobel.md`](docs/zobel.md#releases) has the details.
 
 ## Reporting problems
 

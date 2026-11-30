@@ -21,12 +21,13 @@ function notesOf({ releaseNotes }: UpdateInfo): string | undefined {
   return releaseNotes?.map((entry) => entry.note).join('\n') || undefined;
 }
 
+// Zobel: updates come from Zobel's latest GitHub release, which has one channel for both.
 const FEEDS = {
-  stable: 'https://git.sable.moe/SableClient/sable-next/releases/download/latest/',
-  nightly: 'https://git.sable.moe/SableClient/sable-next/releases/download/nightly/',
+  stable: 'https://github.com/lukreaner/zobel/releases/latest/download/',
+  nightly: 'https://github.com/lukreaner/zobel/releases/latest/download/',
 };
 const builtChannel = app.getVersion().includes('-nightly.') ? 'nightly' : 'stable';
-const feedChannel = (channel: keyof typeof FEEDS) => (channel === 'stable' ? 'latest' : 'nightly');
+const feedChannel = (_channel: keyof typeof FEEDS) => 'latest';
 
 const { autoUpdate } = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) as {
   autoUpdate?: boolean;
