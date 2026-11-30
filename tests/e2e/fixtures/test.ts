@@ -89,6 +89,11 @@ function deepRoomBodies(count = DEEP_ROOM_MESSAGES): string[] {
 }
 
 type Fixtures = {
+  /**
+   * Zobel starts in its messenger look (`src/lib/zobel/defaults.ts`). Sable's tests expect
+   * Sable's look, so a page starts with Sable's values unless a test asks for Zobel's.
+   */
+  zobelDefaults: boolean;
   app: AppShell;
   auth: AuthFlow;
   timeline: RoomTimeline;
@@ -192,8 +197,32 @@ async function saveSignedInState(
 
 const RESIZE_OBSERVER_NOTICE = /^ResizeObserver loop /;
 
+/** Sable's own values for what Zobel sets differently (`src/lib/zobel/defaults.ts`). */
+const SABLE_LOOK = {
+  chatLook: 'sable',
+  chatLookMenu: 'top',
+  layout: 'modern',
+  messagePreviews: 'off',
+};
+
 export const test = base.extend<Fixtures, WorkerFixtures>({
-  page: async ({ page }, use) => {
+  zobelDefaults: [false, { option: true }],
+  page: async ({ page, zobelDefaults }, use) => {
+    if (!zobelDefaults) {
+      // As a deployment's own defaults, which lie over Zobel's: what a test stores itself in
+      // the settings still comes first.
+      await page.route('**/config.json', async (route) => {
+        const response = await route.fetch();
+        const config = (await response.json()) as { settingsDefaults?: Record<string, unknown> };
+        await route.fulfill({
+          response,
+          json: {
+            ...config,
+            settingsDefaults: { ...SABLE_LOOK, ...config.settingsDefaults },
+          },
+        });
+      });
+    }
     const errors: Error[] = [];
     const onError = (error: Error) => {
       if (RESIZE_OBSERVER_NOTICE.test(error.message)) return;

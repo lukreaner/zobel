@@ -71,6 +71,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/forum/ForumPage.svelte`                                              | The same for forum rooms                                                                                                                                                                   |
 | `src/lib/features/room/settings/RoomGeneralSettings.svelte`                            | Shows the per-chat choice for "Seen"                                                                                                                                                       |
 | `src/routes/(app)/+layout.svelte`                                                      | Syncs the per-chat choices, marks the page with the look and listens for keyboard images                                                                                                   |
+| `src/routes/(app)/+layout.svelte`                                                      | Opens a notification's chat in the list on the screen (`src/lib/zobel/notified-room.ts`)                                                                                                   |
 | `src/lib/ui/breakpoints.ts`, `src/lib/ui/media.css`, `src/lib/ui/app-layout.svelte.ts` | Touch screens from 37rem wide get the split view (foldables in portrait), also while the keyboard is open                                                                                  |
 | `src/lib/ui/breakpoints.test.ts`                                                       | Expects that breakpoint in the CSS                                                                                                                                                         |
 | `src/lib/settings/definitions.ts`                                                      | Also adds the settings `chatLook` and `focusComposerOnOpen`                                                                                                                                |
@@ -87,6 +88,10 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `plugins/tauri-plugin-sable-push/android/src/main/java/moe/sable/push/PushNotifier.kt` | A notification for a chat named after its sender is shown as a direct chat (test in `PushNotifierTest.kt`)                                                                                 |
 | `src/lib/features/settings/AppIconSettings.svelte`                                     | Adds Zobel's icons to the app icon picker: previews, names and order from `src/lib/zobel/app-icons.ts`                                                                                     |
 | `src-tauri/gen/android/app/src/main/AndroidManifest.xml`                               | One launcher alias per Zobel icon, before Sable's (written by `scripts/zobel/app-icons.mjs`)                                                                                               |
+| `src-tauri/gen/android/app/src/main/AndroidManifest.xml`                               | Declares `windowSoftInputMode="adjustResize"`, so Android does not pan the window for the keyboard                                                                                         |
+| `src/lib/deployment/deployment.ts`                                                     | Lays Zobel's defaults (`src/lib/zobel/defaults.ts`) under the deployment's                                                                                                                 |
+| `src/routes/(app)/to/[...permalink]/+page.svelte`                                      | Opens a notification's chat in the list read last (`src/lib/zobel/notified-room.ts`)                                                                                                       |
+| `tests/e2e/fixtures/test.ts`                                                           | Serves Sable's look as the deployment's default unless a test sets `zobelDefaults`                                                                                                         |
 | `src/lib/features/search/SearchView.svelte`                                            | Calls `focusSearchWhenOpened` (`src/lib/zobel/search-focus.ts`) and shows `src/lib/zobel/ChatMatches.svelte` above the messages it finds                                                   |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/sidebar.ts`              | Add the setting `chatListStatus` and list it under Sidebar, after message previews                                                                                                         |
 | `src/lib/features/sidebar/RoomRowText.svelte`                                          | Puts `src/lib/zobel/RowMessageStatus.svelte` in front of the message preview                                                                                                               |
@@ -146,7 +151,13 @@ in the table above.
   then tells the other member of the chat).
 
 - **Messenger look.** The setting "Look" (Appearance) offers "Messenger (like Signal and
-  Beeper)". `src/lib/zobel/chat-look.svelte.ts` marks `<html>` with `data-zobel-look` and, while a
+  Beeper)", and Zobel starts out in it, with the list menu at the bottom, messages in bubbles
+  and the last message under each chat (`src/lib/zobel/defaults.ts`). These are laid under the
+  deployment's own `settingsDefaults` in `src/lib/deployment/deployment.ts`, so nothing anyone
+  chose changes, and picking Sable's look still brings Sable's values back. The end-to-end tests start in Sable's look all the same, as Sable's tests expect
+  it: the fixture in `tests/e2e/fixtures/test.ts` serves `config.json` with Sable's values as
+  `settingsDefaults` unless a test sets `zobelDefaults` (`tests/e2e/zobel-defaults.spec.ts`
+  does). `src/lib/zobel/chat-look.svelte.ts` marks `<html>` with `data-zobel-look` and, while a
   chat with a single other person is open, `data-zobel-chat="one-to-one"`; everything visual is
   in `src/lib/zobel/messenger-look.css`, which reaches into Sable's components by their class
   names. Choosing the look also sets Sable's `layout` to bubbles and `messagePreviews` to all;
@@ -292,6 +303,15 @@ in the table above.
   delivery errors. The preview in the list of chats comes from the core and still shows the
   bot's last message. Tests: `src/lib/zobel/bridge-bots.test.ts` and
   `tests/e2e/zobel-bridge-messages.spec.ts`.
+- **A notification opens its chat in the list you read in.** Sable opens a chat from a
+  notification in the chat's own list, a chat with one person under "Direct messages", which
+  then stayed the list on the screen for someone who reads everything under "Home".
+  `src/lib/zobel/notified-room.ts` keeps it in the list the reader is in, if the chat is in
+  it: the list on the screen when the app is running (`openNotification` in
+  `src/routes/(app)/+layout.svelte`), or the list of the chat opened last when a notification
+  starts the app (`src/routes/(app)/to/[...permalink]/+page.svelte`). A space keeps only chats
+  that are in it. `src/lib/zobel/notified-room.test.ts` and
+  `tests/e2e/zobel-defaults.spec.ts` cover it.
 - **The arrow to the newest message goes away by itself.** When a notification is tapped whose
   message is not among the newest ones the chat has loaded, Sable opens the chat around that
   message (its "unread" mode) and holds it there, so that it does not return to the newest
@@ -409,6 +429,16 @@ in the table above.
     lets go of the WebView by itself if a keyboard never reports its end. None of this could be
     tried on a device before it was released; the setting is there in case a keyboard or a
     WebView behaves differently.
+
+    Two things the unfolded Fold showed. The activity declares
+    `android:windowSoftInputMode="adjustResize"`: without it Android chose to pan the whole
+    window up to the field, as the WebView it holds at full height reaches under the keyboard,
+    and the page, list and all, slid up and back after the keyboard had arrived. And the page
+    keeps room at the bottom for the system's bar (`--safe-area-inset-bottom`; the taskbar of an
+    unfolded phone, the gesture line otherwise), which the plugin gives to the keyboard once it
+    is up. Coming up from no keyboard, the field therefore rises by the keyboard's height less
+    that room, where it used to rise by the whole height and then drop back.
+
   - The back gesture (Android 14 and later). `ZobelBackGesture.kt` has a back callback of its
     own, which tells the page where the finger is. Android tells a gesture to whichever callback
     was registered last, and Tauri and the WebView's wrapper register theirs too, so this one is
@@ -483,7 +513,9 @@ in the table above.
     like the rest of what it starts). A chat is also scrolled by the app, step after step while
     pictures arrive below or a new message comes in, as fast as any flick. So the module only
     takes up a glide that a finger or a wheel set off, and that has gone on without a pause
-    since; that holds for the list of chats too.
+    since; that holds for the list of chats too. A finger only counts once it has moved the
+    list up or down: after a tap, as on the arrow down to the newest message, the chat is
+    scrolled by the app and arrives without giving.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal

@@ -200,7 +200,9 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     unhand();
     touching = false;
     downAt = null;
-    drivenAt = performance.now();
+    // Only a finger that moved the list up or down sets off a glide. After a tap, as on the
+    // button down to the newest message, the list is moved by the app.
+    if (sideways === false) drivenAt = performance.now();
     letGo();
   }
 

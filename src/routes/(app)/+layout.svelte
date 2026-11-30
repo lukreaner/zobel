@@ -19,7 +19,13 @@
     roomListOptions,
   } from '#lib/rooms/room-list.svelte.js';
   import { roomSectionPath } from '#lib/rooms/permalink.js';
-  import { HOME_SECTION, rememberLastRoom, restoredRoomPath } from '#lib/rooms/last-room.js';
+  import {
+    HOME_SECTION,
+    lastRoomSection,
+    rememberLastRoom,
+    restoredRoomPath,
+  } from '#lib/rooms/last-room.js';
+  import { notifiedRoomPath } from '#lib/zobel/notified-room.js';
   import { provideSpaceSidebar, SpaceSidebar } from '#lib/spaces/sidebar-layout.svelte.js';
   import { OpenRoomSearch, provideOpenRoomSearch } from '#lib/features/room/room-panels.svelte.js';
   import { PersonaStore, providePersonaStore } from '#lib/personas/personas.svelte.js';
@@ -175,7 +181,11 @@
   import { markRoomsRead } from '#lib/features/sidebar/nav-rooms.js';
   import { hasUnread } from '#lib/rooms/unread.js';
   import { switchSpace } from '#lib/features/sidebar/rail-destinations.js';
-  import { roomAtOffset, visibleRoomSection } from '#lib/features/sidebar/visible-rooms.svelte.js';
+  import {
+    roomAtOffset,
+    visibleRoomOrder,
+    visibleRoomSection,
+  } from '#lib/features/sidebar/visible-rooms.svelte.js';
   import { playSound, type NotificationSound } from '#lib/features/notifications/sound.js';
   import MediaViewerHost from '#lib/ui/media/MediaViewerHost.svelte';
   import ZooAlertControls from '#lib/features/sidebar/ZooAlertControls.svelte';
@@ -1094,8 +1104,19 @@
       await goto(resolve('/(app)/inbox'));
       return;
     }
-    // eslint-disable-next-line svelte/no-navigation-without-resolve -- roomSectionPath() resolves the route itself
-    await goto(roomSectionPath(roomList.rooms, roomId), {
+    // Zobel: in the list the reader is in, not always in the chat's own (notified-room.ts).
+    const accountId = core.session?.account_id;
+    const listed =
+      visibleRoomOrder().length > 0
+        ? visibleRoomSection()
+        : accountId
+          ? lastRoomSection(accountId)
+          : null;
+    const path = notifiedRoomPath(roomList.rooms, roomId, listed, preferences.showHome, (key) =>
+      roomList.section(key)
+    );
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- notifiedRoomPath() resolves the route itself
+    await goto(path, {
       state: eventId === null ? {} : { notified: eventId },
     });
   }

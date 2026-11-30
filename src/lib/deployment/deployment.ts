@@ -18,6 +18,7 @@ import {
 } from '#lib/settings/preferences.svelte.js';
 import { configuration } from './configuration.svelte.js';
 import { appName } from './brand.js';
+import { withZobelDefaults } from '#lib/zobel/defaults.js';
 import { loadDeploymentTheme } from './theme.svelte.js';
 export { removeAccountConfiguration } from '#lib/config/account-discovery.js';
 
@@ -30,7 +31,8 @@ export async function loadDeployment(): Promise<void> {
   if (loaded) return;
   loaded = true;
   configuration.base = await runtimeConfig();
-  applyDeploymentDefaults(configuration.base.settingsDefaults);
+  // Zobel: its own defaults under the deployment's (`src/lib/zobel/defaults.ts`).
+  applyDeploymentDefaults(withZobelDefaults(configuration.base.settingsDefaults));
   applyDeploymentLocks(configuration.base.settingsLocked);
   applyAccount(null);
 }

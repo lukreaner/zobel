@@ -413,6 +413,33 @@ test('what sits above the keyboard moves with it', async ({ page, freshLogin }) 
   expect(fall.started).toBeCloseTo(before - 300, 0);
   expect(fall.ended).toBeCloseTo(before, 0);
   await expect(page.locator('[data-zobel-riding]')).toHaveCount(0);
+  // Above a bar of the system's, as the taskbar of an unfolded phone, the page keeps room for
+  // it, which goes to the keyboard once it is up: the field rises by that much less.
+  const overBar = await page.evaluate(async () => {
+    const keyboard = (
+      window as unknown as {
+        __zobelKeyboard: {
+          prepare: () => void;
+          start: (from: number, to: number, ms: number, samples: number[], held: boolean) => void;
+          end: () => void;
+        };
+      }
+    ).__zobelKeyboard;
+    const root = document.documentElement;
+    const dockTop = (): number =>
+      document.querySelector('.chat-column > .composer-dock')?.getBoundingClientRect().top ?? NaN;
+    root.style.setProperty('--safe-area-inset-bottom', '48px');
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const resting = dockTop();
+    keyboard.prepare();
+    keyboard.start(0, 300, 200, [0, 0.25, 0.5, 0.75, 1], true);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const arrived = dockTop();
+    keyboard.end();
+    root.style.removeProperty('--safe-area-inset-bottom');
+    return { resting, arrived };
+  });
+  expect(overBar.arrived).toBeCloseTo(overBar.resting - (300 - 48), 0);
 });
 
 test('the back gesture pulls the chat aside while the finger moves', async ({
