@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.13.0",
+    "date": "2026-11-30",
+    "sable": {
+      "version": "26.11.5",
+      "commit": "919b627502b24332e0e3326e41df1c081533f799"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Zobel for the Linux desktop: each release carries an AppImage that installs next to Sable and updates itself from the latest release."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.12.0",
     "date": "2026-11-30",
     "sable": {
@@ -409,31 +426,5 @@
         ]
       }
     ]
-  },
-  {
-    "version": "0.2.0",
-    "date": "2026-11-28",
-    "sable": {
-      "version": "26.11.4",
-      "commit": "bd628e737184f93cb05e5fba4e3d86ed193fa20b"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "On Android, GIFs, stickers and images from keyboards such as Gboard can be inserted into the message field; they used to be greyed out.",
-          "A new look, \"Messenger\" (Settings → Appearance → Look), arranges Zobel like Signal or Beeper: a menu of lists in place of the bar of spaces, larger chat rows with the last message and its time, and messages in bubbles with yours on the right in the accent colour. In chats with one other person their name and picture are left out."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "After going through several chats on an unfolded foldable and folding it shut, the back gesture now leads to the list of chats instead of through every chat seen before.",
-          "Opening a chat no longer opens the keyboard on touch screens in the split view, such as an unfolded foldable. \"Jump to the message field when opening a chat\" (Settings → Composer) can set this to always or never.",
-          "\"Seen\" now shows right away in a chat opened by tapping a notification on Android, instead of only after leaving the chat and opening it again."
-        ]
-      }
-    ],
-    "fromSable": []
   }
 ]

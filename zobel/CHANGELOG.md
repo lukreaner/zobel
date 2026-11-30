@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.13.0 (2026-11-30)
+
+### Features
+
+* Zobel for the Linux desktop: each release carries an AppImage that installs next to Sable and updates itself from the latest release.
+
+Based on Sable 26.11.5.
+
 ## 0.12.0 (2026-11-30)
 
 ### Features
