@@ -59,7 +59,8 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/lib/deployment/default-app-name.ts`                                               | The app is called Zobel                                                                                                                                                                    |
 | `src/lib/deployment/links.ts`                                                          | Source link and update feed point to Zobel; no community rooms                                                                                                                             |
-| `src/lib/features/bug-report/forge.ts`                                                 | Bug reports go to Zobel's GitHub issues                                                                                                                                                    |
+| `src/lib/deployment/links.ts` (`bugReportUrl`)                                         | "Report a problem" leads to Zobel's GitHub issues, as there is no support room                                                                                                             |
+| `src/lib/features/feedback/report-problem.svelte.ts`                                   | A report to a support room names the app by `appName()`, not as Sable                                                                                                                      |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | "Powered by Sable." is always shown                                                                                                                                                        |
 | `src/lib/i18n.ts`                                                                      | Passes each language through `src/lib/zobel/locale.ts`                                                                                                                                     |
 | `src/app.html`, `static/manifest.webmanifest`                                          | Name of the installed web app                                                                                                                                                              |
@@ -280,6 +281,16 @@ in the table above.
   delivery errors. The preview in the list of chats comes from the core and still shows the
   bot's last message. Tests: `src/lib/zobel/bridge-bots.test.ts` and
   `tests/e2e/zobel-bridge-messages.spec.ts`.
+- **The arrow to the newest message goes away by itself.** When a notification is tapped whose
+  message is not among the newest ones the chat has loaded, Sable opens the chat around that
+  message (its "unread" mode) and holds it there, so that it does not return to the newest
+  messages at once. That hold never ended: the chat did not go back to following its newest
+  messages by itself, and the arrow to them stayed until it was tapped, also at the very end.
+  In `src/lib/features/room/timeline/TimelineList.svelte` the hold now ends once the reader
+  has touched the chat, last moved toward newer messages and is at the newest one
+  (`readingOn`), or when the
+  message the notification led to is the newest one. `tests/e2e/zobel-notified-arrow.spec.ts`
+  covers it.
 - **Motion and touch feedback like an app.** Sable's phone layout animates the way websites do:
   sheets fade in place, list and chat move side by side on one strip, a slide after a drag starts
   over with a fixed curve, and the chat is built while it already slides in. The setting
@@ -307,10 +318,13 @@ in the table above.
   - Going from a tab of the bottom bar back to the chats lands on the list with the last chat
     still behind it, and Sable slides that chat away while the tab page fades. `trackMotion()`
     marks the page with `data-zobel-jump` for that navigation, and the list is simply there.
-  - Changing tabs: Sable fades the page of a tab and swaps everything else in one step, so the
-    list of chats vanished at once and left an empty screen until the tab had faded in.
-    `motion.css` lets the old screen fade out too (`::view-transition-old(root)`), drawn above the
-    new one and without the browser's cross-fade blending, so the bar at the bottom stays as it is.
+  - Changing tabs (`motion/tab-switch.ts`): Sable freezes the page in a view transition until
+    the next tab has loaded, fades the old one out, waits and fades the new one in, a third of a
+    second on top of the loading. `tabTransition()` in `src/lib/ui/tab-transition.ts` asks
+    `tabsSwitchAtOnce()` and then stays out of it: the tab is there when it has loaded, eased in
+    by a fade too short to wait for (`tabArrived()`, called from `trackMotion()`), and the bar's
+    marker goes to the tapped tab the moment it is tapped (`tabTapped()`, called from
+    `tap-feedback.ts`), not only once that tab is there.
   - `SeenBar.svelte` keeps the place of the "Seen" button free in an unread chat from the start,
     so the messages do not jump up when the button shows a moment after them.
   - One spring for everything. `src/lib/zobel/motion/spring.ts` is the only place that knows how
@@ -359,7 +373,9 @@ in the table above.
     progress`, a registered property that stays on that one element). Sable hides the chat the
     moment a thread covers it; here it stays visible, since it is what the thread slides over.
     On a phone the settings come in from the side, and swiping their list away moves all of
-    them, not the list over an empty background. They are a page of their own there, so the page
+    them, not the list over an empty background. (Sable takes the list out of the page and
+    puts it back in when a page opens over it; `@starting-style` in `motion.css` makes the new
+    one set off from where the old one was, instead of standing in its place behind at once.) They are a page of their own there, so the page
     they were opened from is gone when they start to move: `motion/page-push.ts` (SvelteKit's
     `onNavigate`) has the browser keep a picture of the old page under the new one for the
     length of the move, a view transition that `motion.css` runs by `data-zobel-push`.
@@ -391,7 +407,11 @@ in the table above.
     the list always goes back, whatever the swipe looked like, so that the app and the system
     agree on what "back" did, and the strip slides on from where the finger left it at the
     finger's speed. `window.__zobelBack` has the three calls the app makes and `end`, which is
-    what `android-back.ts` calls and lets a test play the whole gesture.
+    what `android-back.ts` calls and lets a test play the whole gesture. Android 14 and 15
+    only report the gesture's progress to an app that asks for it, hence
+    `android:enableOnBackInvokedCallback` in the manifest. A back that no gesture announced (the
+    back button, or a system that reports nothing) still lets a page of the settings slide away
+    instead of cutting to the list: `endBackGesture()` gives it the shortest of swipes.
   - The list of chats on a phone marks no chat as open. Sable keeps the open chat marked, which
     lit two rows when another was tapped. As in iOS, the tapped row stays lit while its chat
     covers the list, and fades once the list is back. A tap also no longer leaves the row looking
@@ -418,22 +438,21 @@ in the table above.
     lets its messages keep part of that speed, so they swing on past their places by up to
     about the strength's limit and come back, instead of only creeping back from behind. `timelineMotion` in
     `list-motion.ts` starts it together with the fades.
-  - The list of chats shows the system's overscroll at its ends. The page has
-    `overscroll-behavior: none`, and a list that passes a pull at its end on to the page gets no
-    effect of its own, so it stopped dead. `motion.css` gives the list
-    `overscroll-behavior-y: contain` (not behind the setting): the browser then keeps the gesture
-    on the list, also one that starts at its end, and shows its own effect there. That is
-    Android's stretch in the WebView from version 144 on Android 12 and later (Chromium's
-    "overscroll effect on non-root scrollers"), and the bounce on Apple's systems. Where the
-    browser has none (`browserStretches()` in `src/lib/zobel/edge-stretch.ts` judges by the user
-    agent: an older WebView, a desktop with a touch screen), that module stretches the list
-    itself with the numbers of Android's `EdgeEffect`: about three percent at most, taken up
-    from a pull or from the speed of a glide, let go by a spring. It scales the scrolling
-    element as a whole and cuts it off with `clip-path` where it would grow over its
-    neighbours. Scaling or moving what is inside it instead would mislead Sable's
-    `VirtualWindow`, which measures the rows against the element on every scroll. Nobody has
-    seen the WebView's own stretch on this list on a device yet: should a WebView from 144 on
-    still stop dead, `browserStretches()` is the one place to change.
+  - The list of chats stretches at its ends. The page has `overscroll-behavior: none`, and a
+    list that passes a pull at its end on to the page gets no effect of its own, so it stopped
+    dead. `motion.css` gives the list `overscroll-behavior-y: contain` (not behind the setting),
+    which keeps the gesture on the list and lets Apple's systems show their bounce there.
+    Android's WebView was announced to stretch such a list by itself from version 144 on
+    (Chromium's "overscroll effect on non-root scrollers"), and Zobel relied on that at first;
+    on the phone it was tried on, the list stopped dead all the same. So everywhere but on
+    Apple's systems (`browserStretches()` in `src/lib/zobel/edge-stretch.ts`) that module
+    stretches the list itself with the numbers of Android's `EdgeEffect`: about three percent
+    at most, taken up from a pull or from the speed of a glide, let go by a spring. It sets the
+    list's `overscroll-behavior-y` to `none` while it does, so a browser's own effect cannot
+    come on top. It scales the scrolling element as a whole and cuts it off with `clip-path`
+    where it would grow over its neighbours. Scaling or moving what is inside it instead would
+    mislead Sable's `VirtualWindow`, which measures the rows against the element on every
+    scroll.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal

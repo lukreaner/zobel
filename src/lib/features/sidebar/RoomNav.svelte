@@ -39,6 +39,7 @@
   import PresenceDot from '#lib/ui/primitives/PresenceDot.svelte';
   import RoomIcon from '#lib/ui/primitives/RoomIcon.svelte';
   import Tooltip from '#lib/ui/primitives/Tooltip.svelte';
+  import IconButton from '#lib/ui/primitives/IconButton.svelte';
   import { rovingFocus } from '#lib/ui/roving-focus.js';
   import LeaveRoomDialog from '#lib/features/room/LeaveRoomDialog.svelte';
   import { preferences } from '#lib/settings/preferences.svelte.js';
@@ -776,12 +777,13 @@
         {#if room && !collapsed}
           <span class="room-options-slot">
             {#if room.room_kind === 'voice'}
-              <button
+              <IconButton
+                variant="ghost"
+                size="small"
                 class="room-options-trigger"
-                type="button"
-                tabindex="-1"
+                tabindex={-1}
                 aria-hidden="true"
-                aria-label={i18n.t(active && voiceChat.open ? 'call.hideChat' : 'call.showChat')}
+                label={i18n.t(active && voiceChat.open ? 'call.hideChat' : 'call.showChat')}
                 aria-pressed={active && voiceChat.open}
                 onclick={() => {
                   voiceChat.open = !(active && voiceChat.open);
@@ -789,7 +791,7 @@
                 }}
               >
                 <ChatCircleIcon weight={active && voiceChat.open ? 'fill' : 'regular'} />
-              </button>
+              </IconButton>
             {/if}
             {@render optionsButton(room, item.parentSpaceId ?? null)}
           </span>

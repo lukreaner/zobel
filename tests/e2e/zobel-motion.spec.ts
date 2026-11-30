@@ -334,35 +334,70 @@ test('what sits above the keyboard moves with it', async ({ page, freshLogin }) 
 
   const dock = page.locator('.chat-column > .composer-dock');
   const top = async (): Promise<number> => (await dock.boundingBox())?.y ?? NaN;
-  const keyboard = (call: string): Promise<void> =>
-    page.evaluate((code) => {
-      new Function(`window.__zobelKeyboard.${code}`)();
-    }, call);
-  const linear = '[0, 0.25, 0.5, 0.75, 1]';
   const before = await top();
 
   // Coming up, the app keeps the page at its height until the keyboard has arrived: the field
-  // is moved all the way by the page, then the layout takes over without a jump.
-  await keyboard('prepare()');
-  await keyboard(`start(0, 300, 200, ${linear}, true)`);
-  await expect(page.locator('.chat-column[data-zobel-riding]')).toHaveCount(1);
-  await quietFor(page, 350);
-  expect(await top()).toBeCloseTo(before - 300, 0);
-  await keyboard('end()');
-  expect(await top()).toBeCloseTo(before - 300, 0);
+  // is moved all the way by the page. Played inside the page, so that a slow test machine does
+  // not let the module give the keyboard up for lost in between.
+  const rise = await page.evaluate(async () => {
+    const keyboard = (
+      window as unknown as {
+        __zobelKeyboard: {
+          prepare: () => void;
+          start: (from: number, to: number, ms: number, samples: number[], held: boolean) => void;
+          end: () => void;
+        };
+      }
+    ).__zobelKeyboard;
+    const dockTop = (): number =>
+      document.querySelector('.chat-column > .composer-dock')?.getBoundingClientRect().top ?? NaN;
+    keyboard.prepare();
+    keyboard.start(0, 300, 200, [0, 0.25, 0.5, 0.75, 1], true);
+    const riding = document.querySelectorAll('.chat-column[data-zobel-riding]').length;
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const arrived = dockTop();
+    keyboard.end();
+    return { riding, arrived, held: dockTop() };
+  });
+  expect(rise.riding).toBe(1);
+  expect(rise.arrived).toBeCloseTo(before - 300, 0);
+  expect(rise.held).toBeCloseTo(before - 300, 0);
+  // Then the layout takes over, and the field stays where it is.
   await page.setViewportSize({ width: 412, height: 615 });
   await expect(page.locator('[data-zobel-riding]')).toHaveCount(0);
   expect(await top()).toBeCloseTo(before - 300, 0);
   expect(await dock.evaluate((node) => node.getAnimations().length)).toBe(0);
+  await page.setViewportSize({ width: 412, height: 915 });
+  await expect.poll(top).toBeCloseTo(before, 0);
 
   // Going down, the layout is back at full height at once, and the field starts where it was.
-  await keyboard('prepare()');
-  await page.setViewportSize({ width: 412, height: 915 });
-  await keyboard(`start(300, 0, 4000, ${linear}, false)`);
-  expect(await top()).toBeLessThan(before - 200);
-  await keyboard('end()');
+  // Room kept free below the chat stands in for the keyboard's room here.
+  const fall = await page.evaluate(() => {
+    const keyboard = (
+      window as unknown as {
+        __zobelKeyboard: {
+          prepare: () => void;
+          start: (from: number, to: number, ms: number, samples: number[], held: boolean) => void;
+          end: () => void;
+        };
+      }
+    ).__zobelKeyboard;
+    const column = document.querySelector<HTMLElement>('.chat-column');
+    const dockTop = (): number =>
+      document.querySelector('.chat-column > .composer-dock')?.getBoundingClientRect().top ?? NaN;
+    if (column) column.style.paddingBottom = '300px';
+    const up = dockTop();
+    keyboard.prepare();
+    if (column) column.style.paddingBottom = '';
+    keyboard.start(300, 0, 4000, [0, 0.25, 0.5, 0.75, 1], false);
+    const started = dockTop();
+    keyboard.end();
+    return { up, started, ended: dockTop() };
+  });
+  expect(fall.up).toBeCloseTo(before - 300, 0);
+  expect(fall.started).toBeCloseTo(before - 300, 0);
+  expect(fall.ended).toBeCloseTo(before, 0);
   await expect(page.locator('[data-zobel-riding]')).toHaveCount(0);
-  expect(await top()).toBeCloseTo(before, 0);
 });
 
 test('the back gesture pulls the chat aside while the finger moves', async ({
@@ -467,14 +502,111 @@ test('a page of the settings follows the finger, and the list behind comes forwa
   await expect(content).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe('/settings');
   // Nothing of the move stays on the list, which is back in its place.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const list = document.querySelector<HTMLElement>('.settings-nav');
-        return `${list?.style.getPropertyValue('--zobel-back-progress') ?? '?'}|${String(list?.getBoundingClientRect().left)}`;
-      })
-    )
-    .toBe('|0');
+  const atRest = (): Promise<string> =>
+    page.evaluate(() => {
+      const list = document.querySelector<HTMLElement>('.settings-nav');
+      return `${list?.style.getPropertyValue('--zobel-back-progress') ?? '?'}|${String(list?.getBoundingClientRect().left)}`;
+    });
+  await expect.poll(atRest).toBe('|0');
+
+  // Opening a page, the list glides aside under it: it does not stand in its place behind at once.
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    (window as unknown as { zobelListLefts: number[] }).zobelListLefts = seen;
+    const watch = (): void => {
+      const list = document.querySelector('.settings-nav');
+      if (list) seen.push(Math.round(list.getBoundingClientRect().left));
+      if (seen.length < 240) requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  await page.locator('.settings-nav a[href$="/settings/appearance"]').tap();
+  await expect(content).toBeVisible();
+  await settled(page);
+  const lefts = await page.evaluate(
+    () => (window as unknown as { zobelListLefts: number[] }).zobelListLefts
+  );
+  const between = lefts.filter((left) => left < -8 && left > -412 * 0.3 + 8);
+  expect(between.length).toBeGreaterThan(2);
+
+  // The system's back without a gesture before it: the page slides away, it is not just gone.
+  const left = await page.evaluate(() => {
+    const top = document.querySelector<HTMLElement>('.settings-content');
+    if (top) {
+      new MutationObserver(() => {
+        if (top.style.transform.includes('100%'))
+          (window as unknown as { zobelSlidAway: boolean }).zobelSlidAway = true;
+      }).observe(top, { attributes: true, attributeFilter: ['style'] });
+    }
+    const gesture = (window as unknown as { __zobelBack?: { end: (back: () => void) => boolean } })
+      .__zobelBack;
+    return gesture?.end(() => {
+      history.back();
+    });
+  });
+  expect(left).toBe(true);
+  await expect(content).toHaveCount(0);
+  expect(
+    await page.evaluate(() => (window as unknown as { zobelSlidAway?: boolean }).zobelSlidAway)
+  ).toBe(true);
+  expect(new URL(page.url()).pathname).toBe('/settings');
+  await expect.poll(atRest).toBe('|0');
+});
+
+test('a tab of the bottom bar is there at once, and the bar marks it when tapped', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await chat(me, 'Tabs');
+  await page.goto('/rooms');
+  await expect(row(page, roomId)).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+
+  // Watches every frame for a page frozen in a view transition, and for where the marker is.
+  await page.evaluate(() => {
+    const seen = { frozen: 0, slots: [] as string[] };
+    (window as unknown as { zobelTabs: typeof seen }).zobelTabs = seen;
+    const watch = (): void => {
+      if (
+        document
+          .getAnimations()
+          .some((animation) =>
+            (animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith(
+              '::view-transition'
+            )
+          )
+      )
+        seen.frozen += 1;
+      requestAnimationFrame(watch);
+    };
+    watch();
+    document.addEventListener(
+      'click',
+      () => {
+        // Right after the tap has been dealt with, long before the tab has loaded.
+        queueMicrotask(() => {
+          const bar = [...document.querySelectorAll<HTMLElement>('.mobile-tools')].find(
+            (candidate) => candidate.getClientRects().length > 0
+          );
+          seen.slots.push(
+            `${bar?.style.getPropertyValue('--mobile-selected-index') ?? '?'}@${location.pathname}`
+          );
+        });
+      },
+      { capture: true }
+    );
+  });
+
+  const inbox = page.locator('a.mobile-tool[href="/inbox"]');
+  await inbox.locator('visible=true').first().tap();
+  await expect(page).toHaveURL(/\/inbox$/);
+  await settled(page);
+  const tabs = await page.evaluate(
+    () => (window as unknown as { zobelTabs: { frozen: number; slots: string[] } }).zobelTabs
+  );
+  expect(tabs.frozen).toBe(0);
+  // The marker had left the chats' place while the address was still theirs.
+  expect(tabs.slots[0]).toMatch(/^[1-9]\d*@\/rooms$/);
 });
 
 test('hover styles need a pointer that can hover', async ({ page, freshLogin }) => {

@@ -11,7 +11,7 @@
 <script lang="ts">
   import { Dialog } from 'bits-ui';
   import IconContext from 'phosphor-svelte/lib/IconContext';
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
 
   import { i18n } from '#lib/i18n.js';
   import { holdOverlayBack } from '#lib/platform/overlay-back.svelte.js';
@@ -46,8 +46,31 @@
   let frame = 0;
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** The message on the page. The timeline may build its row anew while the menu is open. */
+  let message = untrack(() => source);
+  const row = untrack(
+    () => source.closest<HTMLElement>('[data-timeline-key]')?.dataset.timelineKey
+  );
+
+  /** Whether the message is still on the page, looking for its row again if it was rebuilt. */
+  function stillThere(): boolean {
+    if (message.isConnected) return true;
+    const rebuilt = row
+      ? document.querySelector<HTMLElement>(
+          `[data-timeline-key="${CSS.escape(row)}"] article.message`
+        )
+      : null;
+    if (!rebuilt) return false;
+    // What the old row was moved by is gone with it; the new one starts in its place.
+    lift = undefined;
+    lifted = 0;
+    place = null;
+    message = rebuilt;
+    return true;
+  }
+
   const content = (): HTMLElement =>
-    source.querySelector<HTMLElement>(':scope > .message-content') ?? source;
+    message.querySelector<HTMLElement>(':scope > .message-content') ?? message;
 
   /** Smaller than this, a part of a message is an ornament: who has read it, not a bubble. */
   const LEAST = { width: 40, height: 24 };
@@ -59,7 +82,7 @@
    */
   function messageRect(): DOMRect {
     const pieces: Element[] = [];
-    for (const part of source.querySelectorAll(':scope .message-main > *')) {
+    for (const part of message.querySelectorAll(':scope .message-main > *')) {
       const plain =
         part.childElementCount > 0 &&
         !part.matches('img, video, canvas') &&
@@ -78,7 +101,7 @@
       right = Math.max(right, rect.right);
       bottom = Math.max(bottom, rect.bottom);
     }
-    if (left === Infinity) return source.getBoundingClientRect();
+    if (left === Infinity) return message.getBoundingClientRect();
     return new DOMRect(left, top, right - left, bottom - top);
   }
 
@@ -95,7 +118,7 @@
   }
 
   function measure(): void {
-    if (!source.isConnected) {
+    if (!stillThere()) {
       finish();
       return;
     }
@@ -106,7 +129,7 @@
     const next = placeFocus({
       message: rest,
       // `align-own` says that own messages go to the far side, `own` that this is one.
-      own: source.classList.contains('own') && source.classList.contains('align-own'),
+      own: message.classList.contains('own') && message.classList.contains('align-own'),
       rtl: styles.direction === 'rtl',
       viewport: { width: window.innerWidth, height: window.innerHeight },
       safeTop: insetOf('top'),

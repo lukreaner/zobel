@@ -10,9 +10,8 @@ const WEBVIEW = (version: number): string =>
   `Mozilla/5.0 (Linux; Android 15; SM-S921B Build/AP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/${String(version)}.0.0.0 Mobile Safari/537.36`;
 
 describe('whether the browser stretches a list by itself', () => {
-  it('does in Android’s WebView from version 144 on', () => {
-    expect(browserStretches(WEBVIEW(144))).toBe(true);
-    expect(browserStretches(WEBVIEW(151))).toBe(true);
+  it('does not in Android’s WebView, whatever its version', () => {
+    expect(browserStretches(WEBVIEW(151))).toBe(false);
     expect(browserStretches(WEBVIEW(143))).toBe(false);
   });
 

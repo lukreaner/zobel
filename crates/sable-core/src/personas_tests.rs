@@ -487,3 +487,178 @@ async fn an_unreachable_server_serves_the_stored_catalog() {
     assert_eq!(catalog.personas.len(), 1);
     assert_eq!(catalog.personas[0].id, "kris");
 }
+
+fn selection(id: &str) -> crate::protocol::PersonaSelectionView {
+    crate::protocol::PersonaSelectionView {
+        persona_id: id.to_owned(),
+        alternate_avatar_id: None,
+        valid_until: None,
+    }
+}
+
+fn timed(id: &str) -> crate::protocol::PersonaSelectionView {
+    crate::protocol::PersonaSelectionView {
+        valid_until: Some(10),
+        ..selection(id)
+    }
+}
+
+fn persona_id(association: Option<&RoomAssociation>) -> Option<&str> {
+    match association {
+        Some(RoomAssociation::Persona(selection)) => Some(&selection.persona_id),
+        _ => None,
+    }
+}
+
+#[test]
+fn a_room_default_follows_the_sable_entry() {
+    let legacy = std::collections::BTreeMap::from([
+        (
+            "!plain".to_owned(),
+            RoomAssociation::Persona(selection("kris")),
+        ),
+        ("!account".to_owned(), RoomAssociation::Account),
+        ("!off".to_owned(), RoomAssociation::Disabled),
+        ("!timed".to_owned(), RoomAssociation::Persona(timed("kris"))),
+        (
+            "!changed".to_owned(),
+            RoomAssociation::Persona(selection("kris")),
+        ),
+        (
+            "!synced".to_owned(),
+            RoomAssociation::Persona(selection("kris")),
+        ),
+        (
+            "!space".to_owned(),
+            RoomAssociation::Persona(selection("kris")),
+        ),
+    ]);
+    let defaults = std::collections::BTreeMap::from([
+        ("!plain".to_owned(), None),
+        ("!account".to_owned(), None),
+        ("!off".to_owned(), Some(String::new())),
+        ("!timed".to_owned(), Some("kris".to_owned())),
+        ("!changed".to_owned(), Some("mira".to_owned())),
+        ("!synced".to_owned(), Some("kris".to_owned())),
+        ("!default_only".to_owned(), Some("mira".to_owned())),
+    ]);
+
+    assert_eq!(
+        super::room_defaults_to_write(&legacy, &defaults),
+        [
+            ("!account".to_owned(), String::new()),
+            ("!changed".to_owned(), "kris".to_owned()),
+            ("!plain".to_owned(), "kris".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn the_account_default_follows_the_sable_entry() {
+    assert_eq!(
+        super::account_default_to_write(Some(&selection("kris")), None),
+        Some("kris".to_owned())
+    );
+    assert_eq!(
+        super::account_default_to_write(Some(&selection("kris")), Some("mira")),
+        Some("kris".to_owned())
+    );
+    assert_eq!(
+        super::account_default_to_write(Some(&timed("kris")), Some("kris")),
+        None
+    );
+    assert_eq!(super::account_default_to_write(None, Some("mira")), None);
+}
+
+#[test]
+fn the_sable_entry_wins_over_a_different_default() {
+    let merged =
+        super::merged_association(Some("mira"), Some(RoomAssociation::Persona(timed("kris"))));
+    assert!(matches!(
+        merged,
+        Some(RoomAssociation::Persona(ref selection))
+            if selection.persona_id == "kris" && selection.valid_until == Some(10)
+    ));
+    assert!(matches!(
+        super::merged_association(Some("mira"), Some(RoomAssociation::Account)),
+        Some(RoomAssociation::Account)
+    ));
+    assert!(matches!(
+        super::merged_association(Some("mira"), Some(RoomAssociation::Disabled)),
+        Some(RoomAssociation::Disabled)
+    ));
+    assert_eq!(
+        super::merged_account(Some("mira"), Some(timed("kris")))
+            .map(|selection| selection.persona_id),
+        Some("kris".to_owned())
+    );
+    assert!(super::merged_association(None, None).is_none());
+}
+
+#[test]
+fn without_a_sable_entry_the_default_decides() {
+    assert_eq!(
+        persona_id(super::merged_association(Some("mira"), None).as_ref()),
+        Some("mira")
+    );
+    assert!(matches!(
+        super::merged_association(Some(""), None),
+        Some(RoomAssociation::Account)
+    ));
+    assert!(super::merged_account(Some(""), None).is_none());
+    assert_eq!(
+        super::merged_account(Some("mira"), None).map(|selection| selection.persona_id),
+        Some("mira".to_owned())
+    );
+}
+
+#[test]
+fn writing_a_default_keeps_the_profiles_and_unknown_fields() {
+    let catalog = json!({ "profiles": [{ "id": "kris" }], "other": 1 });
+
+    assert_eq!(
+        super::with_default_profile_id(Some(&catalog), Some("kris")),
+        Some(json!({ "profiles": [{ "id": "kris" }], "other": 1, "default_profile_id": "kris" }))
+    );
+    assert_eq!(
+        super::with_default_profile_id(None, Some("")),
+        Some(json!({ "default_profile_id": "" }))
+    );
+
+    let selected = json!({ "profiles": [], "default_profile_id": "kris" });
+    assert_eq!(
+        super::with_default_profile_id(Some(&selected), Some("kris")),
+        None
+    );
+    assert_eq!(
+        super::with_default_profile_id(Some(&selected), None),
+        Some(json!({ "profiles": [] }))
+    );
+    assert_eq!(super::with_default_profile_id(Some(&catalog), None), None);
+    assert_eq!(
+        super::default_profile_id(Some(&json!({ "default_profile_id": null }))),
+        None
+    );
+}
+
+#[test]
+fn renaming_or_deleting_a_persona_repoints_its_default() {
+    let selected = json!({ "profiles": [], "default_profile_id": "kris" });
+
+    assert_eq!(
+        super::repointed_default(Some(&selected), "kris", Some("kristine")),
+        Some(json!({ "profiles": [], "default_profile_id": "kristine" }))
+    );
+    assert_eq!(
+        super::repointed_default(Some(&selected), "kris", None),
+        Some(json!({ "profiles": [] }))
+    );
+    assert_eq!(
+        super::repointed_default(Some(&selected), "mira", None),
+        None
+    );
+    assert_eq!(
+        super::repointed_default(Some(&json!({ "default_profile_id": "" })), "", None),
+        None
+    );
+}
