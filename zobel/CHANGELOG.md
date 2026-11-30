@@ -1,5 +1,14 @@
 # Zobel Changelog
 
+## 0.11.0 (2026-11-30)
+
+### Features
+
+* On Android the message field now glides up and down with the keyboard instead of jumping (Settings → Appearance → "Move with the keyboard", in case it misbehaves on your device), and the back gesture pulls the page on top along with your finger from the start (Android 14 and later).
+* A rework of how the app moves on a phone. Menus open where you touch instead of rising from the bottom edge, and a long press on a message keeps it lit while its reactions and menu grow out of it. Chats, threads and settings pages slide over one another with the same spring, follow your finger and carry on at its speed. Pictures open out of their place in the chat and fly back into it.
+
+Based on Sable 26.11.5.
+
 ## 0.10.0 (2026-11-29)
 
 ### Features
