@@ -49,6 +49,20 @@ const STAYS = '.chat-background, .thread-header, .back-button, header';
 const GIVE_UP_MS = 1500;
 const AFTER_END_MS = 1000;
 
+/**
+ * The room the page leaves at the bottom for the system's bar, in pixels: the gesture line, or
+ * the taskbar of an unfolded phone. The edge-to-edge plugin says so in `--safe-area-inset-bottom`
+ * and sets it to nothing while a keyboard is up, so whatever sits above that room moves by that
+ * much less than the keyboard rises.
+ */
+function barRoom(): number {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(
+    '--safe-area-inset-bottom'
+  );
+  const pixels = Number.parseFloat(value);
+  return Number.isFinite(pixels) && pixels > 0 ? pixels : 0;
+}
+
 function visible(element: HTMLElement): boolean {
   return element.getClientRects().length > 0;
 }
@@ -192,12 +206,13 @@ export function rideKeyboard(wanted: () => boolean = () => true): () => void {
       ride.durationMs = durationMs;
       ride.easing = samples.length > 1 ? `linear(${samples.join(', ')})` : 'linear';
       ride.started = true;
+      // From no keyboard at all, the room for the system's bar is given back to the keyboard.
+      const rise = to - from - (from <= 0 ? Math.min(barRoom(), to) : 0);
       for (const group of ride.groups) {
         // Laid out for the keyboard only once it is up, the group ends above its place of now.
         for (const animation of group.animations) animation.cancel();
         group.animations = [];
-        group.to =
-          held && to > from ? group.reference.getBoundingClientRect().top - (to - from) : null;
+        group.to = held && rise > 0 ? group.reference.getBoundingClientRect().top - rise : null;
         lay(ride, group, now);
       }
     },

@@ -197,6 +197,35 @@ test('a chat stretches at its end under a finger, and not when the app scrolls i
   );
   expect(most).toBe(0);
   expect(await gap()).toBeLessThan(1);
+
+  // A tap, as on the arrow down to the newest message, and the app scrolling the chat down in
+  // steps right after it: the chat arrives without giving, as a tap is no flick of a finger's.
+  await page.evaluate((selector) => {
+    const chat = document.querySelector(selector);
+    if (chat) chat.scrollTop = chat.scrollHeight - chat.clientHeight - 400;
+  }, CHAT);
+  await page.locator('.timeline-viewport').getByText('Nachricht 30', { exact: true }).tap();
+  const afterTap = await page.evaluate(
+    (selector) =>
+      new Promise<number>((resolve) => {
+        const chat = document.querySelector<HTMLElement>(selector);
+        if (!chat) throw new Error('no chat');
+        const end = chat.scrollHeight - chat.clientHeight;
+        const steps = [end - 300, end - 200, end - 100, end];
+        const started = performance.now();
+        let seen = 1;
+        const look = (): void => {
+          const next = steps.shift();
+          if (next !== undefined) chat.scrollTop = next;
+          seen = Math.max(seen, Number.parseFloat(chat.style.scale.split(' ')[1] ?? '1'));
+          if (performance.now() - started < 900) requestAnimationFrame(look);
+          else resolve(seen - 1);
+        };
+        requestAnimationFrame(look);
+      }),
+    CHAT
+  );
+  expect(afterTap).toBe(0);
 });
 
 test.describe('on Apple’s systems, where lists bounce by themselves', () => {
