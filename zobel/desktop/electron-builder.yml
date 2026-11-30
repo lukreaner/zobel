@@ -1,0 +1,33 @@
+# Zobel's Linux desktop app: Sable's Electron package under Zobel's name, icon and identity,
+# as an AppImage that updates itself from Zobel's GitHub releases.
+# scripts/zobel/desktop-build.mjs builds it; paths are relative to electron/, as in Sable's files.
+extends: file:./electron-builder.yml
+appId: io.github.lukreaner.zobel
+productName: Zobel
+copyright: Copyright © Zobel and SableClient contributors
+extraMetadata:
+  # Names electron-updater's download folder, which Sable's own app would share otherwise.
+  name: zobel
+  desktopName: io.github.lukreaner.zobel.desktop
+  description: Zobel, a Matrix client based on Sable.
+  homepage: https://github.com/lukreaner/zobel
+# The same schemes the app claims for itself (electron/src/deep-links.ts) when its identifier is
+# not Sable's stable one.
+protocols:
+  - name: Zobel
+    schemes:
+      - moe.sable.next
+      - matrix
+# Read by electron-updater from the package; electron/src/updater.ts sets the same feed.
+publish:
+  provider: generic
+  url: https://github.com/lukreaner/zobel/releases/latest/download
+linux:
+  maintainer: lukreaner
+  artifactName: zobel-${version}-${arch}.${ext}
+  executableName: zobel
+  icon: ../zobel/desktop/icon.png
+# electron-builder joins lists instead of replacing them, so this clears Sable's list and
+# scripts/zobel/desktop-build.mjs sets it again with Zobel's tray icon. The script also builds
+# only the AppImage, the one Linux package that updates itself.
+extraResources: ~

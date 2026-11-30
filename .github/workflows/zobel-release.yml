@@ -1,8 +1,9 @@
 name: Release
 
-# Started by hand (Actions → Release → Run workflow). Builds the Android app from main,
-# writes the changelog, tags and publishes a GitHub release and hands the APK to
-# Firebase App Distribution. docs/zobel.md describes the secrets it needs.
+# Started by hand (Actions → Release → Run workflow). Builds the Android app and the Linux
+# desktop app (an AppImage that updates itself from the latest release) from main, writes the
+# changelog, tags and publishes a GitHub release and hands the APK to Firebase App
+# Distribution. docs/zobel.md describes the secrets it needs.
 
 on:
   workflow_dispatch:
@@ -212,9 +213,82 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  desktop:
+    name: Build the Linux desktop app
+    needs: prepare
+    # Sable builds its Linux packages on 24.04, so they run on older distributions too.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      VITE_APP_VERSION: ${{ needs.prepare.outputs.version }}
+      CARGO_INCREMENTAL: 0
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out Zobel
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+
+      - name: Download the notes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/release-notes
+
+      - name: Put this release into the app's changelog
+        run: cp "$RUNNER_TEMP/release-notes/changelog.json" zobel/changelog.json
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y build-essential libclang-dev libpipewire-0.3-dev pkg-config
+          # The Electron binary links these even under ELECTRON_RUN_AS_NODE.
+          sudo apt-get install --no-install-recommends -y libnss3 libgtk-3-0 libgbm1 libasound2t64
+
+      # Sable's own setup: toolchain, dependencies and the web app in dist.
+      - name: Set up and build the web app
+        uses: ./.github/actions/setup
+        with:
+          build: 'true'
+          rust: 'true'
+          rust-cache-key: zobel-desktop
+
+      - name: Build the AppImage
+        run: node scripts/zobel/desktop-build.mjs --version "$VERSION"
+
+      - name: Check the AppImage
+        run: |
+          cd electron/release
+          appimage="zobel-$VERSION-x86_64.AppImage"
+          [ -f "$appimage" ] || { echo "::error::$appimage is missing"; ls; exit 1; }
+          grep -qx "version: $VERSION" latest-linux.yml \
+            || { echo "::error::latest-linux.yml is not for $VERSION"; cat latest-linux.yml; exit 1; }
+          grep -qx "path: $appimage" latest-linux.yml \
+            || { echo "::error::latest-linux.yml does not point to $appimage"; cat latest-linux.yml; exit 1; }
+          grep -qx 'url: https://github.com/lukreaner/zobel/releases/latest/download' \
+            linux-unpacked/resources/app-update.yml \
+            || { echo "::error::The app reads another update feed"; exit 1; }
+          mkdir "$GITHUB_WORKSPACE/desktop"
+          cp "$appimage" latest-linux.yml "$GITHUB_WORKSPACE/desktop/"
+
+      - name: Verify native core shutdown
+        run: SABLE_NODE_ADDON="$PWD/electron/dist/sable_node.node" node --test crates/sable-node/tests/native-lifecycle.mjs
+
+      - name: Keep the AppImage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop
+          path: desktop/
+          if-no-files-found: error
+          retention-days: 30
+
   publish:
     name: Tag and publish on GitHub
-    needs: [prepare, android]
+    needs: [prepare, android, desktop]
     if: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -243,6 +317,12 @@ jobs:
         with:
           name: android
           path: apk
+
+      - name: Download the AppImage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop
+          path: desktop
 
       - name: Write the changelog and tag the release
         run: |
@@ -275,7 +355,9 @@ jobs:
           gh release create "$TAG" --verify-tag --latest \
             --title "Zobel $VERSION" \
             --notes-file "$RUNNER_TEMP/release/release-notes.md" \
-            apk/*.apk "$RUNNER_TEMP/release/latest.json#Update manifest"
+            apk/*.apk "$RUNNER_TEMP/release/latest.json#Update manifest" \
+            "desktop/zobel-$VERSION-x86_64.AppImage" \
+            "desktop/latest-linux.yml#Desktop update feed"
 
   firebase:
     name: Upload to Firebase App Distribution
