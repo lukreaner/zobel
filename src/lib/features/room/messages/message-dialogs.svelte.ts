@@ -17,7 +17,7 @@ export type MessageDialog =
   | { kind: 'delete'; target: string }
   | { kind: 'reactions'; active?: string }
   | { kind: 'react'; anchor: HTMLElement | CursorAnchor | null }
-  | { kind: 'sheet'; actions: () => MessageActions }
+  | { kind: 'sheet'; actions: () => MessageActions; source?: HTMLElement | null }
   | { kind: 'report' | 'meowlnir-ban' | 'forward' | 'steal' | 'reproxy' | 'receipts' };
 
 export type OpenMessageDialog = MessageDialog & { key: number; item: TimelineItemView };

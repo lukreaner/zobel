@@ -1,5 +1,6 @@
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
+import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
 import ListIcon from 'phosphor-svelte/lib/ListIcon';
 import LockSimpleIcon from 'phosphor-svelte/lib/LockSimpleIcon';
 import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
@@ -56,6 +57,16 @@ export const appearanceCategory: SettingsCategory = {
       description: 'zobel.motionHint',
       terms: ['zobel.motionTerms'],
       type: 'boolean',
+    },
+    {
+      key: 'keyboardMotion',
+      section: 'look',
+      icon: KeyboardIcon,
+      name: 'zobel.keyboardMotion',
+      description: 'zobel.keyboardMotionHint',
+      terms: ['zobel.keyboardMotionTerms'],
+      type: 'boolean',
+      shownWhen: { key: 'zobelMotion', value: true },
     },
     {
       key: 'messagePhysics',

@@ -5,137 +5,179 @@
  * check it with `tests/e2e/zobel-motion.spec.ts`.
  */
 
+/*
+ * One language of motion. The curves come from `motion/spring.ts`, which `trackMotion()` writes
+ * onto the page as `--zobel-spring-<name>` and `--zobel-spring-<name>-ms`, so a script that plans
+ * a move and the stylesheet use the same spring. Three of them, see there: `surface` for
+ * whatever covers the screen, `control` for small things under a finger, `pop` for things that
+ * want to be noticed. The values here only stand in until the script has run.
+ */
 html[data-zobel-motion='on'] {
-  /* Starts at once and lands softly, as system sheets and page pushes do. */
-  --zobel-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --zobel-spring-surface: cubic-bezier(0.32, 0.72, 0, 1);
+  --zobel-spring-surface-ms: 470ms;
+  --zobel-spring-control: cubic-bezier(0.3, 1.3, 0.5, 1);
+  --zobel-spring-control-ms: 420ms;
+  --zobel-spring-pop: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --zobel-spring-pop-ms: 560ms;
+
+  /* What leaves without a finger's push just goes, a little faster than it came. */
   --zobel-ease-leave: cubic-bezier(0.4, 0, 1, 1);
-  --zobel-page-ms: 420ms;
-  --zobel-sheet-ms: 500ms;
   --zobel-leave-ms: 220ms;
 
-  /*
-   * Springs, as iOS and the Android skins from China move things: the step response of a damped
-   * spring, sampled for `linear()`. The soft one overshoots its goal by one percent and is for
-   * surfaces that arrive, the lively one by nine and is for small things that answer a finger.
-   * Both have come to rest at the end of the duration, most of the way after half of it.
-   */
-  --zobel-spring-soft: linear(
-    0,
-    0.037,
-    0.1258,
-    0.2404,
-    0.363,
-    0.4823,
-    0.5912,
-    0.6864,
-    0.7666,
-    0.8319,
-    0.8838,
-    0.9237,
-    0.9535,
-    0.9751,
-    0.9901,
-    1,
-    1.0061,
-    1.0095,
-    1.0109,
-    1.011,
-    1.0104,
-    1.0092,
-    1.0079,
-    1.0065,
-    1.0053,
-    1.0041,
-    1.0031,
-    1.0023,
-    1
-  );
-  --zobel-spring-lively: linear(
-    0,
-    0.0626,
-    0.2111,
-    0.3966,
-    0.5839,
-    0.7506,
-    0.8848,
-    0.9829,
-    1.0469,
-    1.0818,
-    1.0943,
-    1.0913,
-    1.0787,
-    1.0617,
-    1.0437,
-    1.0273,
-    1.0138,
-    1.0036,
-    0.9968,
-    0.9928,
-    0.9912,
-    0.9912,
-    0.9922,
-    0.9937,
-    0.9954,
-    0.997,
-    0.9984,
-    0.9994,
-    1
-  );
+  /* How far the page behind stays back while another covers it, and how dark it gets. */
+  --zobel-behind-shift: 30%;
+  --zobel-behind-dim: 0.2;
+}
 
-  /* How far the list stays behind while a chat covers it. */
-  --zobel-list-lag: 70%;
+/* Sable's own curves for things that move become the same spring, so what Zobel does not
+   touch one by one still moves in the same way. Its durations stay: they are what its scripts
+   wait for. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on']) {
+    --ease-smooth-out: var(--zobel-spring-surface);
+    --ease-slide: var(--zobel-spring-surface);
+    --motion-easing-emphasized: var(--zobel-spring-surface);
+  }
 }
 
 /* ── Sheets rise from the bottom edge ──────────────────────────────────────────────────── */
 
-/* Sable fades them in place, so for a moment their text lies over the text behind them. */
-@keyframes zobel-sheet-in {
-  from {
-    transform: translateY(100%);
-  }
-}
+/*
+ * Sable fades a sheet in place with a fixed animation. Here it comes up from the edge and goes
+ * back down there as a transition, which can turn round on its way: a sheet closed while it is
+ * still rising goes down from where it is. `translate` brings it in and out, and leaves
+ * `transform` to the finger (`BottomSheet.svelte`), whose release `motion/sheet-motion.svelte.ts`
+ * times in `--zobel-sheet-ms` and `--zobel-sheet-ease`.
+ */
 
-/* A sheet that springs up rises a few pixels past its place. This strip below it, in its own
-   colour, keeps the page behind from showing through there. */
+/* A sheet pulled up gives a few pixels. This strip below it, in its own colour, keeps the page
+   behind from showing through there. */
 html[data-zobel-motion='on'] .dialog-content-sheet {
   box-shadow:
     var(--shadow-dialog),
     0 2rem 0 0 var(--surface-container);
 }
 
-@keyframes zobel-sheet-out {
-  to {
-    transform: translateY(100%);
+@media (prefers-reduced-motion: no-preference) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on']) .dialog-content-sheet[data-state] {
+    animation: none;
+    transition: translate var(--zobel-spring-surface-ms) var(--zobel-spring-surface);
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-sheet[data-state='closed'] {
+    translate: 0 100%;
+  }
+
+  @starting-style {
+    html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+      .dialog-content-sheet[data-state='open'] {
+      translate: 0 100%;
+    }
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-sheet[data-state]:is(.sheet-settling, .sheet-dismissing) {
+    transition:
+      translate var(--zobel-spring-surface-ms) var(--zobel-spring-surface),
+      transform var(--zobel-sheet-ms, var(--zobel-spring-surface-ms))
+        var(--zobel-sheet-ease, var(--zobel-spring-surface));
+  }
+
+  /* A sheet flicked away is already below the edge, and nothing is left to wait for. */
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-sheet.sheet-dismissing[data-state='closed'] {
+    transition: none;
+  }
+}
+
+/* A question on a phone is a sheet as well. */
+@media (prefers-reduced-motion: no-preference) and (width < 42rem) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-verification[data-state] {
+    animation: none;
+    transition: translate var(--zobel-spring-surface-ms) var(--zobel-spring-surface);
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-verification[data-state='closed'] {
+    translate: 0 100%;
+  }
+
+  @starting-style {
+    html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+      .dialog-content-verification[data-state='open'] {
+      translate: 0 100%;
+    }
+  }
+}
+
+/* ── Menus open where the finger is ────────────────────────────────────────────────────── */
+
+/*
+ * On a phone Sable shows every menu as a sheet from the bottom edge, however far that is from
+ * the button that was tapped. With `menusFloat()` (`motion/float-menu.ts`) `ActionMenu.svelte`
+ * uses its floating menu there too and marks it `menu-floats`. Here it gets rows a finger can
+ * hit, and grows out of the corner nearest to what was touched: a transition, so a menu closed
+ * while it is still growing shrinks back from the size it has.
+ */
+html[data-zobel-motion='on'] .menu-surface.menu-floats {
+  --menu-min-width: 13.5rem;
+  --menu-padding: var(--space-150);
+  --radius-outer: 0.875rem;
+  --radius-padding: var(--space-150);
+
+  border-radius: var(--radius-outer);
+  box-shadow: var(--shadow-dialog);
+  max-width: min(20rem, calc(100vw - 2rem));
+}
+
+html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
+  --menu-item-height: 2.75rem;
+  --menu-item-padding: var(--space-300);
+  --menu-item-gap: var(--space-300);
+
+  font-size: var(--font-size-body);
+}
+
+/* What is behind a menu steps back a little, and takes no taps while the menu is open. */
+.zobel-menu-catch {
+  background: color-mix(in srgb, var(--media-scrim-solid) 8%, transparent);
+  inset: 0;
+  position: fixed;
+  touch-action: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion='on']) .zobel-menu-catch {
+    animation: zobel-fade-in 160ms ease-out;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
-    .dialog-content-sheet[data-state='open'] {
-    animation: zobel-sheet-in var(--zobel-sheet-ms) var(--zobel-spring-soft);
+    .menu-surface.menu-floats[data-state] {
+    animation: none;
+    transition:
+      scale var(--zobel-spring-control-ms) var(--zobel-spring-control),
+      opacity 140ms ease-out;
   }
 
-  /* A sheet flicked away is already below the edge and leaves without an animation. */
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
-    .dialog-content-sheet[data-state='closed']:not(.sheet-dismissing) {
-    animation: zobel-sheet-out var(--zobel-leave-ms) var(--zobel-ease-leave) forwards;
-  }
-
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
-    .dialog-content-sheet.sheet-settling {
-    transition: transform var(--zobel-sheet-ms) var(--zobel-spring-soft);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (width < 42rem) {
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
-    .dialog-content-verification[data-state='open'] {
-    animation: zobel-sheet-in var(--zobel-sheet-ms) var(--zobel-spring-soft);
+  @starting-style {
+    html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+      .menu-surface.menu-floats[data-state='open'] {
+      opacity: 0;
+      scale: 0.6;
+    }
   }
 
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
-    .dialog-content-verification[data-state='closed'] {
-    animation: zobel-sheet-out var(--zobel-leave-ms) var(--zobel-ease-leave) forwards;
+    .menu-surface.menu-floats[data-state='closed'] {
+    opacity: 0;
+    scale: 0.82;
+    transition:
+      scale var(--zobel-leave-ms) var(--zobel-ease-leave),
+      opacity var(--zobel-leave-ms) var(--zobel-ease-leave);
   }
 }
 
@@ -143,7 +185,7 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
 
 /*
  * Sable moves list and chat side by side on one strip. Here the chat lies on top and the list
- * stays behind it by `--zobel-list-lag`, darkening as it is covered. `drawer-motion.ts` writes
+ * stays behind it by `--zobel-behind-shift`, darkening as it is covered. `drawer-motion.ts` writes
  * `--zobel-drawer-progress` (0 list, 1 chat) while a finger drags the strip, and the duration and
  * curve of the slide that follows when the finger lets go.
  */
@@ -156,14 +198,17 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
 
   html[data-zobel-motion='on'] .drawer-track > .navigation-panel {
     position: relative;
-    transform: translateX(calc(var(--zobel-list-lag) * var(--inline-sign)));
+
+    /* The strip moves the list out by its whole width. This brings it back to where it only
+       stays behind by the shift. */
+    transform: translateX(calc((100% - var(--zobel-behind-shift)) * var(--inline-sign)));
   }
 
   html[data-zobel-motion='on'] .drawer-track > .navigation-panel::after {
     background: var(--media-scrim-solid);
     content: '';
     inset: 0;
-    opacity: 0.2;
+    opacity: var(--zobel-behind-dim);
     pointer-events: none;
     position: absolute;
     z-index: 10;
@@ -180,13 +225,15 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
   /* The strip carries an inline offset exactly while a finger holds it. */
   html[data-zobel-motion='on'] .drawer-track[style*='translate3d'] > .navigation-panel {
     transform: translateX(
-      calc(var(--zobel-drawer-progress, 1) * var(--zobel-list-lag) * var(--inline-sign))
+      calc(
+        var(--zobel-drawer-progress, 1) * (100% - var(--zobel-behind-shift)) * var(--inline-sign)
+      )
     );
     transition: none;
   }
 
   html[data-zobel-motion='on'] .drawer-track[style*='translate3d'] > .navigation-panel::after {
-    opacity: calc(var(--zobel-drawer-progress, 1) * 0.2);
+    opacity: calc(var(--zobel-drawer-progress, 1) * var(--zobel-behind-dim));
     transition: none;
   }
 }
@@ -195,22 +242,22 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
   html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
     .drawer-viewport
     > .drawer-track:not(.dragging, .route-changing) {
-    transition: transform var(--zobel-slide-ms, var(--zobel-page-ms))
-      var(--zobel-slide-ease, var(--zobel-ease));
+    transition: transform var(--zobel-slide-ms, var(--zobel-spring-surface-ms))
+      var(--zobel-slide-ease, var(--zobel-spring-surface));
   }
 
   html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
     .drawer-track:not(.dragging, .route-changing, [style*='translate3d'])
     > .navigation-panel {
-    transition: transform var(--zobel-slide-ms, var(--zobel-page-ms))
-      var(--zobel-slide-ease, var(--zobel-ease));
+    transition: transform var(--zobel-slide-ms, var(--zobel-spring-surface-ms))
+      var(--zobel-slide-ease, var(--zobel-spring-surface));
   }
 
   html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
     .drawer-track:not(.dragging, .route-changing, [style*='translate3d'])
     > .navigation-panel::after {
-    transition: opacity var(--zobel-slide-ms, var(--zobel-page-ms))
-      var(--zobel-slide-ease, var(--zobel-ease));
+    transition: opacity var(--zobel-slide-ms, var(--zobel-spring-surface-ms))
+      var(--zobel-slide-ease, var(--zobel-spring-surface));
   }
 
   /* Messages fade in when the timeline uncovers them. Where it shows them as they come,
@@ -226,6 +273,131 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
   html[data-zobel-motion='on'][data-zobel-jump] .drawer-viewport > .drawer-track.drawer-track {
     transition: none;
   }
+}
+
+/* ── A page that covers another ────────────────────────────────────────────────────────── */
+
+/*
+ * A thread over its chat, a page of the settings over their list, the settings over the app:
+ * all of them move like the chat over the list above. The page on top comes from the side with
+ * the same spring and goes back there with the finger's speed (`motion/push-motion.ts`, which
+ * Sable's `SwipeBack` calls). The page behind stays back by `--zobel-behind-shift` and is
+ * dimmed, and comes forward as the finger pulls the top page away: `--zobel-back-progress` on
+ * it says how far (0 covered, 1 free). It is registered so that it stays on that one element.
+ */
+@property --zobel-back-progress {
+  inherits: false;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+/* Sable hides the chat the moment a thread covers it, so the thread slid in over nothing. */
+html[data-zobel-motion='on'] .room-view > .timeline.thread-covered {
+  translate: calc((var(--zobel-back-progress) - 1) * var(--zobel-behind-shift) * var(--inline-sign))
+    0;
+  visibility: visible;
+}
+
+html[data-zobel-motion='on'] .settings-shell.paged > .settings-nav {
+  position: relative;
+}
+
+html[data-zobel-motion='on'] .settings-shell.paged > .settings-nav:has(+ .settings-content.swiped) {
+  translate: calc((var(--zobel-back-progress) - 1) * var(--zobel-behind-shift) * var(--inline-sign))
+    0;
+}
+
+html[data-zobel-motion='on']
+  :is(.room-view > .timeline, .settings-shell.paged > .settings-nav)::after {
+  background: var(--media-scrim-solid);
+  content: '';
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 20;
+}
+
+html[data-zobel-motion='on']
+  :is(.timeline.thread-covered, .settings-nav:has(+ .settings-content.swiped))::after {
+  opacity: calc((1 - var(--zobel-back-progress)) * var(--zobel-behind-dim));
+}
+
+html[data-zobel-motion='on'] :is(.thread-view:not(.side-panel), .paged .settings-content) {
+  box-shadow: var(--shadow-dialog);
+}
+
+/* On a phone the settings are a page that comes from the side: swiping their list away has
+   always closed them. Sable moves only the list then, over the settings' empty background;
+   `push-motion.ts` writes how far in `--zobel-dialog-shift`, and the whole page goes. */
+@media (--compact-layout) {
+  html[data-zobel-motion='on'] .dialog-content-settings {
+    translate: calc(var(--zobel-dialog-shift, 0px) * var(--inline-sign)) 0;
+  }
+
+  html[data-zobel-motion='on'] .dialog-content-settings .settings-nav-paged {
+    /* stylelint-disable-next-line declaration-no-important -- Sable writes it inline */
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Sable's own rules for these pages read its tokens, which here become the spring, or the
+     finger's speed where `push-motion.ts` has timed a release. */
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    :is(.thread-view, .settings-content, .settings-nav-paged) {
+    --duration-medium: var(--zobel-push-ms, var(--zobel-spring-surface-ms));
+    --ease-slide: var(--zobel-push-ease, var(--zobel-spring-surface));
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    :is(.room-view > .timeline, .settings-shell.paged > .settings-nav):not(
+      [data-zobel-behind='held']
+    ) {
+    transition: translate var(--zobel-push-ms, var(--zobel-spring-surface-ms))
+      var(--zobel-push-ease, var(--zobel-spring-surface));
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    :is(.room-view > .timeline, .settings-shell.paged > .settings-nav):not(
+      [data-zobel-behind='held']
+    )::after {
+    transition: opacity var(--zobel-push-ms, var(--zobel-spring-surface-ms))
+      var(--zobel-push-ease, var(--zobel-spring-surface));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (--compact-layout) {
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-settings[data-state] {
+    animation: none;
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-settings[data-state]:not([data-zobel-held]) {
+    transition: translate var(--zobel-push-ms, var(--zobel-spring-surface-ms))
+      var(--zobel-push-ease, var(--zobel-spring-surface));
+  }
+
+  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+    .dialog-content-settings[data-state='closed'] {
+    translate: calc(100% * var(--inline-sign)) 0;
+  }
+
+  @starting-style {
+    html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+      .dialog-content-settings[data-state='open'] {
+      translate: calc(100% * var(--inline-sign)) 0;
+    }
+  }
+}
+
+/* ── The keyboard ──────────────────────────────────────────────────────────────────────── */
+
+/* While `motion/keyboard-ride.ts` moves a chat with the keyboard, what leaves the chat at the
+   top is cut off there instead of sliding over the header. */
+html[data-zobel-motion='on'] [data-zobel-riding] {
+  overflow: clip;
 }
 
 /* ── Changing tabs fades through ───────────────────────────────────────────────────────── */
@@ -249,6 +421,52 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
+  }
+}
+
+/* A page that lies on top of the app, see `motion/page-push.ts`. The old page stays put under
+   the one that comes, and the one that goes leaves over the page that is back. */
+@keyframes zobel-push-in {
+  from {
+    transform: translateX(calc(100% * var(--inline-sign, 1)));
+  }
+}
+
+@keyframes zobel-push-out {
+  to {
+    transform: translateX(calc(100% * var(--inline-sign, 1)));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-zobel-motion='on'][data-zobel-push]:not(
+      [data-reduced-motion='on']
+    )::view-transition-old(root),
+  html[data-zobel-motion='on'][data-zobel-push]:not(
+      [data-reduced-motion='on']
+    )::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+    z-index: 0;
+  }
+
+  html[data-zobel-motion='on'][data-zobel-push='in']:not(
+      [data-reduced-motion='on']
+    )::view-transition-new(root) {
+    animation: zobel-push-in var(--zobel-spring-surface-ms) var(--zobel-spring-surface) both;
+    z-index: 1;
+  }
+
+  html[data-zobel-motion='on'][data-zobel-push='out']:not(
+      [data-reduced-motion='on']
+    )::view-transition-old(root) {
+    animation: zobel-push-out var(--zobel-spring-surface-ms) var(--zobel-spring-surface) both;
+    z-index: 1;
+  }
+
+  /* The picture of the page moves; the page in it stands still. */
+  html[data-zobel-motion='on'][data-zobel-push] .dialog-content-settings[data-state] {
+    transition: none;
   }
 }
 
@@ -303,7 +521,7 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
     transition:
       background-color var(--motion-normal) var(--motion-easing-standard),
       translate var(--motion-fast) var(--ease-smooth-out),
-      scale 420ms var(--zobel-spring-lively);
+      scale var(--zobel-spring-control-ms) var(--zobel-spring-control);
   }
 
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
@@ -324,7 +542,7 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
 
   /* The bottom bar: the icon dips under the finger, and the marker glides over with a spring. */
   html[data-zobel-motion='on']:not([data-reduced-motion='on']) .mobile-tool .mobile-icon {
-    transition: scale 420ms var(--zobel-spring-lively);
+    transition: scale var(--zobel-spring-control-ms) var(--zobel-spring-control);
   }
 
   html[data-zobel-motion='on']:not([data-reduced-motion='on']) .mobile-tool:active .mobile-icon {
@@ -336,7 +554,7 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
     .mobile-tools
     .mobile-tools-row::before {
     transition:
-      translate 460ms var(--zobel-spring-soft),
+      translate var(--zobel-spring-control-ms) var(--zobel-spring-control),
       opacity var(--motion-normal) var(--motion-easing-standard);
   }
 }
@@ -393,17 +611,13 @@ html[data-zobel-motion='on'] .dialog-content-sheet {
  * "read up to here" are a text between two rules that are no elements, so it tells the line how
  * far it lags and this moves the three. The line itself stays put: the timeline measures it.
  */
-html[data-zobel-motion='on'] .window-rows > .item > :is(.date-divider, .unread, .read-marker) > *,
-html[data-zobel-motion='on']
-  .window-rows
-  > .item
-  > :is(.date-divider, .unread, .read-marker)::before,
-html[data-zobel-motion='on']
-  .window-rows
-  > .item
-  > :is(.date-divider, .unread, .read-marker)::after {
+/* stylelint-disable no-descending-specificity -- nothing here is a page that covers another */
+html[data-zobel-motion='on'] .item > :is(.date-divider, .unread, .read-marker) > *,
+html[data-zobel-motion='on'] .item > :is(.date-divider, .unread, .read-marker)::before,
+html[data-zobel-motion='on'] .item > :is(.date-divider, .unread, .read-marker)::after {
   translate: 0 var(--zobel-lag, 0);
 }
+/* stylelint-enable no-descending-specificity */
 
 /* ── The list of chats may stretch at its ends ─────────────────────────────────────────── */
 

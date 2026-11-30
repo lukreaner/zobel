@@ -2,6 +2,8 @@ import { createContext } from 'svelte';
 
 export interface ActionMenuSurface {
   readonly sheet: boolean;
+  /** Zobel: the menu holds an entry of the history while it is open, as a sheet does. */
+  readonly held?: boolean;
   close: () => void;
 }
 

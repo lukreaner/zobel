@@ -5,6 +5,7 @@ import { prefersReducedMotion } from 'svelte/motion';
 import { fly, type FlyParams } from 'svelte/transition';
 
 import { preferences } from '#lib/settings/preferences.svelte.js';
+import { coverFlight } from '#lib/zobel/motion/push-motion.js';
 
 /** Keep these in sync with the duration tokens in `src/styles.css`. */
 export const MOTION_MS = {
@@ -67,11 +68,14 @@ function panelFly(
   leaving: boolean
 ) {
   const still = modal || stage?.live === false || stage?.swapping() === true;
+  // Zobel: a panel that covers the chat moves with the spring every other page moves with.
+  const flight = cover && !still ? coverFlight() : undefined;
   const params: FlyParams = {
     x: cover ? '100%' : 24,
     opacity: cover ? 1 : 0,
     duration: still ? 0 : motionMs(leaving ? MOTION_MS.quick : MOTION_MS.fast),
     easing: leaving ? cubicIn : cubicOut,
+    ...flight,
   };
   return fly(node, params);
 }

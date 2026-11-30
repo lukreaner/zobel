@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import type { MatrixAdmin } from './fixtures/matrix';
 import { expect, test, SIGNED_OUT } from './fixtures/test';
+import { quietFor } from './fixtures/settle';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
@@ -189,11 +190,12 @@ test('a drag tells the stylesheet how far it is and how to finish', async ({
     };
   });
   expect(finish.duration).toMatch(/^\d+ms$/);
-  expect(finish.easing).toMatch(/^cubic-bezier\(/);
+  // A spring, sampled from where the finger let go.
+  expect(finish.easing).toMatch(/^linear\(/);
   await expect(page.locator('.drawer-track.open')).toBeVisible();
 });
 
-test('a menu rises from the bottom edge, and Sable’s motion is one switch away', async ({
+test('a menu opens where it was asked for, and Sable’s motion is one switch away', async ({
   page,
   freshLogin,
 }) => {
@@ -202,16 +204,21 @@ test('a menu rises from the bottom edge, and Sable’s motion is one switch away
   await page.goto('/rooms');
   await expect(row(page, roomId)).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
 
-  const sheetAnimation = async (): Promise<string> => {
-    await page.getByRole('button', { name: 'List options' }).tap();
-    const sheet = page.locator('.dialog-content-sheet');
-    await expect(sheet).toBeVisible();
-    const name = await sheet.evaluate((node) => getComputedStyle(node).animationName);
-    await page.keyboard.press('Escape');
-    await expect(sheet).toHaveCount(0);
-    return name;
-  };
-  expect(await sheetAnimation()).toBe('zobel-sheet-in');
+  const options = page.getByRole('button', { name: 'List options' });
+  await options.tap();
+  const menu = page.locator('.menu-surface.menu-floats');
+  await expect(menu).toBeVisible();
+  await expect(page.locator('.dialog-content-sheet')).toHaveCount(0);
+  // It hangs below the button that opened it, not at the bottom edge.
+  const button = await options.boundingBox();
+  const surface = await menu.boundingBox();
+  expect(surface?.y ?? 999).toBeLessThan((button?.y ?? 0) + (button?.height ?? 0) + 24);
+  // A tap beside it closes it and does nothing else: the chat under the finger stays shut.
+  const target = await row(page, roomId).boundingBox();
+  await page.touchscreen.tap((target?.x ?? 0) + 40, (target?.y ?? 0) + 10);
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator('.drawer-track.open')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/rooms');
 
   await page.goto('/settings/appearance');
   const motion = page.getByRole('switch', { name: 'Motion and touch feedback like an app' });
@@ -220,13 +227,254 @@ test('a menu rises from the bottom edge, and Sable’s motion is one switch away
 
   await page.goto('/rooms');
   await expect(row(page, roomId)).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
-  expect(await sheetAnimation()).not.toBe('zobel-sheet-in');
+  await page.getByRole('button', { name: 'List options' }).tap();
+  const sheet = page.locator('.dialog-content-sheet');
+  await expect(sheet).toBeVisible();
+  // Sable's own animation, whose name Svelte prefixes.
+  expect(await sheet.evaluate((node) => getComputedStyle(node).animationName)).toMatch(/sheet-in$/);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
   await row(page, roomId).tap();
   await expect(page.getByText('Menü 3', { exact: true })).toBeVisible({
     timeout: COLD_BOOT_TIMEOUT,
   });
   await settled(page);
   expect(await listOffset(page)).toBe(0);
+});
+
+/** Opens a chat in the look with bubbles, which the menu of a message needs. */
+async function bubbleChat(page: Page, me: MatrixAdmin, name: string): Promise<void> {
+  const roomId = await chat(me, name);
+  await page.goto('/settings/appearance');
+  const look = page.getByRole('radiogroup', { name: 'Look' }).getByRole('radio', {
+    name: 'Messenger',
+  });
+  await look.click({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(look).toBeChecked();
+  await page.goto('/rooms');
+  await row(page, roomId).tap({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(page.getByText(`${name} 3`, { exact: true })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  await settled(page);
+}
+
+test('a long press lights the message and grows its menu out of it', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  await bubbleChat(page, me, 'Druck');
+  const bubble = page.getByText('Druck 3', { exact: true });
+  // A chat that has just opened may still be settling at its newest end, and a finger that
+  // stops a moving list is not a press.
+  await quietFor(page, 1500);
+  const box = await bubble.boundingBox();
+  if (!box) throw new Error('the message is not on screen');
+
+  const cdp = await page.context().newCDPSession(page);
+  const point = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  const focus = page.locator('.zobel-focus.placed');
+  await expect(focus).toBeVisible({ timeout: 10_000 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('.dialog-content-sheet')).toHaveCount(0);
+
+  // The menu shows its rows and hangs right below the message, which is not covered.
+  const menu = focus.locator('.zobel-focus-menu');
+  await expect(menu.getByRole('menuitem').first()).toBeVisible();
+  await settled(page);
+  const placed = await page.evaluate(() => {
+    const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+    const menuRect = rect('.zobel-focus-menu');
+    const hole = rect('.zobel-focus-hole');
+    const strip = rect('.zobel-focus-strip');
+    return {
+      menuTop: menuRect?.top ?? 0,
+      menuHeight: menuRect?.height ?? 0,
+      menuBottom: menuRect?.bottom ?? 0,
+      holeTop: hole?.top ?? 0,
+      holeBottom: hole?.bottom ?? 0,
+      stripBottom: strip?.bottom ?? 0,
+      height: window.innerHeight,
+    };
+  });
+  expect(placed.menuHeight).toBeGreaterThan(120);
+  expect(placed.menuBottom).toBeLessThanOrEqual(placed.height);
+  expect(placed.menuTop).toBeGreaterThanOrEqual(placed.holeBottom);
+  expect(placed.stripBottom).toBeLessThanOrEqual(placed.holeTop);
+  // The hole is where the message is, moved along with it.
+  const shown = await bubble.boundingBox();
+  expect(shown?.y ?? 0).toBeGreaterThanOrEqual(placed.holeTop - 1);
+  expect((shown?.y ?? 0) + (shown?.height ?? 0)).toBeLessThanOrEqual(placed.holeBottom + 1);
+
+  // A tap beside it lets everything go back, the message included.
+  await page.touchscreen.tap(12, 80);
+  await expect(page.locator('.zobel-focus')).toHaveCount(0);
+  await settled(page);
+  const back = await bubble.boundingBox();
+  expect(back?.y).toBeCloseTo(box.y, 0);
+});
+
+test('what sits above the keyboard moves with it', async ({ page, freshLogin }) => {
+  // The app's part (ZobelKeyboardMotion.kt) only exists on Android. Here it is a stand-in
+  // that records being asked, and the test plays the keyboard.
+  await page.addInitScript(() => {
+    (window as unknown as Record<string, unknown>).__zobelKeyboardNative = {
+      setEnabled: (on: boolean) => {
+        (window as unknown as Record<string, unknown>).zobelKeyboardAsked = on;
+      },
+    };
+  });
+  const me = await freshLogin();
+  await bubbleChat(page, me, 'Tastatur');
+  expect(
+    await page.evaluate(() => (window as unknown as Record<string, unknown>).zobelKeyboardAsked)
+  ).toBe(true);
+
+  const dock = page.locator('.chat-column > .composer-dock');
+  const top = async (): Promise<number> => (await dock.boundingBox())?.y ?? NaN;
+  const keyboard = (call: string): Promise<void> =>
+    page.evaluate((code) => {
+      new Function(`window.__zobelKeyboard.${code}`)();
+    }, call);
+  const linear = '[0, 0.25, 0.5, 0.75, 1]';
+  const before = await top();
+
+  // Coming up, the app keeps the page at its height until the keyboard has arrived: the field
+  // is moved all the way by the page, then the layout takes over without a jump.
+  await keyboard('prepare()');
+  await keyboard(`start(0, 300, 200, ${linear}, true)`);
+  await expect(page.locator('.chat-column[data-zobel-riding]')).toHaveCount(1);
+  await quietFor(page, 350);
+  expect(await top()).toBeCloseTo(before - 300, 0);
+  await keyboard('end()');
+  expect(await top()).toBeCloseTo(before - 300, 0);
+  await page.setViewportSize({ width: 412, height: 615 });
+  await expect(page.locator('[data-zobel-riding]')).toHaveCount(0);
+  expect(await top()).toBeCloseTo(before - 300, 0);
+  expect(await dock.evaluate((node) => node.getAnimations().length)).toBe(0);
+
+  // Going down, the layout is back at full height at once, and the field starts where it was.
+  await keyboard('prepare()');
+  await page.setViewportSize({ width: 412, height: 915 });
+  await keyboard(`start(300, 0, 4000, ${linear}, false)`);
+  expect(await top()).toBeLessThan(before - 200);
+  await keyboard('end()');
+  await expect(page.locator('[data-zobel-riding]')).toHaveCount(0);
+  expect(await top()).toBeCloseTo(before, 0);
+});
+
+test('the back gesture pulls the chat aside while the finger moves', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  await bubbleChat(page, me, 'Zurück');
+  const back = (call: string): Promise<void> =>
+    page.evaluate((code) => {
+      new Function(`window.__zobelBack.${code}`)();
+    }, call);
+  const chatOffset = (): Promise<number> =>
+    page.evaluate(() => {
+      const chat = document.querySelector('.drawer-track > .content-panel');
+      return chat ? chat.getBoundingClientRect().left : NaN;
+    });
+
+  await back('start(0, 4, 400, 0)');
+  for (let x = 20; x <= 164; x += 16) await back(`move(0, ${String(x)}, 400, 0.3)`);
+  await expect.poll(chatOffset).toBeGreaterThan(120);
+  // The list shows behind it, and comes forward with the finger.
+  expect(await listOffset(page)).not.toBe(0);
+
+  await back('cancel()');
+  await settled(page);
+  expect(await chatOffset()).toBe(0);
+  await expect(page.locator('.drawer-track.open')).toHaveCount(0);
+
+  // Let go for good, the system reports "back": the app goes back, and the chat slides on from
+  // where the finger left it instead of starting over.
+  await back('start(0, 4, 400, 0)');
+  for (let x = 20; x <= 164; x += 16) await back(`move(0, ${String(x)}, 400, 0.3)`);
+  await expect.poll(chatOffset).toBeGreaterThan(120);
+  const followed = await page.evaluate(() => {
+    let least = Infinity;
+    const chat = document.querySelector('.drawer-track > .content-panel');
+    const watch = (): void => {
+      if (chat) least = Math.min(least, chat.getBoundingClientRect().left);
+      (window as unknown as { zobelLeast: number }).zobelLeast = least;
+      requestAnimationFrame(watch);
+    };
+    watch();
+    const gesture = (window as unknown as { __zobelBack?: { end: (back: () => void) => boolean } })
+      .__zobelBack;
+    return gesture?.end(() => {
+      history.back();
+    });
+  });
+  expect(followed).toBe(true);
+  await expect(page.locator('.drawer-track.open')).toBeVisible();
+  await settled(page);
+  expect(await chatOffset()).toBeGreaterThan(400);
+  expect(
+    await page.evaluate(() => (window as unknown as { zobelLeast: number }).zobelLeast)
+  ).toBeGreaterThan(100);
+});
+
+test('a page of the settings follows the finger, and the list behind comes forward', async ({
+  page,
+  freshLogin,
+}) => {
+  await freshLogin();
+  await page.goto('/settings');
+  await page
+    .locator('.settings-nav a[href$="/settings/appearance"]')
+    .tap({ timeout: COLD_BOOT_TIMEOUT });
+  const content = page.locator('.settings-content');
+  await expect(content).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(page.getByRole('radiogroup', { name: 'Look' })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  await settled(page);
+
+  const cdp = await page.context().newCDPSession(page);
+  const y = 700;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 30, y }] });
+  for (let x = 42; x <= 234; x += 12) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
+  const held = await page.evaluate(
+    () =>
+      new Promise<{ page: number; list: number; progress: number }>((resolve) => {
+        requestAnimationFrame(() => {
+          const top = document.querySelector('.settings-content');
+          const list = document.querySelector<HTMLElement>('.settings-nav');
+          resolve({
+            page: top?.getBoundingClientRect().left ?? NaN,
+            list: list?.getBoundingClientRect().left ?? NaN,
+            progress: Number(list?.style.getPropertyValue('--zobel-back-progress')),
+          });
+        });
+      })
+  );
+  // The page is where the finger has pulled it, and the list has come half of its way forward.
+  expect(held.page).toBeGreaterThan(150);
+  expect(held.progress).toBeGreaterThan(0.35);
+  expect(held.progress).toBeLessThan(0.65);
+  expect(held.list).toBeCloseTo(-412 * 0.3 * (1 - held.progress), 0);
+
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(content).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe('/settings');
+  // Nothing of the move stays on the list, which is back in its place.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const list = document.querySelector<HTMLElement>('.settings-nav');
+        return `${list?.style.getPropertyValue('--zobel-back-progress') ?? '?'}|${String(list?.getBoundingClientRect().left)}`;
+      })
+    )
+    .toBe('|0');
 });
 
 test('hover styles need a pointer that can hover', async ({ page, freshLogin }) => {

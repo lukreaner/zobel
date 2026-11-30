@@ -1,5 +1,7 @@
 import { inlineSide, inlineSign } from '#lib/language.svelte.js';
 
+import { pushDragged, pushReleased, pushSettled } from '#lib/zobel/motion/push-motion.js';
+
 import { MOTION_MS, motionMs } from './motion.js';
 import {
   finishSwipeGesture,
@@ -24,6 +26,9 @@ export class SwipeBack {
   #gesture: SwipeGesture | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #options: SwipeBackOptions;
+  // Zobel: the page that moves, for `push-motion.ts`, and the finger's last speed.
+  #page: Element | null = null;
+  #velocity = 0;
 
   constructor(options: SwipeBackOptions) {
     this.#options = options;
@@ -43,6 +48,7 @@ export class SwipeBack {
     this.#clearTimer();
     this.settling = false;
     const target = event.target instanceof Element ? event.target : null;
+    if (event.currentTarget instanceof Element) this.#page = event.currentTarget;
     const { ignore } = this.#options;
     this.#gesture =
       ignore !== undefined && target?.closest(ignore) ? undefined : startSwipeGesture(event, 0);
@@ -55,6 +61,7 @@ export class SwipeBack {
     event.stopPropagation();
     this.swiping = true;
     this.offset = Math.max(0, inlineSign() * update.distanceX);
+    pushDragged(this.#page, this.offset, this.offset / Math.max(this.#options.width(), 1));
   };
 
   finish = (cancelled: boolean): void => {
@@ -64,6 +71,7 @@ export class SwipeBack {
     if (!active) return;
     const offset = this.offset;
     const result = finishSwipeGesture(active, inlineSign() * offset, cancelled);
+    this.#velocity = cancelled ? 0 : inlineSign() * result.velocityX;
     const direction = result.direction && inlineSide(result.direction);
     const dismissed =
       result.handled &&
@@ -74,6 +82,7 @@ export class SwipeBack {
       return;
     }
     if (this.#options.slideOut === false) {
+      pushReleased(this.#page, this.#options.width() - offset, this.#velocity, true);
       this.#options.onDismiss();
       return;
     }
@@ -82,7 +91,10 @@ export class SwipeBack {
 
   dismiss = (): void => {
     if (this.leaving) return;
-    const duration = motionMs(MOTION_MS.medium);
+    const duration =
+      pushReleased(this.#page, this.#options.width() - this.offset, this.#velocity, true) ??
+      motionMs(MOTION_MS.medium);
+    this.#velocity = 0;
     if (duration === 0) {
       this.offset = 0;
       this.#options.onDismiss();
@@ -104,12 +116,16 @@ export class SwipeBack {
     this.settling = false;
     this.swiping = false;
     this.offset = 0;
+    this.#velocity = 0;
+    pushSettled(this.#page);
   };
 
   #springBack(): void {
     const moved = this.offset > 0;
+    const duration =
+      pushReleased(this.#page, this.offset, -this.#velocity, false) ?? motionMs(MOTION_MS.medium);
+    this.#velocity = 0;
     this.offset = 0;
-    const duration = motionMs(MOTION_MS.medium);
     if (!moved || duration === 0) return;
     this.settling = true;
     this.#timer = setTimeout(() => {

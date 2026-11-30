@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { popFlight } from '#lib/zobel/motion/push-motion.js';
   import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 
   import { cubicOut } from 'svelte/easing';
@@ -36,7 +37,12 @@
 {#if badge}
   <span
     {...rest}
-    in:scale={{ start: 0.6, duration: motionMs(MOTION_MS.quick), easing: cubicOut }}
+    in:scale={{
+      start: 0.6,
+      duration: motionMs(MOTION_MS.quick),
+      easing: cubicOut,
+      ...popFlight(),
+    }}
     class={[
       'unread-badge',
       `unread-badge-${badge?.mode}`,

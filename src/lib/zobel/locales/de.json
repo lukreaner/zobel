@@ -38,8 +38,11 @@
     "hideBridgeMessagesTerms": "Bridge, Brücke, Bot, mautrix, Signal, WhatsApp, Telegram, Hinweis, plumbed, Portal, ausblenden",
     "search": "Chats und Nachrichten durchsuchen",
     "searchChats": "Chats und Personen",
+    "keyboardMotion": "Mit der Tastatur mitfahren",
+    "keyboardMotionHint": "Auf Android gleiten Eingabefeld und Chat mit der Tastatur hoch und runter, statt an ihren Platz zu springen. Schalte es aus, falls das Feld auf deinem Gerät an der falschen Stelle landet.",
+    "keyboardMotionTerms": "Tastatur, tippen, springen, gleiten, Eingabe, Eingabefeld",
     "motion": "Bewegung und Tastgefühl wie in einer App",
-    "motionHint": "Auf dem Handy fahren Menüs vom unteren Rand hoch, ein Chat schiebt sich über die Liste und folgt dem Finger, und ein Druck ist sofort zu sehen. Aus verwendet Sables Animationen.",
+    "motionHint": "Auf dem Handy öffnen sich Menüs dort, wo du tippst, Seiten schieben sich übereinander und folgen dem Finger, ein Bild öffnet sich aus seinem Platz im Chat, und ein Druck ist sofort zu sehen. Aus verwendet Sables Animationen.",
     "motionTerms": "Animation, Übergang, schieben, Menü, wischen, Haptik, Vibration, Druck, nativ, flüssig",
     "appIcons": {
       "zobel_papercut": "Papierschnitt",

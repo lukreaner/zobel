@@ -3,24 +3,20 @@ import { on } from 'svelte/events';
 import { clamp } from '#lib/clamp.js';
 import { VELOCITY_THRESHOLD } from '#lib/ui/swipe-gesture.js';
 
+import { springPlan, SPRINGS } from './motion/spring.js';
+
 /** How the strip of list and chat finishes its way once the finger lets go. */
 export interface Settle {
   durationMs: number;
   easing: string;
 }
 
-const SHORTEST_MS = 180;
-const LONGEST_MS = 420;
-/** A slide that starts at the finger's speed and brakes evenly takes about this many times as
-    long as the finger would have needed for the rest of the way. */
-const BRAKING = 2.6;
-const EASE_X1 = 0.3;
-
 /**
  * The slide after a drag: `position` is the strip's offset in pixels (0 shows the list,
  * `-width * sign` the chat) and `velocity` the finger's speed in pixels per millisecond, to the
  * right being positive. It ends where Sable's own rule in `MobileNavDrawer.svelte` sends it, but
- * carries on at the finger's speed instead of starting over with a fixed curve.
+ * carries on at the finger's speed as a spring would, instead of starting over with a fixed
+ * curve.
  */
 export function settleAfterRelease(
   position: number,
@@ -32,13 +28,8 @@ export function settleAfterRelease(
   const towardList = velocity * sign;
   const showsList = Math.abs(velocity) > VELOCITY_THRESHOLD ? towardList > 0 : progress < 0.5;
   const remaining = (showsList ? progress : 1 - progress) * width;
-  const speed = Math.max(0, showsList ? towardList : -towardList);
-  const durationMs = Math.round(
-    clamp((BRAKING * remaining) / Math.max(speed, 0.05), SHORTEST_MS, LONGEST_MS)
-  );
-  // The curve's first slope is y1 / x1, in units of the whole way per whole duration.
-  const y1 = clamp((speed * durationMs * EASE_X1) / Math.max(remaining, 1), 0, 1);
-  return { durationMs, easing: `cubic-bezier(${String(EASE_X1)}, ${y1.toFixed(3)}, 0.2, 1)` };
+  const plan = springPlan(SPRINGS.surface, remaining, showsList ? towardList : -towardList);
+  return { durationMs: plan.durationMs, easing: plan.easing };
 }
 
 /** The strip's offset in pixels while a finger holds it, which Sable writes as `translate3d`. */

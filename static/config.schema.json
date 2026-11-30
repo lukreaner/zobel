@@ -339,6 +339,11 @@
           "type": "boolean",
           "default": true
         },
+        "keyboardMotion": {
+          "title": "Move with the keyboard",
+          "type": "boolean",
+          "default": true
+        },
         "messagePhysics": {
           "title": "Messages swing when scrolling",
           "enum": [
@@ -1981,6 +1986,11 @@
         },
         "zobelMotion": {
           "title": "Motion and touch feedback like an app",
+          "type": "boolean",
+          "default": true
+        },
+        "keyboardMotion": {
+          "title": "Move with the keyboard",
           "type": "boolean",
           "default": true
         },

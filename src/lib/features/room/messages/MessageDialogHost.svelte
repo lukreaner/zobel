@@ -22,7 +22,7 @@
   import DeleteMessageDialog from './DeleteMessageDialog.svelte';
   import EditHistoryDialog from './EditHistoryDialog.svelte';
   import { forwardToRooms, reproxyEvent } from './message-selection.svelte.js';
-  import MessageActionSheet from './MessageActionSheet.svelte';
+  import MessageMenu from './ZobelMessageMenu.svelte';
   import type { MessageDialogs, OpenMessageDialog } from './message-dialogs.svelte.js';
   import MessageForwardDialog from './MessageForwardDialog.svelte';
   import MessageReportDialog from './MessageReportDialog.svelte';
@@ -206,9 +206,10 @@
       }}
     />
   {:else if entry.kind === 'sheet'}
-    <MessageActionSheet
+    <MessageMenu
       bind:open={() => true, setOpen}
       preview={preview(item)}
+      source={entry.source}
       {...entry.actions()}
     />
   {:else if entry.kind === 'delete'}

@@ -4,6 +4,7 @@ import { preferences } from '#lib/settings/preferences.svelte.js';
 import { shouldReduceMotion } from '#lib/ui/motion.js';
 
 import { messagePhysics } from './message-physics.js';
+import { springCurve, SPRINGS } from './motion/spring.js';
 
 const MOVE_MS = 260;
 const EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
@@ -81,10 +82,7 @@ export const reorderSmoothly: Attachment<HTMLElement> = (list) => {
 };
 
 const ARRIVE_MS = 180;
-const RISE_MS = 420;
-/** The soft spring of `motion.css`, which a script cannot read from there in time. */
-const SPRING =
-  'linear(0, 0.037, 0.1258, 0.2404, 0.363, 0.4823, 0.5912, 0.6864, 0.7666, 0.8319, 0.8838, 0.9237, 0.9535, 0.9751, 0.9901, 1, 1.0061, 1.0095, 1.0109, 1.011, 1.0104, 1.0092, 1.0079, 1.0065, 1.0053, 1.0041, 1.0031, 1.0023, 1)';
+const RISE = springCurve(SPRINGS.control);
 const FADE_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
 
 /**
@@ -134,7 +132,7 @@ const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
         { transform: 'translateY(0.75rem) scale(0.94)', transformOrigin: origin },
         { transform: 'none', transformOrigin: origin },
       ],
-      { duration: RISE_MS, easing: SPRING }
+      { duration: RISE.durationMs, easing: RISE.easing }
     );
   });
   observer.observe(rows, { childList: true });
