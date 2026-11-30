@@ -2,6 +2,7 @@
   import { currentDirection, inlineSide } from '#lib/language.svelte.js';
   import { DropdownMenu } from 'bits-ui';
   import type { Snippet } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
 
   import { i18n } from '#lib/i18n.js';
   import { AppLayout } from '#lib/ui/app-layout.svelte.js';
@@ -13,6 +14,8 @@
   import { setActionMenuSurface } from './action-menu.js';
   import './menu.css';
   import { scrollHint } from '#lib/ui/scroll-hint.js';
+  import { holdOverlayBack } from '#lib/platform/overlay-back.svelte.js';
+  import { menusFloat } from '#lib/zobel/motion/float-menu.js';
 
   interface Props {
     open?: boolean;
@@ -41,11 +44,25 @@
   }: Props = $props();
 
   const appLayout = new AppLayout();
-  let sheet = $derived(!appLayout.current);
+  // Zobel: under a finger the menu opens where it was asked for, and the back gesture closes it
+  // as it would a sheet.
+  const finger = new MediaQuery('(pointer: coarse)');
+  let floats = $derived((!appLayout.current || finger.current) && menusFloat());
+  let sheet = $derived(!appLayout.current && !floats);
+  holdOverlayBack(
+    () => open && floats,
+    () => {
+      open = false;
+      onOpenChange?.(false);
+    }
+  );
 
   setActionMenuSurface({
     get sheet() {
       return sheet;
+    },
+    get held() {
+      return floats;
     },
     close: () => {
       open = false;
@@ -80,9 +97,21 @@
       </DropdownMenu.Trigger>
     {/if}
     <DropdownMenu.Portal>
+      {#if floats && open}
+        <!-- Zobel: a tap beside a menu on a phone closes it, and does nothing else. -->
+        <div
+          class="zobel-menu-catch"
+          {...overlayLayer()}
+          onpointerdown={(event) => {
+            event.preventDefault();
+            open = false;
+            onOpenChange?.(false);
+          }}
+        ></div>
+      {/if}
       <DropdownMenu.Content
         dir={currentDirection()}
-        class={['menu-surface', surfaceClass]}
+        class={['menu-surface', surfaceClass, floats && 'menu-floats']}
         {...overlayLayer()}
         customAnchor={anchor}
         aria-label={label}

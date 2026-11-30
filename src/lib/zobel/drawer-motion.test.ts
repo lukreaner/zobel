@@ -4,36 +4,47 @@ import { draggedOffset, settleAfterRelease } from './drawer-motion';
 
 const WIDTH = 400;
 
+function samples(easing: string): number[] {
+  return easing
+    .slice('linear('.length, -1)
+    .split(',')
+    .map((part) => Number(part));
+}
+
+/** The speed over the first stretch of the slide, in pixels per millisecond. */
 function firstSpeed(position: number, velocity: number, target: 'list' | 'chat'): number {
   const { durationMs, easing } = settleAfterRelease(position, WIDTH, velocity, 1);
-  const [x1, y1] = /cubic-bezier\(([\d.]+), ([\d.]+)/.exec(easing)?.slice(1).map(Number) ?? [1, 0];
+  const values = samples(easing);
   const remaining = target === 'list' ? -position : WIDTH + position;
-  return (y1 / x1) * (remaining / durationMs);
+  return (values[1] * remaining) / (durationMs / (values.length - 1));
 }
 
 test('a flick carries on at about the speed of the finger', () => {
-  // Dragged a quarter of the way toward the list at 1.2 px/ms.
-  expect(firstSpeed(-300, 1.2, 'list')).toBeCloseTo(1.2, 1);
+  // Dragged a quarter of the way toward the list at 1.2 px/ms. The spring pulls as well, so the
+  // strip is a little faster over the first stretch than the finger was, never slower.
+  expect(firstSpeed(-300, 1.2, 'list')).toBeGreaterThan(1.2);
+  expect(firstSpeed(-300, 1.2, 'list')).toBeLessThan(2);
   // The same toward the chat.
-  expect(firstSpeed(-100, -1.2, 'chat')).toBeCloseTo(1.2, 1);
+  expect(firstSpeed(-100, -1.2, 'chat')).toBeCloseTo(firstSpeed(-300, 1.2, 'list'), 6);
+  // Let go at rest, it starts from rest.
+  expect(firstSpeed(-300, 0, 'list')).toBeLessThan(firstSpeed(-300, 1.2, 'list') / 2);
 });
 
-test('a faster flick finishes sooner', () => {
-  const slow = settleAfterRelease(-300, WIDTH, 0.6, 1).durationMs;
-  const fast = settleAfterRelease(-300, WIDTH, 3, 1).durationMs;
-  expect(fast).toBeLessThan(slow);
-  expect(fast).toBeGreaterThanOrEqual(180);
-  expect(slow).toBeLessThanOrEqual(420);
+test('a faster flick is further along early on', () => {
+  expect(firstSpeed(-300, 3, 'list')).toBeGreaterThan(firstSpeed(-300, 0.6, 'list') * 2);
 });
 
 test('a slow release starts gently from where the finger left it', () => {
   const { durationMs, easing } = settleAfterRelease(-150, WIDTH, 0, 1);
-  expect(durationMs).toBe(420);
-  expect(easing).toBe('cubic-bezier(0.3, 0.000, 0.2, 1)');
+  expect(samples(easing)[1]).toBeLessThan(0.06);
+  expect(samples(easing).at(-1)).toBe(1);
+  expect(durationMs).toBeGreaterThan(300);
+  expect(durationMs).toBeLessThan(600);
 });
 
-test('a short way left never drags on', () => {
-  expect(settleAfterRelease(-20, WIDTH, 0.5, 1).durationMs).toBe(180);
+test('a slide never passes its end', () => {
+  for (const velocity of [0, 0.5, 1.2])
+    expect(Math.max(...samples(settleAfterRelease(-300, WIDTH, velocity, 1).easing))).toBe(1);
 });
 
 test('right-to-left layouts mirror the directions', () => {

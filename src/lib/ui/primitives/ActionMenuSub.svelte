@@ -29,6 +29,9 @@
     get sheet() {
       return parent.sheet;
     },
+    get held() {
+      return parent.held;
+    },
     close: () => {
       open = false;
       parent.close();
@@ -65,7 +68,7 @@
     <DropdownMenu.Portal>
       <DropdownMenu.SubContent
         dir={currentDirection()}
-        class={['menu-surface', surfaceClass]}
+        class={['menu-surface', surfaceClass, parent.held && 'menu-floats']}
         {...overlayLayer()}
         sideOffset={4}
         collisionPadding={collisionPadding()}

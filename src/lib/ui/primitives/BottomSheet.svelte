@@ -5,6 +5,7 @@
 
   import { MOTION_MS, motionMs } from '#lib/ui/motion.js';
   import { Velocity } from '#lib/ui/velocity.js';
+  import { SheetMotion } from '#lib/zobel/motion/sheet-motion.svelte.js';
 
   import DialogFrame from './DialogFrame.svelte';
 
@@ -52,6 +53,8 @@
   let touchDragging = $state(false);
   const dismissVelocity = 0.3;
   const dismissShare = 0.3;
+  // Zobel: the sheet moves on at the finger's speed, see `sheet-motion.svelte.ts`.
+  const motion = new SheetMotion(() => body?.closest('.dialog-content') ?? null);
   const NO_DRAG =
     '[data-sheet-no-drag], input, textarea, select, [contenteditable="true"], .slider';
 
@@ -65,6 +68,7 @@
       expanded = false;
     } else {
       dismissing = false;
+      motion.reset();
     }
   });
 
@@ -79,8 +83,8 @@
     return Math.max(body?.closest('.dialog-content')?.getBoundingClientRect().height ?? 0, 1);
   }
 
-  function dismiss(): void {
-    const duration = motionMs(MOTION_MS.fast);
+  function dismiss(velocity = 0): void {
+    const duration = motion.leave(dragOffset, sheetHeight(), velocity) ?? motionMs(MOTION_MS.fast);
     if (duration === 0) {
       close();
       return;
@@ -103,7 +107,8 @@
     if (pointerId !== event.pointerId) return;
     velocityY.track(event.clientY, event.timeStamp);
     dragDelta = event.clientY - startY;
-    dragOffset = Math.max(0, dragDelta);
+    dragOffset = motion.follow(dragDelta, canExpand());
+    motion.dragged(dragOffset, sheetHeight());
     if (dragOffset <= 0 && !(canExpand() && dragDelta < 0)) return;
     suppressClick = true;
     const target = event.currentTarget;
@@ -143,6 +148,8 @@
 
   function settle(moved: number, velocity: number): void {
     const threshold = sheetHeight() * dismissShare;
+    const leaves = moved >= 0 && (moved >= threshold || velocity >= dismissVelocity) && !expanded;
+    if (!leaves) motion.settle(dragOffset, velocity);
     if (moved < 0) {
       if (canExpand() && (-moved >= threshold || velocity <= -dismissVelocity)) expanded = true;
       dragOffset = 0;
@@ -150,7 +157,7 @@
       if (expanded) {
         expanded = false;
         dragOffset = 0;
-      } else dismiss();
+      } else dismiss(velocity);
     } else dragOffset = 0;
   }
 
@@ -201,7 +208,8 @@
       event.preventDefault();
       velocity.track(touch.clientY, event.timeStamp);
       moved = deltaY;
-      dragOffset = Math.max(0, deltaY);
+      dragOffset = motion.follow(deltaY, canExpand());
+      motion.dragged(dragOffset, startHeight);
       // Growing instead of translating keeps the sheet on the bottom edge and its top on screen.
       liftedHeight = deltaY < 0 && canExpand() ? Math.min(startHeight - deltaY, maxHeight) : null;
     }
@@ -259,7 +267,7 @@
     : dismissing
       ? 'sheet-dismissing'
       : 'sheet-settling'}
-  contentStyle={`${background ? `background: ${background};` : ''} ${fullHeight || expanded ? 'height: calc(100dvh - var(--safe-top) - var(--keyboard-overlap) - var(--space-300) * 2);' : liftedHeight !== null ? `height: ${String(liftedHeight)}px;` : ''} transform: translateY(${dismissing ? '100%' : `${String(dragOffset)}px`})`}
+  contentStyle={`${background ? `background: ${background};` : ''} ${fullHeight || expanded ? 'height: calc(100dvh - var(--safe-top) - var(--keyboard-overlap) - var(--space-300) * 2);' : liftedHeight !== null ? `height: ${String(liftedHeight)}px;` : ''} transform: translateY(${dismissing ? '100%' : `${String(dragOffset)}px`}); ${motion.style}`}
   {onOpenChange}
   {onOpenAutoFocus}
 >

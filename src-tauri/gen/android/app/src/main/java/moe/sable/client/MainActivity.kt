@@ -22,6 +22,7 @@ import android.util.Log
 import android.util.Base64
 import android.webkit.WebView
 import android.webkit.JavascriptInterface
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -159,9 +160,20 @@ class MainActivity : TauriActivity() {
     mainWebView = webView
     // The page plays its own long-press feedback; the WebView's would be a second buzz.
     webView.isHapticFeedbackEnabled = false
+    // Zobel: the page moves with the keyboard (ZobelKeyboardMotion.kt).
+    ZobelKeyboardMotion.install(this, webView)
     webView.addJavascriptInterface(SystemTheme(), "__sableAndroidSystemTheme")
     webView.addJavascriptInterface(SystemTimeFormat(), "__sableAndroidTimeFormat")
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      // Zobel: what is on top follows the finger of a back gesture (ZobelBackGesture.kt).
+      override fun handleOnBackStarted(backEvent: BackEventCompat) =
+        ZobelBackGesture.started(webView, backEvent)
+
+      override fun handleOnBackProgressed(backEvent: BackEventCompat) =
+        ZobelBackGesture.progressed(webView, backEvent)
+
+      override fun handleOnBackCancelled() = ZobelBackGesture.cancelled(webView)
+
       override fun handleOnBackPressed() {
         webView.evaluateJavascript(
           "(typeof window.__sableAndroidBack === 'function' && window.__sableAndroidBack() === true)"

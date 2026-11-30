@@ -39,7 +39,7 @@
   ]);
 
   function select(): void {
-    if (!surface.sheet || !closeOnSelect) {
+    if ((!surface.sheet && !surface.held) || !closeOnSelect) {
       onSelect();
       return;
     }

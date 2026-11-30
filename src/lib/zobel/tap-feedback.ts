@@ -7,7 +7,7 @@ import { shouldReduceMotion } from '#lib/ui/motion.js';
 const PRESSED = 'data-zobel-pressed';
 const PRESSED_MS = 900;
 /** Controls that answer a tap with a tick, as the system's own switches do. */
-const TICKS = '[role="switch"], .reaction';
+const TICKS = '[role="switch"], .reaction, .quick-reaction, .composer-send';
 const LEAVE_MS = 140;
 /** If the chat has not changed by then, the old one comes back into view. */
 const LEAVE_GUARD_MS = 700;

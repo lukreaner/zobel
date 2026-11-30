@@ -183,6 +183,8 @@ export class TimelineRow {
         this.dialogs.open(item, {
           kind: 'sheet',
           actions: () => ({ ...withSelectedText(this.actions, selected), ...link }),
+          // Zobel: the menu grows out of the message (ZobelMessageMenu.svelte).
+          source: this.element,
         });
       },
     });

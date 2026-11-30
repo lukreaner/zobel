@@ -96,7 +96,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/features/settings/sections.ts`                                                | Adds the page AI (`src/lib/zobel/ai/AiSettings.svelte`) to the settings, before Developer                                                                                                  |
 | `src/lib/features/room/messages/MessageBody.svelte`                                    | Puts `src/lib/zobel/ai/VoiceTranscript.svelte` under a voice message                                                                                                                       |
-| `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `Cargo.lock`                           | Depend on `plugins/tauri-plugin-zobel-ai` and register it (one line each)                                                                                                                 |
+| `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `Cargo.lock`                           | Depend on `plugins/tauri-plugin-zobel-ai` and register it (one line each)                                                                                                                  |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | Also shows `src/lib/zobel/Changelog.svelte` below the options                                                                                                                              |
 | `src/lib/ui/long-press.svelte.ts`                                                      | `LongPress.start` asks `pressCaughtAScroll()` (`src/lib/zobel/scroll-stop.ts`) and ignores a finger that stopped a gliding list                                                            |
@@ -313,10 +313,85 @@ in the table above.
     new one and without the browser's cross-fade blending, so the bar at the bottom stays as it is.
   - `SeenBar.svelte` keeps the place of the "Seen" button free in an unread chat from the start,
     so the messages do not jump up when the button shows a moment after them.
-  - Springs: `motion.css` defines two spring curves as `linear()` functions (the step response of
-    a damped spring, sampled; the comment there says which is for what). Sheets rise with the soft
-    one, buttons and the bottom bar's icons give way under a finger and come back with the lively
-    one, and the bar's marker glides between tabs.
+  - One spring for everything. `src/lib/zobel/motion/spring.ts` is the only place that knows how
+    things move: three springs (`surface` for whatever covers the screen, `control` for small
+    things under a finger, `pop` for things that want to be noticed) and the arithmetic that
+    turns a spring, a distance and the finger's speed into a duration and a `linear()` curve.
+    `trackMotion()` writes the curves onto the page as `--zobel-spring-<name>` and
+    `--zobel-spring-<name>-ms`, so the stylesheet and the scripts use the same ones, and
+    `motion.css` points Sable's own curve tokens for moving things (`--ease-smooth-out`,
+    `--ease-slide`, `--motion-easing-emphasized`) at the surface spring. A move that follows a
+    finger is planned when the finger lets go (`springPlan()`), so it carries on at that speed;
+    a surface flicked harder than its spring could brake gets a stiffer one instead of
+    overshooting. Surfaces come and go as transitions, not as fixed animations, so one that is
+    sent back on its way turns round from where it is. (The library Sable uses for dialogs waits
+    for transitions as it does for animations before it removes a closed one.)
+  - `src/lib/zobel/motion/on.ts` has `motionOn()`: the setting is on and nobody asked for less
+    motion. Every hook in Sable's code below does nothing while it is false.
+  - Sheets (`motion/sheet-motion.svelte.ts`, used by Sable's `BottomSheet.svelte`): a sheet let
+    go of carries on at the finger's speed, gives a little when pulled up past its place, and
+    the page behind brightens with the finger instead of after the sheet has gone.
+  - Menus open where the finger is (`motion/float-menu.ts`). On a phone Sable shows every menu
+    as a sheet from the bottom edge. `ActionMenu.svelte` asks `menusFloat()` and then uses its
+    floating menu there too, marked `menu-floats` (also next to the chat list where the pointer
+    is a finger, as on an unfolded foldable): `motion.css` gives it rows a finger can hit and
+    lets it grow out of the corner nearest to what was touched. `menusFloat()` is only true once
+    `trackMotion()` has run (`motion/tracking.svelte.ts`), so Sable's component tests, which show
+    a menu on its own, still see Sable's sheet. A layer behind it
+    (`zobel-menu-catch`) takes the tap that closes it, so that tap does nothing else, and the
+    menu holds an entry of the history like a sheet, so the back gesture closes it. Items of a
+    floating menu run once that entry is gone (`held` in `action-menu.ts`), as items of a sheet do.
+  - A long press on a message (`ZobelMessageMenu.svelte`, which `MessageDialogHost.svelte`
+    renders in place of Sable's `MessageActionSheet`): in the bubble layout this is
+    `ZobelMessageFocus.svelte`. Both sit beside Sable's own in
+    `src/lib/features/room/messages`, since they use parts of that feature and the shared
+    folders, `src/lib/zobel` among them, may not import from a feature. The message stays lit while the chat dims, moves up if it has to make
+    room, the reactions pop up above it and the menu grows out below it, on the side the message
+    is on. The dimming is one element with a hole, and the message is moved by what is inside
+    its row, so nothing is copied and the timeline's measurements stay right;
+    `motion/message-focus.ts` works out the places. `timeline-row.svelte.ts` hands over the
+    message that was pressed (`source`). Everywhere else Sable's sheet is used.
+  - Pages that cover another (`motion/push-motion.ts`): a thread over its chat, a page of the
+    settings over their list, the settings over the app. Sable's `SwipeBack` and `panelIn`/
+    `panelOut` (`src/lib/ui/swipe-back.svelte.ts`, `src/lib/ui/motion.ts`) call into it: the
+    page on top moves with the surface spring and leaves at the finger's speed, and the page
+    behind stays back a little, dimmed, and comes forward as the finger pulls (`--zobel-back-
+    progress`, a registered property that stays on that one element). Sable hides the chat the
+    moment a thread covers it; here it stays visible, since it is what the thread slides over.
+    On a phone the settings come in from the side, and swiping their list away moves all of
+    them, not the list over an empty background. They are a page of their own there, so the page
+    they were opened from is gone when they start to move: `motion/page-push.ts` (SvelteKit's
+    `onNavigate`) has the browser keep a picture of the old page under the new one for the
+    length of the move, a view transition that `motion.css` runs by `data-zobel-push`.
+  - A picture opens out of its place in the chat (`motion/viewer-motion.ts`). Nothing in Sable's
+    viewer is changed: the module watches for the viewer to be put into the page and taken out.
+    When it comes, a copy of the picture that was tapped flies to where the viewer shows it and
+    gives way to the real one once that has loaded; when it goes, the viewer's own picture flies
+    back to the picture in the chat if that is in sight, and fades otherwise.
+  - The keyboard (Android; setting `keyboardMotion`, "Move with the keyboard").
+    The edge-to-edge plugin makes room for the keyboard by padding the view the WebView sits in,
+    the moment the keyboard starts to move, so the message field jumped up and waited above a
+    gap, and jumped behind a keyboard that was still there on the way down.
+    `ZobelKeyboardMotion.kt` (called from `MainActivity.onWebViewCreate`) tells the page how the
+    keyboard is going to move: from which height to which, how long, and the system's own curve
+    as samples. For the way up it keeps the WebView at its full height until the keyboard has
+    arrived, with a bottom margin that takes back the plugin's padding. `motion/keyboard-ride.ts`
+    then moves what sits above the keyboard (the chat below its header, a thread, sheets, the
+    bottom bar) along that path as one animation, and lays it out anew whenever the layout
+    changes under it (`resize`). The app only does its part while the page has asked for it, and
+    lets go of the WebView by itself if a keyboard never reports its end. None of this could be
+    tried on a device before it was released; the setting is there in case a keyboard or a
+    WebView behaves differently.
+  - The back gesture (Android 14 and later). `MainActivity`'s back callback passes the gesture's
+    progress to `ZobelBackGesture.kt`, which tells the page where the finger is.
+    `motion/back-gesture.ts` hands that to the page on top as the swipe it already knows, with
+    touch events made for the purpose: the chat over the list, a thread, a page of the settings.
+    When the system reports "back", `android-back.ts` asks `endBackGesture()` first. A thread
+    or settings page is let go like any swipe and closes as it does for a finger. The chat over
+    the list always goes back, whatever the swipe looked like, so that the app and the system
+    agree on what "back" did, and the strip slides on from where the finger left it at the
+    finger's speed. `window.__zobelBack` has the three calls the app makes and `end`, which is
+    what `android-back.ts` calls and lets a test play the whole gesture.
   - The list of chats on a phone marks no chat as open. Sable keeps the open chat marked, which
     lit two rows when another was tapped. As in iOS, the tapped row stays lit while its chat
     covers the list, and fades once the list is back. A tap also no longer leaves the row looking

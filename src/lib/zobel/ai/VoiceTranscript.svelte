@@ -153,7 +153,7 @@
   }
 
   .voice-transcript :global(.transcript-caret) {
-    transition: rotate 180ms var(--zobel-spring-soft, ease-out);
+    transition: rotate 180ms var(--zobel-spring-surface, ease-out);
     rotate: -90deg;
   }
 

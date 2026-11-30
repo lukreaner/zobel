@@ -38,8 +38,11 @@
     "hideBridgeMessagesTerms": "bridge, bot, mautrix, Signal, WhatsApp, Telegram, notice, plumbed, portal, hide",
     "search": "Search chats and messages",
     "searchChats": "Chats and people",
+    "keyboardMotion": "Move with the keyboard",
+    "keyboardMotionHint": "On Android, the message field and the chat glide up and down with the keyboard instead of jumping to their place. Switch it off if the field ends up in the wrong place on your device.",
+    "keyboardMotionTerms": "keyboard, typing, jump, glide, IME, input, composer",
     "motion": "Motion and touch feedback like an app",
-    "motionHint": "On a phone, menus rise from the bottom edge, a chat slides over the list and follows your finger, and a press shows the moment you touch. Off uses Sable’s animations.",
+    "motionHint": "On a phone, menus open where you touch, pages slide over one another and follow your finger, a picture opens out of its place in the chat, and a press shows the moment you touch. Off uses Sable’s animations.",
     "motionTerms": "animation, transition, slide, sheet, swipe, haptics, vibration, press, native, smooth",
     "appIcons": {
       "zobel_papercut": "Paper cut",

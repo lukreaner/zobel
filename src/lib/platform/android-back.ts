@@ -1,3 +1,5 @@
+import { endBackGesture } from '#lib/zobel/motion/back-gesture.js';
+
 import { isAndroid } from './os.js';
 
 export type AndroidBackAction = 'back' | 'home' | 'exit';
@@ -28,7 +30,7 @@ export function installAndroidBack(options: {
 }): () => void {
   if (!isAndroid()) return () => {};
 
-  const handler = (): boolean => {
+  const act = (): boolean => {
     const action = androidBackAction(
       'navigation' in window ? window.navigation.canGoBack : history.length > 1,
       options.pathname(),
@@ -38,6 +40,8 @@ export function installAndroidBack(options: {
     if (action === 'home') options.goHome();
     return action !== 'exit';
   };
+  // Zobel: a page that followed the back gesture is let go like any swipe (back-gesture.ts).
+  const handler = (): boolean => endBackGesture(act) || act();
   window.__sableAndroidBack = handler;
   return () => {
     if (window.__sableAndroidBack === handler) delete window.__sableAndroidBack;

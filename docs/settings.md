@@ -61,6 +61,7 @@ accepts the same settings except those marked deployment only.
 - `chatLook` (Look): One of `sable`, `messenger`. Default `sable`.
 - `chatLookMenu` (List menu): One of `top`, `bottom`. Default `top`.
 - `zobelMotion` (Motion and touch feedback like an app): `true` or `false`. Default `true`.
+- `keyboardMotion` (Move with the keyboard): `true` or `false`. Default `true`.
 - `messagePhysics` (Messages swing when scrolling): One of `off`, `light`, `medium`, `strong`. Default `medium`.
 - `theme` (Light or dark): One of `system`, `dark`, `light`. Default `system`.
 - `deploymentTheme` (Use this server’s theme): `true` or `false`. Default `true`.
