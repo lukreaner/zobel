@@ -291,36 +291,20 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
   syntax: '<number>';
 }
 
-/* Sable hides the chat the moment a thread covers it, so the thread slid in over nothing. */
+/* Sable hides the chat the moment a thread covers it, so the thread slid in over nothing. The
+   page behind is dimmed with a filter of its own: what is drawn over it could not read how far
+   it is covered, since that stays on the one element. */
 html[data-zobel-motion='on'] .room-view > .timeline.thread-covered {
+  filter: brightness(calc(1 - (1 - var(--zobel-back-progress)) * var(--zobel-behind-dim)));
   translate: calc((var(--zobel-back-progress) - 1) * var(--zobel-behind-shift) * var(--inline-sign))
     0;
   visibility: visible;
 }
 
-html[data-zobel-motion='on'] .settings-shell.paged > .settings-nav {
-  position: relative;
-}
-
 html[data-zobel-motion='on'] .settings-shell.paged > .settings-nav:has(+ .settings-content.swiped) {
+  filter: brightness(calc(1 - (1 - var(--zobel-back-progress)) * var(--zobel-behind-dim)));
   translate: calc((var(--zobel-back-progress) - 1) * var(--zobel-behind-shift) * var(--inline-sign))
     0;
-}
-
-html[data-zobel-motion='on']
-  :is(.room-view > .timeline, .settings-shell.paged > .settings-nav)::after {
-  background: var(--media-scrim-solid);
-  content: '';
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-  z-index: 20;
-}
-
-html[data-zobel-motion='on']
-  :is(.timeline.thread-covered, .settings-nav:has(+ .settings-content.swiped))::after {
-  opacity: calc((1 - var(--zobel-back-progress)) * var(--zobel-behind-dim));
 }
 
 html[data-zobel-motion='on'] :is(.thread-view:not(.side-panel), .paged .settings-content) {
@@ -354,16 +338,11 @@ html[data-zobel-motion='on'] :is(.thread-view:not(.side-panel), .paged .settings
     :is(.room-view > .timeline, .settings-shell.paged > .settings-nav):not(
       [data-zobel-behind='held']
     ) {
-    transition: translate var(--zobel-push-ms, var(--zobel-spring-surface-ms))
-      var(--zobel-push-ease, var(--zobel-spring-surface));
-  }
-
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])
-    :is(.room-view > .timeline, .settings-shell.paged > .settings-nav):not(
-      [data-zobel-behind='held']
-    )::after {
-    transition: opacity var(--zobel-push-ms, var(--zobel-spring-surface-ms))
-      var(--zobel-push-ease, var(--zobel-spring-surface));
+    transition:
+      translate var(--zobel-push-ms, var(--zobel-spring-surface-ms))
+        var(--zobel-push-ease, var(--zobel-spring-surface)),
+      filter var(--zobel-push-ms, var(--zobel-spring-surface-ms))
+        var(--zobel-push-ease, var(--zobel-spring-surface));
   }
 }
 
