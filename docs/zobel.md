@@ -280,6 +280,16 @@ in the table above.
   delivery errors. The preview in the list of chats comes from the core and still shows the
   bot's last message. Tests: `src/lib/zobel/bridge-bots.test.ts` and
   `tests/e2e/zobel-bridge-messages.spec.ts`.
+- **The arrow to the newest message goes away by itself.** When a notification is tapped whose
+  message is not among the newest ones the chat has loaded, Sable opens the chat around that
+  message (its "unread" mode) and holds it there, so that it does not return to the newest
+  messages at once. That hold never ended: the chat did not go back to following its newest
+  messages by itself, and the arrow to them stayed until it was tapped, also at the very end.
+  In `src/lib/features/room/timeline/TimelineList.svelte` the hold now ends once the reader
+  has touched the chat, last moved toward newer messages and is at the newest one
+  (`readingOn`), or when the
+  message the notification led to is the newest one. `tests/e2e/zobel-notified-arrow.spec.ts`
+  covers it.
 - **Motion and touch feedback like an app.** Sable's phone layout animates the way websites do:
   sheets fade in place, list and chat move side by side on one strip, a slide after a drag starts
   over with a fixed curve, and the chat is built while it already slides in. The setting

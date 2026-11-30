@@ -489,6 +489,9 @@
     if (delta < 0) holdAtLatest = false;
     if (delta > 0 && atLatest && windowActivity.active && !holdAtLatest) unread.reachLatest();
     if (delta > 0 && live && windowState.pinned) onReturnedToLatest?.();
+    // Whether the reader's last move was toward newer messages: one who scrolls back up near the
+    // end must not be taken to the newest message.
+    if (touchedSinceLanding) readingOn = delta > 0;
     historyController.observeScroll(delta < 0, nearLatest);
     if (
       timeline.mode.kind !== 'live' &&
@@ -530,6 +533,7 @@
       onChange: windowChanged,
       onScroll: readerScrolled,
       onInteraction: () => {
+        touchedSinceLanding = true;
         focus.cancel();
         unreadNavigation?.abort();
         if (
@@ -897,10 +901,18 @@
   }
   let handledFocus: string | null = null;
   let heldContext = $state<string | null>(null);
+  // Zobel: the hold on the place a notification led to ends once the reader has moved on toward
+  // newer messages and is at the newest one, or when that place is the newest message. Without
+  // this the timeline never went live again by itself, and the arrow to the newest message
+  // stayed until it was tapped.
+  let touchedSinceLanding = false;
+  let readingOn = $state(false);
   $effect(() => {
     if (
       timeline.mode.kind !== 'unread' ||
-      timeline.mode.eventId === heldContext ||
+      (timeline.mode.eventId === heldContext &&
+        !readingOn &&
+        landedEventId !== latestEventId(timeline.items)) ||
       timeline.forwardPagination !== 'end' ||
       timeline.loading ||
       timeline.resumingLive ||
@@ -990,6 +1002,8 @@
   let landedEventId = $state<string | null>(null);
   function markLanded(eventId: string | null): void {
     if (timeline.mode.kind === 'unread') heldContext = timeline.mode.eventId;
+    touchedSinceLanding = false;
+    readingOn = false;
     handledLanding = landingEventId;
     landedEventId = eventId;
     onLanded?.();
