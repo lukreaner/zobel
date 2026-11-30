@@ -1808,6 +1808,9 @@
   .unread-float {
     backdrop-filter: var(--timeline-overlay-backdrop, none);
     background: var(--timeline-overlay-container, var(--surface-container));
+
+    /* Zobel: the bar asks how wide it is, see `.unread-action` below. */
+    container-type: inline-size;
     inset-block-start: 0;
     inset-inline: 0 var(--timeline-scrollbar-size);
     position: absolute;
@@ -1846,6 +1849,13 @@
   }
 
   @media (--compact-layout) {
+    .unread-action {
+      display: none;
+    }
+  }
+
+  /* Zobel: by the room the chat has, not the window: beside the list it is narrow in a wide one. */
+  @container (width < 44rem) {
     .unread-action {
       display: none;
     }

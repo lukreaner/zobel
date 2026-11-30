@@ -286,6 +286,75 @@ html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-b
   overflow: hidden;
 }
 
+/* ── New messages further up ──────────────────────────────────────────────────────────── */
+
+/*
+ * Sable draws a bar in the accent colour right across the top of the chat. Here it is a pill
+ * that floats over the messages, of the same make as the button down to the newest one: the
+ * count and an arrow to jump there, and a tick to mark the chat as read. The words Sable adds
+ * in a wide window ("Jump to unread", "Mark as read") are left to the buttons' labels.
+ */
+html[data-zobel-look='messenger'] .unread-float {
+  align-items: center;
+  backdrop-filter: none;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-100);
+  padding: var(--space-200) var(--page-gutter) 0;
+  pointer-events: none;
+}
+
+html[data-zobel-look='messenger'] .unread-float > * {
+  pointer-events: auto;
+}
+
+html[data-zobel-look='messenger'] .unread-float .unread-bar {
+  background: var(--surface-var-container);
+  border: var(--border-width) solid var(--surface-var-container-line);
+  border-radius: var(--radii-pill);
+  box-shadow: var(--shadow-float);
+  color: var(--surface-var-on-container);
+  gap: 0;
+  max-width: 100%;
+  overflow: clip;
+  padding-inline: 0;
+}
+
+html[data-zobel-look='messenger'] .unread-float .unread-bar .btn {
+  --button-on-container: var(--surface-var-on-container);
+  --button-container-hover: var(--surface-var-container-hover);
+  --button-container-active: var(--surface-var-container-active);
+
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+html[data-zobel-look='messenger'] .unread-float .unread-bar .jump-to-unread {
+  flex: 0 1 auto;
+  font-weight: var(--font-weight-semibold, 600);
+  overflow: hidden;
+  padding-inline-start: var(--space-300);
+}
+
+html[data-zobel-look='messenger'] .unread-bar .jump-to-unread > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-zobel-look='messenger'] .unread-bar .jump-to-unread svg {
+  color: var(--primary-main);
+}
+
+html[data-zobel-look='messenger'] .unread-bar .btn + .btn {
+  border-inline-start: var(--border-width) solid var(--surface-var-container-line);
+  padding-inline-end: var(--space-300);
+}
+
+html[data-zobel-look='messenger'] .unread-float .unread-action {
+  display: none;
+}
+
 /* ── The message field ────────────────────────────────────────────────────────────────── */
 
 html[data-zobel-look='messenger'] .composer {

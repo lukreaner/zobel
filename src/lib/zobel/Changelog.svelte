@@ -16,6 +16,7 @@
     type ChangeGroup,
     type Release,
   } from './changelog.js';
+  import { backGestureSeen } from './motion/back-gesture.js';
 
   let releases = $state.raw<Release[]>([]);
 
@@ -33,6 +34,12 @@
       current = false;
     };
   });
+
+  /**
+   * What Android has told of its back gestures since the app started. Whether a phone announces
+   * the gesture while it is under way can only be seen on that phone, so it is said here.
+   */
+  const backSeen = backGestureSeen();
 
   /** Noon, so that the day is the same in every time zone. */
   function day(date: string): string {
@@ -113,10 +120,31 @@
         </div>
       </details>
     {/each}
+    {#if backSeen}
+      <p class="back-seen">
+        {i18n.t('zobel.backGestureSeen', {
+          announced: backSeen.announced,
+          followed: backSeen.followed,
+          moves: backSeen.moves,
+          ended: backSeen.ended,
+        })}
+        {#if backSeen.last === 'nothing'}{i18n.t('zobel.backGestureLastNothing')}{/if}
+        {#if backSeen.last === 'covered'}{i18n.t('zobel.backGestureLastCovered')}{/if}
+        {#if backSeen.last === 'off'}{i18n.t('zobel.backGestureLastOff')}{/if}
+      </p>
+    {/if}
   </SettingsSection>
 {/if}
 
 <style>
+  .back-seen {
+    border-block-start: var(--border-width) solid var(--bg-container-line);
+    color: var(--surface-var-on-container);
+    font-size: var(--font-size-small);
+    margin: 0;
+    padding-block: var(--space-300);
+  }
+
   .release {
     border-block-start: var(--border-width) solid var(--bg-container-line);
   }

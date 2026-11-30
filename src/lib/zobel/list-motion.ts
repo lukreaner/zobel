@@ -3,6 +3,7 @@ import type { Attachment } from 'svelte/attachments';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { shouldReduceMotion } from '#lib/ui/motion.js';
 
+import { edgeStretch } from './edge-stretch.js';
 import { messagePhysics } from './message-physics.js';
 import { springCurve, SPRINGS } from './motion/spring.js';
 
@@ -143,7 +144,7 @@ const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
 
 /** Everything Zobel adds to how the messages of a chat move, for `TimelineList.svelte`. */
 export const timelineMotion: Attachment<HTMLElement> = (viewport) => {
-  const stop = [fadeInArrivals(viewport), messagePhysics(viewport)];
+  const stop = [fadeInArrivals(viewport), messagePhysics(viewport), edgeStretch(viewport)];
   return () => {
     for (const off of stop) off?.();
   };

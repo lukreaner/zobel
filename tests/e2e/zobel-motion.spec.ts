@@ -41,6 +41,21 @@ function listOffset(page: Page): Promise<number> {
   });
 }
 
+type BackCall = 'start' | 'move' | 'cancel';
+
+/** What `ZobelBackGesture.kt` tells the page of a back gesture: the edge, the place, how far. */
+function backGesture(page: Page, call: BackCall, at: number[]): Promise<void> {
+  return page.evaluate(
+    ([name, places]) => {
+      const gesture = (
+        window as unknown as { __zobelBack: Record<BackCall, (...at: number[]) => void> }
+      ).__zobelBack;
+      gesture[name](...places);
+    },
+    [call, at] as const
+  );
+}
+
 async function settled(page: Page): Promise<void> {
   await page.waitForFunction(() =>
     document.getAnimations().every((animation) => animation.playState !== 'running')
@@ -406,31 +421,29 @@ test('the back gesture pulls the chat aside while the finger moves', async ({
 }) => {
   const me = await freshLogin();
   await bubbleChat(page, me, 'Zurück');
-  const back = (call: string): Promise<void> =>
-    page.evaluate((code) => {
-      new Function(`window.__zobelBack.${code}`)();
-    }, call);
+  const back = (call: BackCall, ...at: number[]): Promise<void> => backGesture(page, call, at);
   const chatOffset = (): Promise<number> =>
     page.evaluate(() => {
       const chat = document.querySelector('.drawer-track > .content-panel');
       return chat ? chat.getBoundingClientRect().left : NaN;
     });
 
-  await back('start(0, 4, 400, 0)');
-  for (let x = 20; x <= 164; x += 16) await back(`move(0, ${String(x)}, 400, 0.3)`);
+  await back('start', 0, 4, 400, 0);
+  for (let x = 20; x <= 164; x += 16) await back('move', 0, x, 400, 0.3);
   await expect.poll(chatOffset).toBeGreaterThan(120);
   // The list shows behind it, and comes forward with the finger.
   expect(await listOffset(page)).not.toBe(0);
 
-  await back('cancel()');
+  // Sable lets the strip go a frame after the touch is cancelled, so wait for it to be back.
+  await back('cancel');
+  await expect.poll(chatOffset).toBe(0);
   await settled(page);
-  expect(await chatOffset()).toBe(0);
   await expect(page.locator('.drawer-track.open')).toHaveCount(0);
 
   // Let go for good, the system reports "back": the app goes back, and the chat slides on from
   // where the finger left it instead of starting over.
-  await back('start(0, 4, 400, 0)');
-  for (let x = 20; x <= 164; x += 16) await back(`move(0, ${String(x)}, 400, 0.3)`);
+  await back('start', 0, 4, 400, 0);
+  for (let x = 20; x <= 164; x += 16) await back('move', 0, x, 400, 0.3);
   await expect.poll(chatOffset).toBeGreaterThan(120);
   const followed = await page.evaluate(() => {
     let least = Infinity;
@@ -454,6 +467,77 @@ test('the back gesture pulls the chat aside while the finger moves', async ({
   expect(
     await page.evaluate(() => (window as unknown as { zobelLeast: number }).zobelLeast)
   ).toBeGreaterThan(100);
+});
+
+test('the finger the system takes the gesture from does not end the move', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  await bubbleChat(page, me, 'Finger');
+  const back = (call: BackCall, ...at: number[]): Promise<void> => backGesture(page, call, at);
+  const chatOffset = (): Promise<number> =>
+    page.evaluate(() => {
+      const chat = document.querySelector('.drawer-track > .content-panel');
+      return chat ? chat.getBoundingClientRect().left : NaN;
+    });
+
+  // As on a phone: the finger goes down at the edge and moves a little, and the page sees it.
+  // Then Android announces the gesture, and only after that the page hears that the finger was
+  // taken away. Sable's pages know one finger, so that used to end the move made for the gesture.
+  const cdp = await page.context().newCDPSession(page);
+  const y = 400;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 4, y }] });
+  for (const x of [14, 26, 38])
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  await back('start', 0, 38, 400, 0);
+  await back('move', 0, 54, 400, 0.1);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 60, y }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  for (let x = 70; x <= 198; x += 16) await back('move', 0, x, 400, 0.3);
+  await expect.poll(chatOffset).toBeGreaterThan(120);
+
+  // Sable lets the strip go a frame after the touch is cancelled, so wait for it to be back.
+  await back('cancel');
+  await expect.poll(chatOffset).toBe(0);
+  await settled(page);
+
+  // The next finger is an ordinary one again: it can swipe the chat aside itself.
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 40, y }] });
+  for (let x = 60; x <= 220; x += 20)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  await expect.poll(chatOffset).toBeGreaterThan(120);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await settled(page);
+});
+
+test('Settings → About says what the system told of its back gestures', async ({
+  page,
+  freshLogin,
+}) => {
+  await freshLogin();
+  await page.goto('/settings');
+  const about = page.locator('.settings-nav a[href$="/settings/about"]');
+  await expect(about).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await settled(page);
+  await page.evaluate(() => {
+    const gesture = (
+      window as unknown as {
+        __zobelBack: { start: (...at: number[]) => void; move: (...at: number[]) => void };
+      }
+    ).__zobelBack;
+    gesture.start(0, 4, 400, 0);
+    gesture.move(0, 20, 400, 0.1);
+    gesture.move(0, 36, 400, 0.2);
+    (gesture as unknown as { cancel: () => void }).cancel();
+  });
+  await settled(page);
+  await about.tap();
+  await expect(
+    page.getByText(
+      /Back gesture since the app started: announced by Android 1 times, .* 2 moves reported/
+    )
+  ).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
 });
 
 test('a page of the settings follows the finger, and the list behind comes forward', async ({

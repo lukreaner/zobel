@@ -100,6 +100,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `Cargo.lock`                           | Depend on `plugins/tauri-plugin-zobel-ai` and register it (one line each)                                                                                                                  |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | Also shows `src/lib/zobel/Changelog.svelte` below the options                                                                                                                              |
+| `src/lib/features/room/timeline/TimelineList.svelte`                                   | Spells out the actions of the note of new messages by the width of the chat instead of the window (a container query in its styles)                                                        |
 | `src/lib/ui/long-press.svelte.ts`                                                      | `LongPress.start` asks `pressCaughtAScroll()` (`src/lib/zobel/scroll-stop.ts`) and ignores a finger that stopped a gliding list                                                            |
 | `crates/sable-core/src/view/mod.rs`, `crates/sable-core/src/view/room.rs`              | Declare `zobel_faces.rs` and, in `room_info`, ask it for the people of a chat without a picture that is no direct chat                                                                     |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Asks `src/lib/zobel/chat-faces.ts` whose faces a row without a picture shows, and draws a single one with `src/lib/zobel/ChatFace.svelte`                                                  |
@@ -155,6 +156,15 @@ in the table above.
   `chatLookMenu` on `bottom`, that menu floats at the bottom of the list instead, next to a button for message search,
   which then leaves the list
   (`data-zobel-list-menu` on `<html>`).
+
+  The note that there are new messages further up, which Sable draws as a bar in the accent
+  colour across the top of the chat, is a pill floating over the messages here, of the same
+  make as the button down to the newest message: an arrow with the count, and a tick to mark
+  the chat as read. In either look the bar spells out its two actions ("Jump to unread", "Mark
+  as read") only where the chat itself has room for them. Sable went by the width of the window,
+  so in a chat that is narrow because the list stands beside it, as on an unfolded phone, the
+  words wrapped letter by letter; `TimelineList.svelte` now asks the bar's own width with a
+  container query. `tests/e2e/zobel-unread-pill.spec.ts` covers both.
 
   A reply shows what it answers as a quote card above the bubble (Sable's `.reply-preview`,
   restyled), and a message that mentions you, a reply to yours included, gets a ring around its
@@ -398,10 +408,23 @@ in the table above.
     lets go of the WebView by itself if a keyboard never reports its end. None of this could be
     tried on a device before it was released; the setting is there in case a keyboard or a
     WebView behaves differently.
-  - The back gesture (Android 14 and later). `MainActivity`'s back callback passes the gesture's
-    progress to `ZobelBackGesture.kt`, which tells the page where the finger is.
-    `motion/back-gesture.ts` hands that to the page on top as the swipe it already knows, with
-    touch events made for the purpose: the chat over the list, a thread, a page of the settings.
+  - The back gesture (Android 14 and later). `ZobelBackGesture.kt` has a back callback of its
+    own, which tells the page where the finger is. Android tells a gesture to whichever callback
+    was registered last, and Tauri and the WebView's wrapper register theirs too, so this one is
+    registered when the page says it is ready (`__zobelBackNative.ready()`), which is after all
+    of them. When the gesture ends it does what `MainActivity`'s callback does: it asks the page
+    (`__sableAndroidBack`) and puts the app in the background if the page has nowhere to go.
+    `motion/back-gesture.ts` hands the finger's place to the page on top as the swipe it already
+    knows, with touch events made for the purpose: the chat over the list, a thread, a page of
+    the settings. The finger that makes the gesture is on the page as well, until the system
+    takes the gesture for its own and the page hears of a cancelled touch. Sable's pages know one
+    finger at a time, so that cancellation, coming late, would end the swipe made for the
+    gesture. The finger is therefore cut off when the gesture is announced: the page is told at
+    once that it is gone, and a listener before all others drops what it does after that.
+    Whether a phone announces the gesture at all can only be seen on that phone. Settings →
+    About therefore says, below the changelog and once there was a back, how many gestures
+    Android announced since the app started, how many a page went along with, and how many
+    moves were reported (`backGestureSeen()`).
     When the system reports "back", `android-back.ts` asks `endBackGesture()` first. A thread
     or settings page is let go like any swipe and closes as it does for a finger. The chat over
     the list always goes back, whatever the swipe looked like, so that the app and the system
@@ -453,6 +476,13 @@ in the table above.
     where it would grow over its neighbours. Scaling or moving what is inside it instead would
     mislead Sable's `VirtualWindow`, which measures the rows against the element on every
     scroll.
+  - A chat stretches at its ends the same way: at the newest message, pulled further, it gives
+    a little and springs back, where Sable's stops dead. `timelineMotion` in `list-motion.ts`
+    attaches the same `edgeStretch` to the element that scrolls the chat (behind the setting,
+    like the rest of what it starts). A chat is also scrolled by the app, step after step while
+    pictures arrive below or a new message comes in, as fast as any flick. So the module only
+    takes up a glide that a finger or a wheel set off, and that has gone on without a pause
+    since; that holds for the list of chats too.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal

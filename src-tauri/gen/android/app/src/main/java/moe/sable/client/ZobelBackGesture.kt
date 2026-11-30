@@ -1,7 +1,14 @@
 package moe.sable.client
 
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.BackEventCompat
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.annotation.Keep
+import java.lang.ref.WeakReference
 import java.util.Locale
 
 /**
@@ -10,10 +17,57 @@ import java.util.Locale
  * The app only heard of a back gesture once it was over, so whatever it closed vanished or slid
  * away on its own after the finger had long let go. With the finger's place handed on as it
  * moves, `src/lib/zobel/motion/back-gesture.ts` lets what is on top follow it: the chat over the
- * list, a thread, a page of the settings, a sheet. The gesture's end still goes the way it always
- * has, through `handleOnBackPressed` in `MainActivity`.
+ * list, a thread, a page of the settings.
+ *
+ * Android tells a gesture to the callback that was registered last. Tauri and the WebView's
+ * wrapper register callbacks of their own, and in which order depends on how the app starts, so
+ * the one in `MainActivity` cannot count on being asked. This one is registered when the page
+ * says it is ready, which is after all of them. Its end does what `MainActivity`'s does: it asks
+ * the page, and puts the app in the background if the page has nowhere to go back to.
  */
 object ZobelBackGesture {
+    private val main = Handler(Looper.getMainLooper())
+
+    /** The activity the callback is registered for. A callback goes with its activity. */
+    private var registeredFor: WeakReference<ComponentActivity>? = null
+
+    fun install(activity: ComponentActivity, webView: WebView) {
+        webView.addJavascriptInterface(Bridge(activity, webView), "__zobelBackNative")
+    }
+
+    @Keep
+    private class Bridge(private val activity: ComponentActivity, private val webView: WebView) {
+        @JavascriptInterface
+        fun ready() {
+            main.post { register(activity, webView) }
+        }
+    }
+
+    private fun register(activity: ComponentActivity, webView: WebView) {
+        if (registeredFor?.get() === activity) return
+        registeredFor = WeakReference(activity)
+        activity.onBackPressedDispatcher.addCallback(
+            activity,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackStarted(backEvent: BackEventCompat) =
+                    tell(webView, "start(${place(webView, backEvent)})")
+
+                override fun handleOnBackProgressed(backEvent: BackEventCompat) =
+                    tell(webView, "move(${place(webView, backEvent)})")
+
+                override fun handleOnBackCancelled() = tell(webView, "cancel()")
+
+                override fun handleOnBackPressed() {
+                    webView.evaluateJavascript(
+                        "(typeof window.__sableAndroidBack === 'function' && window.__sableAndroidBack() === true)",
+                    ) { consumed ->
+                        if (consumed != "true") activity.moveTaskToBack(true)
+                    }
+                }
+            },
+        )
+    }
+
     private fun tell(webView: WebView, call: String) {
         webView.evaluateJavascript(
             "(function(){try{window.__zobelBack&&window.__zobelBack.$call}catch(_){}})()",
@@ -32,10 +86,4 @@ object ZobelBackGesture {
             event.progress,
         )
     }
-
-    fun started(webView: WebView, event: BackEventCompat) = tell(webView, "start(${place(webView, event)})")
-
-    fun progressed(webView: WebView, event: BackEventCompat) = tell(webView, "move(${place(webView, event)})")
-
-    fun cancelled(webView: WebView) = tell(webView, "cancel()")
 }
