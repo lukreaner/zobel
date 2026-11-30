@@ -8,7 +8,10 @@
   import { selectNotificationAccount } from '#lib/features/notifications/native-actions.js';
   import UserLinkCard from '#lib/features/profile/UserLinkCard.svelte';
   import { matrixLinkPath, permalinkTarget, type PermalinkTarget } from '#lib/rooms/permalink.js';
-  import { useRoomList } from '#lib/rooms/room-list.svelte.js';
+  import { findRoomByPathId, useRoomList } from '#lib/rooms/room-list.svelte.js';
+  import { lastRoomSection } from '#lib/rooms/last-room.js';
+  import { preferences } from '#lib/settings/preferences.svelte.js';
+  import { notifiedRoomPath } from '#lib/zobel/notified-room.js';
   import Spinner from '#lib/ui/primitives/Spinner.svelte';
 
   const core = useCoreClient();
@@ -19,6 +22,15 @@
   let startChat = $state(false);
 
   const routePrefix = resolve('/(app)/to/[...permalink]', { permalink: '' });
+
+  /** Zobel: the room a permalink starts with, decoded; undefined if it cannot be read. */
+  function firstPart(fragment: string): string | undefined {
+    try {
+      return decodeURIComponent(fragment.split(/[/?]/)[0] ?? '');
+    } catch {
+      return undefined;
+    }
+  }
 
   // An overlay's history entry hands back an equal `page.url` in a new object,
   // and resolving again would remount the card and repeat its chat prompt.
@@ -71,8 +83,22 @@
       }
 
       const notified = url.searchParams.get('notified');
-      // eslint-disable-next-line svelte/no-navigation-without-resolve -- permalinkTarget() resolves the route through roomSectionPath()
-      await goto(target.path, { replace: true, state: notified === null ? {} : { notified } });
+      // Zobel: a notification opens its chat in the list the reader was last in (notified-room.ts).
+      const accountId = core.session?.account_id;
+      const notifiedRoom =
+        notified === null ? undefined : findRoomByPathId(roomList.rooms, firstPart(fragment));
+      const path =
+        notified !== null && notifiedRoom && accountId
+          ? notifiedRoomPath(
+              roomList.rooms,
+              notifiedRoom.room_id,
+              lastRoomSection(accountId),
+              preferences.showHome,
+              (key) => roomList.section(key)
+            ) + new URL(target.path, 'https://zobel.invalid').search
+          : target.path;
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- permalinkTarget() and notifiedRoomPath() resolve the route
+      await goto(path, { replace: true, state: notified === null ? {} : { notified } });
     };
 
     void open();
