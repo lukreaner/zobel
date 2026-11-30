@@ -1,5 +1,15 @@
 # Zobel Changelog
 
+## 0.11.1 (2026-11-30)
+
+### Fixes
+
+* Fixes after the motion rework: opening a page of the settings no longer makes the list behind jump aside and flash a gap, the back gesture and the back button let that page slide away instead of cutting to the list, the back gesture is also followed on Android 14 and 15, and the list of chats stretches at its ends on every Android WebView.
+* After opening a chat from a notification, the arrow to the newest message no longer stays until you tap it: it goes away once you have scrolled to the end.
+* Changing tabs in the bottom bar is immediate: the page no longer freezes and fades for a third of a second, and the bar marks the tab the moment you tap it.
+
+Based on Sable 26.11.5.
+
 ## 0.11.0 (2026-11-30)
 
 ### Features
