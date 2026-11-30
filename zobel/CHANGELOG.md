@@ -1,5 +1,18 @@
 # Zobel Changelog
 
+## 0.12.0 (2026-11-30)
+
+### Features
+
+* A chat now stretches at its ends like the list of chats: at the newest message, swiping further makes it give a little and spring back instead of nothing happening.
+
+### Fixes
+
+* On Android the page on top now really follows your finger during the back gesture: Zobel's handler is the one Android asks, and the finger the system takes over no longer ends the page's move. Settings → About says what Android reported of the gesture, in case a phone does not announce it.
+* The note that there are new messages further up no longer wraps letter by letter in a narrow chat beside the list, as on an unfolded foldable. In the messenger look it is a small pill floating over the chat instead of a bar across it.
+
+Based on Sable 26.11.5.
+
 ## 0.11.1 (2026-11-30)
 
 ### Fixes

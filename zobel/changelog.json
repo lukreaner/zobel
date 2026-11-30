@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.12.0",
+    "date": "2026-11-30",
+    "sable": {
+      "version": "26.11.5",
+      "commit": "919b627502b24332e0e3326e41df1c081533f799"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "A chat now stretches at its ends like the list of chats: at the newest message, swiping further makes it give a little and spring back instead of nothing happening."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "On Android the page on top now really follows your finger during the back gesture: Zobel's handler is the one Android asks, and the finger the system takes over no longer ends the page's move. Settings → About says what Android reported of the gesture, in case a phone does not announce it.",
+          "The note that there are new messages further up no longer wraps letter by letter in a narrow chat beside the list, as on an unfolded foldable. In the messenger look it is a small pill floating over the chat instead of a bar across it."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.11.1",
     "date": "2026-11-30",
     "sable": {
@@ -407,23 +431,6 @@
           "After going through several chats on an unfolded foldable and folding it shut, the back gesture now leads to the list of chats instead of through every chat seen before.",
           "Opening a chat no longer opens the keyboard on touch screens in the split view, such as an unfolded foldable. \"Jump to the message field when opening a chat\" (Settings → Composer) can set this to always or never.",
           "\"Seen\" now shows right away in a chat opened by tapping a notification on Android, instead of only after leaving the chat and opening it again."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.1.1",
-    "date": "2026-11-28",
-    "sable": {
-      "version": "26.11.4",
-      "commit": "bd628e737184f93cb05e5fba4e3d86ed193fa20b"
-    },
-    "zobel": [
-      {
-        "title": "Fixes",
-        "items": [
-          "On an unfolded foldable, the chat no longer fills the whole screen while the keyboard is open; it stays next to the room list."
         ]
       }
     ],
