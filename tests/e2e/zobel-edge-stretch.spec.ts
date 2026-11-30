@@ -5,9 +5,10 @@ import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
- * The list of chats at its ends. It keeps a pull to itself, so that the browser shows its own
- * effect there (Android's stretch, Apple's bounce), and where the browser has none
- * `src/lib/zobel/edge-stretch.ts` stretches it the way Android does. Sable's stops dead.
+ * The list of chats at its ends, and a chat at its own. The list keeps a pull to itself, so that
+ * the browser shows its own effect there (Android's stretch, Apple's bounce), and where the
+ * browser has none `src/lib/zobel/edge-stretch.ts` stretches both the way Android does. Sable's
+ * stop dead.
  */
 test.use({
   storageState: SIGNED_OUT,
@@ -18,10 +19,11 @@ test.use({
 test.setTimeout(240_000);
 
 const LIST = '.room-nav-content';
+const CHAT = '.timeline-viewport .viewport';
 const SHOTS = process.env.ZOBEL_SHOTS;
 
 /** By how much of its height the list is stretched, and from which end. */
-function stretch(page: Page): Promise<{ by: number; from: string; cut: string }> {
+function stretch(page: Page, of = LIST): Promise<{ by: number; from: string; cut: string }> {
   return page.evaluate((selector) => {
     const list = document.querySelector<HTMLElement>(selector);
     const scale = Number.parseFloat(list?.style.scale.split(' ')[1] ?? '1');
@@ -30,7 +32,7 @@ function stretch(page: Page): Promise<{ by: number; from: string; cut: string }>
       from: list?.style.transformOrigin ?? '',
       cut: list?.style.clipPath ?? '',
     };
-  }, LIST);
+  }, of);
 }
 
 async function drag(cdp: CDPSession, from: number, to: number, stride = 20): Promise<void> {
@@ -133,6 +135,68 @@ test('where the browser has no effect of its own, the list stretches as on Andro
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/edge-stretch-end.png` });
   await lift(cdp);
   await expect.poll(async () => (await stretch(page)).by, { timeout: 5000 }).toBe(0);
+});
+
+test('a chat stretches at its end under a finger, and not when the app scrolls it there', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await me.createRoom({ name: `Feder ${String(Date.now())}` });
+  for (let index = 0; index < 40; index += 1)
+    await me.sendMessage(roomId, `Nachricht ${String(index)}`);
+  await page.goto(`/to/${encodeURIComponent(roomId)}`);
+  await expect(page.getByText('Nachricht 39', { exact: true })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  const gap = (): Promise<number> =>
+    page.evaluate((selector) => {
+      const chat = document.querySelector(selector);
+      return chat ? chat.scrollHeight - chat.clientHeight - chat.scrollTop : NaN;
+    }, CHAT);
+  await expect.poll(gap).toBeLessThan(1);
+  expect((await stretch(page, CHAT)).by).toBe(0);
+
+  // At the newest message and pulled further: the chat gives a little, from its lower edge.
+  const cdp = await page.context().newCDPSession(page);
+  await drag(cdp, 600, 400);
+  await expect.poll(async () => (await stretch(page, CHAT)).by).toBeGreaterThan(0.01);
+  const pulled = await stretch(page, CHAT);
+  expect(pulled.by).toBeLessThan(0.035);
+  expect(pulled.from).toBe('center bottom');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/edge-stretch-chat.png` });
+  await lift(cdp);
+  await expect
+    .poll(() => stretch(page, CHAT), { timeout: 5000 })
+    .toEqual({ by: 0, from: '', cut: '' });
+  // It is where it was: still at the newest message.
+  expect(await gap()).toBeLessThan(1);
+
+  // The app scrolls a chat too, in steps as fast as any flick, while what is below arrives.
+  // That is no glide of a finger's, and the chat keeps its shape.
+  const most = await page.evaluate(
+    (selector) =>
+      new Promise<number>((resolve) => {
+        const chat = document.querySelector<HTMLElement>(selector);
+        if (!chat) throw new Error('no chat');
+        const end = chat.scrollHeight - chat.clientHeight;
+        const steps = [end - 300, end - 200, end - 100, end];
+        const started = performance.now();
+        let seen = 1;
+        const look = (): void => {
+          const next = steps.shift();
+          if (next !== undefined) chat.scrollTop = next;
+          seen = Math.max(seen, Number.parseFloat(chat.style.scale.split(' ')[1] ?? '1'));
+          if (performance.now() - started < 900) requestAnimationFrame(look);
+          else resolve(seen - 1);
+        };
+        // Long enough after the finger for its own glide to be over.
+        setTimeout(() => requestAnimationFrame(look), 400);
+      }),
+    CHAT
+  );
+  expect(most).toBe(0);
+  expect(await gap()).toBeLessThan(1);
 });
 
 test.describe('on Apple’s systems, where lists bounce by themselves', () => {

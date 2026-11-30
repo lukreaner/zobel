@@ -21,6 +21,10 @@ const SLOWEST_PX_S = 250;
 const ONE_MOVEMENT_MS = 100;
 /** A finger has to move this far before it is clear whether it moves up and down or sideways. */
 const DECIDED_PX = 8;
+/** A list this close to an end is at it: where it scrolls to is not always a whole pixel. */
+const AT_END_PX = 1;
+/** A glide goes on for as long as the list scrolls on without a pause longer than this. */
+const STILL_GLIDING_MS = 160;
 
 /**
  * Whether the browser stretches or bounces a list at its ends by itself, so that nothing here has
@@ -60,7 +64,10 @@ function atRest(lag: Lag): boolean {
  * Stretches a list at its ends the way Android does, where the browser stops it dead and has no
  * such effect of its own (see `browserStretches`): pulled past an end the list is stretched from
  * that end, one that glides into an end takes the speed up as a stretch, and a spring lets go.
- * For an element that scrolls up and down.
+ * For an element that scrolls up and down: the list of chats, and a chat itself.
+ *
+ * Only a glide that a finger or a wheel set off is taken up. A chat is also scrolled by the app,
+ * step after step while pictures arrive below, and that must not make it wobble.
  *
  * The element is scaled as a whole and cut off where it would grow out of its place, so whatever
  * measures inside it, as Sable's list of chats does for the rows it draws, sees nothing of it.
@@ -83,6 +90,8 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
   let lastTop = scroller.scrollTop;
   let lastAt = 0;
   let speed = 0;
+  /** When the list last moved because of a finger or a wheel, a glide after them included. */
+  let drivenAt = -Infinity;
 
   const show = (pulledPx: number): void => {
     const scale = 1 + stretchOf(Math.abs(pulledPx) / Math.max(height, 1));
@@ -138,12 +147,15 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     speed = passed > 0 && passed < ONE_MOVEMENT_MS ? ((top - before) / passed) * 1000 : 0;
     lastTop = top;
     lastAt = now;
-    if (touching || frame !== 0 || shouldReduceMotion()) return;
+    const driven = touching || now - drivenAt < STILL_GLIDING_MS;
+    if (driven) drivenAt = now;
+    if (touching || !driven || frame !== 0 || shouldReduceMotion()) return;
     height = scroller.clientHeight;
     // A jump, as to the start of the list at the press of a key, is no glide.
     if (Math.abs(top - before) > height) return;
     const end = scroller.scrollHeight - height;
-    const arrived = (top <= 0 && before > 0) || (top >= end - 0.5 && before < end - 0.5);
+    const arrived =
+      (top <= 0 && before > 0) || (top >= end - AT_END_PX && before < end - AT_END_PX);
     if (!arrived) return;
     // The last step is cut short by the end itself, so the one before it tells the speed better.
     const arriving = Math.abs(earlier) > Math.abs(speed) && earlier * speed > 0 ? earlier : speed;
@@ -167,7 +179,7 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     const top = scroller.scrollTop;
     const end = scroller.scrollHeight - height;
     startY = top <= 0 ? (startY ?? y) : null;
-    endY = top >= end - 0.5 ? (endY ?? y) : null;
+    endY = top >= end - AT_END_PX ? (endY ?? y) : null;
     if (startY !== null && y > startY) hold(Math.min(y - startY, height));
     else if (endY !== null && y < endY) hold(-Math.min(endY - y, height));
     else if (lag.offset !== 0) letGo();
@@ -188,8 +200,13 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     unhand();
     touching = false;
     downAt = null;
+    drivenAt = performance.now();
     letGo();
   }
+
+  const wheeled = (): void => {
+    drivenAt = performance.now();
+  };
 
   const down = (event: TouchEvent): void => {
     touching = true;
@@ -215,11 +232,13 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
   scroller.style.overscrollBehaviorY = 'none';
   scroller.addEventListener('scroll', scrolled, { passive: true });
   scroller.addEventListener('touchstart', down, { passive: true });
+  scroller.addEventListener('wheel', wheeled, { passive: true });
   return () => {
     cancelAnimationFrame(frame);
     unhand();
     scroller.removeEventListener('scroll', scrolled);
     scroller.removeEventListener('touchstart', down);
+    scroller.removeEventListener('wheel', wheeled);
     scroller.style.overscrollBehaviorY = '';
     show(0);
   };

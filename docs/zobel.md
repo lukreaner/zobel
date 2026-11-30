@@ -476,6 +476,13 @@ in the table above.
     where it would grow over its neighbours. Scaling or moving what is inside it instead would
     mislead Sable's `VirtualWindow`, which measures the rows against the element on every
     scroll.
+  - A chat stretches at its ends the same way: at the newest message, pulled further, it gives
+    a little and springs back, where Sable's stops dead. `timelineMotion` in `list-motion.ts`
+    attaches the same `edgeStretch` to the element that scrolls the chat (behind the setting,
+    like the rest of what it starts). A chat is also scrolled by the app, step after step while
+    pictures arrive below or a new message comes in, as fast as any flick. So the module only
+    takes up a glide that a finger or a wheel set off, and that has gone on without a pause
+    since; that holds for the list of chats too.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal
