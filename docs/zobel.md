@@ -100,6 +100,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `Cargo.lock`                           | Depend on `plugins/tauri-plugin-zobel-ai` and register it (one line each)                                                                                                                  |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | Also shows `src/lib/zobel/Changelog.svelte` below the options                                                                                                                              |
+| `src/lib/features/room/timeline/TimelineList.svelte`                                   | Spells out the actions of the note of new messages by the width of the chat instead of the window (a container query in its styles)                                                        |
 | `src/lib/ui/long-press.svelte.ts`                                                      | `LongPress.start` asks `pressCaughtAScroll()` (`src/lib/zobel/scroll-stop.ts`) and ignores a finger that stopped a gliding list                                                            |
 | `crates/sable-core/src/view/mod.rs`, `crates/sable-core/src/view/room.rs`              | Declare `zobel_faces.rs` and, in `room_info`, ask it for the people of a chat without a picture that is no direct chat                                                                     |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Asks `src/lib/zobel/chat-faces.ts` whose faces a row without a picture shows, and draws a single one with `src/lib/zobel/ChatFace.svelte`                                                  |
@@ -155,6 +156,15 @@ in the table above.
   `chatLookMenu` on `bottom`, that menu floats at the bottom of the list instead, next to a button for message search,
   which then leaves the list
   (`data-zobel-list-menu` on `<html>`).
+
+  The note that there are new messages further up, which Sable draws as a bar in the accent
+  colour across the top of the chat, is a pill floating over the messages here, of the same
+  make as the button down to the newest message: an arrow with the count, and a tick to mark
+  the chat as read. In either look the bar spells out its two actions ("Jump to unread", "Mark
+  as read") only where the chat itself has room for them. Sable went by the width of the window,
+  so in a chat that is narrow because the list stands beside it, as on an unfolded phone, the
+  words wrapped letter by letter; `TimelineList.svelte` now asks the bar's own width with a
+  container query. `tests/e2e/zobel-unread-pill.spec.ts` covers both.
 
   A reply shows what it answers as a quote card above the bubble (Sable's `.reply-preview`,
   restyled), and a message that mentions you, a reply to yours included, gets a ring around its
