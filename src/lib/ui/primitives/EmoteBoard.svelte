@@ -32,7 +32,12 @@
   import { flushSync, tick, untrack } from 'svelte';
   import { VirtualWindow } from '#lib/ui/virtual-window.svelte.js';
 
-  import { emojiGroups, searchReactionEmoji, shortcodeFor } from '#lib/emoji/emoji.js';
+  import {
+    emojiGroups,
+    searchReactionEmoji,
+    shortcodeFor,
+    shortcodeSearchKey,
+  } from '#lib/emoji/emoji.js';
   import { useRecentReactions } from '#lib/emoji/recents.svelte.js';
   import { emoteRecents } from '#lib/model/model.js';
   import { useStickerHistory } from '#lib/emoji/sticker-history.svelte.js';
@@ -164,14 +169,14 @@
   let sections = $derived.by(() => {
     if (gifTab) return [];
     const usage = tab as ImageUsageView;
-    const needle = query.trim().toLowerCase();
+    const needle = shortcodeSearchKey(query.trim());
     return packs
       .map((pack) => ({
         pack,
         images: pack.images.filter(
           (image) =>
             image.usage.includes(usage) &&
-            (needle === '' || image.shortcode.toLowerCase().includes(needle))
+            (needle === '' || shortcodeSearchKey(image.shortcode).includes(needle))
         ),
       }))
       .filter((section) => section.images.length > 0);
@@ -956,6 +961,7 @@
     display: flex;
     flex-direction: column;
     height: min(28rem, 60dvh);
+    max-height: calc(var(--bits-floating-available-height, 100dvh) - 2 * var(--border-width));
     width: min(27rem, calc(100vw - 2rem));
   }
 

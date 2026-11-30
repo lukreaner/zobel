@@ -3900,7 +3900,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.62.2",
+ "windows-core 0.61.2",
 ]
 
 [[package]]
@@ -9869,7 +9869,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-livekit-mobile"
 version = "0.2.0"
-source = "git+https://github.com/SableClient/tauri-plugin-livekit-mobile.git?rev=5f3e8e32d93968b21404252981139e14c506951a#5f3e8e32d93968b21404252981139e14c506951a"
+source = "git+https://github.com/SableClient/tauri-plugin-livekit-mobile.git?rev=e68ad5971cbe550606dd39239c7b340720f98b91#e68ad5971cbe550606dd39239c7b340720f98b91"
 dependencies = [
  "base64 0.22.1",
  "serde",
