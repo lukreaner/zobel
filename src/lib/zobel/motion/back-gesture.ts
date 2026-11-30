@@ -15,6 +15,12 @@ import { springPlan, SPRINGS } from './spring.js';
  * the swipe for a dismissal when the finger lifts, it goes the way it goes for any swipe, and
  * the back that the system then reports is already done. If it does not, or nothing on top can
  * be swiped, that back goes the way it always went.
+ *
+ * The finger that makes the gesture is on the page too: it went down at the edge and moved a
+ * little before the system took the gesture for its own, and the page hears of that as a touch
+ * that was cancelled. Sable's pages know one finger at a time, so that cancellation, coming
+ * late, would end the swipe made here. The finger is therefore cut off when the gesture is
+ * announced: the page is told at once that it is gone, and hears nothing more of it.
  */
 
 interface Gesture {
@@ -38,7 +44,33 @@ declare global {
       cancel: () => void;
       end: (back: () => void) => boolean;
     };
+    /** `ZobelBackGesture.kt`: asked to listen once the page can be told. */
+    __zobelBackNative?: { ready: () => void };
   }
+}
+
+/**
+ * What the system has told of its back gestures since the app started. Shown on Settings →
+ * About, because whether a phone announces the gesture at all can only be seen on that phone.
+ */
+export interface BackGestureSeen {
+  /** Gestures the system announced while they were under way. */
+  announced: number;
+  /** Of those, the ones a page went along with. */
+  followed: number;
+  /** Places of the finger reported during them. */
+  moves: number;
+  /** Times the system said "back". */
+  ended: number;
+  /** What became of the gesture announced last. */
+  last: 'followed' | 'nothing' | 'covered' | 'off' | null;
+}
+
+const seen: BackGestureSeen = { announced: 0, followed: 0, moves: 0, ended: 0, last: null };
+
+/** Null as long as there was no back at all, as on anything but Android. */
+export function backGestureSeen(): BackGestureSeen | null {
+  return seen.announced + seen.ended > 0 ? { ...seen } : null;
 }
 
 /** The pages that can be swiped away, topmost first. */
@@ -74,10 +106,9 @@ function blocked(target: HTMLElement): boolean {
   return false;
 }
 
-function send(
-  type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel',
-  gesture: Gesture
-): void {
+type Sent = Pick<Gesture, 'target' | 'x' | 'startY'>;
+
+function send(type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel', gesture: Sent): void {
   const touch = new Touch({
     identifier: 7001,
     target: gesture.target,
@@ -101,17 +132,50 @@ function send(
 }
 
 let gesture: Gesture | undefined;
+/** Where a real finger is down, and whether the page has been told that it is gone. */
+let finger: Sent | undefined;
+let cutOff = false;
+
+/** Before anything else on the page hears of a real finger. */
+function watchFinger(event: TouchEvent): void {
+  if (!event.isTrusted) return;
+  const first = event.type === 'touchstart' && event.touches.length === 1;
+  if (first) cutOff = false;
+  if (cutOff) event.stopImmediatePropagation();
+  const touch = event.touches.item(0);
+  if (!touch) {
+    finger = undefined;
+    cutOff = false;
+  } else if (first && event.target instanceof HTMLElement) {
+    finger = { target: event.target, x: touch.clientX, startY: touch.clientY };
+  }
+}
+
+function cutOffFinger(): void {
+  if (!finger || cutOff) return;
+  cutOff = true;
+  if (finger.target.isConnected) send('touchcancel', finger);
+}
 
 /** Starts listening for the system's back gesture. */
 export function followBackGesture(): () => void {
   if (typeof Touch !== 'function' || typeof TouchEvent !== 'function') return () => {};
 
+  const types = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+  for (const type of types) window.addEventListener(type, watchFinger, { capture: true });
+
   window.__zobelBack = {
     start: (_edge, x, y) => {
       gesture = undefined;
+      seen.announced += 1;
+      seen.last = 'off';
       if (!motionOn()) return;
       const target = swipeable();
+      seen.last = target ? 'covered' : 'nothing';
       if (!target || blocked(target)) return;
+      seen.last = 'followed';
+      seen.followed += 1;
+      cutOffFinger();
       const sign = getComputedStyle(target).direction === 'rtl' ? -1 : 1;
       const rect = target.getBoundingClientRect();
       const startX = sign > 0 ? rect.left + 24 : rect.right - 24;
@@ -128,6 +192,7 @@ export function followBackGesture(): () => void {
       send('touchstart', gesture);
     },
     move: (_edge, x) => {
+      seen.moves += 1;
       if (!gesture) return;
       // From either edge the page leaves toward the end of the line, by as far as the finger went.
       const next = gesture.startX + gesture.sign * Math.abs(x - gesture.firstX);
@@ -147,10 +212,15 @@ export function followBackGesture(): () => void {
     },
     end: endBackGesture,
   };
+  // Only now can the gesture be told to the page, and whoever asks last is the one Android asks.
+  window.__zobelBackNative?.ready();
 
   return () => {
+    for (const type of types) window.removeEventListener(type, watchFinger, { capture: true });
     delete window.__zobelBack;
     gesture = undefined;
+    finger = undefined;
+    cutOff = false;
   };
 }
 
@@ -222,6 +292,7 @@ function settled(): Promise<void> {
 export function endBackGesture(back: () => void): boolean {
   const current = gesture;
   gesture = undefined;
+  seen.ended += 1;
   if (!current) return leaveUnannounced(back);
   if (current.target.matches('.drawer-viewport')) {
     back();

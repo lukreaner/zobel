@@ -408,10 +408,23 @@ in the table above.
     lets go of the WebView by itself if a keyboard never reports its end. None of this could be
     tried on a device before it was released; the setting is there in case a keyboard or a
     WebView behaves differently.
-  - The back gesture (Android 14 and later). `MainActivity`'s back callback passes the gesture's
-    progress to `ZobelBackGesture.kt`, which tells the page where the finger is.
-    `motion/back-gesture.ts` hands that to the page on top as the swipe it already knows, with
-    touch events made for the purpose: the chat over the list, a thread, a page of the settings.
+  - The back gesture (Android 14 and later). `ZobelBackGesture.kt` has a back callback of its
+    own, which tells the page where the finger is. Android tells a gesture to whichever callback
+    was registered last, and Tauri and the WebView's wrapper register theirs too, so this one is
+    registered when the page says it is ready (`__zobelBackNative.ready()`), which is after all
+    of them. When the gesture ends it does what `MainActivity`'s callback does: it asks the page
+    (`__sableAndroidBack`) and puts the app in the background if the page has nowhere to go.
+    `motion/back-gesture.ts` hands the finger's place to the page on top as the swipe it already
+    knows, with touch events made for the purpose: the chat over the list, a thread, a page of
+    the settings. The finger that makes the gesture is on the page as well, until the system
+    takes the gesture for its own and the page hears of a cancelled touch. Sable's pages know one
+    finger at a time, so that cancellation, coming late, would end the swipe made for the
+    gesture. The finger is therefore cut off when the gesture is announced: the page is told at
+    once that it is gone, and a listener before all others drops what it does after that.
+    Whether a phone announces the gesture at all can only be seen on that phone. Settings →
+    About therefore says, below the changelog and once there was a back, how many gestures
+    Android announced since the app started, how many a page went along with, and how many
+    moves were reported (`backGestureSeen()`).
     When the system reports "back", `android-back.ts` asks `endBackGesture()` first. A thread
     or settings page is let go like any swipe and closes as it does for a finger. The chat over
     the list always goes back, whatever the swipe looked like, so that the app and the system
