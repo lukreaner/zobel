@@ -467,14 +467,55 @@ test('a page of the settings follows the finger, and the list behind comes forwa
   await expect(content).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe('/settings');
   // Nothing of the move stays on the list, which is back in its place.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const list = document.querySelector<HTMLElement>('.settings-nav');
-        return `${list?.style.getPropertyValue('--zobel-back-progress') ?? '?'}|${String(list?.getBoundingClientRect().left)}`;
-      })
-    )
-    .toBe('|0');
+  const atRest = (): Promise<string> =>
+    page.evaluate(() => {
+      const list = document.querySelector<HTMLElement>('.settings-nav');
+      return `${list?.style.getPropertyValue('--zobel-back-progress') ?? '?'}|${String(list?.getBoundingClientRect().left)}`;
+    });
+  await expect.poll(atRest).toBe('|0');
+
+  // Opening a page, the list glides aside under it: it does not stand in its place behind at once.
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    (window as unknown as { zobelListLefts: number[] }).zobelListLefts = seen;
+    const watch = (): void => {
+      const list = document.querySelector('.settings-nav');
+      if (list) seen.push(Math.round(list.getBoundingClientRect().left));
+      if (seen.length < 240) requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  await page.locator('.settings-nav a[href$="/settings/appearance"]').tap();
+  await expect(content).toBeVisible();
+  await settled(page);
+  const lefts = await page.evaluate(
+    () => (window as unknown as { zobelListLefts: number[] }).zobelListLefts
+  );
+  const between = lefts.filter((left) => left < -8 && left > -412 * 0.3 + 8);
+  expect(between.length).toBeGreaterThan(2);
+
+  // The system's back without a gesture before it: the page slides away, it is not just gone.
+  const left = await page.evaluate(() => {
+    const top = document.querySelector<HTMLElement>('.settings-content');
+    if (top) {
+      new MutationObserver(() => {
+        if (top.style.transform.includes('100%'))
+          (window as unknown as { zobelSlidAway: boolean }).zobelSlidAway = true;
+      }).observe(top, { attributes: true, attributeFilter: ['style'] });
+    }
+    const gesture = (window as unknown as { __zobelBack?: { end: (back: () => void) => boolean } })
+      .__zobelBack;
+    return gesture?.end(() => {
+      history.back();
+    });
+  });
+  expect(left).toBe(true);
+  await expect(content).toHaveCount(0);
+  expect(
+    await page.evaluate(() => (window as unknown as { zobelSlidAway?: boolean }).zobelSlidAway)
+  ).toBe(true);
+  expect(new URL(page.url()).pathname).toBe('/settings');
+  await expect.poll(atRest).toBe('|0');
 });
 
 test('hover styles need a pointer that can hover', async ({ page, freshLogin }) => {

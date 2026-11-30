@@ -135,10 +135,10 @@ test('where the browser has no effect of its own, the list stretches as on Andro
   await expect.poll(async () => (await stretch(page)).by, { timeout: 5000 }).toBe(0);
 });
 
-test.describe('in a WebView that stretches lists itself', () => {
+test.describe('on Apple’s systems, where lists bounce by themselves', () => {
   test.use({
     userAgent:
-      'Mozilla/5.0 (Linux; Android 15; Pixel 9 Build/AP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/150.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
   });
 
   test('the list leaves its ends to the browser', async ({ page, freshLogin }) => {

@@ -154,6 +154,45 @@ export function followBackGesture(): () => void {
   };
 }
 
+/** A flick: so short that the page hardly moves under it, and fast enough to count as one. */
+const FLICK = { px: 12, ms: 24 };
+
+/**
+ * A back that no gesture announced: the back button, or a system that does not report the
+ * gesture while it is under way. A page of the settings was then gone in one step, since Sable
+ * only lets it slide away for its own arrow and a swipe. Here it gets the shortest of swipes,
+ * and leaves the way it does for a finger. True if it did, so that `back` is not needed.
+ */
+function leaveUnannounced(back: () => void): boolean {
+  if (!motionOn() || typeof Touch !== 'function' || typeof TouchEvent !== 'function') return false;
+  const target = document.querySelector<HTMLElement>(
+    '.dialog-content-settings[data-state="open"] .settings-shell.paged .settings-content'
+  );
+  if (!target || target.getClientRects().length === 0 || blocked(target)) return false;
+  const sign = getComputedStyle(target).direction === 'rtl' ? -1 : 1;
+  const rect = target.getBoundingClientRect();
+  const startX = sign > 0 ? rect.left + 24 : rect.right - 24;
+  const flick: Gesture = {
+    target,
+    startX,
+    startY: rect.top + rect.height / 2,
+    firstX: startX,
+    x: startX,
+    sign,
+    velocity: 0,
+    movedAt: performance.now(),
+  };
+  send('touchstart', flick);
+  setTimeout(() => {
+    flick.x = startX + sign * FLICK.px;
+    send('touchmove', flick);
+    hasLeft(target);
+    send('touchend', flick);
+    if (!hasLeft(target)) back();
+  }, FLICK.ms);
+  return true;
+}
+
 /** A page of Sable's `SwipeBack` takes a swipe of this many pixels for a dismissal. */
 const SURE_SWIPE = 72;
 
@@ -183,7 +222,7 @@ function settled(): Promise<void> {
 export function endBackGesture(back: () => void): boolean {
   const current = gesture;
   gesture = undefined;
-  if (!current) return false;
+  if (!current) return leaveUnannounced(back);
   if (current.target.matches('.drawer-viewport')) {
     back();
     void settled().then(() => {

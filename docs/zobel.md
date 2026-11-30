@@ -359,7 +359,9 @@ in the table above.
     progress`, a registered property that stays on that one element). Sable hides the chat the
     moment a thread covers it; here it stays visible, since it is what the thread slides over.
     On a phone the settings come in from the side, and swiping their list away moves all of
-    them, not the list over an empty background. They are a page of their own there, so the page
+    them, not the list over an empty background. (Sable takes the list out of the page and
+    puts it back in when a page opens over it; `@starting-style` in `motion.css` makes the new
+    one set off from where the old one was, instead of standing in its place behind at once.) They are a page of their own there, so the page
     they were opened from is gone when they start to move: `motion/page-push.ts` (SvelteKit's
     `onNavigate`) has the browser keep a picture of the old page under the new one for the
     length of the move, a view transition that `motion.css` runs by `data-zobel-push`.
@@ -391,7 +393,11 @@ in the table above.
     the list always goes back, whatever the swipe looked like, so that the app and the system
     agree on what "back" did, and the strip slides on from where the finger left it at the
     finger's speed. `window.__zobelBack` has the three calls the app makes and `end`, which is
-    what `android-back.ts` calls and lets a test play the whole gesture.
+    what `android-back.ts` calls and lets a test play the whole gesture. Android 14 and 15
+    only report the gesture's progress to an app that asks for it, hence
+    `android:enableOnBackInvokedCallback` in the manifest. A back that no gesture announced (the
+    back button, or a system that reports nothing) still lets a page of the settings slide away
+    instead of cutting to the list: `endBackGesture()` gives it the shortest of swipes.
   - The list of chats on a phone marks no chat as open. Sable keeps the open chat marked, which
     lit two rows when another was tapped. As in iOS, the tapped row stays lit while its chat
     covers the list, and fades once the list is back. A tap also no longer leaves the row looking
@@ -418,22 +424,21 @@ in the table above.
     lets its messages keep part of that speed, so they swing on past their places by up to
     about the strength's limit and come back, instead of only creeping back from behind. `timelineMotion` in
     `list-motion.ts` starts it together with the fades.
-  - The list of chats shows the system's overscroll at its ends. The page has
-    `overscroll-behavior: none`, and a list that passes a pull at its end on to the page gets no
-    effect of its own, so it stopped dead. `motion.css` gives the list
-    `overscroll-behavior-y: contain` (not behind the setting): the browser then keeps the gesture
-    on the list, also one that starts at its end, and shows its own effect there. That is
-    Android's stretch in the WebView from version 144 on Android 12 and later (Chromium's
-    "overscroll effect on non-root scrollers"), and the bounce on Apple's systems. Where the
-    browser has none (`browserStretches()` in `src/lib/zobel/edge-stretch.ts` judges by the user
-    agent: an older WebView, a desktop with a touch screen), that module stretches the list
-    itself with the numbers of Android's `EdgeEffect`: about three percent at most, taken up
-    from a pull or from the speed of a glide, let go by a spring. It scales the scrolling
-    element as a whole and cuts it off with `clip-path` where it would grow over its
-    neighbours. Scaling or moving what is inside it instead would mislead Sable's
-    `VirtualWindow`, which measures the rows against the element on every scroll. Nobody has
-    seen the WebView's own stretch on this list on a device yet: should a WebView from 144 on
-    still stop dead, `browserStretches()` is the one place to change.
+  - The list of chats stretches at its ends. The page has `overscroll-behavior: none`, and a
+    list that passes a pull at its end on to the page gets no effect of its own, so it stopped
+    dead. `motion.css` gives the list `overscroll-behavior-y: contain` (not behind the setting),
+    which keeps the gesture on the list and lets Apple's systems show their bounce there.
+    Android's WebView was announced to stretch such a list by itself from version 144 on
+    (Chromium's "overscroll effect on non-root scrollers"), and Zobel relied on that at first;
+    on the phone it was tried on, the list stopped dead all the same. So everywhere but on
+    Apple's systems (`browserStretches()` in `src/lib/zobel/edge-stretch.ts`) that module
+    stretches the list itself with the numbers of Android's `EdgeEffect`: about three percent
+    at most, taken up from a pull or from the speed of a glide, let go by a spring. It sets the
+    list's `overscroll-behavior-y` to `none` while it does, so a browser's own effect cannot
+    come on top. It scales the scrolling element as a whole and cuts it off with `clip-path`
+    where it would grow over its neighbours. Scaling or moving what is inside it instead would
+    mislead Sable's `VirtualWindow`, which measures the rows against the element on every
+    scroll.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal

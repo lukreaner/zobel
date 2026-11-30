@@ -346,6 +346,20 @@ html[data-zobel-motion='on'] :is(.thread-view:not(.side-panel), .paged .settings
   }
 }
 
+/* Sable takes the list of the settings out of the page and puts it back in when a page opens
+   over it, so it was simply there in its place behind, a moment before the page came. Put in
+   anew, it sets off from where it was. */
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    html[data-zobel-motion='on']:not([data-reduced-motion='on'])
+      .settings-shell.paged
+      > .settings-nav:has(+ .settings-content.entering) {
+      filter: brightness(1);
+      translate: 0 0;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) and (--compact-layout) {
   html[data-zobel-motion='on']:not([data-reduced-motion='on'])
     .dialog-content-settings[data-state] {

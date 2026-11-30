@@ -24,16 +24,12 @@ const DECIDED_PX = 8;
 
 /**
  * Whether the browser stretches or bounces a list at its ends by itself, so that nothing here has
- * to stand in for it. Apple's browsers always have; Android's WebView does for a list inside a
- * page since version 144 (on Android 12 and later, which a page cannot tell reliably and which
- * nearly every phone with such a WebView has).
+ * to stand in for it. Apple's browsers always have. Android's WebView was announced to do so for
+ * a list inside a page from version 144 on, and Zobel relied on that at first; on the phone it
+ * was tried on, the list stopped dead all the same. So on Android the stretch is always Zobel's.
  */
 export function browserStretches(userAgent: string): boolean {
-  if (/\b(iPhone|iPad|iPod|Macintosh)\b/.test(userAgent) && !/\bChrom(e|ium)\//.test(userAgent)) {
-    return true;
-  }
-  const chrome = /\bChrome\/(\d+)/.exec(userAgent);
-  return /\bAndroid\b/.test(userAgent) && chrome !== null && Number(chrome[1]) >= 144;
+  return /\b(iPhone|iPad|iPod|Macintosh)\b/.test(userAgent) && !/\bChrom(e|ium)\//.test(userAgent);
 }
 
 /**
@@ -215,6 +211,8 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     touched?.addEventListener('touchcancel', up as EventListener, { passive: true });
   };
 
+  // Should a browser have an effect of its own at the ends after all, it stays out of this one.
+  scroller.style.overscrollBehaviorY = 'none';
   scroller.addEventListener('scroll', scrolled, { passive: true });
   scroller.addEventListener('touchstart', down, { passive: true });
   return () => {
@@ -222,6 +220,7 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     unhand();
     scroller.removeEventListener('scroll', scrolled);
     scroller.removeEventListener('touchstart', down);
+    scroller.style.overscrollBehaviorY = '';
     show(0);
   };
 };
