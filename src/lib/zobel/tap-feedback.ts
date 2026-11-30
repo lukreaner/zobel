@@ -3,6 +3,7 @@ import { on } from 'svelte/events';
 import { hapticFeedback } from '#lib/platform/haptics.js';
 import { matchesAppLayout } from '#lib/ui/app-layout.svelte.js';
 import { shouldReduceMotion } from '#lib/ui/motion.js';
+import { tabTapped } from './motion/tab-switch.js';
 
 const PRESSED = 'data-zobel-pressed';
 const PRESSED_MS = 900;
@@ -63,6 +64,7 @@ export function listenForTaps(): () => void {
       const opens = row !== null && row.getAttribute('aria-current') !== 'page';
       if (opens && matchesAppLayout()) leaveChat();
       if (!matchMedia('(pointer: coarse)').matches) return;
+      tabTapped(target);
       release();
       if (opens) {
         pressed = row;

@@ -393,29 +393,7 @@ html[data-zobel-motion='on'] [data-zobel-riding] {
   overflow: clip;
 }
 
-/* ── Changing tabs fades through ───────────────────────────────────────────────────────── */
-
-/*
- * Sable fades the page of a tab out and the next one in, and swaps everything else in one step.
- * Coming from the list of chats, which is not such a page, the list vanished at once and left an
- * empty screen until the tab had faded in. Here the old screen fades out as well. Without the
- * blending the browser uses for cross-fades, the bar at the bottom, which is the same before and
- * after, stays as it is.
- */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])::view-transition-old(root) {
-    animation: zobel-fade-out var(--motion-fast) ease-in both;
-    mix-blend-mode: normal;
-
-    /* The new screen is drawn after the old one, and would hide it. */
-    z-index: 1;
-  }
-
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'])::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-}
+/* ── Pictures of pages ─────────────────────────────────────────────────────────────────── */
 
 /* A page that lies on top of the app, see `motion/page-push.ts`. The old page stays put under
    the one that comes, and the one that goes leaves over the page that is back. */

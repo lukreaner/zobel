@@ -307,10 +307,13 @@ in the table above.
   - Going from a tab of the bottom bar back to the chats lands on the list with the last chat
     still behind it, and Sable slides that chat away while the tab page fades. `trackMotion()`
     marks the page with `data-zobel-jump` for that navigation, and the list is simply there.
-  - Changing tabs: Sable fades the page of a tab and swaps everything else in one step, so the
-    list of chats vanished at once and left an empty screen until the tab had faded in.
-    `motion.css` lets the old screen fade out too (`::view-transition-old(root)`), drawn above the
-    new one and without the browser's cross-fade blending, so the bar at the bottom stays as it is.
+  - Changing tabs (`motion/tab-switch.ts`): Sable freezes the page in a view transition until
+    the next tab has loaded, fades the old one out, waits and fades the new one in, a third of a
+    second on top of the loading. `tabTransition()` in `src/lib/ui/tab-transition.ts` asks
+    `tabsSwitchAtOnce()` and then stays out of it: the tab is there when it has loaded, eased in
+    by a fade too short to wait for (`tabArrived()`, called from `trackMotion()`), and the bar's
+    marker goes to the tapped tab the moment it is tapped (`tabTapped()`, called from
+    `tap-feedback.ts`), not only once that tab is there.
   - `SeenBar.svelte` keeps the place of the "Seen" button free in an unread chat from the start,
     so the messages do not jump up when the button shows a moment after them.
   - One spring for everything. `src/lib/zobel/motion/spring.ts` is the only place that knows how

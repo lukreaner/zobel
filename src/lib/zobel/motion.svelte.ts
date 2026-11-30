@@ -2,14 +2,17 @@ import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
 
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { afterNextPaint } from '#lib/ui/after-paint.js';
+import { matchesAppLayout } from '#lib/ui/app-layout.svelte.js';
 import { galleryEventId } from '#lib/ui/media/media-items.js';
 import { mediaViewerState } from '#lib/ui/media/media-viewer-state.svelte.js';
+import { tabOf } from '#lib/ui/tab-transition.js';
 
 import { watchDrawer } from './drawer-motion.js';
 import './motion.css';
 import { followBackGesture } from './motion/back-gesture.js';
 import { rideKeyboard } from './motion/keyboard-ride.js';
 import { pagePush } from './motion/page-push.js';
+import { tabArrived } from './motion/tab-switch.js';
 import { motionTracking } from './motion/tracking.svelte.js';
 import { watchViewer } from './motion/viewer-motion.js';
 import { springProperties } from './motion/spring.js';
@@ -68,9 +71,13 @@ export function trackMotion(): void {
     settle?.();
     document.documentElement.dataset.zobelJump = '';
   });
-  afterNavigate(() => {
+  afterNavigate(({ from, to }) => {
     // The chat that was faded out for this change is gone, or has to show again.
     endChatLeave();
+    const left = from ? tabOf(from.url.pathname) : -1;
+    const arrived = to ? tabOf(to.url.pathname) : -1;
+    if (left !== -1 && arrived !== -1 && left !== arrived && !matchesAppLayout())
+      tabArrived(arrived);
     if (document.documentElement.dataset.zobelJump === undefined) return;
     settle?.();
     settle = afterNextPaint(() => {

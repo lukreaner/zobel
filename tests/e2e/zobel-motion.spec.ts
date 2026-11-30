@@ -518,6 +518,62 @@ test('a page of the settings follows the finger, and the list behind comes forwa
   await expect.poll(atRest).toBe('|0');
 });
 
+test('a tab of the bottom bar is there at once, and the bar marks it when tapped', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await chat(me, 'Tabs');
+  await page.goto('/rooms');
+  await expect(row(page, roomId)).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+
+  // Watches every frame for a page frozen in a view transition, and for where the marker is.
+  await page.evaluate(() => {
+    const seen = { frozen: 0, slots: [] as string[] };
+    (window as unknown as { zobelTabs: typeof seen }).zobelTabs = seen;
+    const watch = (): void => {
+      if (
+        document
+          .getAnimations()
+          .some((animation) =>
+            (animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith(
+              '::view-transition'
+            )
+          )
+      )
+        seen.frozen += 1;
+      requestAnimationFrame(watch);
+    };
+    watch();
+    document.addEventListener(
+      'click',
+      () => {
+        // Right after the tap has been dealt with, long before the tab has loaded.
+        queueMicrotask(() => {
+          const bar = [...document.querySelectorAll<HTMLElement>('.mobile-tools')].find(
+            (candidate) => candidate.getClientRects().length > 0
+          );
+          seen.slots.push(
+            `${bar?.style.getPropertyValue('--mobile-selected-index') ?? '?'}@${location.pathname}`
+          );
+        });
+      },
+      { capture: true }
+    );
+  });
+
+  const inbox = page.locator('a.mobile-tool[href="/inbox"]');
+  await inbox.locator('visible=true').first().tap();
+  await expect(page).toHaveURL(/\/inbox$/);
+  await settled(page);
+  const tabs = await page.evaluate(
+    () => (window as unknown as { zobelTabs: { frozen: number; slots: string[] } }).zobelTabs
+  );
+  expect(tabs.frozen).toBe(0);
+  // The marker had left the chats' place while the address was still theirs.
+  expect(tabs.slots[0]).toMatch(/^[1-9]\d*@\/rooms$/);
+});
+
 test('hover styles need a pointer that can hover', async ({ page, freshLogin }) => {
   await freshLogin();
   const guarded = await page.evaluate(() => {
