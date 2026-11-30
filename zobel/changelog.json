@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.14.0",
+    "date": "2026-11-30",
+    "sable": {
+      "version": "26.11.5",
+      "commit": "919b627502b24332e0e3326e41df1c081533f799"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Zobel now starts out in its messenger look, with the menu of lists floating at the bottom, messages in bubbles and the last message under each chat. Anything you chose stays as it is, and Settings → Appearance → Look → \"Sable\" switches back."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "On an unfolded phone the page no longer slides up and back after the keyboard has come up, and the message field no longer rises past the keyboard and drops back.",
+          "A tap on a notification opens the chat in the list you read in, such as \"Home\", instead of switching to \"Direct messages\" for a chat with one person.",
+          "A chat no longer gives and springs back when the arrow down to the newest message takes it there."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.13.0",
     "date": "2026-11-30",
     "sable": {
@@ -331,100 +356,5 @@
       }
     ],
     "fromSable": []
-  },
-  {
-    "version": "0.3.0",
-    "date": "2026-11-28",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "e1e3c766c9333853fd3328ba04173fa05da88379"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "In the Messenger look, the menu for switching lists can float at the bottom of the screen together with message search, as in Beeper, where a thumb reaches it more easily (Settings → Appearance → List menu)."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "The Messenger look works with themes that keep the room list's rows short, such as Win95, Mac OS 9, Cyber Noir and Cyberpunk 77; their rows no longer overlap.",
-          "In the Messenger look, the list menu at the top shows the whole name of the list instead of a few letters, and the setting's description is a single short sentence.",
-          "On Android, notifications from chats named after the person who wrote, such as bridged WhatsApp chats, no longer show the name and picture twice.",
-          "\"Seen\" shows again in threads you have not read anything in yet."
-        ]
-      }
-    ],
-    "fromSable": [
-      {
-        "version": "26.11.5",
-        "date": "2026-11-27",
-        "groups": [
-          {
-            "title": "Features",
-            "items": [
-              "Added wrapping and line number controls for code blocks and the file viewer.",
-              "Developer settings are split into Overview, Data, Notifications and Logs tabs. Account data, push rules and room state open in a filterable list beside a highlighted JSON editor, with encrypted account data shown decrypted and a delete button. Logs read like a console with search and filters, status sits in compact tables, and IDs copy on click.",
-              "Added a toggle to hide the encryption status icon in the room header.",
-              "Added a Rules tab beneath Lobby for spaces with rules set."
-            ]
-          },
-          {
-            "title": "Fixes",
-            "items": [
-              "On Android, attaching a photo, video or file no longer crashes Sable when camera access was revoked, the permission prompt was interrupted, or the picker or camera app returned nothing.",
-              "The call control dock floats over the call instead of taking up space. On Android it is no longer hidden behind camera video, the pin, full screen and volume buttons on a tile are no longer covered by the top bar, and tapping a call after its controls hide no longer moves Stop watching under the call status.",
-              "The sender avatar is centred in the compact timeline layout again.",
-              "Cropping or rotating a HEIC photo saves it as a JPEG unless it has transparency, instead of a PNG several times its size.",
-              "Dialogs, bottom sheets and the screen share audio dialog scroll only their list on short windows and at larger text sizes.",
-              "The double tap reaction picker sits right below the double tap to react switch in the Timeline settings.",
-              "The console warns when `embeds.serviceUrl` is missing or `config.json` is invalid.",
-              "Expanded reply cards are clamped to 5 lines.",
-              "The message field is focused after switching rooms with Alt+Up or Alt+Down.",
-              "Folded \"Add reaction\" into a plus beside the quick reactions.",
-              "In a forum, editing, voting or reacting on an older post from the list works, keeps its title and persona and shows its vote count, and a failed reaction says so. An edit or search started in one forum no longer carries over to another, and reply previews load when a thread or room is opened from a link to a message.",
-              "Sable wakes less while idle or in the background: it no longer scans every joined room for call invitations each second, fetches TURN servers for search sharing every minute, checks the search index size, wakes every 30 seconds with the search crawler off, probes the server while the system reports a working network, wakes its sync watchers while paused or restarts the send queue while the account is locked or paused. Search indexing saves its progress in batches instead of after every room.",
-              "Chinese and Japanese input methods no longer freeze the keyboard, and confirming a suggestion with Enter no longer submits a field or search or moves a list selection.",
-              "The public room directory, space lobbies and people search still load when the server returns a room or user with an invalid address.",
-              "A new join request now appears in the inbox and room settings Requests lists as soon as it arrives.",
-              "The Linux packages depend on libpulse, so calls can list and use microphones and speakers. The RPM package installs on openSUSE, where it is named libpulse0.",
-              "The login screen shows the colours and corner radius of a homeserver's theme once the server is picked. The full theme still applies after signing in.",
-              "Every copy link menu offers a matrix: URI link.",
-              "The media viewer opens the GIF or video without controls you clicked instead of another image, shows a sticker's original image instead of a cached thumbnail when opening or downloading it, and hides its arrows with the rest of the controls.",
-              "Notifications, including direct chat notifications and quick replies from an Android notification, show the name and avatar of the per-message profile a message was sent with.",
-              "Signing in again on the web no longer fails with \"redirect_uri is not allowed\" for accounts added before October.",
-              "Bare URLs get link previews when “Format text as you type” is off.",
-              "Custom emotes show as images in thread summaries and in room list, reply and inbox previews, inline with the text and without stray colons. They follow the media preview level set for the room and show as text when media previews are hidden.",
-              "Messages with read receipts no longer flicker between two line wraps. A receipt sits beside a long code block, and goes on its own line when it does not fit on the last line.",
-              "Upgrading a room keeps it in the spaces it was listed in, even on homeservers that do not carry space links over, and no longer sometimes moves it into a space you cannot manage.",
-              "Right-to-left languages: the settings dialog is no longer cut off, the picture crop dialog is centred, sign-in and setup cards stay on screen, read receipts no longer cover messages, the mouse wheel scrolls the composer formatting bar, and swiping to reply or back through settings pages and threads goes the mirrored way without also opening the room list.",
-              "An account whose saved sign-in can no longer be found or opened asks you to sign in again on the same device, instead of failing every time Sable opens.",
-              "Chinese, Japanese, Thai, Lao, Myanmar and Khmer search uses the system's word segmentation instead of a downloaded dictionary, which is deleted. A word now only matches where its characters appear together and in order, also inside a longer run of text. Japanese search no longer joins the words around a particle, so 日本語で検索 finds 検索, no longer matches a voiced kana for an unvoiced one, and highlights matches inside unspaced sentences. Searching a room on the homeserver finds edited messages the same way the local search does.",
-              "The phone emoji and sticker sheet grows in place when swiped up and no longer slides up when scrolling past the end of the grid.",
-              "Switching accounts no longer gets stuck, says so when it fails, stops the previous account's requests right away and keeps your search crawl settings. Signing out no longer signs other saved accounts out, fails when another saved account lost its login, or leaves an account half removed, and an account whose files cannot be deleted stays listed so removing it can be retried. A key backup download no longer shows as running forever after a switch.",
-              "Name colours in membership and state lines stay readable instead of fading with the rest of the line.",
-              "A thread shows its correct reply count after you open it instead of 0, and reacting to its latest message no longer leaves it marked as unread.",
-              "The unread messages banner now floats over the timeline, so it no longer pushes messages up or down when you scroll past the unread marker, and it is no longer see-through when a theme uses a translucent banner colour.",
-              "Emoji use an updated Twemoji font.",
-              "Math now works in the same message as a colour or time function, and survives switching the composer between rich and plain text."
-            ]
-          }
-        ]
-      },
-      {
-        "version": null,
-        "date": null,
-        "groups": [
-          {
-            "title": "Fixes",
-            "items": [
-              "Screen shares and cameras sent with hardware H.264 encoding on Linux no longer show a black screen to viewers.",
-              "The New and Rules actions in a space no longer pop in late and push the room list down."
-            ]
-          }
-        ]
-      }
-    ]
   }
 ]

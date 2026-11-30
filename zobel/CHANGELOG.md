@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.14.0 (2026-11-30)
+
+### Features
+
+* Zobel now starts out in its messenger look, with the menu of lists floating at the bottom, messages in bubbles and the last message under each chat. Anything you chose stays as it is, and Settings → Appearance → Look → "Sable" switches back.
+
+### Fixes
+
+* On an unfolded phone the page no longer slides up and back after the keyboard has come up, and the message field no longer rises past the keyboard and drops back.
+* A tap on a notification opens the chat in the list you read in, such as "Home", instead of switching to "Direct messages" for a chat with one person.
+* A chat no longer gives and springs back when the arrow down to the newest message takes it there.
+
+Based on Sable 26.11.5.
+
 ## 0.13.0 (2026-11-30)
 
 ### Features
