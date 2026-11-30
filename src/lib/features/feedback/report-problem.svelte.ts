@@ -1,6 +1,7 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
+import { appName } from '#lib/deployment/brand.js';
 import { reportTarget } from '#lib/deployment/links.js';
 import { describePlatform } from '#lib/platform/diagnostics.js';
 import { openExternalUrl, opensExternalUrls } from '#lib/platform/external-links.js';
@@ -35,7 +36,8 @@ export async function reportProblem(details = ''): Promise<void> {
     return;
   }
   const version = `v${import.meta.env.VITE_APP_VERSION ?? 'dev'}`;
-  const environment = `Sable ${version} on ${await describePlatform()}`;
+  // Zobel: the report names the app it comes from.
+  const environment = `${appName()} ${version} on ${await describePlatform()}`;
   pendingReport.current = {
     room: target.room,
     description: [environment, details].filter(Boolean).join('\n\n'),
