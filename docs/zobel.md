@@ -41,7 +41,7 @@ The sync script keeps Zobel's version of these and drops Sable's changes to them
 
 Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `scripts/zobel`), the
 end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs`,
-the plugin `plugins/tauri-plugin-zobel-ai`, the capability `src-tauri/capabilities/zobel-ai.json`
+the plugin `plugins/tauri-plugin-zobel-ai`, `electron/src/zobel-desktop-entry.ts` with its test, the capability `src-tauri/capabilities/zobel-ai.json`
 and this page exist only in Zobel, so they never conflict.
 
 ## Keeping the README's list current
@@ -65,6 +65,9 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `electron/src/updater.ts`                                                              | The desktop app updates from Zobel's latest GitHub release, one feed for both channels (`scripts/zobel/desktop-build.mjs`)                                                                 |
 | `src/lib/features/feedback/report-problem.svelte.ts`                                   | A report to a support room names the app by `appName()`, not as Sable                                                                                                                      |
 | `src/lib/ui/SableBrandMark.svelte`                                                     | Shows Zobel's sticker of a sable, cut round, in place of Sable's logo, unless a deployment sets its own                                                                                    |
+| `src/lib/settings/registry/developer.ts`, `src/lib/settings/registry/panels.ts`        | Add the section and panel "Measure motion" to Developer, not behind the developer tools                                                                                                    |
+| `src/lib/features/settings/category-panels.ts`                                         | Maps that panel to `src/lib/zobel/motion-recorder/MotionRecorder.svelte`                                                                                                                   |
+| `electron/src/main.ts`                                                                 | For the AppImage, calls `giveAppImageItsIcon` (`electron/src/zobel-desktop-entry.ts`) beside Sable's own scheme handler                                                                    |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | "Powered by Sable." is always shown                                                                                                                                                        |
 | `src/lib/i18n.ts`                                                                      | Passes each language through `src/lib/zobel/locale.ts`                                                                                                                                     |
 | `src/app.html`, `static/manifest.webmanifest`                                          | Name of the installed web app                                                                                                                                                              |
@@ -206,6 +209,24 @@ in the table above.
   releases. The entries are in English, as the change files are; the headings are translated.
   Tests: `src/lib/zobel/changelog.test.ts`, `tests/e2e/zobel-changelog.spec.ts` and
   `node --test scripts/zobel/release.test.mjs`.
+
+- **Measuring motion.** Settings → Developer → "Measure motion" (`src/lib/zobel/motion-recorder`)
+  records up to 30 seconds of use: the time from frame to frame, the frames that took long with
+  the scripts that took the time in them (the browser's `long-animation-frame` entries), and when
+  a finger, a wheel, a scroll, the back gesture or another page came. No messages, names or rooms;
+  a page is only its first part of the path. A pill at the top shows that it runs and stops it; it
+  is added to the page directly, so it stays across pages, and takes clicks over an open dialog.
+  The result is shown in short and copied as JSON, to see on a phone what a screen recording only
+  shows from the outside. `back-gesture.ts` tells it of the gesture through `backGestureEvents`.
+  Tests: `src/lib/zobel/motion-recorder/summary.test.ts`, `tests/e2e/zobel-motion-recorder.spec.ts`.
+
+- **The AppImage's icon on the desktop.** A Wayland desktop finds a window's icon through the
+  desktop entry named like its app id (`io.github.lukreaner.zobel`), which an AppImage started as
+  downloaded does not have, so KDE showed a yellow "W". `electron/src/zobel-desktop-entry.ts`
+  writes a hidden one (`NoDisplay`, so a menu entry that Gear Lever or the like wrote is not
+  doubled) with a copy of the icon on every start, pointing at where the AppImage is now. An
+  entry of that name without Zobel's mark is left alone. Tests:
+  `electron/src/zobel-desktop-entry.test.ts`.
 
 - **"New in Zobel" and the welcome.** Settings → "New in Zobel" (`src/lib/zobel/ZobelFeatures.svelte`)
   lists what Zobel adds that people notice, from [`src/lib/zobel/features.ts`](../src/lib/zobel/features.ts).

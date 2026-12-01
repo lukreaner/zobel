@@ -282,6 +282,19 @@
         "chatListStatus": "Sendestatus in der Chatliste",
         "chatListStatusHint": "Eine Uhr oder ein Haken vor deiner letzten Nachricht zeigt, ob sie gesendet ist."
       }
+    },
+    "motionRecorder": {
+      "section": "Bewegung messen",
+      "title": "Aufzeichnen, wie die App zeichnet",
+      "hint": "Startet eine Aufzeichnung von bis zu {{seconds}} Sekunden: wann jedes Bild gezeichnet wurde, was Bilder verspätet hat und wann du getippt, gescrollt oder zurückgegangen bist. Keine Nachrichten oder Namen. Nutze die App währenddessen ganz normal, beende die Aufzeichnung über die rote Pille oben und kopiere das Ergebnis, um es weiterzuschicken.",
+      "start": "Starten",
+      "stop": "Beenden ({{seconds}} s)",
+      "pill": "● Messung · {{seconds}} s · tippen zum Beenden",
+      "result": "Letzte Aufzeichnung: {{frames}} Bilder in {{seconds}} s",
+      "late": "{{late}} Bilder verspätet ({{share}} %), bei {{refresh}} ms pro Bild. Längste: {{worst}}.",
+      "scripts": "Am meisten Zeit brauchte:",
+      "copy": "Kopieren",
+      "copied": "Kopiert"
     }
   }
 }

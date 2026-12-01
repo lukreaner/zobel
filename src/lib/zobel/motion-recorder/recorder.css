@@ -1,0 +1,23 @@
+/* The pill that shows "Measure motion" is recording (`recorder.svelte.ts`). It sits on top of
+   everything, at the top of the screen, where it is in the way of no gesture. */
+.zobel-recording-pill {
+  background: var(--crit-main);
+  border: 0;
+  border-radius: var(--radii-pill);
+  box-shadow: var(--shadow-float);
+  color: var(--crit-on-main);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  inset-block-start: calc(var(--safe-top, 0px) + var(--space-200));
+  inset-inline-start: 50%;
+  padding: var(--space-100) var(--space-400);
+
+  /* An open dialog turns pointer events off for the rest of the page; the pill stays tappable. */
+  pointer-events: auto;
+  position: fixed;
+  translate: -50% 0;
+  white-space: nowrap;
+  z-index: 2147483647;
+}

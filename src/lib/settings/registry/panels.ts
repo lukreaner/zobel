@@ -352,6 +352,12 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
     },
   ],
   developer: [
+    // Zobel: not behind the developer tools, so a tester finds it without turning those on.
+    {
+      id: 'zobel-motion-recorder',
+      section: 'zobel-motion-recorder',
+      targets: targets([['zobel-motion-recorder', 'zobel.motionRecorder.title']]),
+    },
     {
       id: 'developer-status',
       section: 'developer-status',

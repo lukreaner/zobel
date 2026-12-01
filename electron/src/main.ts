@@ -44,6 +44,7 @@ import { autostartAvailable, setLaunchAtLogin } from './autostart';
 import { installMethod } from './install-method';
 import { registerContextMenu } from './context-menu';
 import { claimSchemes } from './linux-schemes';
+import { giveAppImageItsIcon } from './zobel-desktop-entry';
 import {
   historyDirection,
   openAppLink,
@@ -941,6 +942,8 @@ function registerDeepLinks(): void {
     const method = installMethod();
     if (method !== 'appimage' && method !== 'unpacked') return;
     void claimSchemes(join(xdgDataHome(), 'applications'), IDENTIFIER, DEEP_LINK_SCHEMES);
+    // Zobel: its name and icon for the AppImage's window (zobel-desktop-entry.ts).
+    if (method === 'appimage') giveAppImageItsIcon(xdgDataHome(), trayIconPath());
   } else if (app.isPackaged) {
     for (const scheme of DEEP_LINK_SCHEMES) {
       app.setAsDefaultProtocolClient(scheme);
