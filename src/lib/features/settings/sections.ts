@@ -5,6 +5,7 @@ import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import LockKeyIcon from 'phosphor-svelte/lib/LockKeyIcon';
 import UserCircleIcon from 'phosphor-svelte/lib/UserCircleIcon';
 import SparkleIcon from 'phosphor-svelte/lib/SparkleIcon';
+import ConfettiIcon from 'phosphor-svelte/lib/ConfettiIcon';
 
 import {
   SETTINGS_ACCOUNT_SECTION,
@@ -19,6 +20,7 @@ import DevicesSettings from './DevicesSettings.svelte';
 import EmoteSettings from '#lib/features/emotes/EmoteSettings.svelte';
 import KeyboardSettings from './KeyboardSettings.svelte';
 import AiSettings from '#lib/zobel/ai/AiSettings.svelte';
+import ZobelFeatures from '#lib/zobel/ZobelFeatures.svelte';
 
 export interface StandaloneSection {
   id: string;
@@ -34,6 +36,8 @@ interface SettingsNavGroup {
 }
 
 export const settingsNavGroups: SettingsNavGroup[] = [
+  // Zobel: what it adds to Sable, first in the list (docs/zobel.md, "New in Zobel").
+  { id: 'zobel', sections: ['zobel'] },
   {
     id: 'user',
     label: 'settings.navGroups.user',
@@ -64,6 +68,12 @@ export const settingsNavGroups: SettingsNavGroup[] = [
 ];
 
 const standaloneSections: StandaloneSection[] = [
+  {
+    id: 'zobel',
+    label: 'zobel.features.title',
+    icon: ConfettiIcon,
+    component: ZobelFeatures,
+  },
   {
     id: SETTINGS_ACCOUNT_SECTION,
     label: 'settings.account',

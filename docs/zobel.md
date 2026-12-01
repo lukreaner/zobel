@@ -48,7 +48,9 @@ and this page exist only in Zobel, so they never conflict.
 
 The README's section "How Zobel differs from Sable" lists every difference people would
 notice. Whenever a change adds, removes or alters such a difference, update that list in the
-same commit, along with the change file in `zobel/changes`.
+same commit, along with the change file in `zobel/changes`. A new feature people use (not a
+fix) also goes into `src/lib/zobel/features.ts`, which the app shows under Settings → "New in
+Zobel".
 
 ## Edits to Sable's files
 
@@ -102,6 +104,9 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `edgeStretch` (`src/lib/zobel/edge-stretch.ts`) to the element that scrolls the list                                                                                              |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/features/settings/sections.ts`                                                | Adds the page AI (`src/lib/zobel/ai/AiSettings.svelte`) to the settings, before Developer                                                                                                  |
+| `src/lib/features/settings/sections.ts`                                                | Adds the page "New in Zobel" (`src/lib/zobel/ZobelFeatures.svelte`) first in the settings, in a group of its own                                                                           |
+| `src/routes/(app)/+layout.svelte`                                                      | Mounts the welcome (`src/lib/zobel/welcome/ZobelWelcome.svelte`), which opens itself once per device                                                                                       |
+| `tests/e2e/fixtures/test.ts`                                                           | Marks each test's browser as welcomed already unless a test sets `zobelWelcome`                                                                                                            |
 | `src/lib/features/room/messages/MessageBody.svelte`                                    | Puts `src/lib/zobel/ai/VoiceTranscript.svelte` under a voice message                                                                                                                       |
 | `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `Cargo.lock`                           | Depend on `plugins/tauri-plugin-zobel-ai` and register it (one line each)                                                                                                                  |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The chats tab of the phone's bottom bar is the current one on every list of chats, also Home and "Rooms outside spaces"                                                                    |
@@ -196,6 +201,22 @@ in the table above.
   Tests: `src/lib/zobel/changelog.test.ts`, `tests/e2e/zobel-changelog.spec.ts` and
   `node --test scripts/zobel/release.test.mjs`.
 
+- **"New in Zobel" and the welcome.** Settings → "New in Zobel" (`src/lib/zobel/ZobelFeatures.svelte`)
+  lists what Zobel adds that people notice, from [`src/lib/zobel/features.ts`](../src/lib/zobel/features.ts).
+  Fixes and technical differences stay out; the README has those. A feature links to its
+  settings by their key in Sable's settings registry, so the link finds a setting Sable moves to
+  another page, scrolls to its row and lights it up (`?focus=`, as Sable's own search does);
+  settings this device does not offer are left out. `features.test.ts` fails when a key no longer
+  exists, which is the thing to look at after a merge. When a new feature with a setting comes
+  in, add it there and its two texts under `zobel.features` in `src/lib/zobel/locales`.
+  The welcome (`src/lib/zobel/welcome/ZobelWelcome.svelte`) opens once per device, the first time
+  the signed-in app is ready, which is after Sable's own setup (`/setup`, outside the app's
+  layout). It only changes ordinary settings: the look (with `chooseChatLook`, as the settings
+  page does), the list menu, `zobelMotion`, `keyboardMotion` (Android), `messagePhysics`,
+  `manualReadReceipts`, `hideBridgeMessages` and `chatListStatus`. Finishing, skipping or
+  closing it stores `zobel.welcome` in local storage; raising `WELCOME_VERSION` shows it to
+  everyone again. End-to-end tests start welcomed unless they set `zobelWelcome`.
+  Tests: `src/lib/zobel/features.test.ts`, `tests/e2e/zobel-welcome.spec.ts`.
 - **Stopping a scroll is no long press.** Sable times long presses itself (`LongPress`), so a
   finger put down to stop a list that is still gliding, and left there, opened the menu of the
   message or chat under it. `src/lib/zobel/scroll-stop.ts` notes in the capture phase when the
