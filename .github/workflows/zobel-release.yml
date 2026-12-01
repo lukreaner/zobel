@@ -287,7 +287,7 @@ jobs:
           - { name: Windows x64, id: windows-x64, runner: windows-latest, arch: x64 }
           - { name: Windows arm64, id: windows-arm64, runner: windows-11-arm, arch: arm64 }
           - { name: macOS x64, id: macos-x64, runner: macos-26-intel, arch: x64 }
-          - { name: macOS arm64, id: macos-arm64, runner: macos-latest, arch: arm64 }
+          - { name: macOS arm64, id: macos-arm64, runner: macos-15, arch: arm64 }
     defaults:
       run:
         shell: bash
@@ -386,7 +386,8 @@ jobs:
   ios:
     name: iOS and iPadOS
     needs: [prepare, web]
-    runs-on: macos-latest
+    # iOS is always cross-compiled, and Intel runners are easier to get than Apple silicon ones.
+    runs-on: macos-26-intel
     timeout-minutes: 90
     permissions:
       contents: read

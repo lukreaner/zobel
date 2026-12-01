@@ -777,7 +777,7 @@ The icons in `zobel/desktop` come from `scripts/zobel/app-icons.mjs`.
 
 The native core is Rust compiled for the machine that builds it, so the workflow builds each
 system and architecture on a runner of its own (`ubuntu-24.04`, `ubuntu-24.04-arm`,
-`windows-latest`, `windows-11-arm`, `macos-26-intel`, `macos-latest`), as Sable's own GitHub
+`windows-latest`, `windows-11-arm`, `macos-26-intel`, `macos-15`), as Sable's own GitHub
 workflow does.
 
 The AppImage and the Windows app update themselves with Sable's updater (electron-updater): they
