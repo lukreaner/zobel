@@ -39,7 +39,7 @@
   import { findRoomByPathId, useRoomList } from '#lib/rooms/room-list.svelte.js';
   import { pendingReport } from '#lib/features/feedback/report-problem.svelte.js';
   import { matrixLinkHost } from '#lib/rooms/matrix-link.js';
-  import { enterInsertsNewline } from '#lib/settings/enter-key.svelte.js';
+  import { enterInsertsNewline, touchEnterSends } from '#lib/settings/enter-key.svelte.js';
   import { preferences, setPreference } from '#lib/settings/preferences.svelte.js';
   import { SETTINGS_DEVICES_SECTION } from '#lib/settings/registry.js';
   import { showSettingsOver } from '#lib/features/settings/settings-navigation.js';
@@ -63,6 +63,7 @@
   import ComposerDoor from './ComposerDoor.svelte';
   import ComposerDropZone from './ComposerDropZone.svelte';
   import ComposerField from './ComposerField.svelte';
+  import ComposerNewlineButton from './ComposerNewlineButton.svelte';
   import ComposerSendButton from './ComposerSendButton.svelte';
   import PersonaPicker from './PersonaPicker.svelte';
   import PollComposer from './PollComposer.svelte';
@@ -276,7 +277,7 @@
   const sources = new ComposerSources(core, {
     roomId: () => roomId,
     roomMembers: () => roomMembers,
-    botCommandsEnabled: () => onSendBotCommand !== undefined,
+    botCommandsEnabled: () => onSendBotCommand !== undefined && preferences.botCommands,
   });
   const typing = new TypingNotifier(
     () => roomId,
@@ -422,9 +423,15 @@
         ]
       : []
   );
-  let admin = $derived(adminScope(roomId, roomList.rooms, core.session?.user_id));
+  let adminRoom = $derived(
+    preferences.botCommands ? adminScope(roomId, roomList.rooms, core.session?.user_id) : null
+  );
+  let admin = $derived(sources.continuwuity ? adminRoom : null);
   let botCommandsEnabled = $derived(
-    onSendBotCommand !== undefined && context?.kind !== 'edit' && !editingScheduled
+    onSendBotCommand !== undefined &&
+      preferences.botCommands &&
+      context?.kind !== 'edit' &&
+      !editingScheduled
   );
   let offeredBotCommands = $derived(botCommandsEnabled ? sources.botCommands : []);
   let serverBot = $derived(
@@ -475,6 +482,10 @@
       if (query?.sigil === ':' || query?.sigil === '+:') void sources.loadEmotes();
     })
   );
+
+  $effect(() => {
+    if (adminRoom) void sources.loadServerSoftware();
+  });
 
   $effect(() => {
     if (query?.sigil === '!' && admin && !sources.adminCommands) void sources.loadAdminCatalog();
@@ -1045,10 +1056,6 @@
       : { body: '', formatted: null };
     if (message.body === '' && staged.length === 0) return;
     if (dueTs <= Date.now()) return;
-    if (staged.length > 0 && encrypted !== false) {
-      error = i18n.t('composer.scheduleAttachmentEncrypted');
-      return;
-    }
 
     const attachments = staged;
     const delayIds: string[] = [];
@@ -1737,6 +1744,13 @@
               {#if showVoice}
                 <ComposerVoiceButton onStart={startRecording} />
               {/if}
+              {#if touchEnterSends()}
+                <ComposerNewlineButton
+                  onNewline={() => {
+                    editor.newline();
+                  }}
+                />
+              {/if}
               <ComposerSendButton
                 {context}
                 {hasContent}
@@ -1809,8 +1823,6 @@
   <ScheduleComposer
     bind:open={scheduleOpen}
     empty={!hasContent || readOnly}
-    attachmentsBlocked={staged.length > 0 && encrypted !== false}
-    {encrypted}
     dueTs={context?.scheduled?.dueTs ?? null}
     onSchedule={(dueTs: number) => {
       void scheduleDraft(dueTs);

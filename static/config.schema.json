@@ -968,6 +968,16 @@
           ],
           "default": "recent"
         },
+        "spaceSort": {
+          "enum": [
+            "canonical",
+            "recent",
+            "unread-first",
+            "name-asc",
+            "name-desc"
+          ],
+          "default": "canonical"
+        },
         "groupMembersByPresence": {
           "title": "Group members by presence",
           "type": "boolean",
@@ -1044,6 +1054,11 @@
           "title": "Edit your last message with s/old/new",
           "type": "boolean",
           "default": false
+        },
+        "botCommands": {
+          "title": "Bot commands",
+          "type": "boolean",
+          "default": true
         },
         "linkMscReferences": {
           "title": "Link MSC references",
@@ -1143,11 +1158,6 @@
             "persona",
             "format"
           ]
-        },
-        "scheduleInEncryptedRooms": {
-          "title": "Allow scheduling in encrypted rooms",
-          "type": "boolean",
-          "default": true
         },
         "sendAttachmentAsCaption": {
           "title": "Use message text as attachment caption",
@@ -1784,12 +1794,6 @@
         "autoUpdateCheck": {
           "type": "boolean",
           "default": true
-        },
-        "updateChannel": {
-          "enum": [
-            "stable",
-            "nightly"
-          ]
         },
         "closeToTray": {
           "title": "Close to the tray",
@@ -2618,6 +2622,16 @@
           ],
           "default": "recent"
         },
+        "spaceSort": {
+          "enum": [
+            "canonical",
+            "recent",
+            "unread-first",
+            "name-asc",
+            "name-desc"
+          ],
+          "default": "canonical"
+        },
         "groupMembersByPresence": {
           "title": "Group members by presence",
           "type": "boolean",
@@ -2694,6 +2708,11 @@
           "title": "Edit your last message with s/old/new",
           "type": "boolean",
           "default": false
+        },
+        "botCommands": {
+          "title": "Bot commands",
+          "type": "boolean",
+          "default": true
         },
         "linkMscReferences": {
           "title": "Link MSC references",
@@ -2793,11 +2812,6 @@
             "persona",
             "format"
           ]
-        },
-        "scheduleInEncryptedRooms": {
-          "title": "Allow scheduling in encrypted rooms",
-          "type": "boolean",
-          "default": true
         },
         "sendAttachmentAsCaption": {
           "title": "Use message text as attachment caption",
@@ -3434,12 +3448,6 @@
         "autoUpdateCheck": {
           "type": "boolean",
           "default": true
-        },
-        "updateChannel": {
-          "enum": [
-            "stable",
-            "nightly"
-          ]
         },
         "closeToTray": {
           "title": "Close to the tray",

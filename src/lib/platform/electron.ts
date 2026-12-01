@@ -1,4 +1,4 @@
-import type { UpdateChannel, WebRtcIpPolicy } from '#lib/settings/definitions.js';
+import type { WebRtcIpPolicy } from '#lib/settings/definitions.js';
 import type {
   PickedFile,
   PickFilesRequest,
@@ -17,7 +17,6 @@ export interface ElectronSettings {
   hardwareVideoDecode: boolean;
   smoothScrolling: boolean;
   webRtcIpPolicy: WebRtcIpPolicy;
-  updateChannel: UpdateChannel;
   launchAtLogin: boolean;
   startMinimized: boolean;
 }
@@ -30,6 +29,7 @@ export interface ScreenShareCandidate {
 
 export interface ElectronBridge {
   platform: string;
+  systemVersion?: string;
   screenAudioAvailable: boolean;
   autostartAvailable: boolean;
   setCallShortcuts(bindings: DesktopCallShortcut[]): Promise<void>;

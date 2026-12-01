@@ -247,16 +247,11 @@
       selectionBar?.cancelOrClear();
     }
   );
-  let selectionAnnouncement = $state('');
-  let previousSelectedCount = 0;
-  $effect(() => {
-    const count = selection.count;
-    if (count === previousSelectedCount) return;
-    previousSelectedCount = count;
-    selectionAnnouncement =
-      count > 0
-        ? i18n.t('timeline.selectionAnnounce', { count })
-        : i18n.t('timeline.selectionCleared');
+  let selectionAnnouncement = $derived.by(() => {
+    if (selection.count > 0) {
+      return i18n.t('timeline.selectionAnnounce', { count: selection.count });
+    }
+    return selection.cleared ? i18n.t('timeline.selectionCleared') : '';
   });
   function entryFor(eventId: string | null): TimelineEntry<RowValue> | undefined {
     return entries.find(({ value }) => holdsEvent(value, eventId));
@@ -507,18 +502,18 @@
     const content = node.querySelector<HTMLElement>('.window-rows');
     if (!canvas || !content) throw new Error('Timeline window elements are missing');
     let column: HTMLElement | null = null;
-    const widths = new ResizeObserver(() => {
-      measureMediaColumn();
-    });
     function measureMediaColumn(): void {
-      const main = node.querySelector<HTMLElement>('.message-main');
-      if (main !== column) {
-        if (column) widths.unobserve(column);
-        column = main;
-        if (column) widths.observe(column);
-      }
-      mediaColumn = mediaColumnPx(main?.clientWidth ?? estimatedColumnPx(node.clientWidth));
+      mediaColumn = mediaColumnPx(column?.clientWidth ?? estimatedColumnPx(node.clientWidth));
     }
+    const widths = new ResizeObserver(measureMediaColumn);
+    function trackMediaColumn(): void {
+      const main = node.querySelector<HTMLElement>('.message-main');
+      if (main === column) return;
+      if (column) widths.unobserve(column);
+      column = main;
+      if (column) widths.observe(column);
+    }
+    trackMediaColumn();
     measureMediaColumn();
     widths.observe(node);
     const engine = new TimelineWindow<RowValue>({
@@ -528,7 +523,7 @@
       render: async (next) => {
         rows = next;
         await flushed();
-        if (!disposed) measureMediaColumn();
+        if (!disposed) trackMediaColumn();
       },
       onChange: windowChanged,
       onScroll: readerScrolled,

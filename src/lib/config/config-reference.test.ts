@@ -10,7 +10,7 @@ type Schema = Record<string, unknown>;
 // Zobel keeps the names of its own settings outside Sable's locale files.
 const en = { ...sableEn, ...zobelEn };
 
-const PLATFORM_DEFAULTS = new Set(['reducedMotion', 'updateChannel', 'useCustomTitleBar']);
+const PLATFORM_DEFAULTS = new Set(['reducedMotion', 'useCustomTitleBar']);
 
 function translate(key: string): string {
   const value = key.split('.').reduce<unknown>((node, part) => {

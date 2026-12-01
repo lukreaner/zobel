@@ -6,10 +6,9 @@ import type {
 } from '#src/generated/protocol';
 import type { GifProviderSetting } from '#lib/gif/providers.js';
 import type { MemberSort } from '#lib/rooms/member-listing.js';
-import type { RoomSort } from '#lib/rooms/room-sort.js';
+import type { RoomSort, SpaceSort } from '#lib/rooms/room-sort.js';
 import { SYSTEM_TIME_ZONE, timeZoneValues } from '#lib/ui/time-zones.js';
 import { languageValues, SYSTEM_LANGUAGE } from '#lib/locales.js';
-import { isNightlyBuild } from '#lib/platform/build-channel.js';
 import {
   customTitleBarDefault,
   hardwareVideoEncodeDefault,
@@ -103,10 +102,8 @@ export const WEBRTC_IP_POLICIES = [
   'default_public_interface_only',
   'disable_non_proxied_udp',
 ] as const;
-export const UPDATE_CHANNELS = ['stable', 'nightly'] as const;
 export const PUSH_INACTIVE_TIMEOUTS = ['off', '1', '5', '10', '15', '30'] as const;
 export type PushInactiveTimeout = (typeof PUSH_INACTIVE_TIMEOUTS)[number];
-export type UpdateChannel = (typeof UPDATE_CHANNELS)[number];
 export type WebRtcIpPolicy = (typeof WEBRTC_IP_POLICIES)[number];
 export type CallScreenFramerate = (typeof CALL_SCREEN_FRAMERATES)[number];
 export type CallVideoResolution = (typeof CALL_VIDEO_RESOLUTIONS)[number];
@@ -402,6 +399,11 @@ const SETTINGS = {
   directSort: choice<RoomSort>(['recent', 'unread-first', 'name-asc', 'name-desc'], 'recent', {
     account: true,
   }),
+  spaceSort: choice<SpaceSort>(
+    ['canonical', 'recent', 'unread-first', 'name-asc', 'name-desc'],
+    'canonical',
+    { account: true }
+  ),
   groupMembersByPresence: toggle(true, { account: true }),
   filterPronounsByLanguage: toggle(true, { account: true }),
   showPronouns: toggle(true, { account: true }),
@@ -417,6 +419,7 @@ const SETTINGS = {
     device: true,
   }),
   sedEdits: toggle(false, { account: true }),
+  botCommands: toggle(true, { account: true }),
   linkMscReferences: choice(['ask', 'always', 'never'], 'ask', { account: true }),
   inlineEditing: toggle(false, { account: true }),
   mentionInReplies: toggle(true, { account: true }),
@@ -433,7 +436,6 @@ const SETTINGS = {
   composerButtonOrder: list<ComposerButton>(COMPOSER_ORDER_VALUES, [...COMPOSER_BUTTONS], {
     account: true,
   }),
-  scheduleInEncryptedRooms: toggle(true),
   sendAttachmentAsCaption: toggle(true, { account: true }),
   sendAttachmentsAsGallery: toggle(false, { account: true }),
   imageMetadata: choice<ImageMetadata>(['location', 'all', 'keep'], 'location'),
@@ -569,7 +571,6 @@ const SETTINGS = {
   telemetryAsked: toggle(false, { device: true }),
 
   autoUpdateCheck: toggle(true, { device: true }),
-  updateChannel: choice(UPDATE_CHANNELS, isNightlyBuild() ? 'nightly' : 'stable', { device: true }),
   closeToTray: toggle(false, { device: true }),
   askDownloadLocation: toggle(true, { device: true }),
   minimizeToTray: toggle(false, { device: true }),

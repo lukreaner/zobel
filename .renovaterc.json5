@@ -6,10 +6,9 @@
     ':gitSignOff',
     'helpers:pinGitHubActionDigests',
   ],
-  timezone: 'Europe/Paris',
-  schedule: ['* 0-3 * * 1'],
-  labels: ['dependencies'],
-  minimumReleaseAge: '7 days',
+  labels: ['dependencies', 'internal'],
+  minimumReleaseAge: '1 day',
+  internalChecksFilter: 'strict',
   prConcurrentLimit: 10,
   prHourlyLimit: 0,
   lockFileMaintenance: {

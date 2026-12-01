@@ -70,8 +70,6 @@
   import { rememberAfterLogin } from '#lib/auth/after-login.js';
   import { hasPendingSetup } from '#lib/features/auth/setup/setup-record.js';
   import { readText } from '#lib/platform/local-json.js';
-  import { watchScheduledQueue } from '#lib/features/composer/scheduled-sender.js';
-  import { scheduledQueue } from '#lib/composer/scheduled-queue.svelte.js';
   import { watchSearchPeers } from '#lib/search/search-peer.js';
   import { runtimeConfig } from '#lib/config/runtime-config.js';
   import {
@@ -108,7 +106,6 @@
   import { selectSettingsAccount } from '#lib/settings/account-settings.js';
   import {
     draftsDocumentFor,
-    scheduledDocumentFor,
     settingsDocument,
     workspaceDocument,
   } from '#lib/settings/sync-documents.js';
@@ -438,7 +435,6 @@
     settingsDocument,
     workspaceDocument(spaceSidebar, stickerHistory),
     draftsDocumentFor(core.session?.account_id ?? ''),
-    scheduledDocumentFor(core.session?.account_id ?? ''),
     manualReadReceiptsDocument,
   ]);
 
@@ -760,6 +756,11 @@
     }
   });
 
+  $effect(() => {
+    if (core.status !== 'ready' || !preferences.systemNotifications) return;
+    return onPermissionGranted(() => void retryNativePushNow());
+  });
+
   onMount(() => {
     let disposed = false;
     let stop: (() => void) | undefined;
@@ -922,14 +923,6 @@
     );
   });
 
-  let hasScheduled = $derived(scheduledQueue(core.session?.account_id ?? '').length > 0);
-
-  $effect(() => {
-    void core.accountRevision;
-    if (core.status !== 'ready' || !hasScheduled) return;
-    return watchScheduledQueue(core);
-  });
-
   $effect(() => {
     const stop = watchSharedContent(shareInbox);
     if (!('serviceWorker' in navigator)) return stop;
@@ -1048,14 +1041,14 @@
   });
 
   $effect(() => {
-    if (roomList.settled) spaceNotifications.apply(roomList);
+    if (roomList.ready) spaceNotifications.apply(roomList);
   });
 
   const LEFT_CONVERSATIONS_SETTLE_MS = 2_000;
 
   $effect(() => {
     void roomList.rooms;
-    if (!roomList.settled) return;
+    if (!roomList.ready) return;
     const timer = setTimeout(() => {
       forgetLeftNativeConversations().catch((error: unknown) => {
         console.debug('[sable notifications] left conversations not forgotten', error);
@@ -1071,7 +1064,7 @@
 
   $effect(() => {
     const accountId = core.session?.account_id;
-    if (core.status !== 'ready' || !accountId || !roomList.settled) return;
+    if (core.status !== 'ready' || !accountId || !roomList.ready) return;
     const room = roomList.byId(openRoomId);
     if (room?.state === 'joined' && room.room_kind !== 'space' && !room.is_tombstoned) {
       const section = page.url.pathname.startsWith('/home/')
@@ -1123,7 +1116,7 @@
   }
 
   $effect(() => {
-    if (core.status !== 'ready' || !roomList.settled) return;
+    if (core.status !== 'ready' || !roomList.ready) return;
     notifications.retireRead(roomList.rooms, roomList.notificationsFor);
   });
 
@@ -1353,16 +1346,16 @@
     'Behold, sable!',
     'Black lives matter!',
     'Cofiwch Dryweryn',
-    'Erwan\'s probably fixed it.',
+    "Erwan's probably fixed it.",
     'Free Palestine!',
     'Is presence fixed yet?',
-    'It\'s always state resets.',
-    'It\'s time to change the world!',
+    "It's always state resets.",
+    "It's time to change the world!",
     'May contain nuts!',
     'NP is not in P!',
     'Never show fear, no matter the odds!',
-    'NixOS doesn\'t fix this',
-    'Oh no! Our Sable! It\'s broken!',
+    "NixOS doesn't fix this",
+    "Oh no! Our Sable! It's broken!",
     'OwO',
     'Plural Liberation!',
     'Reticulating splines.',
@@ -1376,9 +1369,9 @@
     'Viva Cuba libre!',
     'We can send invites!',
     'We do what we must because we can.',
-    'We\'re not just a JSON debugger.',
+    "We're not just a JSON debugger.",
     'Welcome to mtarix™',
-    'You wouldn\'t download a ram stick.',
+    "You wouldn't download a ram stick.",
   ];
 
   const splashPhrase = phrases[Math.floor(Math.random() * phrases.length)];

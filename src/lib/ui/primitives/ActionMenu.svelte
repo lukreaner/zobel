@@ -118,7 +118,7 @@
         side={inlineSide(side)}
         {align}
         {sideOffset}
-        collisionPadding={collisionPadding()}
+        collisionPadding={collisionPadding(8)}
         preventScroll={false}
       >
         <div class="menu-scroll-content" {@attach scrollHint}>

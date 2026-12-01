@@ -34,6 +34,7 @@ export function roomListOptions(): RoomListOptionsView {
   return {
     room_sort: preferences.roomSort,
     direct_sort: preferences.directSort,
+    space_sort: preferences.spaceSort,
     ungrouped_favourites: ungroupedFavourites(),
     subspace_depth: Number(preferences.subspaceHierarchyLimit),
     badge_default_direct: preferences.badgeDefaultDirect,
@@ -151,7 +152,7 @@ export class RoomList {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- resolved from setRooms, never rendered
   private readonly listedWaiters = new Set<{ roomId: string; resolve: () => void }>();
   private presentationActive = true;
-  private live = $state(false);
+  private roomsReady = $state(false);
   private warmed: string[] = [];
   private pendingWarm: string[] = [];
   private warmTimer: ReturnType<typeof setTimeout> | undefined;
@@ -161,8 +162,8 @@ export class RoomList {
 
   constructor(private readonly core: CoreClient) {}
 
-  get settled(): boolean {
-    return this.live;
+  get ready(): boolean {
+    return this.roomsReady;
   }
 
   /** Where a room sits among the joined spaces, for every room a space lists and every joined space. */
@@ -270,7 +271,7 @@ export class RoomList {
     untrack(() => {
       this.flushSnapshot(true);
     });
-    this.live = false;
+    this.roomsReady = false;
     this.snapshotAccountId = null;
     clearTimeout(this.warmTimer);
     this.warmTimer = undefined;
@@ -365,7 +366,7 @@ export class RoomList {
 
   /** A painted snapshot is replaced, not patched, by the first live batch. */
   private applyBatches(batches: readonly RoomListBatch[], initial: RoomListItemView[]): void {
-    const fresh = !this.live;
+    const fresh = !this.roomsReady;
     let sections = fresh ? sectionsOf([]) : this.#sections;
     let badges = fresh ? badgesOf([]) : this.#badges;
     let quiet = fresh ? quietOf([]) : this.quietRoomIds;
@@ -403,7 +404,7 @@ export class RoomList {
   }
 
   private snapshotPainted(): boolean {
-    return !this.live && this.rooms.length > 0;
+    return !this.roomsReady && this.rooms.length > 0;
   }
 
   private scheduleSnapshotWrite(): void {
@@ -430,7 +431,7 @@ export class RoomList {
     if (
       !this.snapshotDirty ||
       this.snapshotAccountId === null ||
-      !this.live ||
+      !this.roomsReady ||
       (!force && !this.presentationActive)
     )
       return;
@@ -462,7 +463,7 @@ export class RoomList {
   }
 
   private setRooms(rooms: RoomListItemView[]): void {
-    this.live = true;
+    this.roomsReady = true;
     this.stopTypingForNewMessages(rooms);
     this.#source = rooms;
     for (const waiter of this.listedWaiters) {

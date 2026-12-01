@@ -244,6 +244,7 @@
     if (!(event.currentTarget instanceof HTMLElement)) return;
     participantTarget = { userId, roomId, anchor: event.currentTarget };
     participantOpen = true;
+    peerProfiles.refresh(userId);
   }
   const roomList = useRoomList();
   const threadSidebar = useThreadSidebar();
@@ -376,7 +377,9 @@
   );
   let TitleIcon = $derived(SECTION_ICONS[section]);
   let spacedRoomIds = $derived(claimedRoomIds(roomList.rooms));
-  let sortKey = $derived<'directSort' | 'roomSort'>(directSection ? 'directSort' : 'roomSort');
+  let sortKey = $derived<'directSort' | 'roomSort' | 'spaceSort'>(
+    activeSpace ? 'spaceSort' : directSection ? 'directSort' : 'roomSort'
+  );
   let favouriteView = $derived(activeSpaceId ?? section);
   let navSection = $derived(roomList.section(favouriteView));
 
@@ -555,7 +558,7 @@
     {onNavigate}
     titleIcon={TitleIcon}
     {collapsed}
-    actions={activeSpace ? undefined : roomSortControl}
+    actions={roomSortControl}
     menuItems={listMenuItems}
   />
 
