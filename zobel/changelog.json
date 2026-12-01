@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.15.0",
+    "date": "2026-12-01",
+    "sable": {
+      "version": "26.11.5",
+      "commit": "919b627502b24332e0e3326e41df1c081533f799"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Settings → \"New in Zobel\" lists everything Zobel adds to Sable, with links that jump straight to each setting. After the first start a short setup lets you pick the look, the motion and Zobel's options for chats; it can be opened again from that page."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.14.0",
     "date": "2026-11-30",
     "sable": {
@@ -333,25 +350,6 @@
         "title": "Features",
         "items": [
           "On a phone, Zobel now moves more like an installed app: menus rise from the bottom edge, a chat slides over the list and arrives with its header and message field instead of as an empty page, swipes carry on at the speed of your finger, a press shows the moment you touch, and nothing stays highlighted after a tap. Settings → Appearance → \"Motion and touch feedback like an app\" switches the animations back to Sable's."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.4.0",
-    "date": "2026-11-28",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "e1e3c766c9333853fd3328ba04173fa05da88379"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "On Android, Zobel has its own icon: a sable drawn for Zobel, as a sticker, also on the splash screen and in a one-colour version for themed icons. Settings → Appearance → App icon offers the same sable as a paper cut, linocut, watercolour, risograph, chalk drawing, line art or pixel art, and Sable's icon.",
-          "The chat list can show whether your last message has been sent: a clock while it is being sent, a tick once it has been (Settings → Sidebar → \"Show whether your last message was sent\", where message previews are on).",
-          "On a phone, tapping message search in the chat list opens the keyboard right away, so you can start typing without tapping the search field first."
         ]
       }
     ],
