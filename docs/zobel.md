@@ -818,8 +818,9 @@ it merges them over Sable's configuration with `--config`, writes a copy of the 
 template with Zobel's name in the permission prompts, runs `tauri ios init`, puts
 `zobel/ios/AppIcon` into the app's icon set and builds. One app serves iPhone and iPad.
 
-Zobel has no Apple developer account, so the app is **unsigned**: the build switches signing off
-for every target (`XCODE_XCCONFIG_FILE`), lets Xcode archive the app, and packs the archive's
+Zobel has no Apple developer account, so the app is **unsigned**: the copy of the template switches
+signing off for every target (`CODE_SIGNING_ALLOWED: NO` in the setting group `app`; Sable's
+template then signs the extensions ad hoc with their entitlements), Xcode archives the app, and packs the archive's
 app into `zobel-<version>-ios-unsigned.ipa` (exporting an IPA the usual way needs a signature).
 iPhones only run signed apps, so it is installed with a sideloading tool that signs it with the
 user's own Apple ID: [AltStore](https://altstore.io) or [SideStore](https://sidestore.io)

@@ -6,7 +6,7 @@
 //
 // Sable's Xcode project (src-tauri/ios-project.yml) under Zobel's name, identifier and icon. Zobel
 // has no Apple developer account, so nothing is signed: Xcode archives the app with signing
-// switched off and this script packs the archive's app into
+// switched off in the project and this script packs the archive's app into
 // src-tauri/gen/apple/build/zobel-<version>-ios-unsigned.ipa. Sideloading tools (AltStore,
 // SideStore, Sideloadly) sign it with the user's own Apple ID when they install it.
 import { execFileSync } from 'node:child_process';
@@ -37,9 +37,33 @@ const TEMPLATE_NAMES = [
   [/^(\s+CFBundleDisplayName: )Sable$/gm, '$1Zobel'],
 ];
 
-/** Sable's Xcode project template with Zobel's name wherever the user reads it. */
+/**
+ * Build settings for every target (all of them use the setting group `app`): no signing. Tauri
+ * starts xcodebuild with an environment of its own, so XCODE_XCCONFIG_FILE does not reach it.
+ * Sable's template already signs the extensions ad hoc in that case, with their entitlements.
+ */
+const UNSIGNED_SETTINGS = [
+  'CODE_SIGNING_ALLOWED: NO',
+  'CODE_SIGNING_REQUIRED: NO',
+  'CODE_SIGN_IDENTITY: ""',
+  'CODE_SIGN_STYLE: Manual',
+];
+const SETTING_GROUP = /^settingGroups:\n {2}app:\n {4}base:\n/m;
+
+/**
+ * Sable's Xcode project template with Zobel's name wherever the user reads it, and without
+ * signing.
+ */
 export function zobelIosTemplate(template) {
-  let result = template;
+  if (!SETTING_GROUP.test(template)) {
+    throw new Error(
+      'src-tauri/ios-project.yml has no setting group "app": Sable changed its iOS project.'
+    );
+  }
+  let result = template.replace(
+    SETTING_GROUP,
+    (group) => `${group}${UNSIGNED_SETTINGS.map((line) => `      ${line}\n`).join('')}`
+  );
   for (const [pattern, replacement] of TEMPLATE_NAMES) {
     const matches = result.match(pattern)?.length ?? 0;
     if (matches === 0) {
@@ -67,17 +91,8 @@ export function zobelIosConfig(version, template) {
   };
 }
 
-/** Build settings for every target: no signing, no team, no provisioning profile. */
-export const UNSIGNED_XCCONFIG = `CODE_SIGNING_ALLOWED = NO
-CODE_SIGNING_REQUIRED = NO
-CODE_SIGN_IDENTITY =
-CODE_SIGN_ENTITLEMENTS =
-DEVELOPMENT_TEAM =
-PROVISIONING_PROFILE_SPECIFIER =
-`;
-
-function run(command, args, env = {}) {
-  execFileSync(command, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } });
+function run(command, args) {
+  execFileSync(command, args, { cwd: root, stdio: 'inherit' });
 }
 
 function findAll(directory, test, found = []) {
@@ -107,8 +122,6 @@ async function main() {
       template,
       zobelIosTemplate(readFileSync(join(root, 'src-tauri/ios-project.yml'), 'utf8'))
     );
-    const xcconfig = join(temporary, 'unsigned.xcconfig');
-    writeFileSync(xcconfig, UNSIGNED_XCCONFIG);
     const config = join(temporary, 'tauri.zobel.conf.json');
     writeFileSync(config, JSON.stringify(zobelIosConfig(version, template)));
 
@@ -126,12 +139,10 @@ async function main() {
       cpSync(join(icons, name), join(iconSet, name));
     }
 
-    // Xcode applies XCODE_XCCONFIG_FILE over every target's settings. The archive needs no
-    // signature; exporting it as an IPA does, so that step fails and the archive is packed below.
+    // The archive needs no signature; exporting it as an IPA does, so that step fails and the
+    // archive is packed below.
     try {
-      run('pnpm', ['tauri', 'ios', 'build', '--ci', '--target', 'aarch64', '--config', config], {
-        XCODE_XCCONFIG_FILE: xcconfig,
-      });
+      run('pnpm', ['tauri', 'ios', 'build', '--ci', '--target', 'aarch64', '--config', config]);
     } catch {
       console.log('The export failed as expected without a signature; packing the archive.');
     }
