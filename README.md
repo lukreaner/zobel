@@ -43,7 +43,6 @@ Zobel is at an early stage. This list is kept up to date with every change that 
 - **Android app.** Built as Zobel with its own app identifier (`io.github.lukreaner.zobel`), so it installs next to Sable instead of replacing it. Each [release](https://github.com/lukreaner/zobel/releases) carries the APK for phones (arm64) and one for x86_64 (emulators, Chromebooks, Waydroid), and testers get it through Firebase App Distribution. Like Sable's FOSS build, it receives push notifications through UnifiedPush, not Firebase Cloud Messaging. The link schemes (`sable`, `matrix`, `moe.sable.next`) are still Sable's.
 - **Measuring motion.** Settings → Developer → "Measure motion" records a few seconds of use (how long each frame took, what made frames late, and when you touched, scrolled or went back; no messages or names) and copies the result, so stutter on a phone can be looked at in numbers.
 - **Desktop apps for Linux, Windows and macOS.** Each [release](https://github.com/lukreaner/zobel/releases) carries them for x64 and arm64, built as Zobel with the Android app's identifier, so they run next to Sable: an AppImage for Linux, an installer for Windows and a disk image for macOS. On Linux, download the AppImage once, make it executable and start it (or add it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever)). The AppImage and the Windows app then update themselves from the latest release through Settings → About; the Mac app is not signed by an Apple developer, so macOS would refuse its updates, and a new version is installed by downloading it again ([how to open it the first time](docs/zobel.md#the-desktop-app-as-zobel)). On every start the AppImage writes a hidden desktop entry for itself, so that the desktop shows its icon and name for its window (on Wayland it showed a stand-in icon without one).
-- **iOS and iPadOS app.** Each release carries an unsigned app (`.ipa`) built as Zobel, to install with AltStore, SideStore or Sideloadly, which sign it with your own Apple ID ([details](docs/zobel.md#the-ios-app-as-zobel)). Sable publishes its iOS app through the App Store.
 - **Versions and changelog.** Zobel has its own version numbers (`zobel-v0.1.0`, …) and [its own changelog](zobel/CHANGELOG.md), which also lists what came in from Sable.
 - **GitHub workflows.** Sable's workflows, which build and publish Sable's releases, are removed. Zobel has two of its own: the daily merge of Sable's changes and the release.
 
@@ -51,7 +50,7 @@ Zobel is at an early stage. This list is kept up to date with every change that 
 
 - **Everything else in the app.** Features, design and fixes come from Sable unchanged and arrive in Zobel within a day.
 - **Services.** Push notifications, link previews, the GIF proxy, the theme catalogue and supporter badges are Sable's, as configured in [`static/config.json`](static/config.json). Sable's [privacy policy](https://sable.moe/privacy) describes them.
-- **Desktop and iOS packaging.** Sable's own build commands still build "Sable"; Zobel's release builds them as Zobel. The Flatpak, deb and rpm packages and the App Store app are Sable's.
+- **Desktop packaging and iOS.** Sable's own build commands still build "Sable"; Zobel's release builds the desktop apps as Zobel. The Flatpak, deb and rpm packages are Sable's, and there is no iOS app of Zobel yet (Sable's is in the App Store).
 - **Web app hosting.** There is no hosted Zobel yet, so you build and serve the web app yourself.
 
 ## Running it
@@ -75,7 +74,7 @@ To merge by hand, run [`scripts/zobel/sync-upstream.sh`](scripts/zobel/sync-upst
 
 ## Releases
 
-Releases are made by hand with the [`Release`](.github/workflows/zobel-release.yml) workflow. It writes [Zobel's changelog](zobel/CHANGELOG.md) from the change files in [`zobel/changes`](zobel/changes), adds what came in from Sable, builds and signs the Android app, builds the desktop apps for Linux, Windows and macOS and the iOS app, publishes a GitHub release and uploads the app to Firebase App Distribution. [`docs/zobel.md`](docs/zobel.md#releases) has the details.
+Releases are made by hand with the [`Release`](.github/workflows/zobel-release.yml) workflow. It writes [Zobel's changelog](zobel/CHANGELOG.md) from the change files in [`zobel/changes`](zobel/changes), adds what came in from Sable, builds and signs the Android app, builds the desktop apps for Linux, Windows and macOS, publishes a GitHub release and uploads the app to Firebase App Distribution. [`docs/zobel.md`](docs/zobel.md#releases) has the details.
 
 ## Reporting problems
 

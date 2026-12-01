@@ -720,10 +720,9 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
    [`zobel/changelog.json`](../zobel/changelog.json), commits both onto the built commit, tags
    it and merges it into `main`;
 4. builds the web app once with the same `changelog.json`, and from it the desktop app on six
-   runners (Linux, Windows and macOS, each for x64 and arm64) and the iOS app, and checks their
-   names, versions and update feeds (see [The desktop app as Zobel](#the-desktop-app-as-zobel)
-   and [The iOS app as Zobel](#the-ios-app-as-zobel)). The `assemble` job merges the two
-   Windows feeds into one `latest.yml`;
+   runners (Linux, Windows and macOS, each for x64 and arm64), and checks their names, versions
+   and update feeds (see [The desktop app as Zobel](#the-desktop-app-as-zobel)). The `assemble`
+   job merges the two Windows feeds into one `latest.yml`;
 5. publishes the GitHub release with the notes, `latest.json` and these files:
 
    | File                                              | For                                                       |
@@ -733,7 +732,6 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
    | `zobel-<v>-x86_64.AppImage`, `-arm64.AppImage`    | Linux; feeds `latest-linux.yml`, `latest-linux-arm64.yml` |
    | `zobel-<v>-x64.exe`, `-arm64.exe` (+ `.blockmap`) | Windows installer; feed `latest.yml`                      |
    | `zobel-<v>-x64.dmg`, `-arm64.dmg`                 | macOS (Intel, Apple silicon)                              |
-   | `zobel-<v>-ios-unsigned.ipa`                      | iPhone and iPad, for sideloading                          |
 
    The app's update check in Settings → About reads `latest.json` from the latest release, the
    desktop app its feed;
@@ -809,7 +807,13 @@ and start it, or add it with [Gear Lever](https://flathub.org/apps/it.mijorus.ge
 menu entry. Updates then arrive through Settings → About. The Flatpak, deb and rpm packages and
 Sable's AUR package are still Sable.
 
-### The iOS app as Zobel
+### The iOS app as Zobel (paused)
+
+**Not part of the release for now** (paused on 1 December 2026): the release workflow has no iOS
+job. The script and the icons stay for when it is taken up again; the last try failed because
+Xcode still asked for a development team (see below). To try it, add a job like Sable's (job
+`ios` in `.forgejo/workflows/tauri-build.yml`: web app, `rm -rf dist/_app/immutable/workers`,
+Rust target `aarch64-apple-ios`, CocoaPods) that runs the script on a Mac runner.
 
 [`scripts/zobel/ios-build.mjs`](../scripts/zobel/ios-build.mjs) builds Sable's iOS project
 (`src-tauri/ios-project.yml`, an app with notification, share and screen broadcast extensions)
@@ -880,9 +884,9 @@ in the email.
   untouched, so a native build made from this repository with Sable's commands is still
   "Sable". The Android app is built as Zobel only through `scripts/zobel/android-build.sh` (see
   [Releases](#the-android-app-as-zobel)), the desktop apps only through
-  `scripts/zobel/desktop-build.mjs` ([The desktop app as Zobel](#the-desktop-app-as-zobel)) and
-  the iOS app only through `scripts/zobel/ios-build.mjs`; `pnpm android:build`,
-  `pnpm --dir electron package` and `pnpm tauri ios build` alone still build Sable. Only the
+  `scripts/zobel/desktop-build.mjs` ([The desktop app as Zobel](#the-desktop-app-as-zobel));
+  `pnpm android:build`, `pnpm --dir electron package` and `pnpm tauri ios build` alone still
+  build Sable. Zobel publishes no iOS app yet. Only the
   desktop app's update feed is Zobel's in every build. The URL schemes are Sable's everywhere.
 - **Internal names.** Crates (`sable-*`), the package name, CSS and storage keys keep their
   names. Renaming them would conflict with nearly every Sable update.
