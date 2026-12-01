@@ -282,6 +282,19 @@
         "chatListStatus": "Sending status in the chat list",
         "chatListStatusHint": "A clock or a tick in front of your last message shows whether it has been sent."
       }
+    },
+    "motionRecorder": {
+      "section": "Measure motion",
+      "title": "Record how the app draws",
+      "hint": "Starts a recording of up to {{seconds}} seconds: when each frame was drawn, what made frames late, and when you touched, scrolled or went back. No messages or names. Use the app as usual meanwhile, then stop it with the red pill at the top and copy the result to send it on.",
+      "start": "Start",
+      "stop": "Stop ({{seconds}} s)",
+      "pill": "● Recording · {{seconds}} s · tap to stop",
+      "result": "Last recording: {{frames}} frames in {{seconds}} s",
+      "late": "{{late}} frames late ({{share}} %), at {{refresh}} ms a frame. Longest: {{worst}}.",
+      "scripts": "Took the most time:",
+      "copy": "Copy",
+      "copied": "Copied"
     }
   }
 }

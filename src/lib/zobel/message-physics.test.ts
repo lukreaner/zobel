@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import {
+  landing,
   AT_REST,
   scrollLag,
   shareBehind,
@@ -69,14 +70,27 @@ test('messages may be pulled apart but are not pushed into each other', () => {
   expect(withoutOverlap([-9, -4, 0, 0, 0], 2, 2)).toEqual([-9, -4, 0, 0, 0]);
 });
 
-test('a message that lags as far as it can when the chat stops comes back without shooting past', () => {
-  // Behind the scroll by its limit when the chat stopped at its end: below its place.
-  let lag: Lag = { offset: 18, speed: 0 };
-  let highest = 0;
-  for (let frame = 0; frame < 90; frame += 1) {
-    lag = springBack(lag, 1 / 60);
-    highest = Math.min(highest, lag.offset);
-  }
-  expect(highest).toBeGreaterThan(-3);
-  expect(Math.abs(lag.offset)).toBeLessThan(0.5);
+test('a message that lags when the chat stops lands on its place at once, and past it by its strength', () => {
+  const land = (strength: 'light' | 'medium' | 'strong'): number[] => {
+    // Behind the scroll by the medium limit when the chat stopped at its end: below its place.
+    let lag: Lag = { offset: 18, speed: landing(18, strength) };
+    const offsets: number[] = [];
+    for (let frame = 0; frame < 90; frame += 1) {
+      lag = springBack(lag, 1 / 120);
+      offsets.push(lag.offset);
+    }
+    expect(Math.abs(lag.offset)).toBeLessThan(0.5);
+    return offsets;
+  };
+  const light = land('light');
+  const medium = land('medium');
+  const strong = land('strong');
+  // It moves on in the first frame already, instead of standing still and creeping back.
+  expect(18 - (light[0] ?? 18)).toBeGreaterThan(2);
+  // Past its place by a couple of pixels when light, about ten at medium, more when strong.
+  expect(Math.min(...light)).toBeGreaterThan(-4);
+  expect(Math.min(...medium)).toBeLessThan(-8);
+  expect(Math.min(...medium)).toBeGreaterThan(-14);
+  expect(Math.min(...strong)).toBeLessThan(Math.min(...medium));
+  expect(Math.abs(landing(18, 'off'))).toBe(0);
 });

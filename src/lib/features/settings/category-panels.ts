@@ -44,6 +44,7 @@ import SearchSharingStatus from '#lib/features/settings/SearchSharingStatus.svel
 import DeveloperSentry from '#lib/features/settings/DeveloperSentry.svelte';
 import PresenceSharingSettings from '#lib/features/settings/PresenceSharingSettings.svelte';
 import SoundVolumeSettings from '../call/SoundVolumeSettings.svelte';
+import MotionRecorder from '#lib/zobel/motion-recorder/MotionRecorder.svelte';
 
 export interface CategoryPanel extends SettingsPanelDefinition {
   component: Component;
@@ -88,6 +89,7 @@ export const panelComponents: Partial<Record<string, Component>> = {
   'developer-debug-logs': DeveloperDebugLogs,
   'developer-sentry': DeveloperSentry,
   'state-event': StateEventTool,
+  'zobel-motion-recorder': MotionRecorder,
 };
 
 export function panelsFor(categoryId: string, context: SettingsContext): CategoryPanel[] {

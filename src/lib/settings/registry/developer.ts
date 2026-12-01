@@ -23,6 +23,8 @@ export const developerCategory: SettingsCategory = {
   sections: [
     { id: 'developer-status', name: 'settings.developerStatusTitle' },
     { id: 'developer-options', name: 'common.developerTools' },
+    // Zobel: measuring how the app draws its frames (src/lib/zobel/motion-recorder).
+    { id: 'zobel-motion-recorder', name: 'zobel.motionRecorder.section' },
     { id: 'developer-account-data', name: 'settings.developerAccountDataTitle', tab: 'data' },
     { id: 'developer-push-rules', name: 'settings.developerPushRulesTitle', tab: 'data' },
     { id: 'settings-state-event', name: 'settings.stateEventTitle', tab: 'data' },

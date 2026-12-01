@@ -72,6 +72,16 @@ export interface BackGestureSeen {
 
 const seen: BackGestureSeen = { announced: 0, followed: 0, moves: 0, ended: 0, last: null };
 
+/**
+ * Tells "Measure motion" (`motion-recorder/`) when a back gesture starts, is cancelled or ends,
+ * and when the chat over the list slides away after it.
+ */
+export const backGestureEvents = new EventTarget();
+
+function told(type: 'start' | 'cancel' | 'end' | 'slide'): void {
+  backGestureEvents.dispatchEvent(new Event(type));
+}
+
 /** Null as long as there was no back at all, as on anything but Android. */
 export function backGestureSeen(): BackGestureSeen | null {
   return seen.announced + seen.ended > 0 ? { ...seen } : null;
@@ -172,6 +182,7 @@ export function followBackGesture(): () => void {
     start: (_edge, x, y) => {
       gesture = undefined;
       seen.announced += 1;
+      told('start');
       seen.last = 'off';
       if (!motionOn()) return;
       const target = swipeable();
@@ -209,6 +220,7 @@ export function followBackGesture(): () => void {
       send('touchmove', gesture);
     },
     cancel: () => {
+      told('cancel');
       if (!gesture) return;
       const current = gesture;
       gesture = undefined;
@@ -290,6 +302,9 @@ function settled(waitMs: number): Promise<void> {
  */
 const LIST_SHOWN_MS = 1500;
 
+/** How many times faster than its spring the chat leaves for the list after the back gesture. */
+const BACK_PACE = 2;
+
 /**
  * The back gesture is over and the system reports "back". For Sable's handler of that
  * (`android-back.ts`), which passes what it would do as `back`: true if a page was following
@@ -305,12 +320,20 @@ export function endBackGesture(back: () => void): boolean {
   const current = gesture;
   gesture = undefined;
   seen.ended += 1;
+  told('end');
   if (!current) return leaveUnannounced(back);
   if (current.target.matches('.drawer-viewport')) {
     const track = current.target.querySelector<HTMLElement>(':scope > .drawer-track');
     if (track) {
       const left = current.target.clientWidth - Math.abs(current.x - current.startX);
-      slideToList(track, springPlan(SPRINGS.surface, Math.max(left, 1), current.velocity));
+      const plan = springPlan(SPRINGS.surface, Math.max(left, 1), current.velocity);
+      // Twice the spring's pace: a gesture the system has already taken for "back" is done,
+      // and the chat leaving at the spring's own pace felt slow after it.
+      slideToList(track, {
+        durationMs: Math.round(plan.durationMs / BACK_PACE),
+        easing: plan.easing,
+      });
+      told('slide');
     }
     // Going back is work for the page; the frame that starts the slide is drawn first.
     afterNextPaint(back);

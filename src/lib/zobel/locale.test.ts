@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
 
 import sable from '../../locales/en.json';
+import sableGerman from '../../locales/de.json';
 
 import de from './locales/de.json';
 import en from './locales/en.json';
-import { zobelLocale } from './locale.js';
+import { fillGaps, GAPS, zobelLocale } from './locale.js';
 
 test("a language gets Zobel's own text next to Sable's", () => {
   const bundle = zobelLocale('de', { common: { readReceipts: 'Lesebestätigungen' } });
@@ -31,4 +32,44 @@ test('German has every string English has', () => {
 
 test("Zobel's text does not take a name Sable uses", () => {
   expect(Object.keys(en).filter((key) => key in sable)).toEqual([]);
+});
+
+test("text Sable's translation lacks is filled in, and only where it lacks it", () => {
+  expect(fillGaps({ auth: { welcomeBack: 'Hallo' } }, { auth: { welcome: 'Willkommen' } })).toEqual(
+    {
+      auth: { welcomeBack: 'Hallo', welcome: 'Willkommen' },
+    }
+  );
+  expect(fillGaps({ auth: { welcome: 'Sables' } }, { auth: { welcome: 'Zobels' } })).toEqual({
+    auth: { welcome: 'Sables' },
+  });
+  const bundle = zobelLocale('de', { auth: { welcomeBack: 'Willkommen zurück' } });
+  expect(bundle.auth).toMatchObject({ welcome: 'Willkommen bei {{appName}}' });
+});
+
+function leaves(tree: Record<string, unknown>, prefix = ''): string[] {
+  return Object.entries(tree).flatMap(([key, value]) =>
+    typeof value === 'object' && value !== null
+      ? leaves(value as Record<string, unknown>, `${prefix}${key}.`)
+      : [`${prefix}${key}`]
+  );
+}
+
+function has(tree: unknown, path: string): boolean {
+  let node = tree;
+  for (const part of path.split('.')) {
+    if (typeof node !== 'object' || node === null || !(part in node)) return false;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return true;
+}
+
+test('a gap Zobel fills is still one: Sable has the text in English, not yet in German', () => {
+  for (const path of leaves(GAPS.de ?? {})) {
+    expect(has(sable, path), `${path} is gone from Sable`).toBe(true);
+    expect(
+      has(sableGerman, path),
+      `Sable translates ${path} now: remove it from de-gaps.json`
+    ).toBe(false);
+  }
 });

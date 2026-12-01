@@ -41,7 +41,7 @@ The sync script keeps Zobel's version of these and drops Sable's changes to them
 
 Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `scripts/zobel`), the
 end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs`,
-the plugin `plugins/tauri-plugin-zobel-ai`, the capability `src-tauri/capabilities/zobel-ai.json`
+the plugin `plugins/tauri-plugin-zobel-ai`, `electron/src/zobel-desktop-entry.ts` with its test, the capability `src-tauri/capabilities/zobel-ai.json`
 and this page exist only in Zobel, so they never conflict.
 
 ## Keeping the README's list current
@@ -64,6 +64,10 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/deployment/links.ts` (`bugReportUrl`)                                         | "Report a problem" leads to Zobel's GitHub issues, as there is no support room                                                                                                             |
 | `electron/src/updater.ts`                                                              | The desktop app updates from Zobel's latest GitHub release, one feed for both channels (`scripts/zobel/desktop-build.mjs`)                                                                 |
 | `src/lib/features/feedback/report-problem.svelte.ts`                                   | A report to a support room names the app by `appName()`, not as Sable                                                                                                                      |
+| `src/lib/ui/SableBrandMark.svelte`                                                     | Shows Zobel's sticker of a sable, cut round, in place of Sable's logo, unless a deployment sets its own                                                                                    |
+| `src/lib/settings/registry/developer.ts`, `src/lib/settings/registry/panels.ts`        | Add the section and panel "Measure motion" to Developer, not behind the developer tools                                                                                                    |
+| `src/lib/features/settings/category-panels.ts`                                         | Maps that panel to `src/lib/zobel/motion-recorder/MotionRecorder.svelte`                                                                                                                   |
+| `electron/src/main.ts`                                                                 | For the AppImage, calls `giveAppImageItsIcon` (`electron/src/zobel-desktop-entry.ts`) beside Sable's own scheme handler                                                                    |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | "Powered by Sable." is always shown                                                                                                                                                        |
 | `src/lib/i18n.ts`                                                                      | Passes each language through `src/lib/zobel/locale.ts`                                                                                                                                     |
 | `src/app.html`, `static/manifest.webmanifest`                                          | Name of the installed web app                                                                                                                                                              |
@@ -133,6 +137,11 @@ updates them constantly. Instead `src/lib/zobel/app-name-in-locale.ts` holds two
 - `UPSTREAM_NAME_KEYS`: strings about the Sable project, its services, its donors or its
   themes. These keep saying Sable, because that is still true.
 
+Sable's own text that its German translation lacks shows in English. Where that stands out,
+on the first screen, `src/lib/zobel/locales/de-gaps.json` fills it in; only where Sable has
+nothing, so its own translation wins once it has one, and `locale.test.ts` then asks for the
+entry to go.
+
 Text that only Zobel has is not added to `src/locales` either. It lives in
 `src/lib/zobel/locales` (English and German; other languages fall back to English) under the
 key `zobel`, and `src/lib/zobel/locale.ts` adds it when a language loads.
@@ -200,6 +209,24 @@ in the table above.
   releases. The entries are in English, as the change files are; the headings are translated.
   Tests: `src/lib/zobel/changelog.test.ts`, `tests/e2e/zobel-changelog.spec.ts` and
   `node --test scripts/zobel/release.test.mjs`.
+
+- **Measuring motion.** Settings → Developer → "Measure motion" (`src/lib/zobel/motion-recorder`)
+  records up to 30 seconds of use: the time from frame to frame, the frames that took long with
+  the scripts that took the time in them (the browser's `long-animation-frame` entries), and when
+  a finger, a wheel, a scroll, the back gesture or another page came. No messages, names or rooms;
+  a page is only its first part of the path. A pill at the top shows that it runs and stops it; it
+  is added to the page directly, so it stays across pages, and takes clicks over an open dialog.
+  The result is shown in short and copied as JSON, to see on a phone what a screen recording only
+  shows from the outside. `back-gesture.ts` tells it of the gesture through `backGestureEvents`.
+  Tests: `src/lib/zobel/motion-recorder/summary.test.ts`, `tests/e2e/zobel-motion-recorder.spec.ts`.
+
+- **The AppImage's icon on the desktop.** A Wayland desktop finds a window's icon through the
+  desktop entry named like its app id (`io.github.lukreaner.zobel`), which an AppImage started as
+  downloaded does not have, so KDE showed a yellow "W". `electron/src/zobel-desktop-entry.ts`
+  writes a hidden one (`NoDisplay`, so a menu entry that Gear Lever or the like wrote is not
+  doubled) with a copy of the icon on every start, pointing at where the AppImage is now. An
+  entry of that name without Zobel's mark is left alone. Tests:
+  `electron/src/zobel-desktop-entry.test.ts`.
 
 - **"New in Zobel" and the welcome.** Settings → "New in Zobel" (`src/lib/zobel/ZobelFeatures.svelte`)
   lists what Zobel adds that people notice, from [`src/lib/zobel/features.ts`](../src/lib/zobel/features.ts).
@@ -486,7 +513,8 @@ in the table above.
     or settings page is let go like any swipe and closes as it does for a finger. The chat over
     the list always goes back, whatever the swipe looked like, so that the app and the system
     agree on what "back" did, and the strip slides on from where the finger left it at the
-    finger's speed. That slide starts at once (`slideToList()` in `drawer-motion.ts`): the strip
+    finger's speed, at twice the pace of the spring that slides a chat in (`BACK_PACE`, to try
+    out). That slide starts at once (`slideToList()` in `drawer-motion.ts`): the strip
     and the list behind it get a transition to where they end up anyway, which the compositor
     runs, and the app goes back a frame later. Sable only lets go of the strip once the app has
     gone back, or it would head back to the chat, and on a phone going back took long enough
@@ -517,13 +545,20 @@ in the table above.
     also builds the messages, so it can stutter on a busy phone, hence the strengths. A frame
     only writes: positions are read in the resize observer and in the scroll event's capture
     phase, when the browser has them at hand, and a row keeps its `translate` until everything is
-    at rest, because giving it and taking it away each cost a layout. At the start and the end of
-    the chat the browser stops the scroll dead, and the messages, still behind it, are pulled on
-    to their places by their springs. Nothing is added to that: a fast glide has every message as
-    far behind as it may be, and pushed on as well (as Zobel did up to 0.15), they all shot past
-    their places together and the chat seemed to jump. A frame moves the springs by 20 ms at
-    most, so that a late frame, as when the page is busy the moment the chat arrives, slows them
-    down instead of making them jump. `timelineMotion` in `list-motion.ts` starts it together
+    at rest, because giving it and taking it away each cost a layout. Only a scroll that a
+    finger or a wheel made, or the glide after them, moves the messages. The app scrolls the
+    chat too: a moment after a glide it takes rows it no longer needs out of the list and puts
+    the position right, and it keeps the newest message in view when the list grows. Taken for
+    scrolls, those made every message jump down and back up after the chat had come to rest
+    (Zobel 0.15.1). At the start and the end of the chat the browser stops the scroll dead, with
+    the messages still behind it; they carry on toward their places at once (`landing()`),
+    faster the further they lag, and go past them by a couple of pixels when the strength is
+    light, about ten at medium (as in Zobel 0.15.0, which felt right) and more when strong. Left
+    at rest they stood still and crept back, which felt dead (0.15.1). A frame moves the springs
+    by 20 ms at most, so that a late frame slows them down instead of making them jump. While
+    they swing, the scrolling element carries `data-zobel-swinging`, and `motion.css` hides the
+    bar of actions a pointer over a message shows: it sits on the message under the pointer,
+    where the swing is held still, and hopped from message to message while the rest swung. `timelineMotion` in `list-motion.ts` starts it together
     with the fades.
   - The list of chats stretches at its ends. The page has `overscroll-behavior: none`, and a
     list that passes a pull at its end on to the page gets no effect of its own, so it stopped
