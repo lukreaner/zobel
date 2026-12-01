@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.15.1",
+    "date": "2026-12-01",
+    "sable": {
+      "version": "26.11.5",
+      "commit": "919b627502b24332e0e3326e41df1c081533f799"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "The back gesture from a chat to the list no longer stutters: the chat follows the finger in every frame and slides on to the list the moment you let go, instead of stopping for a moment first. A chat scrolled fast to its newest message now comes to rest smoothly, without its messages shooting past their places and the stretch at the end opening in one jolt."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.15.0",
     "date": "2026-12-01",
     "sable": {
@@ -333,23 +350,6 @@
         "items": [
           "The chats tab in the phone's bottom bar is now also lit on \"Rooms outside spaces\", so the highlight no longer slides away into nothing. Switching to another tab fades the list out instead of leaving an empty screen for a moment.",
           "Opening a chat on a phone is calmer: its messages fade in instead of appearing all at once, they no longer jump up when the \"Seen\" button shows, and the grey stand-in lines only appear when loading really takes a while. Going from Profile, Inbox or Navigate back to the chats no longer shows the last chat sliding away underneath."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.5.0",
-    "date": "2026-11-29",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "e1e3c766c9333853fd3328ba04173fa05da88379"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "On a phone, Zobel now moves more like an installed app: menus rise from the bottom edge, a chat slides over the list and arrives with its header and message field instead of as an empty page, swipes carry on at the speed of your finger, a press shows the moment you touch, and nothing stays highlighted after a tap. Settings → Appearance → \"Motion and touch feedback like an app\" switches the animations back to Sable's."
         ]
       }
     ],

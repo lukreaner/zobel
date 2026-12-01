@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.15.1 (2026-12-01)
+
+### Fixes
+
+* The back gesture from a chat to the list no longer stutters: the chat follows the finger in every frame and slides on to the list the moment you let go, instead of stopping for a moment first. A chat scrolled fast to its newest message now comes to rest smoothly, without its messages shooting past their places and the stretch at the end opening in one jolt.
+
+Based on Sable 26.11.5.
+
 ## 0.15.0 (2026-12-01)
 
 ### Features
