@@ -1,5 +1,21 @@
 # Zobel Changelog
 
+## 0.16.0 (2026-12-01)
+
+### Features
+
+* Settings → Developer → "Measure motion" records a few seconds of use, such as a back gesture or a fast scroll, and copies the result: how long each frame took, what made frames late, and when you touched, scrolled or went back. No messages or names are recorded.
+* The sign-in screen, the home page and Settings → About show Zobel's own sable instead of Sable's logo, and the sign-in screen says "Willkommen bei Zobel" in German.
+
+### Fixes
+
+* The Linux AppImage shows Zobel's icon and name for its window on Wayland desktops such as KDE, which showed a stand-in icon before. It writes a hidden desktop entry for itself when it starts.
+* After the back gesture the chat leaves for the list twice as fast.
+* With a mouse, the bar of reactions and actions over a message is hidden while the messages swing during a scroll, and comes back once they are at rest. It stood still at the pointer while everything around it swung.
+* A chat scrolled fast to its newest message lands there again as lively as in 0.15.0: its messages carry on past their places by a few pixels and come back, by how much depending on "Messages swing when scrolling". They no longer jump down and up again a moment after the chat has stopped, when the app tidies up the list of messages.
+
+Based on Sable 26.11.5.
+
 ## 0.15.1 (2026-12-01)
 
 ### Fixes
