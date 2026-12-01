@@ -782,8 +782,9 @@ The AppImage and the Windows app update themselves with Sable's updater (electro
 read `latest-linux.yml`, `latest-linux-arm64.yml` or `latest.yml` from
 `https://github.com/lukreaner/zobel/releases/latest/download/`, set in `electron/src/updater.ts`
 and in the package's `app-update.yml`. Windows has one feed for both architectures; the updater
-takes the installer with its architecture in the name. Sable's update channel setting (stable or
-nightly) leads to the same feed, as Zobel has one. The feeds need the repository to stay public.
+takes the installer with its architecture in the name. Sable picks a stable or nightly feed by
+the version it was built as; Zobel has one feed, `latest`, for both. The feeds need the
+repository to stay public.
 
 **macOS without updates.** Zobel has no Apple developer certificate, so the Mac app is only
 signed ad hoc (Sable's `electron/after-pack.mjs` does that when no identity is set). macOS
