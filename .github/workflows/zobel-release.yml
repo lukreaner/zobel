@@ -385,6 +385,8 @@ jobs:
   assemble:
     name: Put the release together
     needs: [prepare, android, desktop]
+    # Also when a desktop runner failed or never came: the files are checked one by one below.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -418,6 +420,28 @@ jobs:
           merge-multiple: true
           path: files
 
+      # Every package is needed except the Apple silicon DMG: GitHub often has no Apple silicon
+      # runner to give, and the Intel app runs there too (through Rosetta).
+      - name: Check the files
+        run: |
+          cd files
+          ls -l
+          missing=()
+          for file in "zobel-$VERSION-android-arm64*.apk" "zobel-$VERSION-android-x86_64*.apk" \
+            "zobel-$VERSION-x86_64.AppImage" latest-linux.yml "zobel-$VERSION-arm64.AppImage" latest-linux-arm64.yml \
+            "zobel-$VERSION-x64.exe" "zobel-$VERSION-x64.exe.blockmap" latest-win-x64.yml \
+            "zobel-$VERSION-arm64.exe" "zobel-$VERSION-arm64.exe.blockmap" latest-win-arm64.yml \
+            "zobel-$VERSION-x64.dmg"; do
+            # shellcheck disable=SC2086 # The APK names are patterns.
+            compgen -G $file > /dev/null || missing+=("$file")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing: ${missing[*]}"
+            exit 1
+          fi
+          [ -f "zobel-$VERSION-arm64.dmg" ] \
+            || echo "::warning::No macOS build for Apple silicon this time (no runner); the Intel one runs there too."
+
       # One Windows feed for both architectures; the app picks its own installer from it.
       - name: Merge the Windows update feeds
         run: |
@@ -442,7 +466,8 @@ jobs:
   publish:
     name: Tag and publish on GitHub
     needs: [prepare, assemble]
-    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
+    # Spelled out: a desktop runner that failed would otherwise skip this through assemble.
+    if: ${{ !cancelled() && needs.assemble.result == 'success' && github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -507,6 +532,7 @@ jobs:
   firebase:
     name: Upload to Firebase App Distribution
     needs: [prepare, android, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: {}

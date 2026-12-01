@@ -722,7 +722,10 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
 4. builds the web app once with the same `changelog.json`, and from it the desktop app on six
    runners (Linux, Windows and macOS, each for x64 and arm64), and checks their names, versions
    and update feeds (see [The desktop app as Zobel](#the-desktop-app-as-zobel)). The `assemble`
-   job merges the two Windows feeds into one `latest.yml`;
+   job checks that every file is there and merges the two Windows feeds into one `latest.yml`.
+   Only the Apple silicon DMG may be missing, with a warning: GitHub often has no Apple silicon
+   runner to give (the job is then cancelled after 15 minutes), and the Intel app runs there too
+   through Rosetta;
 5. publishes the GitHub release with the notes, `latest.json` and these files:
 
    | File                                              | For                                                       |
