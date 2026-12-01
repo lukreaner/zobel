@@ -160,9 +160,9 @@ jobs:
             # build script takes that name first and refuses any NDK but the pinned one.
             echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk"
             echo "NDK_HOME=$ANDROID_HOME/ndk/$ndk"
-            # The vendored OpenSSL looks for aarch64-linux-android-ranlib, which current NDKs
+            # The vendored OpenSSL looks for <target>-linux-android-ranlib, which current NDKs
             # no longer ship; Sable points it at llvm-ranlib the same way (.mise/config.toml).
-            echo "RANLIB_aarch64_linux_android=$ANDROID_HOME/ndk/$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib"
+            echo "RANLIB_${TARGET}_linux_android=$ANDROID_HOME/ndk/$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib"
             echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/$(pin ANDROID_BUILD_TOOLS_VERSION)"
           } >> "$GITHUB_ENV"
 
@@ -352,7 +352,8 @@ jobs:
           for file in "${files[@]}"; do
             [ -f "$file" ] || fail "$file is missing"
           done
-          feed="${files[-1]}"
+          # macOS has Bash 3.2, which knows no negative indices.
+          feed="${files[${#files[@]} - 1]}"
           if [[ "$feed" == *.yml ]]; then
             grep -qx "version: $VERSION" "$feed" || { cat "$feed"; fail "$feed is not for $VERSION"; }
             grep -qx "path: ${files[0]}" "$feed" || { cat "$feed"; fail "$feed does not point to ${files[0]}"; }
