@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import {
+  landing,
   AT_REST,
   scrollLag,
   shareBehind,
@@ -69,14 +70,21 @@ test('messages may be pulled apart but are not pushed into each other', () => {
   expect(withoutOverlap([-9, -4, 0, 0, 0], 2, 2)).toEqual([-9, -4, 0, 0, 0]);
 });
 
-test('a message that lags as far as it can when the chat stops comes back without shooting past', () => {
+test('a message that lags when the chat stops lands on its place at once, a little past it', () => {
   // Behind the scroll by its limit when the chat stopped at its end: below its place.
-  let lag: Lag = { offset: 18, speed: 0 };
-  let highest = 0;
+  let lag: Lag = { offset: 18, speed: landing(18) };
+  expect(lag.speed).toBeLessThan(0);
+  const offsets: number[] = [];
   for (let frame = 0; frame < 90; frame += 1) {
-    lag = springBack(lag, 1 / 60);
-    highest = Math.min(highest, lag.offset);
+    lag = springBack(lag, 1 / 120);
+    offsets.push(lag.offset);
   }
-  expect(highest).toBeGreaterThan(-3);
+  // It moves on in the first frame already, instead of standing still and creeping back.
+  expect(18 - (offsets[0] ?? 18)).toBeGreaterThan(2);
+  // It is at its place within a tenth of a second, goes a little past it, and comes to rest.
+  expect(offsets.findIndex((offset) => offset <= 0.5)).toBeLessThan(12);
+  const furthest = Math.min(...offsets);
+  expect(furthest).toBeLessThan(-0.5);
+  expect(furthest).toBeGreaterThan(-4);
   expect(Math.abs(lag.offset)).toBeLessThan(0.5);
 });

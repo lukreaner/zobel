@@ -275,10 +275,41 @@ test('arriving at the end of the chat fast, the messages come to their places wi
     const seen = await watching;
     expect(seen.atEnd).toBe(true);
     // Behind the scroll while the chat glides, a message is below its place. When the chat
-    // stops, its spring brings it back, and not on past its place: all of them shooting past
+    // stops, it lands on its place and only a little past it: all of them shooting far past
     // together looked as if the chat jumped.
     expect(seen.below).toBeGreaterThan(3);
-    expect(seen.above).toBeGreaterThan(-3);
+    expect(seen.above).toBeGreaterThan(-5);
   }).toPass({ timeout: 40_000 });
   await expect.poll(() => offPlace(page), { timeout: 5000 }).toBe(0);
+});
+
+test('the app scrolling the chat by itself does not swing the messages', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await me.createRoom({ name: `Ruhe ${String(Date.now())}` });
+  for (let index = 0; index < 30; index += 1) {
+    await me.sendMessage(
+      roomId,
+      `Ruhe ${String(index)} ${'und noch etwas Text '.repeat(index % 3)}`
+    );
+  }
+  await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
+  await expect(page.getByText(/^Ruhe 2\d/).first()).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running')
+  );
+  // As when the app takes rows out of the list a moment after a glide and puts the position
+  // right, or keeps the newest message in view: the position changes, and no finger moved it.
+  const watching = watchSwing(page);
+  await page.evaluate(async () => {
+    const feed = document.querySelector('[role="feed"]');
+    if (!feed) return;
+    for (let step = 0; step < 6; step += 1) {
+      feed.scrollTop -= 40;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  });
+  expect((await watching).most).toBe(0);
 });

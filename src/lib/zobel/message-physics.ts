@@ -30,7 +30,18 @@ export function spring(swingsPerSecond: number, damping: number): Spring {
 }
 
 /** The spring that pulls a row back: about two and a half swings a second, soon at rest. */
-const ROW_SPRING = spring(2.4, 0.72);
+const ROW_SWINGS_PER_SECOND = 2.4;
+const ROW_SPRING = spring(ROW_SWINGS_PER_SECOND, 0.72);
+/**
+ * How fast a message goes on toward its place when the chat stops at its end: this many times
+ * what its spring would give it at once. Left at rest there, the messages stood still for a
+ * moment after the list did and then crept back; with this they carry on at once, are back in
+ * some seventy milliseconds and go a couple of pixels past their places, which makes the stop
+ * feel like a landing. Much more, and they all shot past together, as if the chat jumped.
+ */
+const LANDING = 1.5;
+/** A scroll this soon after one that a finger or a wheel made is still that glide. */
+const STILL_GLIDING_MS = 160;
 const LONGEST_STEP_S = 0.008;
 /** A scroll counts as going on for this long after the browser last reported one. */
 const STILL_SCROLLING_MS = 150;
@@ -67,6 +78,14 @@ export function scrollLag(
   const { gain, limit } = STRENGTH[strength];
   const offset = clamp(lag.offset + scrolledPx * shareBehind(distancePx) * gain, -limit, limit);
   return { offset, speed: lag.speed };
+}
+
+/**
+ * The speed a message that lags `offset` pixels behind goes on with toward its place when the
+ * chat stops at its start or end.
+ */
+export function landing(offset: number): number {
+  return -LANDING * 2 * Math.PI * ROW_SWINGS_PER_SECOND * offset;
 }
 
 /** The lag `seconds` later, with the spring pulling the row back to its place. */
@@ -193,12 +212,17 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   let lastTop = top;
   let lastTime = 0;
   let scrolledAt = 0;
+  let end = viewport.scrollHeight - view;
+  let touching = false;
+  /** When the list last moved because of a finger or a wheel, a glide after them included. */
+  let drivenAt = -Infinity;
 
   const measure = (): void => {
     const next = new Map<Element, Row>();
     viewTop = viewport.getBoundingClientRect().top;
     view = viewport.clientHeight;
     top = viewport.scrollTop;
+    end = viewport.scrollHeight - view;
     listTop = list.getBoundingClientRect().top - viewTop + top;
     for (const element of list.children) {
       if (!(element instanceof HTMLElement)) continue;
@@ -263,11 +287,12 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     // Only when the list changed without changing its size, which the resize observer misses.
     if (stale) measure();
 
-    // Arriving at the start or the end of the chat, the browser stops the list dead. The
-    // messages are still behind it by as much as the speed put them, and their springs pull them
-    // on in the direction they were going, which is what makes the stop look like one. Nothing
-    // is added to that: pushed on as well, they shot past their places, all together, and the
-    // whole chat seemed to jump.
+    // Arriving at the start or the end of the chat, the browser stops the list dead, with the
+    // messages still behind it by as much as the speed put them. They carry on toward their
+    // places at once (`landing`), which is what makes the stop look like one.
+    const landed =
+      scrolled !== 0 &&
+      ((top <= 0.5 && top - scrolled > 0.5) || (top >= end - 0.5 && top - scrolled < end - 0.5));
     const from = finger ?? view / 2;
     // The scroll itself keeps this going: a frame that sees no movement must not end it, or the
     // next one would start over with nothing to compare its position to.
@@ -286,7 +311,10 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
         nearest = index;
       }
       const pushed = scrolled === 0 ? row.lag : scrollLag(row.lag, scrolled, distance, strength);
-      row.lag = springBack(pushed, seconds);
+      row.lag = springBack(
+        landed ? { offset: pushed.offset, speed: landing(pushed.offset) } : pushed,
+        seconds
+      );
       if (resting(row.lag)) row.lag = scrolled === 0 ? AT_REST : row.lag;
       else moving = true;
       return row.lag.offset;
@@ -300,10 +328,22 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   };
 
   // Before the timeline's own listener, which changes the page: here the position costs nothing.
+  //
+  // Only a scroll that a finger or a wheel made, or the glide after them, moves the messages.
+  // The app scrolls the chat too: when it takes rows it no longer needs out of the list, a
+  // moment after a glide, and puts the position right; when the list grows at its end and it
+  // keeps the newest message in view. Taken for a scroll, that made every message jump down and
+  // back up again after the chat had come to rest.
   const scrolled = (event: Event): void => {
     if (event.target !== viewport) return;
+    const now = performance.now();
+    const height = viewport.scrollHeight - viewport.clientHeight;
+    const driven = touching || now - drivenAt < STILL_GLIDING_MS;
+    if (!driven || height !== end) skip = true;
+    else drivenAt = now;
+    end = height;
     top = viewport.scrollTop;
-    scrolledAt = performance.now();
+    scrolledAt = now;
     if (frame !== 0) return;
     // The first move of a scroll is lost to this, a few pixels that nothing would show.
     lastTop = top;
@@ -313,10 +353,14 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
 
   const touched = (event: TouchEvent): void => {
     const touch = event.touches.item(0);
-    if (touch) finger = touch.clientY - viewTop;
+    touching = touch !== null;
+    if (!touch) return;
+    finger = touch.clientY - viewTop;
+    drivenAt = performance.now();
   };
   const wheeled = (event: WheelEvent): void => {
     finger = event.clientY - viewTop;
+    drivenAt = performance.now();
   };
 
   const changed = new MutationObserver(() => {
@@ -335,6 +379,8 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   document.addEventListener('scroll', scrolled, { capture: true, passive: true });
   viewport.addEventListener('touchstart', touched, { passive: true });
   viewport.addEventListener('touchmove', touched, { passive: true });
+  viewport.addEventListener('touchend', touched, { passive: true });
+  viewport.addEventListener('touchcancel', touched, { passive: true });
   viewport.addEventListener('wheel', wheeled, { passive: true });
   return () => {
     cancelAnimationFrame(frame);
@@ -343,6 +389,8 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     document.removeEventListener('scroll', scrolled, { capture: true });
     viewport.removeEventListener('touchstart', touched);
     viewport.removeEventListener('touchmove', touched);
+    viewport.removeEventListener('touchend', touched);
+    viewport.removeEventListener('touchcancel', touched);
     viewport.removeEventListener('wheel', wheeled);
     rest();
   };

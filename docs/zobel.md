@@ -517,13 +517,17 @@ in the table above.
     also builds the messages, so it can stutter on a busy phone, hence the strengths. A frame
     only writes: positions are read in the resize observer and in the scroll event's capture
     phase, when the browser has them at hand, and a row keeps its `translate` until everything is
-    at rest, because giving it and taking it away each cost a layout. At the start and the end of
-    the chat the browser stops the scroll dead, and the messages, still behind it, are pulled on
-    to their places by their springs. Nothing is added to that: a fast glide has every message as
-    far behind as it may be, and pushed on as well (as Zobel did up to 0.15), they all shot past
-    their places together and the chat seemed to jump. A frame moves the springs by 20 ms at
-    most, so that a late frame, as when the page is busy the moment the chat arrives, slows them
-    down instead of making them jump. `timelineMotion` in `list-motion.ts` starts it together
+    at rest, because giving it and taking it away each cost a layout. Only a scroll that a
+    finger or a wheel made, or the glide after them, moves the messages. The app scrolls the
+    chat too: a moment after a glide it takes rows it no longer needs out of the list and puts
+    the position right, and it keeps the newest message in view when the list grows. Taken for
+    scrolls, those made every message jump down and back up after the chat had come to rest
+    (Zobel 0.15.1). At the start and the end of the chat the browser stops the scroll dead, with
+    the messages still behind it; they carry on toward their places at once (`landing()`), are
+    there in some seventy milliseconds and go a couple of pixels past them. Left at rest they
+    stood still and crept back, which felt dead; given the speed of the glide as well (up to
+    0.15.0), they all shot far past together, as if the chat jumped. A frame moves the springs
+    by 20 ms at most, so that a late frame slows them down instead of making them jump. `timelineMotion` in `list-motion.ts` starts it together
     with the fades.
   - The list of chats stretches at its ends. The page has `overscroll-behavior: none`, and a
     list that passes a pull at its end on to the page gets no effect of its own, so it stopped
