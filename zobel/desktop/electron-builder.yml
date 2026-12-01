@@ -1,5 +1,6 @@
-# Zobel's Linux desktop app: Sable's Electron package under Zobel's name, icon and identity,
-# as an AppImage that updates itself from Zobel's GitHub releases.
+# Zobel's desktop app: Sable's Electron package under Zobel's name, icon and identity. On Linux an
+# AppImage and on Windows an installer, both updating themselves from Zobel's GitHub releases; on
+# macOS a disk image (signed ad hoc, so without updates of its own).
 # scripts/zobel/desktop-build.mjs builds it; paths are relative to electron/, as in Sable's files.
 extends: file:./electron-builder.yml
 appId: io.github.lukreaner.zobel
@@ -27,7 +28,23 @@ linux:
   artifactName: zobel-${version}-${arch}.${ext}
   executableName: zobel
   icon: ../zobel/desktop/icon.png
+win:
+  artifactName: zobel-${version}-${arch}.${ext}
+  icon: ../zobel/desktop/icon.ico
+nsis:
+  installerIcon: ../zobel/desktop/icon.ico
+  uninstallerIcon: ../zobel/desktop/icon.ico
+  installerHeader: ../zobel/desktop/nsis-header.bmp
+  installerSidebar: ../zobel/desktop/nsis-sidebar.bmp
+mac:
+  artifactName: zobel-${version}-${arch}.${ext}
+  icon: ../zobel/desktop/icon.icns
+  extendInfo:
+    NSCameraUsageDescription: Zobel needs camera access for video calls, photos and videos.
+    NSMicrophoneUsageDescription: Zobel needs microphone access for calls and videos.
+    NSAudioCaptureUsageDescription: Zobel captures system audio when sharing your screen with sound.
+    NSLocalNetworkUsageDescription: Zobel connects to homeservers and call servers on your local network.
 # electron-builder joins lists instead of replacing them, so this clears Sable's list and
-# scripts/zobel/desktop-build.mjs sets it again with Zobel's tray icon. The script also builds
-# only the AppImage, the one Linux package that updates itself.
+# scripts/zobel/desktop-build.mjs sets it again with Zobel's tray icons. The script also picks the
+# packages: the AppImage (the one Linux package that updates itself), the NSIS installer and the DMG.
 extraResources: ~

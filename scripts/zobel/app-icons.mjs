@@ -4,6 +4,7 @@
 //
 //   node scripts/zobel/app-icons.mjs
 //   node scripts/zobel/app-icons.mjs --notification-only   # only the status bar icon
+//   node scripts/zobel/app-icons.mjs --platforms-only      # only desktop and iOS (zobel/desktop, zobel/ios)
 //
 // Needs Playwright's Chromium (`pnpm exec playwright install chromium`) to render the SVGs.
 // It uses the generator of tauri-plugin-app-icon, the plugin Sable switches icons with, at the
@@ -27,6 +28,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 
 const root = resolve(import.meta.dirname, '../..');
 const tauri = join(root, 'src-tauri');
@@ -191,9 +193,173 @@ async function writeNotificationIcon() {
   }
 }
 
+/** iOS's app icon files, named as `tauri ios init` names them in AppIcon.appiconset. */
+const IOS_ICON = /^AppIcon-.*\.png$/;
+
+/**
+ * Writes the main icon for the other platforms the release builds:
+ * - zobel/desktop: icon.png (Linux), icon.ico (Windows), icon.icns (macOS) as a rounded tile on
+ *   nothing, and the Windows installer's header and sidebar, which show Sable's logo otherwise;
+ * - zobel/ios: the app icon set, filling the square (iOS rounds the corners itself).
+ */
+async function writePlatformIcons(temporary) {
+  const { chromium } = await import('@playwright/test');
+  const svg = readFileSync(mainIcon.source, 'utf8').replace(
+    '<svg ',
+    '<svg width="100%" height="100%" style="display:block" '
+  );
+  const desktop = join(root, 'zobel/desktop');
+  const installer = join(tauri, 'icons/installer');
+  const square = join(temporary, 'square.png');
+  const tile = join(temporary, 'tile.png');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
+    await page.setContent(`<body style="margin:0">${svg}</body>`);
+    await page.screenshot({ path: square });
+    // The same tile as the Linux icon so far: a small margin and round corners.
+    await page.setContent(
+      `<body style="margin:0;background:none"><div style="margin:32px;width:960px;height:960px;border-radius:184px;overflow:hidden">${svg}</div></body>`
+    );
+    await page.screenshot({ path: tile, omitBackground: true });
+
+    // Sable's installer images with the logo painted over in their background colour.
+    const dataUrl = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
+    const images = [
+      { name: 'nsis-header', width: 150, height: 57, x: 95, y: 1, size: 55 },
+      { name: 'nsis-sidebar', width: 164, height: 314, x: 32, y: 72, size: 100 },
+    ];
+    for (const image of images) {
+      const shot = await browser.newPage({
+        viewport: { width: image.width, height: image.height },
+      });
+      await shot.setContent(
+        `<body style="margin:0"><canvas width="${String(image.width)}" height="${String(image.height)}"></canvas></body>`
+      );
+      const png = await shot.evaluate(
+        async ({ background, icon, image }) => {
+          const load = (src) =>
+            new Promise((resolve, reject) => {
+              const element = new Image();
+              element.onload = () => resolve(element);
+              element.onerror = reject;
+              element.src = src;
+            });
+          const canvas = document.querySelector('canvas');
+          const context = canvas.getContext('2d');
+          context.drawImage(await load(background), 0, 0);
+          // The colour right of the logo, where nothing else is drawn.
+          const [r, g, b] = context.getImageData(image.width - 1, image.height - 2, 1, 1).data;
+          context.fillStyle = `rgb(${String(r)} ${String(g)} ${String(b)})`;
+          context.fillRect(image.x - 4, image.y, image.size + 8, image.size);
+          context.drawImage(await load(icon), image.x, image.y, image.size, image.size);
+          return canvas.toDataURL('image/png');
+        },
+        {
+          background: dataUrl(join(installer, `${image.name}.bmp`), 'image/bmp'),
+          icon: dataUrl(tile, 'image/png'),
+          image,
+        }
+      );
+      writeFileSync(join(desktop, `${image.name}.bmp`), toBmp(png.split(',')[1], image));
+      await shot.close();
+    }
+  } finally {
+    await browser.close();
+  }
+
+  const generated = join(temporary, 'platforms');
+  run('pnpm', ['tauri', 'icon', tile, '--output', join(generated, 'desktop')], { cwd: root });
+  run('pnpm', ['tauri', 'icon', square, '--output', join(generated, 'ios')], { cwd: root });
+  cpSync(tile, join(desktop, 'icon.png'));
+  for (const name of ['icon.ico', 'icon.icns']) {
+    cpSync(join(generated, 'desktop', name), join(desktop, name));
+  }
+  const ios = join(root, 'zobel/ios/AppIcon');
+  rmSync(ios, { recursive: true, force: true });
+  mkdirSync(ios, { recursive: true });
+  for (const name of readdirSync(join(generated, 'ios/ios'))) {
+    if (IOS_ICON.test(name)) cpSync(join(generated, 'ios/ios', name), join(ios, name));
+  }
+}
+
+/** A 24-bit BMP, the format NSIS takes, from a PNG of the given size. */
+function toBmp(base64Png, { width, height }) {
+  const rgba = decodePng(Buffer.from(base64Png, 'base64'), width, height);
+  const rowSize = Math.ceil((width * 3) / 4) * 4;
+  const bmp = Buffer.alloc(54 + rowSize * height);
+  bmp.write('BM', 0, 'latin1');
+  bmp.writeUInt32LE(bmp.length, 2);
+  bmp.writeUInt32LE(54, 10);
+  bmp.writeUInt32LE(40, 14);
+  bmp.writeInt32LE(width, 18);
+  bmp.writeInt32LE(height, 22);
+  bmp.writeUInt16LE(1, 26);
+  bmp.writeUInt16LE(24, 28);
+  bmp.writeUInt32LE(rowSize * height, 34);
+  for (let y = 0; y < height; y += 1) {
+    const row = 54 + (height - 1 - y) * rowSize;
+    for (let x = 0; x < width; x += 1) {
+      const from = (y * width + x) * 4;
+      bmp[row + x * 3] = rgba[from + 2];
+      bmp[row + x * 3 + 1] = rgba[from + 1];
+      bmp[row + x * 3 + 2] = rgba[from];
+    }
+  }
+  return bmp;
+}
+
+/** The pixels of a non-interlaced 8-bit RGBA PNG, as the browser's canvas writes it. */
+function decodePng(png, width, height) {
+  const chunks = [];
+  for (let offset = 8; offset < png.length;) {
+    const length = png.readUInt32BE(offset);
+    const type = png.toString('latin1', offset + 4, offset + 8);
+    if (type === 'IHDR' && (png[offset + 16] !== 8 || png[offset + 17] !== 6 || png[offset + 20])) {
+      throw new Error('Expected a non-interlaced 8-bit RGBA PNG');
+    }
+    if (type === 'IDAT') chunks.push(png.subarray(offset + 8, offset + 8 + length));
+    offset += length + 12;
+  }
+  const raw = inflateSync(Buffer.concat(chunks));
+  const stride = width * 4;
+  const pixels = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let i = 0; i < stride; i += 1) {
+      const left = i >= 4 ? pixels[y * stride + i - 4] : 0;
+      const up = y > 0 ? pixels[(y - 1) * stride + i] : 0;
+      const upLeft = y > 0 && i >= 4 ? pixels[(y - 1) * stride + i - 4] : 0;
+      let predicted = 0;
+      if (filter === 1) predicted = left;
+      else if (filter === 2) predicted = up;
+      else if (filter === 3) predicted = (left + up) >> 1;
+      else if (filter === 4) {
+        const p = left + up - upLeft;
+        const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - upLeft)];
+        predicted = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+      }
+      pixels[y * stride + i] = (line[i] + predicted) & 0xff;
+    }
+  }
+  return pixels;
+}
+
 // `--notification-only` redraws just that icon, without the tools the launcher icons need.
 if (process.argv.includes('--notification-only')) {
   await writeNotificationIcon();
+  process.exit(0);
+}
+
+// `--platforms-only` redraws the desktop and iOS icons, without the Android generator.
+if (process.argv.includes('--platforms-only')) {
+  const temporary = mkdtempSync(join(tmpdir(), 'zobel-platform-icons-'));
+  try {
+    await writePlatformIcons(temporary);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
   process.exit(0);
 }
 
@@ -206,6 +372,7 @@ try {
   );
   writeMainIcon(main, mono, temporary);
   await writeNotificationIcon();
+  await writePlatformIcons(temporary);
 
   // The generator also rewrites the manifest; let it write a copy, and write the real one below
   // with every icon, so Sable's aliases stay.

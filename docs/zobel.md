@@ -297,10 +297,15 @@ in the table above.
     `release` build types, whose resources win over `main`'s, so Zobel's build uses it for the
     launcher and the splash screen while Sable's files stay as they are;
   - runs the plugin's generator for Zobel's other icons only, so Sable's resources stay untouched,
-    and writes the manifest's aliases with Zobel's before Sable's.
+    and writes the manifest's aliases with Zobel's before Sable's;
+  - writes the main icon for the other platforms the release builds: `zobel/desktop/icon.png`,
+    `icon.ico` and `icon.icns` (a rounded tile), the Windows installer's header and sidebar
+    (`nsis-*.bmp`, Sable's with Zobel's icon in place of Sable's logo) and the iOS icon set in
+    `zobel/ios/AppIcon` (filling the square; iOS rounds it).
 
   ```sh
-  node scripts/zobel/app-icons.mjs   # then commit zobel/android/res, the manifest and res/mipmap-*
+  node scripts/zobel/app-icons.mjs   # then commit zobel/android/res, zobel/desktop, zobel/ios, the manifest and res/mipmap-*
+  node scripts/zobel/app-icons.mjs --platforms-only   # only zobel/desktop and zobel/ios
   ```
 
   Run it after changing Zobel's icons, and after a merge from Sable that rewrote the aliases
@@ -308,8 +313,8 @@ in the table above.
   the release workflow runs, fails then). To add an icon, put its SVG (512×512, filling the square;
   launchers cut off the corners, so keep the motif inside a circle of radius 205 around the
   centre) into `src/lib/zobel/app-icons`, list it in `icons.json` with an ID starting `zobel_`, and
-  name it under `zobel.appIcons` in `src/lib/zobel/locales`. iOS is left out: Zobel builds no iOS
-  app.
+  name it under `zobel.appIcons` in `src/lib/zobel/locales`. Zobel's other icons are Android's
+  only: the iOS app has Zobel's main icon, and its icon picker still offers Sable's.
 
 - **The app starts with the list of chats on a phone.** Sable's setting "Restore last viewed
   room" (Sidebar, on by default) reopens the last chat when the app starts, which on a phone covers
@@ -698,7 +703,8 @@ from Zobel: the release takes them from Sable's `CHANGELOG.md` and `.changeset`.
 In GitHub, open **Actions → Release → Run workflow** on `main`. With **bump** at `auto` the
 version follows the change files: a `major` file makes the next major version, a `minor` file
 the next minor version, anything else a patch. **version** sets it exactly instead. With
-**dry run** ticked the workflow only builds the APK and shows the notes in the run's summary.
+**dry run** ticked the workflow only builds the apps and shows the notes and the files in the
+run's summary; the files are the run's artifact `release-files`.
 
 The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
 
@@ -707,18 +713,32 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
    files, the Sable releases merged since the last Zobel release, and Sable's change sets that
    are merged but not yet in a Sable release. The same goes into `changelog.json`, the
    changelog the app shows, with this release as its newest;
-2. builds the Android app for 64-bit ARM with that `changelog.json` in place of
-   `zobel/changelog.json`, signs it, and checks it is called Zobel and has Zobel's
-   application ID;
+2. builds the Android app for 64-bit ARM (phones) and x86_64 (emulators, Chromebooks, Waydroid)
+   with that `changelog.json` in place of `zobel/changelog.json`, signs both, and checks they
+   are called Zobel and have Zobel's application ID;
 3. moves the change files into [`zobel/CHANGELOG.md`](../zobel/CHANGELOG.md), writes
    [`zobel/changelog.json`](../zobel/changelog.json), commits both onto the built commit, tags
    it and merges it into `main`;
-4. builds the Linux desktop app with the same `changelog.json` as an AppImage, and checks its
-   version and update feed (see [The desktop app as Zobel](#the-desktop-app-as-zobel));
-5. publishes the GitHub release with the notes, the APK, `latest.json`, the AppImage and
-   `latest-linux.yml`. The app's update check in Settings → About reads `latest.json` from the
-   latest release, the desktop app `latest-linux.yml`;
-6. uploads the APK to Firebase App Distribution with the notes as plain text.
+4. builds the web app once with the same `changelog.json`, and from it the desktop app on six
+   runners (Linux, Windows and macOS, each for x64 and arm64) and the iOS app, and checks their
+   names, versions and update feeds (see [The desktop app as Zobel](#the-desktop-app-as-zobel)
+   and [The iOS app as Zobel](#the-ios-app-as-zobel)). The `assemble` job merges the two
+   Windows feeds into one `latest.yml`;
+5. publishes the GitHub release with the notes, `latest.json` and these files:
+
+   | File                                              | For                                                       |
+   | ------------------------------------------------- | --------------------------------------------------------- |
+   | `zobel-<v>-android-arm64.apk`                     | Android phones and tablets                                |
+   | `zobel-<v>-android-x86_64.apk`                    | Android on x86_64 (emulator, Chromebook)                  |
+   | `zobel-<v>-x86_64.AppImage`, `-arm64.AppImage`    | Linux; feeds `latest-linux.yml`, `latest-linux-arm64.yml` |
+   | `zobel-<v>-x64.exe`, `-arm64.exe` (+ `.blockmap`) | Windows installer; feed `latest.yml`                      |
+   | `zobel-<v>-x64.dmg`, `-arm64.dmg`                 | macOS (Intel, Apple silicon)                              |
+   | `zobel-<v>-ios-unsigned.ipa`                      | iPhone and iPad, for sideloading                          |
+
+   The app's update check in Settings → About reads `latest.json` from the latest release, the
+   desktop app its feed;
+
+6. uploads the arm64 APK to Firebase App Distribution with the notes as plain text.
 
 If the Firebase upload fails, the GitHub release is already out: fix the cause and use
 **Re-run failed jobs**, which only repeats the upload.
@@ -749,25 +769,65 @@ Sable's desktop app is Electron. [`scripts/zobel/desktop-build.mjs`](../scripts/
 builds it with Sable's own `electron/build.mjs` and electron-builder, but with
 [`zobel/desktop/electron-builder.yml`](../zobel/desktop/electron-builder.yml) on top of
 Sable's configuration: the name Zobel, the identifier `io.github.lukreaner.zobel` (the Android
-app's), Zobel's icon in the launcher and the tray, and only the AppImage for x86_64. Its data
-lives in `~/.local/share/io.github.lukreaner.zobel` and `~/.config/io.github.lukreaner.zobel.electron`,
-apart from an installed Sable. The icon `zobel/desktop/icon.png` is the main app icon
-(`src/lib/zobel/app-icons/sticker.svg`) with rounded corners, rendered at 512 × 512 pixels.
+app's), Zobel's icon in the launcher, the tray and the Windows installer, Zobel's name in the
+macOS permission prompts, and one package per system: the AppImage on Linux, the NSIS installer
+on Windows and a DMG on macOS. Its data lives apart from an installed Sable's (on Linux in
+`~/.local/share/io.github.lukreaner.zobel` and `~/.config/io.github.lukreaner.zobel.electron`).
+The icons in `zobel/desktop` come from `scripts/zobel/app-icons.mjs`.
 
-The AppImage updates itself with Sable's updater (electron-updater): it reads
-`latest-linux.yml` from `https://github.com/lukreaner/zobel/releases/latest/download/`, set in
-`electron/src/updater.ts` and in the package's `app-update.yml`. Sable's update channel setting
-(stable or nightly) leads to the same feed, as Zobel has one. The feed needs the repository to
-stay public.
+The native core is Rust compiled for the machine that builds it, so the workflow builds each
+system and architecture on a runner of its own (`ubuntu-24.04`, `ubuntu-24.04-arm`,
+`windows-latest`, `windows-11-arm`, `macos-26-intel`, `macos-latest`), as Sable's own GitHub
+workflow does.
 
-Locally, after `pnpm build`: `node scripts/zobel/desktop-build.mjs --version 0.0.1`. That needs
-what Sable's Electron build needs, Rust, libclang and the headers of libpipewire, and writes
-`electron/release/zobel-<version>-x86_64.AppImage`.
+The AppImage and the Windows app update themselves with Sable's updater (electron-updater): they
+read `latest-linux.yml`, `latest-linux-arm64.yml` or `latest.yml` from
+`https://github.com/lukreaner/zobel/releases/latest/download/`, set in `electron/src/updater.ts`
+and in the package's `app-update.yml`. Windows has one feed for both architectures; the updater
+takes the installer with its architecture in the name. Sable's update channel setting (stable or
+nightly) leads to the same feed, as Zobel has one. The feeds need the repository to stay public.
+
+**macOS without updates.** Zobel has no Apple developer certificate, so the Mac app is only
+signed ad hoc (Sable's `electron/after-pack.mjs` does that when no identity is set). macOS
+installs an update only when it is signed by the same developer as the running app, so the
+build sets `autoUpdate: false` and the app neither offers nor checks for updates; a new version
+is installed by downloading the new DMG. Because the app is not notarised, macOS refuses to open
+it the first time: open it with right-click → **Open**, or allow it under **System Settings →
+Privacy & Security → Open Anyway**; if macOS calls it damaged, run
+`xattr -dr com.apple.quarantine /Applications/Zobel.app` once.
+
+**Windows without a certificate.** The installer is not signed either, so SmartScreen warns
+before the first install (**More info → Run anyway**). Updates install without asking again.
+
+Locally, after `pnpm build`: `node scripts/zobel/desktop-build.mjs --version 0.0.1 [--arch arm64]`
+on the system to build for. That needs what Sable's Electron build needs (Rust, and on Linux
+libclang and the headers of libpipewire; on Windows Strawberry Perl for OpenSSL) and writes the
+package to `electron/release`.
 
 To install it on Linux, download the AppImage once from the latest release, make it executable
 and start it, or add it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) for a
-menu entry. Updates then arrive through Settings → About. Only the AppImage updates itself:
-the Flatpak, deb and rpm packages and Sable's AUR package are still Sable.
+menu entry. Updates then arrive through Settings → About. The Flatpak, deb and rpm packages and
+Sable's AUR package are still Sable.
+
+### The iOS app as Zobel
+
+[`scripts/zobel/ios-build.mjs`](../scripts/zobel/ios-build.mjs) builds Sable's iOS project
+(`src-tauri/ios-project.yml`, an app with notification, share and screen broadcast extensions)
+on a Mac runner with Zobel's name, the identifier `io.github.lukreaner.zobel` and Zobel's icon:
+it merges them over Sable's configuration through `TAURI_CONFIG`, writes a copy of the project
+template with Zobel's name in the permission prompts, runs `tauri ios init`, puts
+`zobel/ios/AppIcon` into the app's icon set and builds. One app serves iPhone and iPad.
+
+Zobel has no Apple developer account, so the app is **unsigned**: the build switches signing off
+for every target (`XCODE_XCCONFIG_FILE`), lets Xcode archive the app, and packs the archive's
+app into `zobel-<version>-ios-unsigned.ipa` (exporting an IPA the usual way needs a signature).
+iPhones only run signed apps, so it is installed with a sideloading tool that signs it with the
+user's own Apple ID: [AltStore](https://altstore.io) or [SideStore](https://sidestore.io)
+(which also refresh the signature every 7 days, the limit for a free Apple ID) or
+[Sideloadly](https://sideloadly.io). With a free Apple ID the extensions' app groups and push
+notifications may not work, as Apple only grants those to paid accounts. TestFlight and the App
+Store need a paid Apple developer account (99 USD a year); Sable's own workflow shows the
+signing steps that would then be added (`.forgejo/workflows/tauri-build.yml`, job `ios`).
 
 ### What the workflow needs
 
@@ -815,12 +875,13 @@ in the email.
 
 - **Services.** `static/config.json` is unchanged: push notifications, link previews, the
   GIF proxy, the theme catalogue and supporter badges are Sable's.
-- **Desktop and iOS apps.** Their names, app identifiers, URL schemes and packaging are
-  untouched, so a native build made from this repository is still "Sable". The Android app is
-  built as Zobel only through `scripts/zobel/android-build.sh` (see
-  [Releases](#the-android-app-as-zobel)), the Linux AppImage only through
-  `scripts/zobel/desktop-build.mjs` ([The desktop app as Zobel](#the-desktop-app-as-zobel));
-  `pnpm android:build` and `pnpm --dir electron package` alone still build Sable. Only the
-  desktop app's update feed is Zobel's in every build.
+- **Native app configuration.** The app names, identifiers and packaging in Sable's files are
+  untouched, so a native build made from this repository with Sable's commands is still
+  "Sable". The Android app is built as Zobel only through `scripts/zobel/android-build.sh` (see
+  [Releases](#the-android-app-as-zobel)), the desktop apps only through
+  `scripts/zobel/desktop-build.mjs` ([The desktop app as Zobel](#the-desktop-app-as-zobel)) and
+  the iOS app only through `scripts/zobel/ios-build.mjs`; `pnpm android:build`,
+  `pnpm --dir electron package` and `pnpm tauri ios build` alone still build Sable. Only the
+  desktop app's update feed is Zobel's in every build. The URL schemes are Sable's everywhere.
 - **Internal names.** Crates (`sable-*`), the package name, CSS and storage keys keep their
   names. Renaming them would conflict with nearly every Sable update.

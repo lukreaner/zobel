@@ -1,9 +1,10 @@
 name: Release
 
-# Started by hand (Actions → Release → Run workflow). Builds the Android app and the Linux
-# desktop app (an AppImage that updates itself from the latest release) from main, writes the
-# changelog, tags and publishes a GitHub release and hands the APK to Firebase App
-# Distribution. docs/zobel.md describes the secrets it needs.
+# Started by hand (Actions → Release → Run workflow). Builds Zobel from main for every platform:
+# Android (arm64, x86_64), Linux (AppImage, x64 and arm64), Windows (installer, x64 and arm64) and
+# macOS (DMG, x64 and arm64), all updating themselves except on macOS, and iOS/iPadOS (an unsigned
+# IPA for sideloading). Then writes the changelog, tags and publishes a GitHub release and hands
+# the arm64 APK to Firebase App Distribution. docs/zobel.md describes the secrets it needs.
 
 on:
   workflow_dispatch:
@@ -86,14 +87,24 @@ jobs:
           retention-days: 30
 
   android:
-    name: Build the Android app
+    name: Android ${{ matrix.name }}
     needs: prepare
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # arm64: phones and tablets. x86_64: emulators, Chromebooks and Waydroid on PCs.
+        include:
+          - { name: arm64, target: aarch64, flavor: arm64 }
+          - { name: x86_64, target: x86_64, flavor: x86_64 }
     timeout-minutes: 150
     permissions:
       contents: read
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
+      TARGET: ${{ matrix.target }}
+      FLAVOR: ${{ matrix.flavor }}
+      APK_NAME: ${{ matrix.name }}
       CARGO_INCREMENTAL: 0
       CARGO_TERM_COLOR: always
       NODE_OPTIONS: --max-old-space-size=6144
@@ -160,7 +171,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y libclang-dev
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" \
-            --profile minimal --target wasm32-unknown-unknown,aarch64-linux-android
+            --profile minimal --target "wasm32-unknown-unknown,$TARGET-linux-android"
           pnpm install --frozen-lockfile
 
       - name: Set up signing
@@ -186,11 +197,11 @@ jobs:
             > src-tauri/gen/android/keystore.properties
 
       - name: Build the APK
-        run: scripts/zobel/android-build.sh --version "$VERSION" --target aarch64
+        run: scripts/zobel/android-build.sh --version "$VERSION" --target "$TARGET"
 
       - name: Check the APK
         run: |
-          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk/arm64/release -maxdepth 1 -name '*.apk')
+          mapfile -t apks < <(find "src-tauri/gen/android/app/build/outputs/apk/$FLAVOR/release" -maxdepth 1 -name '*.apk')
           [ "${#apks[@]}" -eq 1 ] || { echo "::error::Expected one APK, found ${#apks[@]}"; exit 1; }
           badging="$("$BUILD_TOOLS/aapt2" dump badging "${apks[0]}")"
           echo "$badging" | grep -E "^(package|application-label):"
@@ -200,32 +211,28 @@ jobs:
             || { echo "::error::The APK is not named Zobel"; exit 1; }
           mkdir apk
           if "$BUILD_TOOLS/apksigner" verify --print-certs "${apks[0]}"; then
-            cp "${apks[0]}" "apk/zobel-$VERSION-android-arm64.apk"
+            cp "${apks[0]}" "apk/zobel-$VERSION-android-$APK_NAME.apk"
           else
-            cp "${apks[0]}" "apk/zobel-$VERSION-android-arm64-unsigned.apk"
+            cp "${apks[0]}" "apk/zobel-$VERSION-android-$APK_NAME-unsigned.apk"
           fi
 
       - name: Keep the APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android
+          name: android-${{ matrix.name }}
           path: apk/*.apk
           if-no-files-found: error
           retention-days: 30
 
-  desktop:
-    name: Build the Linux desktop app
+  web:
+    name: Build the web app
     needs: prepare
-    # Sable builds its Linux packages on 24.04, so they run on older distributions too.
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
-      VERSION: ${{ needs.prepare.outputs.version }}
       VITE_APP_VERSION: ${{ needs.prepare.outputs.version }}
-      CARGO_INCREMENTAL: 0
-      CARGO_TERM_COLOR: always
     steps:
       - name: Check out Zobel
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -233,6 +240,7 @@ jobs:
           ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
 
+      # The app shows its changelog under Settings → About (see the Android job).
       - name: Download the notes
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -242,53 +250,277 @@ jobs:
       - name: Put this release into the app's changelog
         run: cp "$RUNNER_TEMP/release-notes/changelog.json" zobel/changelog.json
 
+      # Sable's own setup: toolchain, dependencies and the web app in dist.
+      - name: Set up and build the web app
+        uses: ./.github/actions/setup
+        with:
+          build: 'true'
+
+      # The desktop and iOS apps are built from these, as Sable's are.
+      - name: Keep the web app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          path: |
+            .svelte-kit/output
+            dist
+            src/generated/wasm
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop:
+    name: ${{ matrix.name }}
+    needs: [prepare, web]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      # The native core is compiled for the machine it runs on, so each system and architecture
+      # has a runner of its own, as in Sable's GitHub workflow (tauri-build.yml in Sable's main).
+      # Linux builds on 24.04 so that the AppImage runs on older distributions too.
+      matrix:
+        include:
+          - { name: Linux x64, id: linux-x64, runner: ubuntu-24.04, arch: x64 }
+          - { name: Linux arm64, id: linux-arm64, runner: ubuntu-24.04-arm, arch: arm64 }
+          - { name: Windows x64, id: windows-x64, runner: windows-latest, arch: x64 }
+          - { name: Windows arm64, id: windows-arm64, runner: windows-11-arm, arch: arm64 }
+          - { name: macOS x64, id: macos-x64, runner: macos-26-intel, arch: x64 }
+          - { name: macOS arm64, id: macos-arm64, runner: macos-latest, arch: arm64 }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      VITE_APP_VERSION: ${{ needs.prepare.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+      CARGO_INCREMENTAL: 0
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out Zobel
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+
+      - name: Download the web app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web
+
       - name: Install Linux build dependencies
+        if: ${{ runner.os == 'Linux' }}
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y build-essential libclang-dev libpipewire-0.3-dev pkg-config
           # The Electron binary links these even under ELECTRON_RUN_AS_NODE.
           sudo apt-get install --no-install-recommends -y libnss3 libgtk-3-0 libgbm1 libasound2t64
 
-      # Sable's own setup: toolchain, dependencies and the web app in dist.
-      - name: Set up and build the web app
+      - name: Set up the toolchain
         uses: ./.github/actions/setup
         with:
-          build: 'true'
           rust: 'true'
-          rust-cache-key: zobel-desktop
+          rust-cache-key: zobel-desktop-${{ matrix.id }}
+          install-mise-tools: 'false'
 
-      - name: Build the AppImage
-        run: node scripts/zobel/desktop-build.mjs --version "$VERSION"
+      - name: Build the desktop app
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            # Git Bash's perl lacks modules that OpenSSL's Configure loads (as in Sable's build).
+            perl='C:/Strawberry/perl/bin/perl.exe'
+            [ -f "$perl" ] || choco install strawberryperl --yes --no-progress
+            export OPENSSL_SRC_PERL="$perl"
+          fi
+          node scripts/zobel/desktop-build.mjs --version "$VERSION" --arch "$ARCH"
 
-      - name: Check the AppImage
+      - name: Check the package
         run: |
           cd electron/release
-          appimage="zobel-$VERSION-x86_64.AppImage"
-          [ -f "$appimage" ] || { echo "::error::$appimage is missing"; ls; exit 1; }
-          grep -qx "version: $VERSION" latest-linux.yml \
-            || { echo "::error::latest-linux.yml is not for $VERSION"; cat latest-linux.yml; exit 1; }
-          grep -qx "path: $appimage" latest-linux.yml \
-            || { echo "::error::latest-linux.yml does not point to $appimage"; cat latest-linux.yml; exit 1; }
-          grep -qx 'url: https://github.com/lukreaner/zobel/releases/latest/download' \
-            linux-unpacked/resources/app-update.yml \
-            || { echo "::error::The app reads another update feed"; exit 1; }
+          ls
+          fail() { echo "::error::$1"; exit 1; }
+          feed_url='url: https://github.com/lukreaner/zobel/releases/latest/download'
+          case "$RUNNER_OS-$ARCH" in
+            Linux-x64) files=("zobel-$VERSION-x86_64.AppImage" latest-linux.yml); unpacked=linux-unpacked ;;
+            Linux-arm64) files=("zobel-$VERSION-arm64.AppImage" latest-linux-arm64.yml); unpacked=linux-arm64-unpacked ;;
+            Windows-x64) files=("zobel-$VERSION-x64.exe" "zobel-$VERSION-x64.exe.blockmap" latest.yml); unpacked=win-unpacked ;;
+            Windows-arm64) files=("zobel-$VERSION-arm64.exe" "zobel-$VERSION-arm64.exe.blockmap" latest.yml); unpacked=win-arm64-unpacked ;;
+            macOS-x64) files=("zobel-$VERSION-x64.dmg"); unpacked=mac ;;
+            macOS-arm64) files=("zobel-$VERSION-arm64.dmg"); unpacked=mac-arm64 ;;
+            *) fail "No package for $RUNNER_OS $ARCH" ;;
+          esac
+          for file in "${files[@]}"; do
+            [ -f "$file" ] || fail "$file is missing"
+          done
+          feed="${files[-1]}"
+          if [[ "$feed" == *.yml ]]; then
+            grep -qx "version: $VERSION" "$feed" || { cat "$feed"; fail "$feed is not for $VERSION"; }
+            grep -qx "path: ${files[0]}" "$feed" || { cat "$feed"; fail "$feed does not point to ${files[0]}"; }
+            grep -qx "$feed_url" "$unpacked/resources/app-update.yml" || fail "The app reads another update feed"
+          else
+            app="$unpacked/Zobel.app"
+            [ "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = io.github.lukreaner.zobel ] \
+              || fail "The app is not io.github.lukreaner.zobel"
+            codesign --verify --deep --strict "$app" || fail "The app's ad hoc signature does not hold"
+          fi
           mkdir "$GITHUB_WORKSPACE/desktop"
-          cp "$appimage" latest-linux.yml "$GITHUB_WORKSPACE/desktop/"
+          cp "${files[@]}" "$GITHUB_WORKSPACE/desktop/"
+          # Both Windows builds write latest.yml; the assemble job merges them.
+          if [ "$RUNNER_OS" = Windows ]; then
+            mv "$GITHUB_WORKSPACE/desktop/latest.yml" "$GITHUB_WORKSPACE/desktop/latest-win-$ARCH.yml"
+          fi
 
       - name: Verify native core shutdown
+        if: ${{ runner.os != 'Windows' }}
         run: SABLE_NODE_ADDON="$PWD/electron/dist/sable_node.node" node --test crates/sable-node/tests/native-lifecycle.mjs
 
-      - name: Keep the AppImage
+      - name: Keep the package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop
+          name: desktop-${{ matrix.id }}
           path: desktop/
+          if-no-files-found: error
+          retention-days: 30
+
+  ios:
+    name: iOS and iPadOS
+    needs: [prepare, web]
+    runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      VITE_APP_VERSION: ${{ needs.prepare.outputs.version }}
+      TAURI_VITE_APP_VERSION: ${{ needs.prepare.outputs.version }}
+      CARGO_INCREMENTAL: 0
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out Zobel
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+
+      - name: Download the web app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web
+
+      # The native app runs the core natively, not in the browser's workers (as in Sable's build).
+      - name: Drop the browser core
+        run: rm -rf dist/_app/immutable/workers
+
+      - name: Set up the toolchain
+        uses: ./.github/actions/setup
+        with:
+          rust: 'true'
+          rust-cache-key: zobel-ios
+          install-mise-tools: 'false'
+
+      - name: Install iOS build tools
+        run: |
+          command -v pod > /dev/null || brew install cocoapods
+          rustup target add aarch64-apple-ios
+
+      # Unsigned: Zobel has no Apple developer account (docs/zobel.md says how to install it).
+      - name: Build the app
+        run: node scripts/zobel/ios-build.mjs --version "$VERSION"
+
+      - name: Check the app
+        run: |
+          ipa="src-tauri/gen/apple/build/zobel-$VERSION-ios-unsigned.ipa"
+          [ -f "$ipa" ] || { echo "::error::$ipa is missing"; exit 1; }
+          unzip -l "$ipa" | tail -n 1
+          unzip -p "$ipa" 'Payload/*.app/Info.plist' > "$RUNNER_TEMP/Info.plist"
+          read_plist() { plutil -extract "$1" raw -o - "$RUNNER_TEMP/Info.plist"; }
+          echo "$(read_plist CFBundleIdentifier) $(read_plist CFBundleShortVersionString) $(read_plist CFBundleDisplayName)"
+          [ "$(read_plist CFBundleIdentifier)" = io.github.lukreaner.zobel ] \
+            || { echo "::error::The app is not io.github.lukreaner.zobel"; exit 1; }
+          [ "$(read_plist CFBundleShortVersionString)" = "$VERSION" ] \
+            || { echo "::error::The app is not Zobel $VERSION"; exit 1; }
+          # 1 is the iPhone, 2 the iPad.
+          plutil -extract UIDeviceFamily json -o - "$RUNNER_TEMP/Info.plist"; echo
+          mkdir ios
+          cp "$ipa" ios/
+
+      - name: Keep the app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios
+          path: ios/
+          if-no-files-found: error
+          retention-days: 30
+
+  assemble:
+    name: Put the release together
+    needs: [prepare, android, desktop, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Check out the release scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/zobel
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.2
+
+      - name: Download the Android apps
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: android-*
+          merge-multiple: true
+          path: files
+
+      - name: Download the desktop apps
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: files
+
+      - name: Download the iOS app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios
+          path: files
+
+      # One Windows feed for both architectures; the app picks its own installer from it.
+      - name: Merge the Windows update feeds
+        run: |
+          cd files
+          node ../scripts/zobel/merge-update-feeds.mjs latest.yml latest-win-x64.yml latest-win-arm64.yml
+          rm latest-win-x64.yml latest-win-arm64.yml
+          cat latest.yml
+          {
+            echo "## Files of Zobel $VERSION"
+            echo
+            for file in *; do echo "- \`$file\` ($(du -h "$file" | cut -f1))"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: files/
           if-no-files-found: error
           retention-days: 30
 
   publish:
     name: Tag and publish on GitHub
-    needs: [prepare, android, desktop]
+    needs: [prepare, assemble]
     if: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -312,17 +544,11 @@ jobs:
         with:
           node-version: 24.22.2
 
-      - name: Download the APK
+      - name: Download the release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: android
-          path: apk
-
-      - name: Download the AppImage
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: desktop
-          path: desktop
+          name: release-files
+          path: ${{ runner.temp }}/files
 
       - name: Write the changelog and tag the release
         run: |
@@ -355,9 +581,7 @@ jobs:
           gh release create "$TAG" --verify-tag --latest \
             --title "Zobel $VERSION" \
             --notes-file "$RUNNER_TEMP/release/release-notes.md" \
-            apk/*.apk "$RUNNER_TEMP/release/latest.json#Update manifest" \
-            "desktop/zobel-$VERSION-x86_64.AppImage" \
-            "desktop/latest-linux.yml#Desktop update feed"
+            "$RUNNER_TEMP"/files/* "$RUNNER_TEMP/release/latest.json#Update manifest"
 
   firebase:
     name: Upload to Firebase App Distribution
@@ -389,7 +613,7 @@ jobs:
       - name: Download the APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: android
+          name: android-arm64
           path: apk
 
       - name: Download the notes
