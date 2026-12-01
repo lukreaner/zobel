@@ -57,14 +57,14 @@ describe('a list pulled past its end', () => {
 describe('a list that glides into its end', () => {
   it('pulls on at that end, against the direction it scrolled in', () => {
     // Toward the start the scroll position falls: that end is the one pulled, which is positive.
-    expect(absorbed(-2000)).toBeGreaterThan(0);
-    expect(absorbed(2000)).toBeLessThan(0);
-    expect(absorbed(-100)).toBe(0);
+    expect(absorbed(-2000, 700)).toBeGreaterThan(0);
+    expect(absorbed(2000, 700)).toBeLessThan(0);
+    expect(absorbed(-100, 700)).toBe(0);
   });
 
   it('is let go within half a second, without swinging the other way', () => {
     const release = spring(24.657 / (2 * Math.PI), 0.98);
-    let lag = { offset: 0, speed: absorbed(-3000) };
+    let lag = { offset: 0, speed: absorbed(-3000, 700) };
     let furthest = 0;
     let lowest = 0;
     for (let frame = 0; frame < 36; frame += 1) {
@@ -73,9 +73,25 @@ describe('a list that glides into its end', () => {
       lowest = Math.min(lowest, lag.offset);
     }
     // Some hundred pixels of pull, which is a stretch of a few percent.
-    expect(furthest).toBeGreaterThan(300);
+    expect(furthest).toBeGreaterThan(200);
     expect(furthest).toBeLessThan(800);
     expect(lowest).toBeGreaterThan(-5);
     expect(Math.abs(lag.offset)).toBeLessThan(5);
+  });
+
+  it('opens over a few frames even after the fastest flick', () => {
+    const release = spring(24.657 / (2 * Math.PI), 0.98);
+    // Some 7600 pixels a second, as fast as a phone lets a list glide.
+    let lag = { offset: 0, speed: absorbed(7600, 700) };
+    const pulled: number[] = [];
+    for (let frame = 0; frame < 12; frame += 1) {
+      lag = springBack(lag, 1 / 120, release);
+      pulled.push(-lag.offset);
+    }
+    const furthest = Math.max(...pulled);
+    // Never the whole height, where the stretch is at its end, and not there in the first frame.
+    expect(furthest).toBeLessThan(700 * 0.65);
+    expect(pulled[0]).toBeLessThan(furthest * 0.6);
+    expect(pulled.indexOf(furthest)).toBeGreaterThanOrEqual(2);
   });
 });

@@ -181,10 +181,9 @@ test('a drag tells the stylesheet how far it is and how to finish', async ({
     () =>
       new Promise<{ progress: number; list: number }>((resolve) => {
         requestAnimationFrame(() => {
-          const track = document.querySelector<HTMLElement>('.drawer-track');
-          const list = track?.querySelector(':scope > .navigation-panel');
+          const list = document.querySelector<HTMLElement>('.drawer-track > .navigation-panel');
           resolve({
-            progress: Number(track?.style.getPropertyValue('--zobel-drawer-progress')),
+            progress: Number(list?.style.getPropertyValue('--zobel-drawer-progress')),
             list: list ? new DOMMatrix(getComputedStyle(list).transform).m41 : NaN,
           });
         });
@@ -475,19 +474,31 @@ test('the back gesture pulls the chat aside while the finger moves', async ({
   const followed = await page.evaluate(() => {
     let least = Infinity;
     const chat = document.querySelector('.drawer-track > .content-panel');
+    const track = document.querySelector<HTMLElement>('.drawer-track');
+    const record = window as unknown as { zobelLeast: number; zobelAtBack?: string };
     const watch = (): void => {
       if (chat) least = Math.min(least, chat.getBoundingClientRect().left);
-      (window as unknown as { zobelLeast: number }).zobelLeast = least;
+      record.zobelLeast = least;
       requestAnimationFrame(watch);
     };
     watch();
     const gesture = (window as unknown as { __zobelBack?: { end: (back: () => void) => boolean } })
       .__zobelBack;
     return gesture?.end(() => {
+      record.zobelAtBack = `${track?.style.transform ?? ''} | ${track?.style.transition ?? ''}`;
       history.back();
     });
   });
   expect(followed).toBe(true);
+  // The chat is already on its way to the list when the app goes back, which can take a while
+  // on a phone: the slide does not wait for it.
+  await page.waitForFunction(
+    () => (window as unknown as { zobelAtBack?: string }).zobelAtBack !== undefined
+  );
+  const atBack = await page.evaluate(
+    () => (window as unknown as { zobelAtBack?: string }).zobelAtBack
+  );
+  expect(atBack).toMatch(/^translateX\(0px\) \| transform \d+ms linear\(/);
   await expect(page.locator('.drawer-track.open')).toBeVisible();
   await settled(page);
   expect(await chatOffset()).toBeGreaterThan(400);

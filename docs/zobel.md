@@ -357,6 +357,11 @@ in the table above.
     (`--zobel-drawer-progress`) and, when the finger lets go, a duration and curve that carry on at
     the finger's speed (`--zobel-slide-ms`, `--zobel-slide-ease`). Where the strip ends up stays
     Sable's decision; the module repeats that rule only to know how far the slide has to go.
+    It runs for every move of the finger, so it reads nothing from the page then (what it needs is
+    measured when the finger goes down), and it writes the progress on the list only, in a
+    property registered with `inherits: false`; the list's shade asks for it with `inherit`. Written
+    on the strip as an ordinary custom property, it made the browser work out the styles of the
+    chat and the list again on every move, longer than a frame on a phone.
   - `src/lib/zobel/chat-drawn.ts` makes a chat opened from the list wait until it has put
     something on the screen, at most 400 ms, before it slides in. `tap-feedback.ts` keeps the
     tapped row pressed meanwhile, and answers taps on switches and reactions with a short tick.
@@ -481,7 +486,11 @@ in the table above.
     or settings page is let go like any swipe and closes as it does for a finger. The chat over
     the list always goes back, whatever the swipe looked like, so that the app and the system
     agree on what "back" did, and the strip slides on from where the finger left it at the
-    finger's speed. `window.__zobelBack` has the three calls the app makes and `end`, which is
+    finger's speed. That slide starts at once (`slideToList()` in `drawer-motion.ts`): the strip
+    and the list behind it get a transition to where they end up anyway, which the compositor
+    runs, and the app goes back a frame later. Sable only lets go of the strip once the app has
+    gone back, or it would head back to the chat, and on a phone going back took long enough
+    that the chat stood still in between. `window.__zobelBack` has the three calls the app makes and `end`, which is
     what `android-back.ts` calls and lets a test play the whole gesture. Android 14 and 15
     only report the gesture's progress to an app that asks for it, hence
     `android:enableOnBackInvokedCallback` in the manifest. A back that no gesture announced (the
@@ -509,10 +518,13 @@ in the table above.
     only writes: positions are read in the resize observer and in the scroll event's capture
     phase, when the browser has them at hand, and a row keeps its `translate` until everything is
     at rest, because giving it and taking it away each cost a layout. At the start and the end of
-    the chat the browser stops the scroll dead; a chat that arrives there fast (`carriedOn()`)
-    lets its messages keep part of that speed, so they swing on past their places by up to
-    about the strength's limit and come back, instead of only creeping back from behind. `timelineMotion` in
-    `list-motion.ts` starts it together with the fades.
+    the chat the browser stops the scroll dead, and the messages, still behind it, are pulled on
+    to their places by their springs. Nothing is added to that: a fast glide has every message as
+    far behind as it may be, and pushed on as well (as Zobel did up to 0.15), they all shot past
+    their places together and the chat seemed to jump. A frame moves the springs by 20 ms at
+    most, so that a late frame, as when the page is busy the moment the chat arrives, slows them
+    down instead of making them jump. `timelineMotion` in `list-motion.ts` starts it together
+    with the fades.
   - The list of chats stretches at its ends. The page has `overscroll-behavior: none`, and a
     list that passes a pull at its end on to the page gets no effect of its own, so it stopped
     dead. `motion.css` gives the list `overscroll-behavior-y: contain` (not behind the setting),
@@ -522,7 +534,9 @@ in the table above.
     on the phone it was tried on, the list stopped dead all the same. So everywhere but on
     Apple's systems (`browserStretches()` in `src/lib/zobel/edge-stretch.ts`) that module
     stretches the list itself with the numbers of Android's `EdgeEffect`: about three percent
-    at most, taken up from a pull or from the speed of a glide, let go by a spring. It sets the
+    at most, taken up from a pull or from the speed of a glide, let go by a spring. The speed it
+    takes up is held below what would stretch the list to its end within one frame, so that even
+    after the fastest flick the stretch opens over a few frames (`absorbed()`). It sets the
     list's `overscroll-behavior-y` to `none` while it does, so a browser's own effect cannot
     come on top. It scales the scrolling element as a whole and cuts it off with `clip-path`
     where it would grow over its neighbours. Scaling or moving what is inside it instead would
