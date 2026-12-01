@@ -259,7 +259,18 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     }
   };
 
+  // While the messages swing, the bar of actions a pointer over a message shows is hidden
+  // (`motion.css`). It belongs to the message under the pointer, which is where the swing is
+  // held still, and it went from message to message at the pointer's height while the others
+  // swung around it, as if it took no part.
+  const markSwinging = (on: boolean): void => {
+    if (on === 'zobelSwinging' in viewport.dataset) return;
+    if (on) viewport.dataset.zobelSwinging = '';
+    else delete viewport.dataset.zobelSwinging;
+  };
+
   const rest = (): void => {
+    markSwinging(false);
     for (const row of rows) row.lag = AT_REST;
     for (const row of moved) {
       row.shown = 0;
@@ -323,8 +334,10 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     swinging.forEach((row, index) => {
       show(row, shown[index] ?? 0);
     });
-    if (moving) frame = requestAnimationFrame(step);
-    else rest();
+    if (moving) {
+      if (moved.size > 0) markSwinging(true);
+      frame = requestAnimationFrame(step);
+    } else rest();
   };
 
   // Before the timeline's own listener, which changes the page: here the position costs nothing.

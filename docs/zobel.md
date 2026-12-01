@@ -534,7 +534,10 @@ in the table above.
     faster the further they lag, and go past them by a couple of pixels when the strength is
     light, about ten at medium (as in Zobel 0.15.0, which felt right) and more when strong. Left
     at rest they stood still and crept back, which felt dead (0.15.1). A frame moves the springs
-    by 20 ms at most, so that a late frame slows them down instead of making them jump. `timelineMotion` in `list-motion.ts` starts it together
+    by 20 ms at most, so that a late frame slows them down instead of making them jump. While
+    they swing, the scrolling element carries `data-zobel-swinging`, and `motion.css` hides the
+    bar of actions a pointer over a message shows: it sits on the message under the pointer,
+    where the swing is held still, and hopped from message to message while the rest swung. `timelineMotion` in `list-motion.ts` starts it together
     with the fades.
   - The list of chats stretches at its ends. The page has `overscroll-behavior: none`, and a
     list that passes a pull at its end on to the page gets no effect of its own, so it stopped

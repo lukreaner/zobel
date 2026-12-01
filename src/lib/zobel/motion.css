@@ -615,3 +615,12 @@ html[data-zobel-motion='on'] .item > :is(.date-divider, .unread, .read-marker)::
 .room-nav-content {
   overscroll-behavior-y: contain;
 }
+
+/* While the messages of a chat swing (`message-physics.ts`), the bar of actions a pointer over a
+   message shows stays hidden: it sits on the message under the pointer, which is held still,
+   and hopped from message to message at the pointer's height while the rest swung. Sable's own
+   transition brings it back once they are at rest. One in use, with its picker open, stays. */
+html[data-zobel-motion='on'] [data-zobel-swinging] .message-actions:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}

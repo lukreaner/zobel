@@ -314,3 +314,80 @@ test('the app scrolling the chat by itself does not swing the messages', async (
   });
   expect((await watching).most).toBe(0);
 });
+
+test.describe('with a mouse', () => {
+  test.use({ hasTouch: false, viewport: { width: 1280, height: 800 } });
+
+  test('the bar of actions over a message is hidden while the messages swing', async ({
+    page,
+    freshLogin,
+  }) => {
+    const me = await freshLogin();
+    const roomId = await me.createRoom({ name: `Leiste ${String(Date.now())}` });
+    for (let index = 0; index < 40; index += 1) {
+      await me.sendMessage(
+        roomId,
+        `Leiste ${String(index)} ${'und noch etwas Text '.repeat(index % 3)}`
+      );
+    }
+    await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
+    await expect(page.getByText(/^Leiste 3\d/).first()).toBeVisible({
+      timeout: COLD_BOOT_TIMEOUT,
+    });
+    await page.waitForFunction(() =>
+      document.getAnimations().every((animation) => animation.playState !== 'running')
+    );
+    const feed = page.locator('[role="feed"]');
+    const box = await feed.boundingBox();
+    if (!box) throw new Error('no feed');
+    // Over a message near the middle, so that its bar of actions shows.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const bar = page.locator('[role="feed"] .message-actions').first();
+    await expect(bar).toHaveCSS('opacity', '1');
+
+    // For every frame of a fast scroll: whether a message swung, whether the chat said so, and
+    // how visible the bar was once it had been saying so for a few frames.
+    const watching = page.evaluate(
+      () =>
+        new Promise<{ swung: number; unmarked: number; mostShown: number }>((resolve) => {
+          const started = performance.now();
+          let swung = 0;
+          let unmarked = 0;
+          let markedFor = 0;
+          let mostShown = 0;
+          const look = (): void => {
+            const feed = document.querySelector<HTMLElement>('[role="feed"]');
+            const moving = [
+              ...document.querySelectorAll<HTMLElement>('[role="feed"] .message-content'),
+            ].some((bubble) => {
+              const lag = Number.parseFloat(bubble.style.translate.split(' ')[1] ?? '0');
+              return Number.isFinite(lag) && Math.abs(lag) > 2;
+            });
+            const marked = feed?.dataset.zobelSwinging !== undefined;
+            markedFor = marked ? markedFor + 1 : 0;
+            if (moving) {
+              swung += 1;
+              if (!marked) unmarked += 1;
+            }
+            // Sable fades the bar, so it is gone a few frames after the chat says it swings.
+            if (markedFor > 20) {
+              for (const element of document.querySelectorAll<HTMLElement>(
+                '[role="feed"] .message-actions'
+              ))
+                mostShown = Math.max(mostShown, Number(getComputedStyle(element).opacity));
+            }
+            if (performance.now() - started < 1500) requestAnimationFrame(look);
+            else resolve({ swung, unmarked, mostShown });
+          };
+          requestAnimationFrame(look);
+        })
+    );
+    for (let turn = 0; turn < 8; turn += 1) await page.mouse.wheel(0, -240);
+    const seen = await watching;
+    expect(seen.swung).toBeGreaterThan(0);
+    expect(seen.unmarked).toBeLessThanOrEqual(1);
+    expect(seen.mostShown).toBe(0);
+    // At rest again, the message under the pointer shows its bar.
+    await expect(page.locator('[role="feed"] .message-actions').first()).toHaveCSS('opacity', '1');
+  });
+});
