@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.17.0 (2026-12-01)
+
+### Features
+
+* Zobel now comes for more systems: Windows (installer, x64 and ARM), macOS (Intel and Apple silicon), Linux on ARM, and Android on x86_64 (emulators, Chromebooks). The Windows app and the AppImages update themselves; the desktop apps and the Windows installer show Zobel's icon.
+
+Based on Sable 26.12.1, with the changes of Sable 26.11.6, 26.12.0, 26.12.1 ([Sable's changelog](../CHANGELOG.md)).
+
 ## 0.16.0 (2026-12-01)
 
 ### Features
