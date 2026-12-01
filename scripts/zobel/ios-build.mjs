@@ -53,8 +53,8 @@ export function zobelIosTemplate(template) {
 }
 
 /**
- * The configuration merged over Sable's (tauri.conf.json and tauri.ios.conf.json) through
- * TAURI_CONFIG. `null` removes Sable's development team, which only Sable can sign with.
+ * The configuration merged over Sable's (tauri.conf.json and tauri.ios.conf.json) with
+ * `--config`. `null` removes Sable's development team, which only Sable can sign with.
  */
 export function zobelIosConfig(version, template) {
   return {
@@ -76,7 +76,7 @@ DEVELOPMENT_TEAM =
 PROVISIONING_PROFILE_SPECIFIER =
 `;
 
-function run(command, args, env) {
+function run(command, args, env = {}) {
   execFileSync(command, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } });
 }
 
@@ -109,10 +109,11 @@ async function main() {
     );
     const xcconfig = join(temporary, 'unsigned.xcconfig');
     writeFileSync(xcconfig, UNSIGNED_XCCONFIG);
-    const env = { TAURI_CONFIG: JSON.stringify(zobelIosConfig(version, template)) };
+    const config = join(temporary, 'tauri.zobel.conf.json');
+    writeFileSync(config, JSON.stringify(zobelIosConfig(version, template)));
 
     rmSync(apple, { recursive: true, force: true });
-    run('pnpm', ['tauri', 'ios', 'init', '--ci'], env);
+    run('pnpm', ['tauri', 'ios', 'init', '--ci', '--config', config]);
 
     // Zobel's icon in place of Sable's (scripts/zobel/app-icons.mjs draws it).
     const [iconSet] = findAll(apple, (entry) => entry.name === 'AppIcon.appiconset');
@@ -128,8 +129,7 @@ async function main() {
     // Xcode applies XCODE_XCCONFIG_FILE over every target's settings. The archive needs no
     // signature; exporting it as an IPA does, so that step fails and the archive is packed below.
     try {
-      run('pnpm', ['tauri', 'ios', 'build', '--ci', '--target', 'aarch64'], {
-        ...env,
+      run('pnpm', ['tauri', 'ios', 'build', '--ci', '--target', 'aarch64', '--config', config], {
         XCODE_XCCONFIG_FILE: xcconfig,
       });
     } catch {

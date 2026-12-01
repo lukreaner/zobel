@@ -79,8 +79,8 @@ pub(crate) fn whisper_unsupported() -> Option<&'static str> {
             return Some("cpu");
         }
     }
-    #[cfg(all(target_os = "android", not(target_arch = "aarch64")))]
-    {
+    // Whisper is built for ARM only on Android (scripts/zobel/android-build.sh).
+    if cfg!(all(target_os = "android", not(target_arch = "aarch64"))) {
         return Some("cpu");
     }
     None

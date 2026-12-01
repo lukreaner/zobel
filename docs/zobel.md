@@ -814,7 +814,7 @@ Sable's AUR package are still Sable.
 [`scripts/zobel/ios-build.mjs`](../scripts/zobel/ios-build.mjs) builds Sable's iOS project
 (`src-tauri/ios-project.yml`, an app with notification, share and screen broadcast extensions)
 on a Mac runner with Zobel's name, the identifier `io.github.lukreaner.zobel` and Zobel's icon:
-it merges them over Sable's configuration through `TAURI_CONFIG`, writes a copy of the project
+it merges them over Sable's configuration with `--config`, writes a copy of the project
 template with Zobel's name in the permission prompts, runs `tauri ios init`, puts
 `zobel/ios/AppIcon` into the app's icon set and builds. One app serves iPhone and iPad.
 
