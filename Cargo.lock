@@ -10029,7 +10029,7 @@ dependencies = [
  "sable-core",
  "serde",
  "serde_json",
- "sha2 0.11.1",
+ "sha2 0.11.2",
  "tauri",
  "tauri-plugin",
  "thiserror 2.0.21",
