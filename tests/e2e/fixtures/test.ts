@@ -94,6 +94,11 @@ type Fixtures = {
    * Sable's look, so a page starts with Sable's values unless a test asks for Zobel's.
    */
   zobelDefaults: boolean;
+  /**
+   * Zobel welcomes a device once after the first start (`src/lib/zobel/welcome`). A page counts
+   * as welcomed already unless a test asks for the welcome.
+   */
+  zobelWelcome: boolean;
   app: AppShell;
   auth: AuthFlow;
   timeline: RoomTimeline;
@@ -180,6 +185,8 @@ async function saveSignedInState(
   prepare?: (page: Page) => Promise<void>
 ): Promise<void> {
   const context = await browser.newContext({ baseURL });
+  // Saved with the session, so other contexts signed in from it are welcomed already too.
+  await context.addInitScript(skipZobelWelcome);
   const page = await context.newPage();
   await prepare?.(page);
   await signInThroughUi(page, homeserverUrl, username);
@@ -197,6 +204,11 @@ async function saveSignedInState(
 
 const RESIZE_OBSERVER_NOTICE = /^ResizeObserver loop /;
 
+/** Marks the device as welcomed by Zobel (`src/lib/zobel/welcome/welcome.svelte.ts`). */
+function skipZobelWelcome(): void {
+  localStorage.setItem('zobel.welcome', '1');
+}
+
 /** Sable's own values for what Zobel sets differently (`src/lib/zobel/defaults.ts`). */
 const SABLE_LOOK = {
   chatLook: 'sable',
@@ -207,6 +219,11 @@ const SABLE_LOOK = {
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
   zobelDefaults: [false, { option: true }],
+  zobelWelcome: [false, { option: true }],
+  context: async ({ context, zobelWelcome }, use) => {
+    if (!zobelWelcome) await context.addInitScript(skipZobelWelcome);
+    await use(context);
+  },
   page: async ({ page, zobelDefaults }, use) => {
     if (!zobelDefaults) {
       // As a deployment's own defaults, which lie over Zobel's: what a test stores itself in

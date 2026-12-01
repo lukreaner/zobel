@@ -115,6 +115,7 @@
   import { manualReadReceiptsDocument } from '#lib/zobel/manual-read-receipts.svelte.js';
   import { trackChatLook } from '#lib/zobel/chat-look.svelte.js';
   import { listenForKeyboardImages } from '#lib/zobel/keyboard-images.js';
+  import ZobelWelcome from '#lib/zobel/welcome/ZobelWelcome.svelte';
   import {
     registerNativePush,
     retryNativePushNow,
@@ -1467,6 +1468,7 @@
         focus={page.state.settings.focus}
       />
     {/if}
+    <ZobelWelcome />
     <CommandPalette bind:open={paletteState.open} />
     <FindOrJoinDialog />
     <ShortcutsHelpDialog bind:open={shortcutsHelpState.open} />
