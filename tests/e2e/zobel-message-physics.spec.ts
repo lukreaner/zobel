@@ -200,7 +200,7 @@ test('the lines between messages swing too, and stopping the scroll is no long p
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 });
 
-test('arriving at the end of the chat fast, the messages come to their places without shooting past', async ({
+test('arriving at the end of the chat fast, the messages land on their places and a little past them', async ({
   page,
   freshLogin,
 }) => {
@@ -275,10 +275,11 @@ test('arriving at the end of the chat fast, the messages come to their places wi
     const seen = await watching;
     expect(seen.atEnd).toBe(true);
     // Behind the scroll while the chat glides, a message is below its place. When the chat
-    // stops, it lands on its place and only a little past it: all of them shooting far past
-    // together looked as if the chat jumped.
+    // stops, it carries on and lands past its place by some pixels (the medium strength), not
+    // by a screenful.
     expect(seen.below).toBeGreaterThan(3);
-    expect(seen.above).toBeGreaterThan(-5);
+    expect(seen.above).toBeLessThan(-3);
+    expect(seen.above).toBeGreaterThan(-16);
   }).toPass({ timeout: 40_000 });
   await expect.poll(() => offPlace(page), { timeout: 5000 }).toBe(0);
 });

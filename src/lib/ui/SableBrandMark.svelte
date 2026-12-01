@@ -3,7 +3,8 @@
 
   import type { RuntimeConfig } from '#lib/config/runtime-config.js';
   import { logoUrl } from '#lib/deployment/brand.js';
-  import logo from '#lib/assets/res/svg/logo.svg';
+  // Zobel: its own sticker of a sable in place of Sable's logo (docs/zobel.md).
+  import logo from '#lib/zobel/app-icons/sticker.svg';
 
   interface Props {
     class?: ClassValue;
@@ -13,12 +14,23 @@
   let { class: className = '', config }: Props = $props();
 </script>
 
-<img class={['brand-mark', className]} src={logoUrl(config) ?? logo} alt="" />
+<img
+  class={['brand-mark', { 'zobel-mark': !logoUrl(config) }, className]}
+  src={logoUrl(config) ?? logo}
+  alt=""
+/>
 
 <style>
   .brand-mark {
     filter: drop-shadow(0 0.375rem 0.625rem var(--shadow-color));
     height: 4rem;
     width: 4rem;
+  }
+
+  /* Zobel's icon is a square for a launcher, with room around the sable. Cut closer and round, it
+     takes the place of Sable's round logo. */
+  .zobel-mark {
+    border-radius: 50%;
+    object-view-box: inset(12%);
   }
 </style>

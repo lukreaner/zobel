@@ -1,0 +1,7 @@
+{
+  "auth": {
+    "welcome": "Willkommen bei {{appName}}",
+    "checking": "Wird geprüft …",
+    "finishInBrowser": "Schließe diesen Schritt in deinem Browser ab"
+  }
+}

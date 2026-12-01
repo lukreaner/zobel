@@ -33,13 +33,13 @@ export function spring(swingsPerSecond: number, damping: number): Spring {
 const ROW_SWINGS_PER_SECOND = 2.4;
 const ROW_SPRING = spring(ROW_SWINGS_PER_SECOND, 0.72);
 /**
- * How fast a message goes on toward its place when the chat stops at its end: this many times
- * what its spring would give it at once. Left at rest there, the messages stood still for a
- * moment after the list did and then crept back; with this they carry on at once, are back in
- * some seventy milliseconds and go a couple of pixels past their places, which makes the stop
- * feel like a landing. Much more, and they all shot past together, as if the chat jumped.
+ * How fast a message goes on toward its place when the chat stops at its end, as a multiple of
+ * its spring's frequency times how far it lags. Left at rest there, the messages stood still for
+ * a moment after the list did and then crept back, which felt dead. With this they carry on at
+ * once and go past their places by some pixels: a couple when light, about ten at the medium
+ * strength, as Zobel 0.15.0 had it, more when strong.
  */
-const LANDING = 1.5;
+const LANDING: Record<PhysicsStrength, number> = { off: 0, light: 1.5, medium: 3, strong: 4 };
 /** A scroll this soon after one that a finger or a wheel made is still that glide. */
 const STILL_GLIDING_MS = 160;
 const LONGEST_STEP_S = 0.008;
@@ -84,8 +84,8 @@ export function scrollLag(
  * The speed a message that lags `offset` pixels behind goes on with toward its place when the
  * chat stops at its start or end.
  */
-export function landing(offset: number): number {
-  return -LANDING * 2 * Math.PI * ROW_SWINGS_PER_SECOND * offset;
+export function landing(offset: number, strength: PhysicsStrength): number {
+  return -LANDING[strength] * 2 * Math.PI * ROW_SWINGS_PER_SECOND * offset;
 }
 
 /** The lag `seconds` later, with the spring pulling the row back to its place. */
@@ -312,7 +312,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
       }
       const pushed = scrolled === 0 ? row.lag : scrollLag(row.lag, scrolled, distance, strength);
       row.lag = springBack(
-        landed ? { offset: pushed.offset, speed: landing(pushed.offset) } : pushed,
+        landed ? { offset: pushed.offset, speed: landing(pushed.offset, strength) } : pushed,
         seconds
       );
       if (resting(row.lag)) row.lag = scrolled === 0 ? AT_REST : row.lag;

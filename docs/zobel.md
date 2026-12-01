@@ -64,6 +64,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/deployment/links.ts` (`bugReportUrl`)                                         | "Report a problem" leads to Zobel's GitHub issues, as there is no support room                                                                                                             |
 | `electron/src/updater.ts`                                                              | The desktop app updates from Zobel's latest GitHub release, one feed for both channels (`scripts/zobel/desktop-build.mjs`)                                                                 |
 | `src/lib/features/feedback/report-problem.svelte.ts`                                   | A report to a support room names the app by `appName()`, not as Sable                                                                                                                      |
+| `src/lib/ui/SableBrandMark.svelte`                                                     | Shows Zobel's sticker of a sable, cut round, in place of Sable's logo, unless a deployment sets its own                                                                                    |
 | `src/lib/features/settings/AboutSettings.svelte`                                       | "Powered by Sable." is always shown                                                                                                                                                        |
 | `src/lib/i18n.ts`                                                                      | Passes each language through `src/lib/zobel/locale.ts`                                                                                                                                     |
 | `src/app.html`, `static/manifest.webmanifest`                                          | Name of the installed web app                                                                                                                                                              |
@@ -132,6 +133,11 @@ updates them constantly. Instead `src/lib/zobel/app-name-in-locale.ts` holds two
   name when a language loads.
 - `UPSTREAM_NAME_KEYS`: strings about the Sable project, its services, its donors or its
   themes. These keep saying Sable, because that is still true.
+
+Sable's own text that its German translation lacks shows in English. Where that stands out,
+on the first screen, `src/lib/zobel/locales/de-gaps.json` fills it in; only where Sable has
+nothing, so its own translation wins once it has one, and `locale.test.ts` then asks for the
+entry to go.
 
 Text that only Zobel has is not added to `src/locales` either. It lives in
 `src/lib/zobel/locales` (English and German; other languages fall back to English) under the
@@ -486,7 +492,8 @@ in the table above.
     or settings page is let go like any swipe and closes as it does for a finger. The chat over
     the list always goes back, whatever the swipe looked like, so that the app and the system
     agree on what "back" did, and the strip slides on from where the finger left it at the
-    finger's speed. That slide starts at once (`slideToList()` in `drawer-motion.ts`): the strip
+    finger's speed, at twice the pace of the spring that slides a chat in (`BACK_PACE`, to try
+    out). That slide starts at once (`slideToList()` in `drawer-motion.ts`): the strip
     and the list behind it get a transition to where they end up anyway, which the compositor
     runs, and the app goes back a frame later. Sable only lets go of the strip once the app has
     gone back, or it would head back to the chat, and on a phone going back took long enough
@@ -523,10 +530,10 @@ in the table above.
     the position right, and it keeps the newest message in view when the list grows. Taken for
     scrolls, those made every message jump down and back up after the chat had come to rest
     (Zobel 0.15.1). At the start and the end of the chat the browser stops the scroll dead, with
-    the messages still behind it; they carry on toward their places at once (`landing()`), are
-    there in some seventy milliseconds and go a couple of pixels past them. Left at rest they
-    stood still and crept back, which felt dead; given the speed of the glide as well (up to
-    0.15.0), they all shot far past together, as if the chat jumped. A frame moves the springs
+    the messages still behind it; they carry on toward their places at once (`landing()`),
+    faster the further they lag, and go past them by a couple of pixels when the strength is
+    light, about ten at medium (as in Zobel 0.15.0, which felt right) and more when strong. Left
+    at rest they stood still and crept back, which felt dead (0.15.1). A frame moves the springs
     by 20 ms at most, so that a late frame slows them down instead of making them jump. `timelineMotion` in `list-motion.ts` starts it together
     with the fades.
   - The list of chats stretches at its ends. The page has `overscroll-behavior: none`, and a

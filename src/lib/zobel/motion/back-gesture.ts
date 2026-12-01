@@ -290,6 +290,9 @@ function settled(waitMs: number): Promise<void> {
  */
 const LIST_SHOWN_MS = 1500;
 
+/** How many times faster than its spring the chat leaves for the list after the back gesture. */
+const BACK_PACE = 2;
+
 /**
  * The back gesture is over and the system reports "back". For Sable's handler of that
  * (`android-back.ts`), which passes what it would do as `back`: true if a page was following
@@ -310,7 +313,10 @@ export function endBackGesture(back: () => void): boolean {
     const track = current.target.querySelector<HTMLElement>(':scope > .drawer-track');
     if (track) {
       const left = current.target.clientWidth - Math.abs(current.x - current.startX);
-      slideToList(track, springPlan(SPRINGS.surface, Math.max(left, 1), current.velocity));
+      const plan = springPlan(SPRINGS.surface, Math.max(left, 1), current.velocity);
+      // Twice the spring's pace: a gesture the system has already taken for "back" is done,
+      // and the chat leaving at the spring's own pace felt slow after it.
+      slideToList(track, { durationMs: plan.durationMs / BACK_PACE, easing: plan.easing });
     }
     // Going back is work for the page; the frame that starts the slide is drawn first.
     afterNextPaint(back);
