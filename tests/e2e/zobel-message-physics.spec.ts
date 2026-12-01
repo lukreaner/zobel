@@ -200,7 +200,7 @@ test('the lines between messages swing too, and stopping the scroll is no long p
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 });
 
-test('arriving at the end of the chat fast, the messages swing on and come back', async ({
+test('arriving at the end of the chat fast, the messages come to their places without shooting past', async ({
   page,
   freshLogin,
 }) => {
@@ -233,22 +233,23 @@ test('arriving at the end of the chat fast, the messages swing on and come back'
       if (feed) feed.scrollTop = feed.scrollHeight - feed.clientHeight - 420;
     });
     await expect.poll(() => offPlace(page), { timeout: 5000 }).toBe(0);
-    // The furthest a message was above its place (which is where it swings on to), and whether
-    // the chat reached its end.
+    // The furthest a message was below its place (behind the scroll) and above it (past its
+    // place, after the stop), and whether the chat reached its end.
     const watching = page.evaluate(
       () =>
-        new Promise<{ above: number; atEnd: boolean }>((resolve) => {
+        new Promise<{ below: number; above: number; atEnd: boolean }>((resolve) => {
           const feed = document.querySelector('[role="feed"]');
           const started = performance.now();
+          let below = 0;
           let above = 0;
           const look = (): void => {
             for (const bubble of document.querySelectorAll<HTMLElement>(
               '[role="feed"] .message-content'
             )) {
-              above = Math.min(
-                above,
-                Number.parseFloat(bubble.style.translate.split(' ')[1] ?? '0')
-              );
+              const lag = Number.parseFloat(bubble.style.translate.split(' ')[1] ?? '0');
+              if (!Number.isFinite(lag)) continue;
+              below = Math.max(below, lag);
+              above = Math.min(above, lag);
             }
             if (performance.now() - started < 2000) {
               requestAnimationFrame(look);
@@ -256,7 +257,7 @@ test('arriving at the end of the chat fast, the messages swing on and come back'
             }
             const atEnd =
               feed !== null && feed.scrollHeight - feed.clientHeight - feed.scrollTop < 2;
-            resolve({ above, atEnd });
+            resolve({ below, above, atEnd });
           };
           requestAnimationFrame(look);
         })
@@ -273,8 +274,11 @@ test('arriving at the end of the chat fast, the messages swing on and come back'
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     const seen = await watching;
     expect(seen.atEnd).toBe(true);
-    // Staying behind the scroll puts a message below its place; above it is the swing after.
-    expect(seen.above).toBeLessThan(-3);
+    // Behind the scroll while the chat glides, a message is below its place. When the chat
+    // stops, its spring brings it back, and not on past its place: all of them shooting past
+    // together looked as if the chat jumped.
+    expect(seen.below).toBeGreaterThan(3);
+    expect(seen.above).toBeGreaterThan(-3);
   }).toPass({ timeout: 40_000 });
   await expect.poll(() => offPlace(page), { timeout: 5000 }).toBe(0);
 });

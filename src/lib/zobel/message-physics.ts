@@ -34,11 +34,12 @@ const ROW_SPRING = spring(2.4, 0.72);
 const LONGEST_STEP_S = 0.008;
 /** A scroll counts as going on for this long after the browser last reported one. */
 const STILL_SCROLLING_MS = 150;
-/** How much of the speed a chat arrives at its end with its messages keep, and from which speed on. */
-const KEPT = 0.22;
-const SLOWEST_KEPT_PX_S = 600;
-/** A message that starts at this many times the limit a second swings out to about the limit. */
-const SPEED_FOR_LIMIT = 40;
+/**
+ * The longest time one frame moves the springs by. A frame that comes late, as when the page is
+ * busy the moment the chat arrives at its end, would otherwise move every message by all that
+ * time at once: a jump. Held to about a frame and a half, the messages are slowed down instead.
+ */
+const LONGEST_FRAME_S = 0.02;
 
 /** How far a row is from its place, in pixels down the screen, and how fast that changes. */
 export interface Lag {
@@ -66,20 +67,6 @@ export function scrollLag(
   const { gain, limit } = STRENGTH[strength];
   const offset = clamp(lag.offset + scrolledPx * shareBehind(distancePx) * gain, -limit, limit);
   return { offset, speed: lag.speed };
-}
-
-/**
- * The speed the messages go on with when the chat arrives at its start or end scrolling at
- * `scrollPxPerS` (positive toward the end), in pixels a second down the screen. The browser
- * stops the list dead there; the messages, hanging on their springs, swing on in the direction
- * they were moving and come back, which is what makes the stop look like one. A slow arrival,
- * as when the chat follows a new message, carries nothing on.
- */
-export function carriedOn(scrollPxPerS: number, strength: PhysicsStrength): number {
-  const { gain, limit } = STRENGTH[strength];
-  if (gain === 0 || Math.abs(scrollPxPerS) < SLOWEST_KEPT_PX_S) return 0;
-  const most = limit * SPEED_FOR_LIMIT;
-  return clamp(-scrollPxPerS * KEPT * gain, -most, most);
 }
 
 /** The lag `seconds` later, with the spring pulling the row back to its place. */
@@ -206,16 +193,12 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   let lastTop = top;
   let lastTime = 0;
   let scrolledAt = 0;
-  /** How far the list scrolls, and how fast it scrolled in the frame before, in pixels a second. */
-  let end = viewport.scrollHeight - view;
-  let speed = 0;
 
   const measure = (): void => {
     const next = new Map<Element, Row>();
     viewTop = viewport.getBoundingClientRect().top;
     view = viewport.clientHeight;
     top = viewport.scrollTop;
-    end = viewport.scrollHeight - view;
     listTop = list.getBoundingClientRect().top - viewTop + top;
     for (const element of list.children) {
       if (!(element instanceof HTMLElement)) continue;
@@ -270,26 +253,21 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
       rest();
       return;
     }
-    const seconds = Math.min((now - lastTime) / 1000, 0.05);
+    const seconds = Math.min((now - lastTime) / 1000, LONGEST_FRAME_S);
     lastTime = now;
     // A jump or a list that changed: the position is another, but nothing scrolled.
     const jumped = skip || Math.abs(top - lastTop) > view * 0.9;
     const scrolled = jumped ? 0 : top - lastTop;
-    const before = lastTop;
     lastTop = top;
     skip = false;
     // Only when the list changed without changing its size, which the resize observer misses.
     if (stale) measure();
 
-    // Arrived at the start or the end of the chat in this frame: what the messages keep of the
-    // speed. The last step is cut short by the end itself, so the frame before tells it better.
-    const earlier = speed;
-    speed = seconds > 0 ? scrolled / seconds : 0;
-    const arrived =
-      scrolled !== 0 && ((top <= 0 && before > 0) || (top >= end - 0.5 && before < end - 0.5));
-    const arriving = Math.abs(earlier) > Math.abs(speed) && earlier * speed > 0 ? earlier : speed;
-    const kept = arrived ? carriedOn(arriving, strength) : 0;
-
+    // Arriving at the start or the end of the chat, the browser stops the list dead. The
+    // messages are still behind it by as much as the speed put them, and their springs pull them
+    // on in the direction they were going, which is what makes the stop look like one. Nothing
+    // is added to that: pushed on as well, they shot past their places, all together, and the
+    // whole chat seemed to jump.
     const from = finger ?? view / 2;
     // The scroll itself keeps this going: a frame that sees no movement must not end it, or the
     // next one would start over with nothing to compare its position to.
@@ -308,7 +286,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
         nearest = index;
       }
       const pushed = scrolled === 0 ? row.lag : scrollLag(row.lag, scrolled, distance, strength);
-      row.lag = springBack({ offset: pushed.offset, speed: pushed.speed + kept }, seconds);
+      row.lag = springBack(pushed, seconds);
       if (resting(row.lag)) row.lag = scrolled === 0 ? AT_REST : row.lag;
       else moving = true;
       return row.lag.offset;

@@ -13,8 +13,18 @@ import { AT_REST, spring, springBack, type Lag } from './message-physics.js';
 const LINEAR_STRETCH = 0.016;
 const EXPONENTIAL_STRETCH = 0.016;
 const PULL_THAT_STRETCHES_MOST = 0.33;
-const RELEASE = spring(24.657 / (2 * Math.PI), 0.98);
+const RELEASE_RAD_S = 24.657;
+const RELEASE = spring(RELEASE_RAD_S / (2 * Math.PI), 0.98);
 const ABSORBED = 13;
+/**
+ * At most this share of the list's height is pulled by a glide. A spring this close to critical
+ * damping, set off at a speed from rest, goes out to about that speed over its frequency times e,
+ * a twenty-fifth of a second later. A faster glide would reach the end of the stretch within one
+ * frame, a jolt; held below it, the stretch opens over a few frames even after the fastest flick.
+ */
+const MOST_ABSORBED_PULL = 0.6;
+/** The longest time one frame moves the spring by, so that a late frame slows it instead of jumping. */
+const LONGEST_FRAME_S = 0.02;
 
 const SLOWEST_PX_S = 250;
 /** Scroll events further apart than this are not one movement. */
@@ -49,11 +59,13 @@ export function stretchOf(pulled: number): number {
 }
 
 /**
- * The speed a list arriving at its end at `scrollPxPerS` (positive toward the end of the list)
- * goes on pulling at that end with, in pixels a second down the screen.
+ * The speed a list `heightPx` high arriving at its end at `scrollPxPerS` (positive toward the end
+ * of the list) goes on pulling at that end with, in pixels a second down the screen.
  */
-export function absorbed(scrollPxPerS: number): number {
-  return Math.abs(scrollPxPerS) < SLOWEST_PX_S ? 0 : -scrollPxPerS * ABSORBED;
+export function absorbed(scrollPxPerS: number, heightPx: number): number {
+  if (Math.abs(scrollPxPerS) < SLOWEST_PX_S) return 0;
+  const most = MOST_ABSORBED_PULL * heightPx * RELEASE_RAD_S * Math.E;
+  return clamp(-scrollPxPerS * ABSORBED, -most, most);
 }
 
 function atRest(lag: Lag): boolean {
@@ -112,7 +124,7 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
   const step = (now: number): void => {
     frame = 0;
     const side = Math.sign(lag.offset) || Math.sign(lag.speed);
-    const next = springBack(lag, Math.min((now - lastTime) / 1000, 0.05), RELEASE);
+    const next = springBack(lag, Math.min((now - lastTime) / 1000, LONGEST_FRAME_S), RELEASE);
     lag = { offset: clamp(next.offset, -height, height), speed: next.speed };
     lastTime = now;
     // An end only stretches outward: back in its shape the list stays there.
@@ -159,7 +171,7 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     if (!arrived) return;
     // The last step is cut short by the end itself, so the one before it tells the speed better.
     const arriving = Math.abs(earlier) > Math.abs(speed) && earlier * speed > 0 ? earlier : speed;
-    const pull = absorbed(arriving);
+    const pull = absorbed(arriving, height);
     if (pull === 0) return;
     lag = { offset: 0, speed: pull };
     letGo();

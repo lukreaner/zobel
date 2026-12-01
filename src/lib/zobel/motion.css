@@ -186,9 +186,17 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
 /*
  * Sable moves list and chat side by side on one strip. Here the chat lies on top and the list
  * stays behind it by `--zobel-behind-shift`, darkening as it is covered. `drawer-motion.ts` writes
- * `--zobel-drawer-progress` (0 list, 1 chat) while a finger drags the strip, and the duration and
- * curve of the slide that follows when the finger lets go.
+ * `--zobel-drawer-progress` (0 list, 1 chat) on the list while a finger drags the strip, and the
+ * duration and curve of the slide that follows when the finger lets go. The property is
+ * registered so that it stays on the list: inherited, every move made the browser work out the
+ * styles of everything in it again. Only the shade over the list asks for it.
  */
+@property --zobel-drawer-progress {
+  inherits: false;
+  initial-value: 1;
+  syntax: '<number>';
+}
+
 @media (--compact-layout) {
   html[data-zobel-motion='on'] .drawer-track > .content-panel {
     box-shadow: var(--shadow-dialog);
@@ -233,6 +241,8 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
   }
 
   html[data-zobel-motion='on'] .drawer-track[style*='translate3d'] > .navigation-panel::after {
+    --zobel-drawer-progress: inherit;
+
     opacity: calc(var(--zobel-drawer-progress, 1) * var(--zobel-behind-dim));
     transition: none;
   }
@@ -293,18 +303,21 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
 
 /* Sable hides the chat the moment a thread covers it, so the thread slid in over nothing. The
    page behind is dimmed with a filter of its own: what is drawn over it could not read how far
-   it is covered, since that stays on the one element. */
+   it is covered, since that stays on the one element. It is a layer of its own while covered,
+   so that a finger changing the filter every frame does not make the browser paint it again. */
 html[data-zobel-motion='on'] .room-view > .timeline.thread-covered {
   filter: brightness(calc(1 - (1 - var(--zobel-back-progress)) * var(--zobel-behind-dim)));
   translate: calc((var(--zobel-back-progress) - 1) * var(--zobel-behind-shift) * var(--inline-sign))
     0;
   visibility: visible;
+  will-change: filter, translate;
 }
 
 html[data-zobel-motion='on'] .settings-shell.paged > .settings-nav:has(+ .settings-content.swiped) {
   filter: brightness(calc(1 - (1 - var(--zobel-back-progress)) * var(--zobel-behind-dim)));
   translate: calc((var(--zobel-back-progress) - 1) * var(--zobel-behind-shift) * var(--inline-sign))
     0;
+  will-change: filter, translate;
 }
 
 html[data-zobel-motion='on'] :is(.thread-view:not(.side-panel), .paged .settings-content) {

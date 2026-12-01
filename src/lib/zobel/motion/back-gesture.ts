@@ -1,5 +1,9 @@
 import { tick } from 'svelte';
 
+import { afterNextPaint } from '#lib/ui/after-paint.js';
+
+import { slideToList } from '../drawer-motion.js';
+
 import { motionOn } from './on.js';
 import { hasLeft } from './push-motion.js';
 import { springPlan, SPRINGS } from './spring.js';
@@ -266,17 +270,25 @@ function leaveUnannounced(back: () => void): boolean {
 /** A page of Sable's `SwipeBack` takes a swipe of this many pixels for a dismissal. */
 const SURE_SWIPE = 72;
 
-function settled(): Promise<void> {
+/** Until the app has gone back, or `waitMs` at most. */
+function settled(waitMs: number): Promise<void> {
   return new Promise((resolve) => {
     const done = (): void => {
       clearTimeout(timer);
       window.removeEventListener('popstate', done);
       void tick().then(resolve);
     };
-    const timer = setTimeout(done, 300);
+    const timer = setTimeout(done, waitMs);
     window.addEventListener('popstate', done, { once: true });
   });
 }
+
+/**
+ * How long the chat over the list waits for the app to have gone back before Sable lets go of
+ * the strip. Letting go earlier would send the strip back to the chat; the slide itself does not
+ * wait for it (`slideToList`), so on a busy phone this may be long.
+ */
+const LIST_SHOWN_MS = 1500;
 
 /**
  * The back gesture is over and the system reports "back". For Sable's handler of that
@@ -286,8 +298,8 @@ function settled(): Promise<void> {
  * A thread or a page of the settings is let go like any swipe, far enough out to count as one,
  * and closes the way it does for a finger; `back` only runs should it not. For the chat over
  * the list `back` runs whatever the swipe looked like, so that the app and the system agree on
- * what "back" did. The strip is let go once the list is the page to show, and slides on from
- * where the finger left it, at the finger's speed.
+ * what "back" did. The strip slides on at once from where the finger left it, at the finger's
+ * speed (`slideToList`), and Sable is let go of it once the list is the page to show.
  */
 export function endBackGesture(back: () => void): boolean {
   const current = gesture;
@@ -295,17 +307,15 @@ export function endBackGesture(back: () => void): boolean {
   seen.ended += 1;
   if (!current) return leaveUnannounced(back);
   if (current.target.matches('.drawer-viewport')) {
-    back();
-    void settled().then(() => {
-      send('touchcancel', current);
-      // Sable lets the strip go a frame later. Until then, say how it finishes: `drawer-motion.ts`
-      // has just taken the cancelled touch for a finger at rest.
-      const track = current.target.querySelector<HTMLElement>(':scope > .drawer-track');
-      if (!track) return;
+    const track = current.target.querySelector<HTMLElement>(':scope > .drawer-track');
+    if (track) {
       const left = current.target.clientWidth - Math.abs(current.x - current.startX);
-      const plan = springPlan(SPRINGS.surface, Math.max(left, 1), current.velocity);
-      track.style.setProperty('--zobel-slide-ms', `${String(plan.durationMs)}ms`);
-      track.style.setProperty('--zobel-slide-ease', plan.easing);
+      slideToList(track, springPlan(SPRINGS.surface, Math.max(left, 1), current.velocity));
+    }
+    // Going back is work for the page; the frame that starts the slide is drawn first.
+    afterNextPaint(back);
+    void settled(LIST_SHOWN_MS).then(() => {
+      send('touchcancel', current);
     });
     return true;
   }
