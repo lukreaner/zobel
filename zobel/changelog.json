@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.19.0",
+    "date": "2026-12-02",
+    "sable": {
+      "version": "26.12.1",
+      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "\"New in Zobel\" marks what came with the newest update as \"New\" and puts it first in its group. It also lists this update's additions: folders in the list menu, pictures without a bubble, the banner that scrolls away, going back to the last list, and your app icon on the start screen.",
+          "In the messenger look voice messages stand without a bubble around them, like pictures."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "A space's banner no longer slides up behind the status bar when it scrolls away, and the list's title stays readable while it goes.",
+          "In a chat with a background, \"Seen\" stands above the message field instead of behind it."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.18.0",
     "date": "2026-12-02",
     "sable": {
@@ -356,29 +381,6 @@
         "items": [
           "Downloading a Whisper model no longer closes the app on Android, and goes through the proxy set in the app, if any.",
           "Voice messages bridged from Signal, which arrive as plain audio files, can be transcribed too: every audio message without a song title or artist gets the \"Transcribe\" button."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.9.0",
-    "date": "2026-11-29",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "2d348c7e7e4e5143a0bf43538d76107c08e28f9f"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "A new page Settings → AI starts Zobel's AI features: voice messages can be turned into text, by Android's own speech recognition, by Whisper on the device with a model of your choice, or by a provider's API (OpenAI, Mistral, Google, Groq or your own server). The transcript appears under the voice message and folds away."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "Scrolling fast into the start or the end of a chat no longer ends flat: the messages swing on a little in the direction they were moving and settle, instead of only creeping back into place."
         ]
       }
     ],

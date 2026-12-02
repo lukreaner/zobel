@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.19.0 (2026-12-02)
+
+### Features
+
+* "New in Zobel" marks what came with the newest update as "New" and puts it first in its group. It also lists this update's additions: folders in the list menu, pictures without a bubble, the banner that scrolls away, going back to the last list, and your app icon on the start screen.
+* In the messenger look voice messages stand without a bubble around them, like pictures.
+
+### Fixes
+
+* A space's banner no longer slides up behind the status bar when it scrolls away, and the list's title stays readable while it goes.
+* In a chat with a background, "Seen" stands above the message field instead of behind it.
+
+Based on Sable 26.12.1.
+
 ## 0.18.0 (2026-12-02)
 
 ### Features
