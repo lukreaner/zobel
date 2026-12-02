@@ -154,7 +154,8 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
   },
   {
     id: 'chatListStatus',
-    since: '0.4.0',
+    // Since 0.4.0 with clock and tick; the double tick for "read" came with 0.20.0.
+    since: '0.20.0',
     group: 'chats',
     icon: ChecksIcon,
     links: [{ setting: 'chatListStatus' }],
