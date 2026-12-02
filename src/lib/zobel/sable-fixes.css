@@ -26,3 +26,14 @@
   flex: none;
   white-space: nowrap;
 }
+
+/*
+ * The badge of a bridged network next to a chat in the list, at the size set under
+ * Accessibility (`bridgeBadgeSize`, written by `chat-look.svelte.ts`). Sable draws it at twelve
+ * pixels, which is hard to make out. Doubled class: Sable's rule is scoped.
+ */
+.room-nav .bridge-badge.bridge-badge .avatar-tiny {
+  --avatar-size: calc(var(--space-300) * var(--zobel-bridge-badge-scale, 1));
+
+  font-size: calc(var(--font-size-small) * 0.75 * var(--zobel-bridge-badge-scale, 1));
+}

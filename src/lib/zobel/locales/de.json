@@ -36,6 +36,9 @@
     "messagePhysicsLight": "Leicht",
     "messagePhysicsMedium": "Mittel",
     "messagePhysicsStrong": "Stark",
+    "bridgeBadgeSize": "Größe der Brücken-Symbole neben Chats",
+    "bridgeBadgeSizeHint": "Wie groß das kleine Symbol eines überbrückten Netzwerks (WhatsApp, Telegram, Signal …) am Bild eines Chats in der Liste ist.",
+    "bridgeBadgeSizeTerms": "Brücke, Bridge, Netzwerk, Symbol, Abzeichen, WhatsApp, Telegram, Signal, Größe, größer",
     "hideBridgeMessages": "Eigene Nachrichten von Bridges ausblenden",
     "hideBridgeMessagesHint": "Blendet in Chats, die aus einem anderen Netzwerk wie Signal oder WhatsApp gebridgt sind, alles aus, was der Bot der Bridge selbst schreibt: seine Hinweise und seine Änderungen an Name, Thema und Bild des Chats. Die Personen auf der anderen Seite sind nicht betroffen. Auch seine Warnungen, dass eine Nachricht nicht zugestellt werden konnte, werden ausgeblendet.",
     "hideBridgeMessagesTerms": "Bridge, Brücke, Bot, mautrix, Signal, WhatsApp, Telegram, Hinweis, plumbed, Portal, ausblenden",
@@ -271,7 +274,9 @@
       "reopenLastList": "Zurück zur letzten Liste",
       "reopenLastListHint": "Zobel startet in der Liste, die zuletzt offen war, etwa den Direktnachrichten, statt immer in „Start“.",
       "splashIcon": "Dein Symbol beim Start",
-      "splashIconHint": "Der Startbildschirm zeigt das App-Symbol, das du gewählt hast."
+      "splashIconHint": "Der Startbildschirm zeigt das App-Symbol, das du gewählt hast.",
+      "bridgeBadgeSize": "Größere Brücken-Symbole",
+      "bridgeBadgeSizeHint": "Das kleine Symbol, das zeigt, aus welchem Netzwerk ein überbrückter Chat kommt, lässt sich vergrößern, bis aufs Zweieinhalbfache."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

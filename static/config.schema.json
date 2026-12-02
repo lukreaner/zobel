@@ -355,6 +355,13 @@
           ],
           "default": "medium"
         },
+        "bridgeBadgeSize": {
+          "title": "Size of bridge icons next to chats",
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 2.5,
+          "default": 1
+        },
         "threadPresentation": {
           "title": "Threads and discussions",
           "enum": [
@@ -2014,6 +2021,13 @@
             "strong"
           ],
           "default": "medium"
+        },
+        "bridgeBadgeSize": {
+          "title": "Size of bridge icons next to chats",
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 2.5,
+          "default": 1
         },
         "threadPresentation": {
           "title": "Threads and discussions",

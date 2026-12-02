@@ -171,6 +171,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'hideBridgeMessages' }],
   },
   {
+    id: 'bridgeBadgeSize',
+    since: '0.23.0',
+    group: 'chats',
+    icon: PlugsIcon,
+    links: [{ setting: 'bridgeBadgeSize' }],
+  },
+  {
     id: 'chatListStatus',
     // Since 0.4.0 with clock and tick; the double tick for "read" came with 0.20.0.
     since: '0.20.0',

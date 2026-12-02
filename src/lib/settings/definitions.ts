@@ -268,6 +268,7 @@ const SETTINGS = {
     account: true,
     device: true,
   }),
+  bridgeBadgeSize: range(0.75, 2.5, 1, { account: true, device: true }),
   threadPresentation: choice<ThreadPresentation>(['timeline', 'panel'], 'timeline', {
     account: true,
     device: true,

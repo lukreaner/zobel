@@ -36,6 +36,9 @@
     "messagePhysicsLight": "Light",
     "messagePhysicsMedium": "Medium",
     "messagePhysicsStrong": "Strong",
+    "bridgeBadgeSize": "Size of bridge icons next to chats",
+    "bridgeBadgeSizeHint": "How large the small icon of a bridged network (WhatsApp, Telegram, Signal …) is on the picture of a chat in the list.",
+    "bridgeBadgeSizeTerms": "bridge, network, badge, icon, WhatsApp, Telegram, Signal, size, larger",
     "hideBridgeMessages": "Hide what bridges write themselves",
     "hideBridgeMessagesHint": "In a chat bridged from another network such as Signal or WhatsApp, hides everything the bridge’s own bot posts: its notices and its changes to the chat’s name, topic and picture. The people on the other side are not affected. Its warnings that a message could not be delivered are hidden too.",
     "hideBridgeMessagesTerms": "bridge, bot, mautrix, Signal, WhatsApp, Telegram, notice, plumbed, portal, hide",
@@ -271,7 +274,9 @@
       "reopenLastList": "Back to the last list",
       "reopenLastListHint": "Zobel starts in the list of chats you had open last, such as direct messages, instead of always in Home.",
       "splashIcon": "Your icon at the start",
-      "splashIconHint": "The start screen shows the app icon you chose."
+      "splashIconHint": "The start screen shows the app icon you chose.",
+      "bridgeBadgeSize": "Larger bridge icons",
+      "bridgeBadgeSizeHint": "The small icon that shows which network a bridged chat comes from can be made larger, up to two and a half times."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
