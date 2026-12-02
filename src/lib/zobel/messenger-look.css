@@ -181,10 +181,11 @@ html[data-zobel-look='messenger'] .message.layout-bubble.own .formatted-body a {
 
 /*
  * Pictures, videos and stickers stand on their own, without a bubble behind them, as in Signal
- * and WhatsApp. A caption gets a bubble of its own below (or above) the picture, as wide as the
- * picture: it adds nothing to the width of the message (width 0) and then takes all of it, so a
- * long caption wraps under the picture instead of stretching a bubble beside it. A small picture
- * still leaves the caption a readable width.
+ * and WhatsApp. A caption gets a bubble of its own under (or above) the picture, as wide as its
+ * text, on the same side as the picture. Sable's single bubble around both took the width of
+ * the longest line, which left a large empty bubble beside a small picture.
+ * (Sable sizes a picture by its container, with 800 pixels as its width before it is laid out,
+ * so nothing around a picture can take the picture's width.)
  */
 html[data-zobel-look='messenger']
   .message.layout-bubble
@@ -195,32 +196,29 @@ html[data-zobel-look='messenger']
   padding: 0;
 }
 
-html[data-zobel-look='messenger']
-  .message.layout-bubble
-  .content-bubble:has(.image, .sticker, .media-frame-video)
-  > .captioned {
-  min-width: min(14rem, 100%);
-  width: fit-content;
-}
-
 /* Doubled classes: Sable's rule that takes the bubble off text inside a bubble is scoped. */
 html[data-zobel-look='messenger']
   .content-bubble:has(.image, .sticker, .media-frame-video)
   > .captioned.captioned.captioned
   > :is(.body, .formatted-body) {
+  align-self: var(--zobel-caption-side, flex-start);
   background: var(--zobel-caption-background, var(--bg-container-active));
   border-radius: var(--zobel-bubble-radius);
   box-sizing: border-box;
   color: var(--zobel-caption-color, var(--bg-on-container));
-  min-width: 100%;
+  max-width: 100%;
   padding: var(--space-200) var(--space-300);
   text-align: start;
-  width: 0;
+  width: fit-content;
 }
 
 html[data-zobel-look='messenger'] .message.layout-bubble.own .content-bubble {
   --zobel-caption-background: var(--primary-main);
   --zobel-caption-color: var(--primary-on-main);
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble.own.align-own .content-bubble {
+  --zobel-caption-side: flex-end;
 }
 
 /* Bubbles leave room on the other side, so it stays clear who wrote what. */

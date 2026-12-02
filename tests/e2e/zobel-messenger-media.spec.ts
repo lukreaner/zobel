@@ -4,7 +4,7 @@ import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
- * The messenger look: pictures without a bubble, a caption in a bubble of its own as wide as the
+ * The messenger look: pictures without a bubble, a caption in a bubble of its own under the
  * picture, and Sable's "Reply preview" setting choosing how a reply shows what it answers.
  * With `ZOBEL_SHOTS=<directory>` it saves screenshots.
  */
@@ -71,10 +71,16 @@ test('pictures stand without a bubble and replies follow the setting', async ({
   expect(await caption.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(
     'rgba(0, 0, 0, 0)'
   );
+  // Its own bubble under the picture, on the same side, within the screen.
   const pictureBox = await pictureMessage.locator('.image').first().boundingBox();
   const captionBox = await caption.boundingBox();
-  const wide = Math.max(pictureBox?.width ?? 0, 14 * 16);
-  expect(captionBox && Math.abs(captionBox.width - wide) <= 2).toBe(true);
+  expect(pictureBox && captionBox && captionBox.y >= pictureBox.y + pictureBox.height).toBe(true);
+  expect(
+    pictureBox &&
+      captionBox &&
+      Math.abs(captionBox.x + captionBox.width - (pictureBox.x + pictureBox.width)) <= 2
+  ).toBe(true);
+  expect(captionBox && captionBox.x >= 0 && captionBox.x + captionBox.width <= 390).toBe(true);
   if (process.env.ZOBEL_SHOTS) {
     await pictureMessage.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env.ZOBEL_SHOTS}/messenger-picture.png` });
