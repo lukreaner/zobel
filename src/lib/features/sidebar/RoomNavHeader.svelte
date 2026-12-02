@@ -16,7 +16,7 @@
   import { PREFERENCE_RANGES } from '#lib/settings/definitions.js';
   import { bannerChanges, readRoomBanner } from '#lib/features/room/room-banner.svelte.js';
   import Banner from '#lib/ui/primitives/Banner.svelte';
-  import { listMenuAtBottom, messengerLook } from '#lib/zobel/chat-look.svelte.js';
+  import { listMenuAtTop } from '#lib/zobel/chat-look.svelte.js';
   import SectionSwitcher from '#lib/zobel/SectionSwitcher.svelte';
 
   interface Props {
@@ -132,7 +132,7 @@
           {/snippet}
           {@render menuItems()}
         </ActionMenu>
-      {:else if messengerLook() && !listMenuAtBottom()}
+      {:else if listMenuAtTop()}
         <SectionSwitcher {title} {activeSpace} {onNavigate} />
       {:else if titleHref}
         <!-- eslint-disable svelte/no-navigation-without-resolve -- the caller passes a resolved href -->

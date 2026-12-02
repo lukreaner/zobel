@@ -261,7 +261,7 @@ const SETTINGS = {
     device: true,
   }),
   chatLook: choice(['sable', 'messenger'], 'sable', { account: true, device: true }),
-  chatLookMenu: choice(['top', 'bottom'], 'top', { account: true, device: true }),
+  chatLookMenu: choice(['top', 'bottom', 'rail'], 'top', { account: true, device: true }),
   zobelMotion: toggle(true, { account: true, device: true }),
   keyboardMotion: toggle(true, { account: true, device: true }),
   messagePhysics: choice(['off', 'light', 'medium', 'strong'], 'medium', {

@@ -11,6 +11,7 @@
   import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
   import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
   import ListIcon from 'phosphor-svelte/lib/ListIcon';
+  import SidebarSimpleIcon from 'phosphor-svelte/lib/SidebarSimpleIcon';
   import RowsIcon from 'phosphor-svelte/lib/RowsIcon';
 
   import { i18n } from '#lib/i18n.js';
@@ -147,6 +148,12 @@
                 label: i18n.t('zobel.chatLookMenuTop'),
                 hint: i18n.t('zobel.welcome.menuTopHint'),
                 icon: ListIcon,
+              },
+              {
+                value: 'rail',
+                label: i18n.t('zobel.chatLookMenuRail'),
+                hint: i18n.t('zobel.welcome.menuRailHint'),
+                icon: SidebarSimpleIcon,
               },
             ]}
             onSelect={(value) => setPreference('chatLookMenu', value)}

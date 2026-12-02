@@ -59,7 +59,7 @@ accepts the same settings except those marked deployment only.
 ## Appearance
 
 - `chatLook` (Look): One of `sable`, `messenger`. Default `sable`.
-- `chatLookMenu` (List menu): One of `top`, `bottom`. Default `top`.
+- `chatLookMenu` (List menu): One of `top`, `bottom`, `rail`. Default `top`.
 - `zobelMotion` (Motion and touch feedback like an app): `true` or `false`. Default `true`.
 - `keyboardMotion` (Move with the keyboard): `true` or `false`. Default `true`.
 - `messagePhysics` (Messages swing when scrolling): One of `off`, `light`, `medium`, `strong`. Default `medium`.
@@ -98,7 +98,7 @@ accepts the same settings except those marked deployment only.
 - `bannerFit` (Banner size): One of `fixed`, `image`. Default `fixed`.
 - `showDmTopics` (Show topics in direct messages): `true` or `false`. Default `true`.
 - `messagePreviews` (Message previews): One of `off`, `direct`, `rooms`, `all`. Default `off`.
-- `chatListStatus` (Show whether your last message was sent): `true` or `false`. Default `false`.
+- `chatListStatus` (Show whether your last message was sent and read): `true` or `false`. Default `false`.
 - `subspaceHierarchyLimit` (Subspace nesting depth): One of `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`. Default `3`.
 - `showHome` (Show Home with all rooms): `true` or `false`. Default `false`.
 - `restoreLastRoom` (Restore last viewed room): `true` or `false`. Default `true`.

@@ -1,5 +1,6 @@
 <script lang="ts">
   import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+  import CaretRightIcon from 'phosphor-svelte/lib/CaretRightIcon';
   import ChatsIcon from 'phosphor-svelte/lib/ChatsIcon';
   import CompassIcon from 'phosphor-svelte/lib/CompassIcon';
   import FolderSimpleIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
@@ -19,6 +20,7 @@
   import { NO_UNREAD, type UnreadCount } from '#lib/rooms/unread.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
   import { folderName, type SidebarFolder } from '#lib/spaces/sidebar-layout.js';
+  import { useSpaceSidebar } from '#lib/spaces/sidebar-layout.svelte.js';
   import { openFindOrJoin } from '#lib/ui/find-or-join-state.svelte.js';
   import ActionMenu from '#lib/ui/primitives/ActionMenu.svelte';
   import ActionMenuItem from '#lib/ui/primitives/ActionMenuItem.svelte';
@@ -86,6 +88,21 @@
   ]);
 
   const rail = railEntries();
+  // Folders open and close as in Sable's bar of spaces, which keeps which ones are open.
+  const sidebar = useSpaceSidebar();
+
+  /** A closed folder shows what its spaces have unread, the highest mention count first. */
+  function folderUnread(entries: readonly Entry[]): UnreadCount {
+    return entries.reduce<UnreadCount>(
+      (sum, entry) => ({
+        unread: sum.unread + entry.unread.unread,
+        highlight: sum.highlight + entry.unread.highlight,
+        marked: Boolean(sum.marked) || Boolean(entry.unread.marked),
+        notifying: (sum.notifying ?? 0) + (entry.unread.notifying ?? 0),
+      }),
+      NO_UNREAD
+    );
+  }
 
   function spaceEntry(roomId: string): Entry[] {
     const space = rail.spaces.get(roomId);
@@ -213,17 +230,39 @@
       {#each groups as group (group.key)}
         {#if group.folder}
           {@const label = folderLabel(group.folder)}
-          <div class="zobel-folder-heading" role="presentation">
+          {@const folderId = group.folder.id}
+          {@const open = sidebar.openFolders.has(folderId)}
+          {@const holdsCurrent = current !== undefined && group.entries.includes(current)}
+          <ActionMenuItem
+            class={['zobel-folder-heading', { 'zobel-folder-current': !open && holdsCurrent }]}
+            closeOnSelect={false}
+            onSelect={() => {
+              sidebar.toggleFolder(folderId);
+            }}
+          >
+            {#if open}
+              <CaretDownIcon class="zobel-folder-caret" />
+            {:else}
+              <CaretRightIcon class="zobel-folder-caret" />
+            {/if}
             {#if group.folder.icon}
               <Avatar id={group.folder.id} src={group.folder.icon} name={label} size="small" />
             {:else}
               <FolderSimpleIcon class="zobel-folder-icon" />
             {/if}
             <span class="zobel-section-label"><bdi>{label}</bdi></span>
-          </div>
-          {#each group.entries as entry (entry.href)}
-            {@render entryItem(entry, true)}
-          {/each}
+            <span class="zobel-visually-hidden"
+              >{i18n.t(open ? 'zobel.folderOpen' : 'zobel.folderClosed')}</span
+            >
+            {#if !open}
+              <UnreadBadge counts={folderUnread(group.entries)} />
+            {/if}
+          </ActionMenuItem>
+          {#if open}
+            {#each group.entries as entry (entry.href)}
+              {@render entryItem(entry, true)}
+            {/each}
+          {/if}
         {:else}
           {#each group.entries as entry (entry.href)}
             {@render entryItem(entry)}
@@ -372,21 +411,29 @@
     width: 1rem;
   }
 
-  .zobel-folder-heading {
-    align-items: center;
+  :global(.zobel-folder-heading) {
     color: var(--surface-var-on-container);
-    display: flex;
-    font-size: var(--font-size-small);
     font-weight: var(--font-weight-600);
-    gap: var(--space-200);
-    min-height: var(--space-700);
-    padding: var(--space-100) var(--control-padding-200) 0;
   }
 
-  .zobel-folder-heading :global(.zobel-folder-icon) {
+  :global(.zobel-folder-heading.zobel-folder-current) {
+    color: var(--surface-on-container);
+  }
+
+  :global(.zobel-folder-heading .zobel-folder-icon),
+  :global(.zobel-folder-heading .zobel-folder-caret) {
     flex: none;
     height: var(--icon-size-small);
     width: var(--icon-size-small);
+  }
+
+  .zobel-visually-hidden {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
   }
 
   :global(.zobel-section-item.zobel-in-folder) {
