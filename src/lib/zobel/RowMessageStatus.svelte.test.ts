@@ -7,7 +7,10 @@ import RoomRowText from '#lib/features/sidebar/RoomRowText.svelte';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { roomView } from '#lib/test-support/room-views.js';
 
-function latest(overrides: Partial<LatestEventView>): LatestEventView {
+/** The core adds `zobel_read` only when it is true, outside the generated types. */
+type CoreLatestEvent = LatestEventView & { zobel_read?: boolean };
+
+function latest(overrides: Partial<CoreLatestEvent>): CoreLatestEvent {
   return {
     sender: '@me:test.local',
     own: true,
@@ -22,7 +25,7 @@ function latest(overrides: Partial<LatestEventView>): LatestEventView {
   };
 }
 
-function row(event: LatestEventView): void {
+function row(event: CoreLatestEvent): void {
   render(RoomRowText, {
     name: 'Chat',
     room: roomView({ latest_event: event }),
@@ -38,6 +41,13 @@ test('with the setting on, your sent last message gets a tick', () => {
   preferences.chatListStatus = true;
   row(latest({}));
   expect(screen.getByRole('img', { name: 'Sent' })).toBeInTheDocument();
+});
+
+test('once someone else has read it, your last message gets a double tick', () => {
+  preferences.chatListStatus = true;
+  row(latest({ zobel_read: true }));
+  expect(screen.getByRole('img', { name: 'Read' })).toBeInTheDocument();
+  expect(screen.queryByRole('img', { name: 'Sent' })).toBeNull();
 });
 
 test('a message still being sent gets a clock', () => {

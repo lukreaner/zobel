@@ -57,11 +57,12 @@
       "zobel_pixel": "Pixel",
       "zobel_sable": "Sable"
     },
-    "chatListStatus": "Show whether your last message was sent",
-    "chatListStatusHint": "In the chat list, a clock in front of your last message means it is still being sent, a tick that it has been sent. Shown where message previews are on.",
-    "chatListStatusTerms": "status, sent, sending, tick, check mark, delivery, chat list, message preview",
+    "chatListStatus": "Show whether your last message was sent and read",
+    "chatListStatusHint": "In the chat list, a clock in front of your last message means it is still being sent, a tick that it has been sent and a double tick that someone has read it. People who turned read receipts off never read it as far as Zobel knows. Shown where message previews are on.",
+    "chatListStatusTerms": "status, sent, sending, read, read receipt, tick, check mark, double tick, delivery, chat list, message preview",
     "messageSending": "Sending",
     "messageSent": "Sent",
+    "messageRead": "Read",
     "changelog": "What's new",
     "changelogHint": "What each release changed: Zobel's own changes, and what came from Sable with the merges since the release before.",
     "backGestureSeen": "Back gesture since the app started: announced by Android {{announced}} times, a page went along {{followed}} times, {{moves}} moves reported, “back” {{ended}} times.",
@@ -232,8 +233,8 @@
       "manualReadReceiptsHint": "Opening a chat no longer gives you away: a \"Seen\" button below the messages sends the read receipt when you choose. Each chat can be set on its own.",
       "hideBridgeMessages": "Hide what bridges write themselves",
       "hideBridgeMessagesHint": "What a bridge's bot posts itself, such as notices and changes to the chat's name and picture, disappears from the chat.",
-      "chatListStatus": "Sending status in the chat list",
-      "chatListStatusHint": "A clock or a tick in front of your last message shows whether it has been sent.",
+      "chatListStatus": "Sent and read status in the chat list",
+      "chatListStatusHint": "A clock, a tick or a double tick in front of your last message shows whether it has been sent and read.",
       "searchChats": "Search finds chats and people",
       "searchChatsHint": "Chats and people of that name are listed above the messages search finds. On a phone, search opens with the keyboard.",
       "voiceToText": "Voice messages to text",
@@ -293,8 +294,8 @@
         "manualReadReceiptsHint": "Read receipts only go out when you tap \"Seen\" below the messages.",
         "hideBridgeMessages": "Hide what bridges write themselves",
         "hideBridgeMessagesHint": "Notices and changes a bridge's bot (Signal, WhatsApp …) posts itself disappear.",
-        "chatListStatus": "Sending status in the chat list",
-        "chatListStatusHint": "A clock or a tick in front of your last message shows whether it has been sent."
+        "chatListStatus": "Sent and read status in the chat list",
+        "chatListStatusHint": "A clock, a tick or a double tick in front of your last message shows whether it has been sent and read."
       }
     },
     "motionRecorder": {

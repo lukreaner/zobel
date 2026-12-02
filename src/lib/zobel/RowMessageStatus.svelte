@@ -1,5 +1,6 @@
 <script lang="ts">
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
+  import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
   import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
   import type { RoomListItemView } from '#src/generated/protocol';
   import { i18n } from '#lib/i18n.js';
@@ -7,7 +8,9 @@
 
   /**
    * Zobel: in front of a chat's message preview, whether your own last message is still being
-   * sent (a clock) or has been sent (a tick), with the setting `chatListStatus`.
+   * sent (a clock), has been sent (a tick) or has been read by someone else (a double tick), with
+   * the setting `chatListStatus`. The core sends `zobel_read` only when it is true, and it is not
+   * among the generated types (`crates/sable-core/src/view/zobel_read.rs`).
    */
   interface Props {
     room?: RoomListItemView;
@@ -18,8 +21,15 @@
   let status = $derived.by(() => {
     const event = room?.latest_event;
     if (!preferences.chatListStatus || !event?.own) return null;
-    return event.sending ? 'sending' : 'sent';
+    if (event.sending) return 'sending';
+    return (event as typeof event & { zobel_read?: boolean }).zobel_read ? 'read' : 'sent';
   });
+
+  const labels = {
+    sending: 'zobel.messageSending',
+    sent: 'zobel.messageSent',
+    read: 'zobel.messageRead',
+  } as const;
 </script>
 
 {#if status}
@@ -27,12 +37,12 @@
     class="zobel-message-status"
     data-status={status}
     role="img"
-    aria-label={i18n.t(status === 'sending' ? 'zobel.messageSending' : 'zobel.messageSent')}
+    aria-label={i18n.t(labels[status])}
   >
-    {#if status === 'sending'}<ClockIcon size="1em" />{:else}<CheckIcon
+    {#if status === 'sending'}<ClockIcon size="1em" />{:else if status === 'read'}<ChecksIcon
         size="1em"
         weight="bold"
-      />{/if}
+      />{:else}<CheckIcon size="1em" weight="bold" />{/if}
   </span>
 {/if}
 
@@ -41,6 +51,10 @@
     display: inline-flex;
     margin-inline-end: 0.25em;
     vertical-align: -0.125em;
+  }
+
+  .zobel-message-status[data-status='read'] {
+    color: var(--primary-main);
   }
 
   .zobel-message-status[data-status='sending'] {
