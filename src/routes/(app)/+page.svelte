@@ -9,7 +9,7 @@
   import { lastRoomId, lastRoomSection, restoredRoomPath } from '#lib/rooms/last-room.js';
   import { useRoomList } from '#lib/rooms/room-list.svelte.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
-  import { startsInLastChat } from '#lib/zobel/start-page.js';
+  import { lastList, lastListPath, startsInLastChat } from '#lib/zobel/start-page.js';
 
   const core = useCoreClient();
   const roomList = useRoomList();
@@ -26,6 +26,16 @@
     const restores = preferences.restoreLastRoom && startsInLastChat();
     const savedRoomId = restores ? lastRoomId(session.account_id) : null;
     if (!requestedPath && savedRoomId && !roomList.ready) return;
+    // Zobel: otherwise back to the list that was open last (start-page.ts).
+    const listPath = preferences.reopenLastList
+      ? lastListPath(
+          lastList(session.account_id),
+          preferences.showHome,
+          roomList.rooms,
+          roomList.ready
+        )
+      : null;
+    if (!requestedPath && listPath === undefined) return;
     const room = roomList.byId(savedRoomId);
     const target =
       room?.state === 'joined' && room?.room_kind !== 'space' && !room.is_tombstoned
@@ -36,9 +46,7 @@
             preferences.showHome,
             (spaceId) => roomList.section(spaceId)?.descendants ?? []
           )
-        : preferences.showHome
-          ? resolve('/(app)/home')
-          : resolve('/(app)/rooms');
+        : (listPath ?? (preferences.showHome ? resolve('/(app)/home') : resolve('/(app)/rooms')));
     redirected = true;
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- takeAfterLogin() and restoredRoomPath() resolve their routes
     void goto(requestedPath || target, { replace: true });

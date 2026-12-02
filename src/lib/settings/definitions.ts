@@ -335,6 +335,7 @@ const SETTINGS = {
   serverSearch: toggle(true, { perAccount: true }),
   showHome: toggle(false, { account: true }),
   restoreLastRoom: toggle(true, { account: true }),
+  reopenLastList: toggle(true, { account: true }),
   showSearch: toggle(false, { account: true }),
   showUnreadCounts: toggle(false, { account: true }),
   badgeCountDMsOnly: toggle(true, { account: true }),

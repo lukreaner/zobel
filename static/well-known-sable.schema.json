@@ -416,6 +416,11 @@
           "type": "boolean",
           "default": true
         },
+        "reopenLastList": {
+          "title": "Reopen the last list",
+          "type": "boolean",
+          "default": true
+        },
         "showSearch": {
           "title": "Show search in the sidebar",
           "type": "boolean",
@@ -1407,6 +1412,11 @@
         },
         "restoreLastRoom": {
           "title": "Restore last viewed room",
+          "type": "boolean",
+          "default": true
+        },
+        "reopenLastList": {
+          "title": "Reopen the last list",
           "type": "boolean",
           "default": true
         },

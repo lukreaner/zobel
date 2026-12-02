@@ -123,7 +123,7 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     id: 'startInList',
     group: 'phone',
     icon: HouseIcon,
-    links: [{ setting: 'restoreLastRoom' }],
+    links: [{ setting: 'reopenLastList' }, { setting: 'restoreLastRoom' }],
   },
   {
     id: 'focusComposer',

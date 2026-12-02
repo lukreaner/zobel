@@ -1,0 +1,14 @@
+/*
+ * Small fixes to Sable's look that Zobel carries in its own file, so that merging Sable stays
+ * simple. Each says what it fixes; once Sable fixes it too, it can go.
+ */
+
+/*
+ * The chat's header sizes every icon in its title to 1rem, the presence dot's drawing too. The
+ * dot itself stays half as wide, so the drawing spilled out to the right, over the arrow that
+ * opens the chat's details. Doubled class: Sable's rule is scoped, and so a class heavier.
+ */
+.room-title .presence-dot.presence-dot > svg {
+  height: 100%;
+  width: 100%;
+}

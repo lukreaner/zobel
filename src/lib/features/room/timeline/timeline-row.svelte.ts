@@ -41,6 +41,7 @@ import type { TimelineEventIndex } from './timeline-event-index';
 import { TimelineItemProfiles } from './timeline-item-profiles.svelte';
 import { TimelineItemEngagement } from './timeline-item-engagement.svelte';
 import { selectedText, withSelectedText } from './timeline-item-selection';
+import { inTextField } from '#lib/zobel/text-field-press.js';
 
 export interface TimelineCallbacks extends MessageCallbacks {
   onMatrixLink?: (link: MatrixLink, anchor: HTMLAnchorElement) => void;
@@ -174,7 +175,9 @@ export class TimelineRow {
       },
     });
     this.press = new LongPress({
-      enabled: () => !this.selecting && (this.actionable || this.canCancelSend),
+      // Zobel: not while selecting text in the field of a message being edited.
+      enabled: (event) =>
+        !this.selecting && (this.actionable || this.canCancelSend) && !inTextField(event),
       onPress: (event) => {
         const { item } = this.#options();
         this.menu.set(item.id, false);
@@ -333,6 +336,8 @@ export class TimelineRow {
   };
 
   openContextMenu = (event: MouseEvent): void => {
+    // Zobel: a field being typed in keeps its own menu for selected text.
+    if (inTextField(event)) return;
     if (this.selecting) {
       event.preventDefault();
       return;
