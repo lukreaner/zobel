@@ -269,19 +269,22 @@ jobs:
 
   desktop:
     name: ${{ matrix.name }}
-    needs: [prepare, web]
+    # The web app is only needed to pack the installer at the end, so the long Rust build does not
+    # wait for it: "Wait for the web app" below fetches it once the web job is done.
+    needs: prepare
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
       contents: read
+      actions: read
     strategy:
       fail-fast: false
       # The native core is compiled for the machine it runs on, so each system and architecture
       # has a runner of its own, as in Sable's GitHub workflow (tauri-build.yml in Sable's main).
       # Linux builds on 24.04 so that the AppImage runs on older distributions too.
-      # Except Apple silicon: GitHub often gives no such runner ("not acquired by Runner ... even
-      # after multiple attempts"), and the Intel app is many times slower there (Rosetta). An
-      # Intel Mac compiles the core for Apple silicon instead (`cross`).
+      # Apple silicon builds on an Apple silicon Mac, several times faster than compiling for it
+      # on an Intel Mac. GitHub sometimes gives no such runner ("not acquired by Runner ... even
+      # after multiple attempts"); then `desktop-fallback` builds it on an Intel Mac instead.
       matrix:
         include:
           - { name: Linux x64, id: linux-x64, runner: ubuntu-24.04, arch: x64 }
@@ -289,28 +292,23 @@ jobs:
           - { name: Windows x64, id: windows-x64, runner: windows-latest, arch: x64 }
           - { name: Windows arm64, id: windows-arm64, runner: windows-11-arm, arch: arm64 }
           - { name: macOS x64, id: macos-x64, runner: macos-26-intel, arch: x64 }
-          - { name: macOS arm64, id: macos-arm64, runner: macos-26-intel, arch: arm64, cross: aarch64-apple-darwin }
+          - { name: macOS arm64, id: macos-arm64, runner: macos-15, arch: arm64 }
     defaults:
       run:
         shell: bash
-    env:
+    env: &desktop-env
       VERSION: ${{ needs.prepare.outputs.version }}
       VITE_APP_VERSION: ${{ needs.prepare.outputs.version }}
       ARCH: ${{ matrix.arch }}
       CROSS: ${{ matrix.cross }}
       CARGO_INCREMENTAL: 0
       CARGO_TERM_COLOR: always
-    steps:
+    steps: &desktop-steps
       - name: Check out Zobel
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
-
-      - name: Download the web app
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: web
 
       - name: Install Linux build dependencies
         if: ${{ runner.os == 'Linux' }}
@@ -327,7 +325,7 @@ jobs:
           rust-cache-key: zobel-desktop-${{ matrix.id }}
           install-mise-tools: 'false'
 
-      - name: Build the desktop app
+      - name: Build the native modules
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
             # Git Bash's perl lacks modules that OpenSSL's Configure loads (as in Sable's build).
@@ -344,7 +342,33 @@ jobs:
             ln -s "$PWD/scripts/zobel/cross-cargo.sh" "$RUNNER_TEMP/cross/cargo"
             export PATH="$RUNNER_TEMP/cross:$PATH"
           fi
-          node scripts/zobel/desktop-build.mjs --version "$VERSION" --arch "$ARCH"
+          node scripts/zobel/desktop-build.mjs --version "$VERSION" --arch "$ARCH" --stage native
+
+      - name: Wait for the web app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          for _ in $(seq 1 120); do
+            state=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.name == "Build the web app") | "\(.status) \(.conclusion)"' | head -n 1)
+            case "$state" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::The web app was not built ($state)"; exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::The web app took longer than 30 minutes"
+          exit 1
+
+      - name: Download the web app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web
+
+      - name: Pack the desktop app
+        run: node scripts/zobel/desktop-build.mjs --version "$VERSION" --arch "$ARCH" --stage package
 
       - name: Check the package
         run: |
@@ -406,9 +430,59 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # Whether the Apple silicon build above came through; GitHub sometimes has no runner for it.
+  mac-arm64-check:
+    name: Check the Apple silicon build
+    needs: [prepare, desktop]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      - name: Look at the macOS arm64 job
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          conclusion=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name == "macOS arm64") | .conclusion' | head -n 1)
+          echo "macOS arm64: ${conclusion:-none}"
+          if [ "$conclusion" = success ]; then needed=false; else needed=true; fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
+  # The Apple silicon app compiled on an Intel Mac, when no Apple silicon runner came. Slower, but
+  # the same app: the native core is checked to be arm64 (`lipo`) in "Check the package".
+  desktop-fallback:
+    name: ${{ matrix.name }}
+    needs: [prepare, mac-arm64-check]
+    if: ${{ !cancelled() && needs.mac-arm64-check.outputs.needed == 'true' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      matrix:
+        include:
+          - name: macOS arm64 on Intel
+            id: macos-arm64
+            runner: macos-26-intel
+            arch: arm64
+            cross: aarch64-apple-darwin
+    defaults:
+      run:
+        shell: bash
+    env: *desktop-env
+    steps: *desktop-steps
+
   assemble:
     name: Put the release together
-    needs: [prepare, android, desktop]
+    needs: [prepare, android, desktop, desktop-fallback]
     # Also when a desktop runner failed or never came: the files are checked one by one below.
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
