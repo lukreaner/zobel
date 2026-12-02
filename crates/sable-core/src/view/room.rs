@@ -62,6 +62,8 @@ pub struct RoomInfo {
     pub bridge: Option<BridgeView>,
     pub latest_sender: Option<LatestSender>,
     pub group_members: Vec<GroupMemberView>,
+    /// Zobel: your latest message, once someone else has read it.
+    pub zobel_read: Option<matrix_sdk::ruma::OwnedEventId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,6 +91,7 @@ pub fn room_list_item<S: BuildHasher>(
     let mut latest_event = latest_event(item);
     if let Some(event) = &mut latest_event {
         apply_latest_sender(event, info.and_then(|info| info.latest_sender.as_ref()));
+        super::zobel_read::apply(event, info.and_then(|info| info.zobel_read.as_deref()));
     }
     let latest_event_id = latest_event
         .as_ref()
@@ -398,6 +401,7 @@ pub(super) fn latest_event(item: &RoomListItem) -> Option<LatestEventView> {
             timestamp,
             sending,
             event_id,
+            zobel_read: false,
         }
     };
     match item.latest_event() {
@@ -709,6 +713,7 @@ async fn room_info(room: &Room, previous: Option<&RoomInfo>) -> RoomInfo {
         },
         latest_sender,
         group_members,
+        zobel_read: super::zobel_read::read_latest(room).await,
     }
 }
 
@@ -1206,6 +1211,7 @@ mod tests {
             timestamp: None,
             sending: false,
             event_id: None,
+            zobel_read: false,
         };
         let bob = LatestSender {
             user_id: OwnedUserId::try_from("@bob:example.org").unwrap(),

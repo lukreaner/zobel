@@ -167,6 +167,8 @@ impl RoomListWorker {
         mpsc::UnboundedReceiver<OwnedRoomId>,
     ) {
         let (sender, receiver) = mpsc::unbounded_channel();
+        // Zobel: someone else's read receipt can mark your last message as read.
+        view::zobel_read::watch_receipts(&self.client, sender.clone());
         let handle = self.client.add_event_handler(
             move |raw: ruma::serde::Raw<ruma::events::AnyRoomAccountDataEvent>,
                   room: matrix_sdk::Room| {

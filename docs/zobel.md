@@ -40,7 +40,7 @@ The sync script keeps Zobel's version of these and drops Sable's changes to them
   removed them.
 
 Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `scripts/zobel`), the
-end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs`,
+end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs` and `zobel_read.rs`,
 the plugin `plugins/tauri-plugin-zobel-ai`, `electron/src/zobel-desktop-entry.ts` with its test, the capability `src-tauri/capabilities/zobel-ai.json`
 and this page exist only in Zobel, so they never conflict.
 
@@ -122,6 +122,10 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/timeline/TimelineList.svelte`                                   | Spells out the actions of the note of new messages by the width of the chat instead of the window (a container query in its styles)                                                        |
 | `src/lib/ui/long-press.svelte.ts`                                                      | `LongPress.start` asks `pressCaughtAScroll()` (`src/lib/zobel/scroll-stop.ts`) and ignores a finger that stopped a gliding list                                                            |
 | `crates/sable-core/src/view/mod.rs`, `crates/sable-core/src/view/room.rs`              | Declare `zobel_faces.rs` and, in `room_info`, ask it for the people of a chat without a picture that is no direct chat                                                                     |
+| `crates/sable-core/src/view/mod.rs`, `crates/sable-core/src/view/room.rs`              | Declare `zobel_read.rs`; `room_info` asks it into `RoomInfo.zobel_read`, `room_list_item` hands that to the latest event; the `LatestEventView`s name it                                   |
+| `crates/sable-core/src/protocol.rs`                                                    | `LatestEventView.zobel_read`, sent only when true; `specta(skip)` keeps it out of `protocol.ts`, so Sable's test data stays valid                                                          |
+| `crates/sable-core/src/subscriptions.rs`                                               | `watch_row_account_data` also starts `zobel_read::watch_receipts`, which sends it rooms where someone else's receipt came in                                                               |
+| `crates/sable-core/src/room_list_rows.rs`                                              | The two `RoomInfo`s of its tests name `zobel_read`                                                                                                                                         |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Asks `src/lib/zobel/chat-faces.ts` whose faces a row without a picture shows, and draws a single one with `src/lib/zobel/ChatFace.svelte`                                                  |
 | `src/lib/features/room/RoomView.svelte`                                                | The header of a chat without a picture shows its one other person (`soleFace()`)                                                                                                           |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/timeline.ts`             | Add the setting `hideBridgeMessages` and list it under Timeline, with the other hidden room events                                                                                         |
@@ -346,9 +350,16 @@ in the table above.
 - **Status of your last message in the chat list.** With the setting `chatListStatus`
   (Sidebar, off by default) `src/lib/zobel/RowMessageStatus.svelte` puts a clock in front of the
   message preview while your last message is still being sent and a tick once it has been, from
-  the room list's `latest_event` (`own`, `sending`). Matrix has no "delivered" state. "Read" would
-  need the receipts of the other members, which Sable's core only reports for open timelines, so
-  it would take a change to the Rust core. Tests: `src/lib/zobel/RowMessageStatus.svelte.test.ts`
+  the room list's `latest_event` (`own`, `sending`). Matrix has no "delivered" state. A double
+  tick in the accent colour means someone else has read it (`zobel_read`). Sable's core puts other
+  people's receipts only on the messages of an open timeline, but the sync brings them for every
+  chat in the list and the SDK keeps them in the store. `crates/sable-core/src/view/zobel_read.rs`
+  reads them for the row's latest event when it is yours, together with the events after it in
+  the room's cache (someone who reacts puts the receipt on the reaction). Receipts of the room's
+  service members and of bridge bots don't count, because some bridges have their bot read a
+  message once it reached the other network. The SDK only redraws the list for your own receipts,
+  so `watch_receipts` sends the room to the row refresh Sable uses for account data. Private
+  receipts and people who turned receipts off never count as read. Tests: `src/lib/zobel/RowMessageStatus.svelte.test.ts`
   and `tests/e2e/zobel-list-status.spec.ts` (the clock only with `ZOBEL_E2E_HOMESERVER_PGID`).
 
 - **Hiding what bridges write themselves.** With the setting `hideBridgeMessages` (Timeline, off

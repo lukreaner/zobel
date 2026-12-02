@@ -2953,6 +2953,11 @@ pub struct LatestEventView {
     pub sending: bool,
     #[cfg_attr(feature = "typegen", specta(type = Option<String>))]
     pub event_id: Option<OwnedEventId>,
+    /// Zobel: someone else has read this message of yours. Sent only when true and left out of
+    /// the generated types; `src/lib/zobel/RowMessageStatus.svelte` reads it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "typegen", specta(skip))]
+    pub zobel_read: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

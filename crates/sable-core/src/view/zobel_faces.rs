@@ -76,7 +76,7 @@ pub(super) async fn room_faces(
 }
 
 /// The accounts the room's bridges speak through, from the bridge state events in the store.
-async fn bridge_bots(room: &Room) -> Vec<OwnedUserId> {
+pub(super) async fn bridge_bots(room: &Room) -> Vec<OwnedUserId> {
     let mut bots = Vec::new();
     for event_type in BRIDGE_EVENT_TYPES {
         let Ok(events) = room

@@ -57,11 +57,12 @@
       "zobel_pixel": "Pixel",
       "zobel_sable": "Sable"
     },
-    "chatListStatus": "Anzeigen, ob deine letzte Nachricht gesendet ist",
-    "chatListStatusHint": "In der Chatliste steht vor deiner letzten Nachricht eine Uhr, solange sie noch gesendet wird, und ein Haken, sobald sie gesendet ist. Erscheint dort, wo Nachrichtenvorschauen an sind.",
-    "chatListStatusTerms": "Status, gesendet, wird gesendet, Haken, Häkchen, Zustellung, Chatliste, Nachrichtenvorschau",
+    "chatListStatus": "Anzeigen, ob deine letzte Nachricht gesendet und gelesen ist",
+    "chatListStatusHint": "In der Chatliste steht vor deiner letzten Nachricht eine Uhr, solange sie noch gesendet wird, ein Haken, sobald sie gesendet ist, und ein Doppelhaken, sobald jemand sie gelesen hat. Wer Lesebestätigungen abgeschaltet hat, liest für Zobel nie. Erscheint dort, wo Nachrichtenvorschauen an sind.",
+    "chatListStatusTerms": "Status, gesendet, wird gesendet, gelesen, Lesebestätigung, Haken, Häkchen, Doppelhaken, Zustellung, Chatliste, Nachrichtenvorschau",
     "messageSending": "Wird gesendet",
     "messageSent": "Gesendet",
+    "messageRead": "Gelesen",
     "changelog": "Was ist neu",
     "changelogHint": "Was sich mit jedem Release geändert hat: Zobels eigene Änderungen und das, was seit dem Release davor von Sable dazugekommen ist. Die Einträge selbst sind auf Englisch.",
     "backGestureSeen": "Zurück-Geste seit dem Start der App: {{announced}}× von Android angekündigt, {{followed}}× ist eine Seite mitgegangen, {{moves}} Bewegungen gemeldet, {{ended}}× „zurück“.",
@@ -232,8 +233,8 @@
       "manualReadReceiptsHint": "Einen Chat zu öffnen verrät nichts mehr: Ein „Gesehen“-Knopf unter den Nachrichten sendet die Lesebestätigung, wann du willst. Für jeden Chat einzeln einstellbar.",
       "hideBridgeMessages": "Nachrichten von Bridges ausblenden",
       "hideBridgeMessagesHint": "Was der Bot einer Bridge selbst schreibt, etwa Hinweise oder Änderungen an Name und Bild, verschwindet aus dem Chat.",
-      "chatListStatus": "Sendestatus in der Chatliste",
-      "chatListStatusHint": "Eine Uhr oder ein Haken vor deiner letzten Nachricht zeigt, ob sie schon gesendet ist.",
+      "chatListStatus": "Sende- und Lesestatus in der Chatliste",
+      "chatListStatusHint": "Uhr, Haken oder Doppelhaken vor deiner letzten Nachricht zeigen, ob sie schon gesendet und gelesen ist.",
       "searchChats": "Suche findet Chats und Personen",
       "searchChatsHint": "Über den gefundenen Nachrichten stehen passende Chats und Personen. Auf dem Handy öffnet die Suche gleich mit Tastatur.",
       "voiceToText": "Sprachnachrichten als Text",
@@ -293,8 +294,8 @@
         "manualReadReceiptsHint": "Lesebestätigungen gehen erst raus, wenn du unter den Nachrichten auf „Gesehen“ tippst.",
         "hideBridgeMessages": "Nachrichten von Bridges ausblenden",
         "hideBridgeMessagesHint": "Hinweise und Änderungen, die der Bot einer Bridge (Signal, WhatsApp …) selbst schreibt, verschwinden.",
-        "chatListStatus": "Sendestatus in der Chatliste",
-        "chatListStatusHint": "Eine Uhr oder ein Haken vor deiner letzten Nachricht zeigt, ob sie gesendet ist."
+        "chatListStatus": "Sende- und Lesestatus in der Chatliste",
+        "chatListStatusHint": "Uhr, Haken oder Doppelhaken vor deiner letzten Nachricht zeigen, ob sie gesendet und gelesen ist."
       }
     },
     "motionRecorder": {

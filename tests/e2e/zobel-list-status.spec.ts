@@ -7,9 +7,10 @@ import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
- * Zobel's "Show whether your last message was sent": in the chat list, a clock in front of your
- * last message while it is being sent, a tick once it has been, nothing in front of others'. With `ZOBEL_SHOTS=<directory>`
- * it also saves screenshots.
+ * Zobel's "Show whether your last message was sent and read": in the chat list, a clock in front
+ * of your last message while it is being sent, a tick once it has been, a double tick once someone
+ * else has read it, nothing in front of others'. With `ZOBEL_SHOTS=<directory>` it also saves
+ * screenshots.
  */
 test.use({ storageState: SIGNED_OUT, hasTouch: true, viewport: { width: 390, height: 844 } });
 test.setTimeout(240_000);
@@ -28,7 +29,9 @@ async function turnOn(page: Page): Promise<void> {
   await messenger.click({ timeout: COLD_BOOT_TIMEOUT });
   await expect(messenger).toBeChecked();
   await page.goto('/settings/sidebar');
-  const status = page.getByRole('switch', { name: 'Show whether your last message was sent' });
+  const status = page.getByRole('switch', {
+    name: 'Show whether your last message was sent and read',
+  });
   await status.click({ timeout: COLD_BOOT_TIMEOUT });
   await expect(status).toBeChecked();
 }
@@ -37,7 +40,7 @@ async function chatWith(
   homeserverUrl: string,
   me: MatrixAdmin,
   name: string
-): Promise<{ roomId: string; userId: string }> {
+): Promise<{ roomId: string; userId: string; account: MatrixAdmin }> {
   const account = await registerUser(
     homeserverUrl,
     `${name.toLowerCase()}-${String(Date.now())}`,
@@ -48,7 +51,7 @@ async function chatWith(
   const roomId = await other.createRoom({ preset: 'trusted_private_chat', invite: [me.userId] });
   await me.join(roomId);
   await other.sendMessage(roomId, 'Kommst du heute noch vorbei?');
-  return { roomId, userId: other.userId };
+  return { roomId, userId: other.userId, account: other };
 }
 
 test('your last message shows a tick once sent', async ({ page, homeserver, freshLogin }) => {
@@ -69,6 +72,51 @@ test('your last message shows a tick once sent', async ({ page, homeserver, fres
   });
   await expect(row('Jonas').getByRole('img', { name: /^(Sent|Sending)$/ })).toHaveCount(0);
   await shot(page, 'list-sent');
+});
+
+function readUpTo(reader: MatrixAdmin, roomId: string, eventId: string): Promise<unknown> {
+  const path = `client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(eventId)}`;
+  return reader.request('POST', path, {});
+}
+
+test('your last message shows a double tick once someone else has read it', async ({
+  page,
+  homeserver,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const mara = await chatWith(homeserver.baseUrl, me, 'Mara');
+  await readUpTo(mara.account, mara.roomId, await me.sendMessage(mara.roomId, 'Ja, gegen acht'));
+  // Someone who reacts puts the receipt on the reaction, after your message.
+  const lena = await chatWith(homeserver.baseUrl, me, 'Lena');
+  const toLena = await me.sendMessage(lena.roomId, 'Hast du den Schlüssel?');
+  const reaction = await lena.account.sendEvent(lena.roomId, 'm.reaction', {
+    'm.relates_to': { rel_type: 'm.annotation', event_id: toLena, key: '👍' },
+  });
+  await readUpTo(lena.account, lena.roomId, reaction);
+  const jonas = await chatWith(homeserver.baseUrl, me, 'Jonas');
+  const toJonas = await me.sendMessage(jonas.roomId, 'Bis gleich');
+  // Your own receipt from another device does not count.
+  await readUpTo(me, jonas.roomId, toJonas);
+  await me.request('PUT', `client/v3/user/${encodeURIComponent(me.userId)}/account_data/m.direct`, {
+    [mara.userId]: [mara.roomId],
+    [lena.userId]: [lena.roomId],
+    [jonas.userId]: [jonas.roomId],
+  });
+  await turnOn(page);
+
+  await page.goto('/direct');
+  const row = (roomName: string) => page.locator('.room-row', { hasText: roomName });
+  await expect(row('Mara').getByRole('img', { name: 'Read' })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  await expect(row('Lena').getByRole('img', { name: 'Read' })).toBeVisible();
+  await expect(row('Jonas').getByRole('img', { name: 'Sent' })).toBeVisible();
+
+  // While the list is open, Jonas reads: the row changes without anything else happening.
+  await readUpTo(jonas.account, jonas.roomId, toJonas);
+  await expect(row('Jonas').getByRole('img', { name: 'Read' })).toBeVisible({ timeout: 30_000 });
+  await shot(page, 'list-read');
 });
 
 /**
