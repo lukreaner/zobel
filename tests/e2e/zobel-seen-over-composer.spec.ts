@@ -29,13 +29,16 @@ test('"Seen" stays above a composer that floats over the chat', async ({
     await other.sendMessage(roomId, `Nachricht ${String(index)}`);
   }
 
-  await page.addInitScript(() => {
-    const stored = JSON.parse(localStorage.getItem('sable-preferences') ?? '{}') as object;
-    localStorage.setItem(
-      'sable-preferences',
-      JSON.stringify({ ...stored, manualReadReceipts: true, chatBackgroundColor: '#223344' })
-    );
-  });
+  // The room's own background, where Sable keeps it, and reading by hand, as a person sets it.
+  await me.request(
+    'PUT',
+    `client/v3/user/${encodeURIComponent(me.userId)}/rooms/${encodeURIComponent(roomId)}/account_data/moe.sable.chat_background`,
+    { image: '', color: '#223344' }
+  );
+  await page.goto('/settings/privacy');
+  const byHand = page.getByRole('switch', { name: 'Mark chats as read by hand', exact: true });
+  await byHand.click({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(byHand).toBeChecked();
   await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
   await expect(page.getByRole('feed').getByText('Nachricht 3')).toBeVisible({
     timeout: COLD_BOOT_TIMEOUT,
