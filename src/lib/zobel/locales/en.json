@@ -205,6 +205,7 @@
       "intro": "Zobel is Sable with a few ideas of its own. Everything only Zobel has is listed here, with links straight to the setting that changes it.",
       "showWelcome": "Show the setup again",
       "android": "Android",
+      "new": "New",
       "groups": {
         "look": "Look",
         "motion": "Motion",
@@ -237,8 +238,8 @@
       "searchChatsHint": "Chats and people of that name are listed above the messages search finds. On a phone, search opens with the keyboard.",
       "voiceToText": "Voice messages to text",
       "voiceToTextHint": "A button under voice messages writes them out: with Android's speech recognition, with Whisper on the device, or through a provider of your choice.",
-      "startInList": "Starts where you left off",
-      "startInListHint": "On a phone Zobel starts with the list of your chats instead of the chat you had open last – and with the list you had open last, such as direct messages.",
+      "startInList": "Starts in the list of chats",
+      "startInListHint": "On a phone Zobel starts with the list of your chats instead of the chat you had open last.",
       "focusComposer": "No keyboard when opening a chat",
       "focusComposerHint": "On touch screens the cursor does not jump into the message field by itself, so the keyboard stays closed until you tap.",
       "splitView": "Split view on foldables",
@@ -248,7 +249,17 @@
       "bridgedNotifications": "Notifications from bridges",
       "bridgedNotificationsHint": "A chat named after the person who wrote, as the WhatsApp bridge names its chats, is notified as a direct chat instead of as a group with the name twice.",
       "changelog": "A changelog in the app",
-      "changelogHint": "About lists what each release brought, from Zobel and from Sable."
+      "changelogHint": "About lists what each release brought, from Zobel and from Sable.",
+      "listFolders": "Folders in the list menu",
+      "listFoldersHint": "The menu of lists shows your spaces as Sable's bar does: in the order you arranged them there and in the folders you made.",
+      "pictureBubbles": "Pictures without a bubble",
+      "pictureBubblesHint": "Pictures, videos and stickers stand on their own. A caption gets a bubble of its own under the picture.",
+      "bannerAway": "The banner scrolls away",
+      "bannerAwayHint": "A space's banner moves up with the list of its rooms, so the list gets the whole height; the title stays at the top.",
+      "reopenLastList": "Back to the last list",
+      "reopenLastListHint": "Zobel starts in the list of chats you had open last, such as direct messages, instead of always in Home.",
+      "splashIcon": "Your icon at the start",
+      "splashIconHint": "The start screen shows the app icon you chose."
     },
     "welcome": {
       "label": "Welcome to Zobel",

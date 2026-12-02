@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import de from './locales/de.json';
 import en from './locales/en.json';
 
+import { readFileSync } from 'node:fs';
+
 import {
+  compareVersions,
   FEATURE_GROUPS,
   featureLinkPath,
+  newestFeatureRelease,
   resolveFeatureLink,
   ZOBEL_FEATURES,
   type FeatureLink,
@@ -67,7 +71,30 @@ describe('New in Zobel', () => {
         `zobel.features.${feature.id}Hint`,
       ]),
       ...FEATURE_GROUPS.map((group) => `zobel.features.groups.${group}`),
+      'zobel.features.new',
     ];
     for (const key of keys) expect(typeof text(bundle, key), key).toBe('string');
+  });
+
+  it('knows the release each feature came with', () => {
+    // Every release so far, from the changelog in the repository.
+    const markdown = readFileSync(new URL('../../../zobel/CHANGELOG.md', import.meta.url), 'utf8');
+    const versions = [...markdown.matchAll(/^## (\d+\.\d+\.\d+)/gm)].map((match) => match[1]);
+    const released = new Set(versions);
+    const newestRelease = versions[0] ?? '0.0.0';
+    for (const feature of ZOBEL_FEATURES) {
+      expect(feature.since, feature.id).toMatch(/^\d+\.\d+\.\d+$/);
+      // A release that is out, or the next one, which is not in the changelog yet.
+      if (compareVersions(feature.since, newestRelease) <= 0) {
+        expect(released.has(feature.since), feature.id).toBe(true);
+      }
+    }
+  });
+
+  it('marks what came with the newest release that brought features', () => {
+    const feature = (id: string, since: string) => ({ ...ZOBEL_FEATURES[0], id, since });
+    expect(compareVersions('0.18.0', '0.9.0')).toBeGreaterThan(0);
+    expect(compareVersions('0.18.0', '0.18.0')).toBe(0);
+    expect(newestFeatureRelease([feature('a', '0.9.0'), feature('b', '0.18.0')])).toBe('0.18.0');
   });
 });

@@ -76,6 +76,13 @@ test('the welcome sets up what Zobel adds, once', async ({ page, freshLogin }) =
   await expect(welcome).toBeHidden();
   await expect(page).toHaveURL(/\/settings\/zobel$/);
   await expect(page.getByRole('heading', { name: 'What Zobel adds to Sable' })).toBeVisible();
+  // What came with the newest release is marked as new and comes first in its group.
+  await expect(page.locator('#zobel-feature-listFolders .feature-new')).toHaveText('New');
+  await expect(page.locator('#zobel-feature-voiceToText .feature-new')).toHaveCount(0);
+  const order = await page.locator('.feature').evaluateAll((items) => items.map((item) => item.id));
+  expect(order.indexOf('zobel-feature-listFolders')).toBeLessThan(
+    order.indexOf('zobel-feature-messengerLook')
+  );
   await shot(page, 'features-top');
   await page.locator('#zobel-feature-voiceToText').scrollIntoViewIfNeeded();
   await shot(page, 'features-middle');
