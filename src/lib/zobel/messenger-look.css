@@ -5,11 +5,15 @@
  * so after a merge from Sable check the look with `tests/e2e/zobel-look.spec.ts`.
  */
 
-/* No bar of spaces: `SectionSwitcher` above the list takes its place. */
 html[data-zobel-look='messenger'] {
-  --navigation-rail-width: 0px;
   --zobel-list-avatar: 3rem;
   --zobel-bubble-radius: 1.125rem;
+}
+
+/* No bar of spaces: `SectionSwitcher` above or below the list takes its place, unless the bar
+   is chosen in its place (List menu → "Bar at the left"). */
+html[data-zobel-look='messenger']:not([data-zobel-list-menu='rail']) {
+  --navigation-rail-width: 0px;
 }
 
 /* Round pictures everywhere, as messengers draw them. */

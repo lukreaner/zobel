@@ -18,6 +18,7 @@ import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwise
 import DeviceMobileIcon from 'phosphor-svelte/lib/DeviceMobileIcon';
 import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
 import FolderSimpleIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
+import SidebarSimpleIcon from 'phosphor-svelte/lib/SidebarSimpleIcon';
 import GifIcon from 'phosphor-svelte/lib/GifIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
@@ -75,9 +76,17 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
   },
   {
     id: 'listFolders',
-    since: '0.18.0',
+    // Since 0.18.0; the folders open and close since 0.21.0.
+    since: '0.21.0',
     group: 'look',
     icon: FolderSimpleIcon,
+    links: [{ setting: 'chatLookMenu' }],
+  },
+  {
+    id: 'listMenuRail',
+    since: '0.21.0',
+    group: 'look',
+    icon: SidebarSimpleIcon,
     links: [{ setting: 'chatLookMenu' }],
   },
   {

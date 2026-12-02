@@ -1,12 +1,12 @@
 <!--
   A small drawing of the list of chats in one of the two looks, for the welcome: the messenger
-  look with round pictures, the last message and its menu of lists at the top or floating at the
-  bottom, Sable's look with its bar of spaces and plain rows.
+  look with round pictures, the last message and its menu of lists at the top, floating at the
+  bottom or as a bar of round spaces at the left, Sable's look with its bar of spaces and plain rows.
 -->
 <script lang="ts">
   interface Props {
     look: 'messenger' | 'sable';
-    menu: 'top' | 'bottom';
+    menu: 'top' | 'bottom' | 'rail';
   }
 
   let { look, menu }: Props = $props();
@@ -14,7 +14,7 @@
 </script>
 
 <span class={['sketch', look, `menu-${menu}`]} aria-hidden="true">
-  {#if look === 'sable'}
+  {#if look === 'sable' || menu === 'rail'}
     <span class="spaces">
       {#each ROWS as row (row)}<span class="space"></span>{/each}
     </span>
@@ -66,6 +66,10 @@
     background: var(--surface-container-line);
     border-radius: 30%;
     width: 60%;
+  }
+
+  .messenger .space {
+    border-radius: 50%;
   }
 
   .list {

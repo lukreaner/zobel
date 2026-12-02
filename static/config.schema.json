@@ -330,7 +330,8 @@
           "title": "List menu",
           "enum": [
             "top",
-            "bottom"
+            "bottom",
+            "rail"
           ],
           "default": "top"
         },
@@ -558,7 +559,7 @@
           "default": "off"
         },
         "chatListStatus": {
-          "title": "Show whether your last message was sent",
+          "title": "Show whether your last message was sent and read",
           "type": "boolean",
           "default": false
         },
@@ -1989,7 +1990,8 @@
           "title": "List menu",
           "enum": [
             "top",
-            "bottom"
+            "bottom",
+            "rail"
           ],
           "default": "top"
         },
@@ -2217,7 +2219,7 @@
           "default": "off"
         },
         "chatListStatus": {
-          "title": "Show whether your last message was sent",
+          "title": "Show whether your last message was sent and read",
           "type": "boolean",
           "default": false
         },

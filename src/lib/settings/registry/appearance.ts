@@ -46,6 +46,7 @@ export const appearanceCategory: SettingsCategory = {
       options: [
         { value: 'top', label: 'zobel.chatLookMenuTop' },
         { value: 'bottom', label: 'zobel.chatLookMenuBottom' },
+        { value: 'rail', label: 'zobel.chatLookMenuRail' },
       ],
       shownWhen: { key: 'chatLook', value: 'messenger' },
     },

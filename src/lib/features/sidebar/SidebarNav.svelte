@@ -40,7 +40,7 @@
   import { isActiveSpace, markRoomsRead } from './nav-rooms.js';
   import CoreHealthBanner from '#lib/ui/CoreHealthBanner.svelte';
   import AlertDrawer from './AlertDrawer.svelte';
-  import { listMenuAtBottom, messengerLook } from '#lib/zobel/chat-look.svelte.js';
+  import { listMenuAtBottom, spaceBarShown } from '#lib/zobel/chat-look.svelte.js';
   import SectionSwitcher from '#lib/zobel/SectionSwitcher.svelte';
 
   interface Props {
@@ -292,7 +292,7 @@
     <nav class="mobile-navigation" aria-label={i18n.t('nav.primary')}>
       <CoreHealthBanner />
       <div class="navigation-main">
-        {#if !messengerLook()}
+        {#if spaceBarShown()}
           <NavigationRail
             {pathname}
             {spaces}
@@ -330,7 +330,7 @@
   {:else}
     <nav class="desktop-navigation" aria-label={i18n.t('nav.primary')}>
       <div class="desktop-navigation-main">
-        {#if !messengerLook()}
+        {#if spaceBarShown()}
           <NavigationRail
             {pathname}
             {spaces}

@@ -22,6 +22,26 @@ export function listMenuAtBottom(): boolean {
   return messengerLook() && preferences.chatLookMenu === 'bottom';
 }
 
+/** Whether the messenger look's list menu sits above the list of chats, as its title. */
+export function listMenuAtTop(): boolean {
+  return messengerLook() && preferences.chatLookMenu === 'top';
+}
+
+/**
+ * Whether Sable's bar of spaces runs down the left edge: always in Sable's look, and in the
+ * messenger look when it is chosen in place of the list menu ("At the left edge"), as in Sable
+ * or Discord, with the list of chats still drawn as a messenger's.
+ */
+export function spaceBarShown(): boolean {
+  return !messengerLook() || preferences.chatLookMenu === 'rail';
+}
+
+/** Where the messenger look's list menu is, for `messenger-look.css`. */
+function listMenuPlace(): 'top' | 'bottom' | 'rail' {
+  if (listMenuAtBottom()) return 'bottom';
+  return messengerLook() && preferences.chatLookMenu === 'rail' ? 'rail' : 'top';
+}
+
 type PresetKey = 'layout' | 'alignOwnMessages' | 'messagePreviews' | 'replyPreviewStyle';
 
 /**
@@ -69,7 +89,7 @@ export function trackChatLook(): void {
   trackLastList();
   $effect(() => {
     document.documentElement.dataset.zobelLook = preferences.chatLook;
-    document.documentElement.dataset.zobelListMenu = listMenuAtBottom() ? 'bottom' : 'top';
+    document.documentElement.dataset.zobelListMenu = listMenuPlace();
   });
   $effect(() => {
     const room = findRoomByPathId(roomList.rooms, page.params.roomId);
