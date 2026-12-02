@@ -1,5 +1,25 @@
 # Zobel Changelog
 
+## 0.18.0 (2026-12-02)
+
+### Features
+
+* A space's banner scrolls away with the list of its rooms, so the list gets the whole height; the title stays at the top. Part of "Motion and touch feedback like an app".
+* The menu of lists (messenger look) shows the spaces as Sable's bar of spaces does: in the order you arranged them there, with the folders you made, each under its name. Spaces pinned to the bar are in it too.
+* In the messenger look pictures, videos and stickers stand without a bubble behind them. A caption gets a bubble of its own under the picture, instead of one large bubble around both that left a wide empty bubble beside a small picture.
+* Zobel starts in the list of chats you had open last, such as direct messages, instead of always in Home. "Reopen the last list" (Settings → Sidebar) switches it off.
+* On Android the start screen shows the app icon you chose under Appearance → App icon instead of always Zobel's.
+
+### Fixes
+
+* Double-tapping a word while editing a message selects it without opening the message's menu.
+* "(edited)" next to a long message of your own no longer gets squeezed into a narrow column beside the bubble; once it does not fit beside it, it goes under the bubble.
+* The online dot next to a person's name at the top of a chat no longer covers the arrow beside it.
+* On Android, opening the keyboard no longer pushes the whole page up too far and lets it drop back: newer Android WebViews (from version 139) moved the page for the keyboard themselves, on top of Zobel moving the message field with it.
+* "Reply preview" (Settings → Timeline) works in the messenger look again: "Expanded" is the quote card above the bubble, "Compact" a card in one line, and "Connected" Sable's line. The messenger look picks "Expanded".
+
+Based on Sable 26.12.1.
+
 ## 0.17.0 (2026-12-01)
 
 ### Features
