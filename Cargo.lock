@@ -12630,6 +12630,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
+name = "zobel-ai-node"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "napi",
+ "napi-build",
+ "napi-derive",
+ "reqwest 0.13.5",
+ "sable-core",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "thiserror 2.0.21",
+ "tokio",
+ "whisper-rs",
+]
+
+[[package]]
 name = "zruntime"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

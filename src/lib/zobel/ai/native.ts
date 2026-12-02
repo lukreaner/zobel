@@ -1,8 +1,12 @@
 /**
  * The native side of Zobel's AI (`plugins/tauri-plugin-zobel-ai`): Whisper and its models
- * on every native build, the system's speech recognizer on Android.
+ * on every native build, the system's speech recognizer on Android. The desktop app runs the
+ * same Whisper through Electron (`electron/src/zobel-ai.ts`, `sableElectron.zobelAi`), which
+ * cannot stream progress back, so the page asks for it while a download or transcription runs.
  */
-import { Channel, invoke } from '@tauri-apps/api/core';
+import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
+
+import { electronBridge } from '#lib/platform/electron.js';
 
 import { bytesToBase64, TranscriptionError } from './errors.js';
 
@@ -48,6 +52,86 @@ export function nativeError(error: unknown): TranscriptionError {
   return new TranscriptionError('internal', String(error));
 }
 
+/** What `electron/src/zobel-ai-preload.ts` hands the page. */
+interface DesktopAi {
+  status(): Promise<unknown>;
+  progress(): Promise<unknown>;
+  download(id: string): Promise<void>;
+  cancelDownload(id: string): Promise<void>;
+  delete(id: string): Promise<void>;
+  transcribe(model: string, language: string | null, pcm: Uint8Array): Promise<unknown>;
+  cancelTranscription(): Promise<void>;
+}
+
+type DesktopProgress = {
+  downloads?: Record<string, { receivedBytes: number; totalBytes: number }>;
+  transcription?: number | null;
+};
+
+const POLL_MS = 400;
+
+function desktopAi(): DesktopAi | undefined {
+  return (electronBridge() as { zobelAi?: DesktopAi } | undefined)?.zobelAi;
+}
+
+/** Whether this desktop app has Whisper (its native module loaded). */
+export function desktopWhisper(): boolean {
+  return !isTauri() && desktopAi() !== undefined;
+}
+
+/** Electron wraps the module's `{ code, message }` in "Error invoking remote method …". */
+export function desktopError(error: unknown): TranscriptionError {
+  const message = error instanceof Error ? error.message : String(error);
+  const json = /\{.*\}/.exec(message)?.[0];
+  if (json) {
+    try {
+      return nativeError(JSON.parse(json));
+    } catch {
+      // Not the module's JSON; fall through.
+    }
+  }
+  return nativeError(error);
+}
+
+/** Runs `work` on the desktop app, asking for its progress until it is done. */
+async function withProgress<T>(
+  work: (ai: DesktopAi) => Promise<T>,
+  report: (progress: DesktopProgress) => void
+): Promise<T> {
+  const ai = desktopAi();
+  if (!ai) throw new TranscriptionError('unsupported', 'no whisper here');
+  let done = false;
+  const poll = async (): Promise<void> => {
+    while (!done) {
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      if (done) return;
+      try {
+        report((await ai.progress()) as DesktopProgress);
+      } catch {
+        return;
+      }
+    }
+  };
+  void poll();
+  try {
+    return await work(ai);
+  } catch (error) {
+    throw desktopError(error);
+  } finally {
+    done = true;
+  }
+}
+
+async function desktop<T>(work: (ai: DesktopAi) => Promise<unknown>): Promise<T> {
+  const ai = desktopAi();
+  if (!ai) throw new TranscriptionError('unsupported', 'no whisper here');
+  try {
+    return (await work(ai)) as T;
+  } catch (error) {
+    throw desktopError(error);
+  }
+}
+
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   try {
     return await invoke<T>(`plugin:zobel-ai|${command}`, args);
@@ -57,6 +141,7 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 }
 
 export function aiStatus(): Promise<AiStatus> {
+  if (desktopWhisper()) return desktop<AiStatus>((ai) => ai.status());
   return call<AiStatus>('status');
 }
 
@@ -64,6 +149,15 @@ export function downloadWhisperModel(
   id: string,
   onProgress: (received: number, total: number) => void
 ): Promise<void> {
+  if (desktopWhisper()) {
+    return withProgress(
+      (ai) => ai.download(id),
+      (progress) => {
+        const now = progress.downloads?.[id];
+        if (now) onProgress(now.receivedBytes, now.totalBytes);
+      }
+    );
+  }
   const channel = new Channel<{ receivedBytes: number; totalBytes: number }>();
   channel.onmessage = (progress) => {
     onProgress(progress.receivedBytes, progress.totalBytes);
@@ -72,10 +166,12 @@ export function downloadWhisperModel(
 }
 
 export function cancelWhisperDownload(id: string): Promise<void> {
+  if (desktopWhisper()) return desktop((ai) => ai.cancelDownload(id));
   return call('cancel_download', { id });
 }
 
 export function deleteWhisperModel(id: string): Promise<void> {
+  if (desktopWhisper()) return desktop((ai) => ai.delete(id));
   return call('delete_model', { id });
 }
 
@@ -87,6 +183,16 @@ export function transcribeWithWhisper(
   pcm: Uint8Array,
   onProgress: (percent: number) => void
 ): Promise<NativeTranscript> {
+  if (desktopWhisper()) {
+    return withProgress(
+      (ai) => ai.transcribe(model, language, pcm) as Promise<NativeTranscript>,
+      (progress) => {
+        if (typeof progress.transcription === 'number') {
+          onProgress(Math.max(0, Math.min(100, progress.transcription)));
+        }
+      }
+    );
+  }
   const channel = new Channel<number>();
   channel.onmessage = (percent) => {
     onProgress(Math.max(0, Math.min(100, percent)));
@@ -98,6 +204,7 @@ export function transcribeWithWhisper(
 }
 
 export function cancelWhisper(): Promise<void> {
+  if (desktopWhisper()) return desktop((ai) => ai.cancelTranscription());
   return call('cancel_transcription');
 }
 

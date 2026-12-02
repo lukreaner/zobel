@@ -70,6 +70,7 @@ import { relaunchOptions } from './relaunch';
 import { closeAction, DesktopTray, hideToTray } from './tray';
 import { waitForTrayHost } from './tray-host';
 import { registerUpdater, supportsAutoUpdate } from './updater';
+import { registerZobelAi, zobelAiArguments } from './zobel-ai';
 import {
   MIN_HEIGHT,
   MIN_WIDTH,
@@ -624,6 +625,8 @@ function createWindow(): BrowserWindow {
         ...(supportsAutoUpdate() ? [] : ['--sable-disable-auto-update']),
         ...(screenAudioAvailable ? ['--sable-screen-audio'] : []),
         ...(autostartAvailable() ? ['--sable-autostart'] : []),
+        // Zobel: Whisper, when its native module loaded (zobel-ai.ts).
+        ...zobelAiArguments(),
         // Zobel: the Intel app on Apple silicon (src/lib/zobel/rosetta.ts).
         ...(app.runningUnderARM64Translation ? ['--zobel-rosetta'] : []),
       ],
@@ -1026,6 +1029,8 @@ if (!app.requestSingleInstanceLock()) {
       if (languages.length > 0) session.defaultSession.setSpellCheckerLanguages(languages);
     }
     registerUpdater(isAppFrame);
+    // Zobel: Whisper for voice messages (zobel-ai.ts).
+    registerZobelAi(isAppFrame);
     mainWindow = createWindow();
   });
 }

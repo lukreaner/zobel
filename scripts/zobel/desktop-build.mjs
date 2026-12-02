@@ -15,7 +15,14 @@
 // workflow merges the two Windows ones and attaches them to the release. macOS installs only
 // updates signed by the same developer, so the Mac app is built without updates of its own.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -44,6 +51,34 @@ export function builderArguments(platform, arch, version) {
   // Without a developer certificate, macOS would turn every update away.
   if (platform === 'darwin') args.push('-c.extraMetadata.autoUpdate=false');
   return args;
+}
+
+/**
+ * How whisper.cpp is built for the desktop app's Whisper (crates/zobel-ai-node): for a baseline
+ * every machine of the architecture has, never for the build machine, whose newer instructions
+ * would crash the app elsewhere. `device.rs` turns older machines away with a message.
+ */
+export function whisperBuildEnv(platform, arch) {
+  // Without OpenMP the module needs no libgomp, which an AppImage does not bring along.
+  const env = { GGML_NATIVE: 'OFF', GGML_OPENMP: 'OFF' };
+  if (arch === 'x64')
+    Object.assign(env, { GGML_AVX: 'ON', GGML_AVX2: 'ON', GGML_FMA: 'ON', GGML_F16C: 'ON' });
+  else if (platform !== 'darwin') env.GGML_CPU_ARM_ARCH = 'armv8.2-a+dotprod+fp16';
+  return env;
+}
+
+/**
+ * Whether the desktop app gets Whisper. Not on Windows for ARM: ggml refuses Microsoft's compiler
+ * there and wants clang-cl, which Sable's build does not use. The app then offers no Whisper.
+ */
+export function whisperBuilt(platform, arch) {
+  return !(platform === 'win32' && arch === 'arm64');
+}
+
+/** The library cargo writes for a crate on each system. */
+export function nativeLibrary(platform, name) {
+  if (platform === 'win32') return `${name}.dll`;
+  return platform === 'darwin' ? `lib${name}.dylib` : `lib${name}.so`;
 }
 
 const root = resolve(import.meta.dirname, '../..');
@@ -87,6 +122,22 @@ async function main() {
     stdio: 'inherit',
     env,
   });
+
+  // Whisper for the desktop app, next to Sable's native core (electron/src/zobel-ai.ts).
+  if (whisperBuilt(process.platform, values.arch)) {
+    execFileSync('cargo', ['build', '-p', 'zobel-ai-node', '--release'], {
+      cwd: root,
+      stdio: 'inherit',
+      env: { ...env, ...whisperBuildEnv(process.platform, values.arch) },
+    });
+    const target = process.env.CARGO_TARGET_DIR ?? join(root, 'target');
+    copyFileSync(
+      join(target, 'release', nativeLibrary(process.platform, 'zobel_ai_node')),
+      join(electron, 'dist', 'zobel_ai.node')
+    );
+  } else {
+    console.log(`No Whisper for ${process.platform} ${values.arch}.`);
+  }
 
   // electron-builder's YAML parser, loaded here so the tests need no installed packages.
   const { dump, load } = await import('../../electron/yaml.mjs');

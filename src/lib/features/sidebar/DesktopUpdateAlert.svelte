@@ -123,6 +123,8 @@
     type AvailableUpdate,
   } from '#lib/platform/updates.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
+  import { openAppLink } from '#lib/platform/external-links.js';
+  import { macDownloadUrl, macPackage } from '#lib/zobel/mac-update.js';
   import AlertBanner from '#lib/ui/primitives/AlertBanner.svelte';
   import Button from '#lib/ui/primitives/Button.svelte';
   import Progress from '#lib/ui/primitives/Progress.svelte';
@@ -155,7 +157,9 @@
     {bannerTitle}
   {/snippet}
   {#snippet body()}
-    {#if packagedVersion}
+    {#if packagedVersion && macPackage()}
+      {i18n.t('zobel.macUpdate.body', { version: packagedVersion })}
+    {:else if packagedVersion}
       {i18n.t('settings.aboutPackageUpdateAvailable')}
     {:else if stage.name === 'staged'}
       {i18n.t('settings.updateBannerStagedBody', { version })}
@@ -175,7 +179,12 @@
     <Button variant="ghost" size="small" onclick={dismiss} disabled={stage.name === 'downloading'}>
       {i18n.t('settings.updateBannerLater')}
     </Button>
-    {#if !packagedVersion && stage.name === 'staged'}
+    {#if packagedVersion && macDownloadUrl(packagedVersion)}
+      {@const url = macDownloadUrl(packagedVersion) ?? ''}
+      <Button variant="success" size="small" onclick={() => void openAppLink(url)}>
+        {i18n.t('zobel.macUpdate.download')}
+      </Button>
+    {:else if !packagedVersion && stage.name === 'staged'}
       <Button variant="success" size="small" onclick={() => void relaunchApp()}>
         {i18n.t('settings.updateBannerRestart')}
       </Button>

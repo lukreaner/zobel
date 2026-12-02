@@ -87,13 +87,11 @@ test('answers become codes the interface explains', async () => {
 });
 
 test("Gemini's transcription model gets the audio inline and a language hint", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json({
-        candidates: [{ content: { parts: [{ audioTranscription: { text: 'Servus' } }] } }],
-      })
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json({
+      candidates: [{ content: { parts: [{ audioTranscription: { text: 'Servus' } }] } }],
+    })
+  );
   vi.stubGlobal('fetch', fetch);
   await expect(
     transcribeWithApi(

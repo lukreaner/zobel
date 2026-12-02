@@ -7,6 +7,7 @@ import { isTauri } from '@tauri-apps/api/core';
 
 import { isAndroid } from '#lib/platform/os.js';
 
+import { desktopWhisper } from './native.js';
 import { PROVIDERS, type ProviderId } from './providers.js';
 
 export const ENGINES = ['off', 'system', 'whisper', 'api'] as const;
@@ -105,7 +106,8 @@ export function reloadAiSettings(): void {
 
 /**
  * Which ways to text this app can take. The system's recognizer is Android's (iOS is not
- * built by Zobel); Whisper needs the native app; an API works everywhere.
+ * built by Zobel); Whisper needs the native app or the desktop app's module (`desktopWhisper`);
+ * an API works everywhere.
  */
 export function engineAvailable(engine: Engine): boolean {
   switch (engine) {
@@ -113,7 +115,7 @@ export function engineAvailable(engine: Engine): boolean {
     case 'api':
       return true;
     case 'whisper':
-      return isTauri();
+      return isTauri() || desktopWhisper();
     case 'system':
       return isTauri() && isAndroid();
   }
