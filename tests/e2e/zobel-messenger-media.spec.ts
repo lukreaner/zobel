@@ -39,8 +39,26 @@ test('pictures stand without a bubble and replies follow the setting', async ({
     'm.relates_to': { 'm.in_reply_to': { event_id: original } },
   });
 
+  const long = await me.sendMessage(roomId, 'Kurz');
+  await me.sendEvent(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `* ${CAPTION}`,
+    'm.new_content': { msgtype: 'm.text', body: CAPTION },
+    'm.relates_to': { rel_type: 'm.replace', event_id: long },
+  });
+
   await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
   const feed = page.getByRole('feed');
+
+  // "(edited)" beside a long bubble of your own keeps its width and goes under the bubble.
+  const edited = feed.locator('.message.own .has-edited .edited');
+  await expect(edited).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  const editedBox = await edited.boundingBox();
+  const editedBubble = await feed.locator('.message.own .has-edited .formatted-body').boundingBox();
+  expect(editedBox && editedBox.height < 30).toBe(true);
+  expect(editedBox && editedBubble && editedBox.y >= editedBubble.y + editedBubble.height - 1).toBe(
+    true
+  );
   const pictureMessage = feed.locator('.message').filter({ has: page.locator('.image') });
   await expect(pictureMessage.locator('img').first()).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
 

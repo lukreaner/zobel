@@ -12,3 +12,17 @@
   height: 100%;
   width: 100%;
 }
+
+/*
+ * "(edited)" next to a bubble of your own: Sable puts the two in one row that may not wrap, so
+ * beside a long bubble the word was squeezed to a letter or two per line. It now keeps its width
+ * and goes under the bubble once the two no longer fit side by side.
+ */
+.message.layout-bubble .has-edited {
+  flex-wrap: wrap;
+}
+
+.message.layout-bubble .has-edited > .edited {
+  flex: none;
+  white-space: nowrap;
+}
