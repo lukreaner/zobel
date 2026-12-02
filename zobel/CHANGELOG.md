@@ -1,5 +1,18 @@
 # Zobel Changelog
 
+## 0.20.0 (2026-12-02)
+
+### Features
+
+* The chat list shows a double tick in front of your last message once someone has read it ("Show whether your last message was sent and read", Settings → Sidebar). Before, it only showed whether the message was sent.
+
+### Fixes
+
+* Moving the pointer over messages is lighter: the emotes a message's text holds are found once instead of each time its actions are worked out.
+* Every release now has the Mac app for Apple silicon (the DMG named "arm64"); 0.18.0 had only the one for Intel, which runs on newer Macs only through Rosetta and is very slow there. The Intel app now tells you when it runs on Apple silicon and links to the right download.
+
+Based on Sable 26.12.1.
+
 ## 0.19.0 (2026-12-02)
 
 ### Features

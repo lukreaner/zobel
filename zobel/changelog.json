@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.20.0",
+    "date": "2026-12-02",
+    "sable": {
+      "version": "26.12.1",
+      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "The chat list shows a double tick in front of your last message once someone has read it (\"Show whether your last message was sent and read\", Settings → Sidebar). Before, it only showed whether the message was sent."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "Moving the pointer over messages is lighter: the emotes a message's text holds are found once instead of each time its actions are worked out.",
+          "Every release now has the Mac app for Apple silicon (the DMG named \"arm64\"); 0.18.0 had only the one for Intel, which runs on newer Macs only through Rosetta and is very slow there. The Intel app now tells you when it runs on Apple silicon and links to the right download."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.19.0",
     "date": "2026-12-02",
     "sable": {
@@ -357,30 +381,6 @@
         "items": [
           "On Android the message field now glides up and down with the keyboard instead of jumping (Settings → Appearance → \"Move with the keyboard\", in case it misbehaves on your device), and the back gesture pulls the page on top along with your finger from the start (Android 14 and later).",
           "A rework of how the app moves on a phone. Menus open where you touch instead of rising from the bottom edge, and a long press on a message keeps it lit while its reactions and menu grow out of it. Chats, threads and settings pages slide over one another with the same spring, follow your finger and carry on at its speed. Pictures open out of their place in the chat and fly back into it."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.10.0",
-    "date": "2026-11-29",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "2d348c7e7e4e5143a0bf43538d76107c08e28f9f"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "In the messenger look, a reply shows what it answers as a quote card above the bubble, with the name and up to two lines of the text. A message that mentions you or answers yours gets a ring around its bubble instead of a tinted row, and swings with the others when you scroll; in a chat with one other person it is not marked at all."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "Downloading a Whisper model no longer closes the app on Android, and goes through the proxy set in the app, if any.",
-          "Voice messages bridged from Signal, which arrive as plain audio files, can be transcribed too: every audio message without a song title or artist gets the \"Transcribe\" button."
         ]
       }
     ],
