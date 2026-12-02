@@ -85,6 +85,15 @@ export const privacyCategory: SettingsCategory = {
       type: 'boolean',
     },
     {
+      key: 'keepDeletedMessages',
+      section: 'activity',
+      icon: EyeIcon,
+      name: 'zobel.keepDeletedMessages',
+      terms: ['zobel.keepDeletedMessagesTerms'],
+      description: 'zobel.keepDeletedMessagesHint',
+      type: 'boolean',
+    },
+    {
       key: 'sendPresence',
       section: 'activity',
       icon: PulseIcon,

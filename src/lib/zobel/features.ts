@@ -201,6 +201,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'typingBelowSeen' }],
   },
   {
+    id: 'keepDeletedMessages',
+    since: '0.24.0',
+    group: 'chats',
+    icon: EyeIcon,
+    links: [{ setting: 'keepDeletedMessages' }],
+  },
+  {
     id: 'chatListStatus',
     // Since 0.4.0 with clock and tick; the double tick for "read" came with 0.20.0.
     since: '0.20.0',

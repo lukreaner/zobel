@@ -1283,6 +1283,11 @@
           "type": "boolean",
           "default": false
         },
+        "keepDeletedMessages": {
+          "title": "Keep deleted messages readable",
+          "type": "boolean",
+          "default": true
+        },
         "sendPresence": {
           "title": "Online status",
           "type": "boolean",
@@ -2954,6 +2959,11 @@
           "title": "Typing below “Seen”",
           "type": "boolean",
           "default": false
+        },
+        "keepDeletedMessages": {
+          "title": "Keep deleted messages readable",
+          "type": "boolean",
+          "default": true
         },
         "sendPresence": {
           "title": "Online status",

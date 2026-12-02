@@ -16,6 +16,9 @@
     "typingBelowSeen": "Typing below “Seen”",
     "typingBelowSeenHint": "While the “Seen” button is shown under the messages, who is typing appears below it instead of above it.",
     "typingBelowSeenTerms": "typing, indicator, seen, read, button, below, order",
+    "keepDeletedMessages": "Keep deleted messages readable",
+    "keepDeletedMessagesHint": "This device keeps a copy of the messages it shows, for 30 days. If one is deleted later, “View content” below it shows what it said. Only messages this device showed before they were deleted, and the copy never leaves this device. Switching it off throws all copies away.",
+    "keepDeletedMessagesTerms": "deleted, removed, redacted, message, copy, view content, history",
     "focusComposerOnOpen": "Jump to the message field when opening a chat",
     "focusComposerOnOpenHint": "On a touch screen this also opens the keyboard. “Automatic” only does it where the main input is a mouse or touchpad, not a touch screen.",
     "focusComposerOnOpenTerms": "keyboard, focus, composer, message field, open chat, autofocus",
@@ -289,7 +292,9 @@
       "directEncryption": "Encrypted or not, when you start a chat",
       "directEncryptionHint": "“New chat” asks whether a new conversation is encrypted.",
       "typingBelowSeen": "Typing below “Seen”",
-      "typingBelowSeenHint": "Who is typing can appear below the “Seen” button instead of above it."
+      "typingBelowSeenHint": "Who is typing can appear below the “Seen” button instead of above it.",
+      "keepDeletedMessages": "Read deleted messages",
+      "keepDeletedMessagesHint": "A message deleted after this device showed it can be shown again, from a copy kept only on this device."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

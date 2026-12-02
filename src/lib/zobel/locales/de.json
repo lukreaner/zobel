@@ -16,6 +16,9 @@
     "typingBelowSeen": "Tipp-Anzeige unter „Gesehen“",
     "typingBelowSeenHint": "Solange der „Gesehen“-Knopf unter den Nachrichten steht, erscheint, wer gerade tippt, darunter statt darüber.",
     "typingBelowSeenTerms": "tippen, schreibt, Anzeige, gesehen, gelesen, Knopf, unten, Reihenfolge",
+    "keepDeletedMessages": "Gelöschte Nachrichten lesbar halten",
+    "keepDeletedMessagesHint": "Dieses Gerät bewahrt 30 Tage lang eine Kopie der Nachrichten auf, die es anzeigt. Wird eine davon später gelöscht, zeigt „Inhalt anzeigen“ darunter, was dort stand. Nur für Nachrichten, die dieses Gerät vor dem Löschen angezeigt hat; die Kopie verlässt das Gerät nie. Ausschalten wirft alle Kopien weg.",
+    "keepDeletedMessagesTerms": "gelöscht, entfernt, Nachricht, Kopie, Inhalt anzeigen, Verlauf",
     "focusComposerOnOpen": "Beim Öffnen eines Chats ins Eingabefeld springen",
     "focusComposerOnOpenHint": "Auf Touchscreens öffnet sich dabei auch die Tastatur. „Automatisch“ tut das nur, wenn du hauptsächlich mit Maus oder Touchpad arbeitest, nicht auf Touchscreens.",
     "focusComposerOnOpenTerms": "Tastatur, Fokus, Eingabefeld, Nachrichtenfeld, Chat öffnen, automatisch",
@@ -289,7 +292,9 @@
       "directEncryption": "Verschlüsselt oder nicht, beim Start eines Chats",
       "directEncryptionHint": "„Neuer Chat“ fragt, ob eine neue Unterhaltung verschlüsselt sein soll.",
       "typingBelowSeen": "Tipp-Anzeige unter „Gesehen“",
-      "typingBelowSeenHint": "Wer gerade tippt, kann unter statt über dem „Gesehen“-Knopf stehen."
+      "typingBelowSeenHint": "Wer gerade tippt, kann unter statt über dem „Gesehen“-Knopf stehen.",
+      "keepDeletedMessages": "Gelöschte Nachrichten lesen",
+      "keepDeletedMessagesHint": "Eine Nachricht, die gelöscht wurde, nachdem dieses Gerät sie angezeigt hat, lässt sich wieder aufdecken – aus einer Kopie nur auf diesem Gerät."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

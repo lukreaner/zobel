@@ -89,6 +89,7 @@
     usesManualReadReceipts,
   } from '#lib/zobel/manual-read-receipts.svelte.js';
   import SeenBar from '#lib/zobel/SeenBar.svelte';
+  import { rememberMessages } from '#lib/zobel/kept-messages.svelte.js';
   import HoldVisibleReceipt from '#lib/zobel/HoldVisibleReceipt.svelte';
   import { timelineMotion } from '#lib/zobel/list-motion.js';
   import {
@@ -241,6 +242,10 @@
   const visibleItems = $derived(rowModel.visibleItems);
   const entries = $derived(rowModel.entries);
   let events = $derived(new TimelineEventIndex(timeline.items, timeline.aggregations));
+  // Zobel: a copy of what is shown, for messages deleted later (kept-messages.svelte.ts).
+  $effect(() => {
+    rememberMessages(roomId, timeline.items);
+  });
   const selection = provideMessageSelection(new MessageSelection(() => visibleItems));
   let selectionBar = $state<MessageSelectionBar>();
   let selectableCount = $derived(visibleItems.filter(isSelectable).length);
