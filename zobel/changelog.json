@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.21.0",
+    "date": "2026-12-02",
+    "sable": {
+      "version": "26.12.1",
+      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Settings → Appearance → \"Your own logo\" puts a picture of yours in place of Zobel's sable on the sign-in screen, the home page and About. The icon on the home screen stays Zobel's: it is built into the app.",
+          "The list menu has a third place, \"Bar at the left\": Sable's bar of spaces down the left edge, as in Sable or Discord, while the chats keep the messenger look. Folders in the list menu now open and close with a tap, as in Sable's bar, and a closed folder shows what its spaces have unread.",
+          "After an update, Zobel shows once what came with it, with any new settings right there to try out, much like the welcome on a new device."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.20.0",
     "date": "2026-12-02",
     "sable": {
@@ -367,23 +386,5 @@
         ]
       }
     ]
-  },
-  {
-    "version": "0.11.0",
-    "date": "2026-11-30",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "2d348c7e7e4e5143a0bf43538d76107c08e28f9f"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "On Android the message field now glides up and down with the keyboard instead of jumping (Settings → Appearance → \"Move with the keyboard\", in case it misbehaves on your device), and the back gesture pulls the page on top along with your finger from the start (Android 14 and later).",
-          "A rework of how the app moves on a phone. Menus open where you touch instead of rising from the bottom edge, and a long press on a message keeps it lit while its reactions and menu grow out of it. Chats, threads and settings pages slide over one another with the same spring, follow your finger and carry on at its speed. Pictures open out of their place in the chat and fly back into it."
-        ]
-      }
-    ],
-    "fromSable": []
   }
 ]
