@@ -25,6 +25,8 @@
   } from '#lib/platform/updates.js';
   import { desktopDataDir } from '#lib/platform/data-dir.js';
   import { electronBridge } from '#lib/platform/electron.js';
+  import { openAppLink } from '#lib/platform/external-links.js';
+  import { macDownloadUrl, macPackage } from '#lib/zobel/mac-update.js';
   import { hostsServiceWorker } from '#lib/platform/service-worker.js';
   import { checkForWebUpdate } from '#lib/platform/web-updates.svelte.js';
   import { preferences, setPreference } from '#lib/settings/preferences.svelte.js';
@@ -61,6 +63,8 @@
   let updateCheckResult = $state<
     'available' | 'current' | 'mobile-available' | 'package-available' | 'failed' | null
   >(null);
+  // Zobel: the version found for a Mac's download (src/lib/zobel/mac-update.ts).
+  let packagedFound = $state<string | null>(null);
 
   const pendingUpdate = $derived(supportsAutoUpdate() ? desktopUpdate.update : null);
   const pendingStage = $derived(desktopUpdate.stage);
@@ -102,7 +106,8 @@
     try {
       const platform = updatePlatform();
       if (platform === 'desktop' && !supportsAutoUpdate()) {
-        updateCheckResult = (await checkForPackagedUpdate()) ? 'package-available' : 'current';
+        packagedFound = await checkForPackagedUpdate();
+        updateCheckResult = packagedFound ? 'package-available' : 'current';
         return;
       }
       const available =
@@ -274,6 +279,16 @@
       {:else if updateCheckResult === 'mobile-available'}
         <li class="settings-form status" aria-live="polite">
           {i18n.t('settings.aboutMobileUpdateAvailable')}
+        </li>
+      {:else if updateCheckResult === 'package-available' && packagedFound && macPackage()}
+        {@const url = macDownloadUrl(packagedFound)}
+        <li class="settings-form status" aria-live="polite">
+          {i18n.t('zobel.macUpdate.body', { version: packagedFound })}
+          {#if url}
+            <Button size="small" variant="primary" onclick={() => void openAppLink(url)}>
+              {i18n.t('zobel.macUpdate.download')}
+            </Button>
+          {/if}
         </li>
       {:else if updateCheckResult === 'package-available'}
         <li class="settings-form status" aria-live="polite">

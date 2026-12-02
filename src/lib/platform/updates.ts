@@ -28,7 +28,10 @@ export function supportsAutoUpdate(): boolean {
 
 export function supportsDesktopUpdateChecks(): boolean {
   const platform = electronBridge()?.platform;
-  return supportsAutoUpdate() || platform === 'linux' || platform === 'freebsd';
+  // Zobel: and on a Mac, which cannot update itself (src/lib/zobel/mac-update.ts).
+  return (
+    supportsAutoUpdate() || platform === 'linux' || platform === 'freebsd' || platform === 'darwin'
+  );
 }
 
 export function updatePlatform(): 'desktop' | 'mobile' | 'web' {
