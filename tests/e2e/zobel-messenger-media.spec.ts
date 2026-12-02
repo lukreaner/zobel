@@ -66,7 +66,7 @@ test('pictures stand without a bubble and replies follow the setting', async ({
   expect(await bubble.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(
     'rgba(0, 0, 0, 0)'
   );
-  const caption = pictureMessage.locator('.captioned > .body');
+  const caption = pictureMessage.locator('.captioned > :is(.body, .formatted-body)');
   await expect(caption).toHaveText(CAPTION);
   expect(await caption.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(
     'rgba(0, 0, 0, 0)'

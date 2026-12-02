@@ -203,9 +203,10 @@ html[data-zobel-look='messenger']
   width: fit-content;
 }
 
+/* Doubled classes: Sable's rule that takes the bubble off text inside a bubble is scoped. */
 html[data-zobel-look='messenger']
   .content-bubble:has(.image, .sticker, .media-frame-video)
-  > .captioned
+  > .captioned.captioned.captioned
   > :is(.body, .formatted-body) {
   background: var(--zobel-caption-background, var(--bg-container-active));
   border-radius: var(--zobel-bubble-radius);

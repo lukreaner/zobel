@@ -7,7 +7,12 @@ import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
  * A space's banner scrolls away with its list on a phone, the list's title staying at the top.
  * With `ZOBEL_SHOTS=<directory>` it saves screenshots.
  */
-test.use({ storageState: SIGNED_OUT, hasTouch: true, viewport: { width: 390, height: 640 } });
+test.use({
+  storageState: SIGNED_OUT,
+  hasTouch: true,
+  viewport: { width: 390, height: 640 },
+  contextOptions: { reducedMotion: 'no-preference' },
+});
 test.setTimeout(240_000);
 
 test('a space’s banner scrolls away with its list', async ({ page, freshLogin }) => {
