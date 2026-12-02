@@ -18,6 +18,7 @@ import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwise
 import DeviceMobileIcon from 'phosphor-svelte/lib/DeviceMobileIcon';
 import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
 import FolderSimpleIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
+import GiftIcon from 'phosphor-svelte/lib/GiftIcon';
 import GifIcon from 'phosphor-svelte/lib/GifIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
@@ -161,6 +162,7 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'chatListStatus' }],
   },
   { id: 'searchChats', since: '0.7.0', group: 'chats', icon: MagnifyingGlassIcon, links: [] },
+  { id: 'updateNotes', since: '0.21.0', group: 'more', icon: GiftIcon, links: [] },
   {
     id: 'changelog',
     since: '0.8.0',

@@ -259,7 +259,15 @@ in the table above.
   `manualReadReceipts`, `hideBridgeMessages` and `chatListStatus`. Finishing, skipping or
   closing it stores `zobel.welcome` in local storage; raising `WELCOME_VERSION` shows it to
   everyone again. End-to-end tests start welcomed unless they set `zobelWelcome`.
-  Tests: `src/lib/zobel/features.test.ts`, `tests/e2e/zobel-welcome.spec.ts`.
+  After an update the welcome's place is taken by the update notes
+  (`src/lib/zobel/welcome/UpdateNotes.svelte`, mounted by `ZobelWelcome.svelte`): on the first
+  start of a version they list the features whose `since` lies after the version the device ran
+  before (`zobel.lastVersion` in local storage; without one, those of this version), each with its
+  boolean and choice settings drawn in place from the registry and links for the rest. A version
+  that brought nothing opens nothing; development builds never do; finishing the welcome counts as
+  having seen the version. So `since` must name the release a feature comes with.
+  Tests: `src/lib/zobel/features.test.ts`, `src/lib/zobel/welcome/update-notes.svelte.test.ts`,
+  `tests/e2e/zobel-welcome.spec.ts`.
 - **Stopping a scroll is no long press.** Sable times long presses itself (`LongPress`), so a
   finger put down to stop a list that is still gliding, and left there, opened the menu of the
   message or chat under it. `src/lib/zobel/scroll-stop.ts` notes in the capture phase when the

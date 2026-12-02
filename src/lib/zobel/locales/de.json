@@ -253,6 +253,8 @@
       "bridgedNotificationsHint": "Ein Chat, der wie die Person heißt (so benennt etwa die WhatsApp-Bridge ihre Chats), wird als Direktchat gemeldet statt als Gruppe mit doppeltem Namen.",
       "changelog": "Änderungsprotokoll in der App",
       "changelogHint": "Unter „Über“ steht, was jede Version gebracht hat, von Zobel und von Sable.",
+      "updateNotes": "Nach jedem Update: was neu ist",
+      "updateNotesHint": "Beim ersten Start nach einem Update zeigt Zobel, was dazugekommen ist, und neue Einstellungen gleich zum Ausprobieren.",
       "listFolders": "Ordner im Listenmenü",
       "listFoldersHint": "Das Menü der Listen zeigt deine Spaces wie Sables Leiste: in der Reihenfolge, die du dort festgelegt hast, und in deinen Ordnern.",
       "pictureBubbles": "Bilder ohne Blase",
@@ -263,6 +265,13 @@
       "reopenLastListHint": "Zobel startet in der Liste, die zuletzt offen war, etwa den Direktnachrichten, statt immer in „Start“.",
       "splashIcon": "Dein Symbol beim Start",
       "splashIconHint": "Der Startbildschirm zeigt das App-Symbol, das du gewählt hast."
+    },
+    "updateNotes": {
+      "kicker": "Zobel {{version}}",
+      "title": "Neu in diesem Update",
+      "hint": "Das ist mit dem Update dazugekommen. Du kannst es gleich hier einstellen, alles Weitere findest du unter „Neu in Zobel“.",
+      "everything": "Alles ansehen",
+      "done": "Fertig"
     },
     "welcome": {
       "label": "Willkommen bei Zobel",

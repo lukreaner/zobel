@@ -253,6 +253,8 @@
       "bridgedNotificationsHint": "A chat named after the person who wrote, as the WhatsApp bridge names its chats, is notified as a direct chat instead of as a group with the name twice.",
       "changelog": "A changelog in the app",
       "changelogHint": "About lists what each release brought, from Zobel and from Sable.",
+      "updateNotes": "After each update: what is new",
+      "updateNotesHint": "On the first start after an update, Zobel shows what came with it, with new settings right there to try out.",
       "listFolders": "Folders in the list menu",
       "listFoldersHint": "The menu of lists shows your spaces as Sable's bar does: in the order you arranged them there and in the folders you made.",
       "pictureBubbles": "Pictures without a bubble",
@@ -263,6 +265,13 @@
       "reopenLastListHint": "Zobel starts in the list of chats you had open last, such as direct messages, instead of always in Home.",
       "splashIcon": "Your icon at the start",
       "splashIconHint": "The start screen shows the app icon you chose."
+    },
+    "updateNotes": {
+      "kicker": "Zobel {{version}}",
+      "title": "New in this update",
+      "hint": "This came with the update. You can set it up right here; everything else is under \"New in Zobel\".",
+      "everything": "See everything",
+      "done": "Done"
     },
     "welcome": {
       "label": "Welcome to Zobel",
