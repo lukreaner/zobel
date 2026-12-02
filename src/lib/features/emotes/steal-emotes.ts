@@ -5,6 +5,8 @@ import type { ImageUsageView, TimelineItemContentView } from '#src/generated/pro
 import { saveBytes, type SaveOutcome } from '#lib/platform/files.js';
 import { imageMime } from '#lib/ui/media-url.js';
 
+import { cachedByHtml } from '#lib/zobel/emote-candidates-cache.js';
+
 import { extensionFor } from './pack-archive.js';
 import type { PackTransferCore } from './pack-transfer.js';
 import {
@@ -72,7 +74,8 @@ export function emoteCandidates(content: TimelineItemContentView): EmoteCandidat
     ];
   }
 
-  return 'html' in content && content.html !== null ? inlineEmotes(content.html) : [];
+  // Zobel: parsed once per HTML (src/lib/zobel/emote-candidates-cache.ts).
+  return 'html' in content && content.html !== null ? cachedByHtml(content.html, inlineEmotes) : [];
 }
 
 export async function uploadCandidates(
