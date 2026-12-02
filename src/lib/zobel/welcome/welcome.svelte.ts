@@ -10,6 +10,22 @@ export const WELCOME_VERSION = '1';
 
 export const welcome = $state({ open: false });
 
+/** The version this device last started, written when the welcome or the update notes close. */
+export const LAST_VERSION_KEY = 'zobel.lastVersion';
+
+export const RELEASE = /^\d+\.\d+\.\d+$/;
+
+/** This build's version, or `null` for a development build. */
+export function currentVersion(): string | null {
+  const version: unknown = import.meta.env.VITE_APP_VERSION;
+  return typeof version === 'string' && RELEASE.test(version) ? version : null;
+}
+
+/** Remembers `version` as seen, so the update notes (`update-notes.svelte.ts`) stay closed. */
+export function rememberVersion(version: string | null = currentVersion()): void {
+  if (version !== null) writeText(LAST_VERSION_KEY, version);
+}
+
 /** Whether this device has not seen the current welcome yet. */
 export function welcomeDue(): boolean {
   return readText(WELCOME_KEY) !== WELCOME_VERSION;
@@ -28,4 +44,6 @@ export function showWelcome(): void {
 export function finishWelcome(): void {
   welcome.open = false;
   writeText(WELCOME_KEY, WELCOME_VERSION);
+  // The welcome shows what this version has, so its update notes would say it again.
+  rememberVersion();
 }

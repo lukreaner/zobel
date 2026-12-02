@@ -28,6 +28,7 @@
 
   import { chooseChatLook } from '../chat-look.svelte.js';
   import LookSketch from './LookSketch.svelte';
+  import UpdateNotes from './UpdateNotes.svelte';
   import { finishWelcome, welcome, welcomeIfDue } from './welcome.svelte.js';
 
   const STEPS = ['look', 'motion', 'chats', 'done'] as const;
@@ -237,6 +238,9 @@
   children={content}
   expandable
 />
+
+<!-- After an update instead of the welcome: what came with it (`update-notes.svelte.ts`). -->
+<UpdateNotes />
 
 <style>
   .zobel-welcome {
