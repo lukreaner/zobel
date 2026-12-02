@@ -796,15 +796,13 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
    (`desktop-build.mjs --stage native`), then wait for the web app and only pack it
    (`--stage package`), so the long Rust build does not wait for the web app. The `assemble`
    job checks that every file is there and merges the two Windows feeds into one `latest.yml`.
-   The Apple silicon DMG is built on an Apple silicon Mac (`macos-15`), several times faster
-   than compiling for it on an Intel Mac. GitHub sometimes has no such runner to give ("not
-   acquired by Runner … even after multiple attempts", after 15 minutes); then
-   `mac-arm64-check` notices and `desktop-fallback` builds it on an Intel Mac with the same
-   steps, where `scripts/zobel/cross-cargo.sh` stands in for cargo and builds the native core
-   for `aarch64-apple-darwin` where Sable's `electron/build.mjs` expects it; `lipo` checks that
-   the app's cores are arm64, and the core's shutdown test cannot run there. The Intel app runs
-   on Apple silicon only through Rosetta, many times slower (0.18.0 had no other). A missing
-   DMG fails the release like any other file;
+   The Apple silicon DMG is built on an Intel Mac: GitHub gives no Apple silicon runner to this
+   repository ("not acquired by Runner … even after multiple attempts", or cancelled after 15
+   minutes when tried again in December 2026), and the Intel app runs there only through
+   Rosetta, many times slower (0.18.0 had no other). The job puts `scripts/zobel/cross-cargo.sh`
+   in place of cargo, which builds the native core for `aarch64-apple-darwin` where Sable's
+   `electron/build.mjs` expects it, and checks with `lipo` that the app's cores are arm64; the
+   core's shutdown test cannot run there. A missing DMG fails the release like any other file;
 5. publishes the GitHub release with the notes, `latest.json` and these files:
 
    | File                                              | For                                                       |

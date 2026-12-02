@@ -41,7 +41,9 @@ test('"New chat" can start a conversation without encryption', async ({
   await expect(page).toHaveURL(/\/direct\/[^/]+$/, { timeout: 20_000 });
   const roomId = decodeURIComponent(page.url().split('/direct/')[1] ?? '');
   const rooms = await me.request<{ joined_rooms: string[] }>('GET', 'client/v3/joined_rooms');
-  const room = rooms.joined_rooms.find((id) => id === roomId) ?? rooms.joined_rooms.at(-1)!;
+  // The path holds the room's ID; a chat opened by alias would not be among the joined rooms.
+  expect(rooms.joined_rooms).toContain(roomId);
+  const room = roomId;
   const state = await me.request<{ type: string }[]>(
     'GET',
     `client/v3/rooms/${encodeURIComponent(room)}/state`
@@ -95,7 +97,8 @@ test('who is typing can show below "Seen"', async ({ page, homeserver, freshLogi
   await expect(page.locator('.timeline-foot .typing')).toHaveCount(0);
   const button = await seen.boundingBox();
   const line = await typing.boundingBox();
-  expect(line!.y).toBeGreaterThan(button!.y + button!.height - 1);
+  if (!button || !line) throw new Error('The button or the typing line has no box');
+  expect(line.y).toBeGreaterThan(button.y + button.height - 1);
   await page.screenshot({ path: testInfo.outputPath('typing-below.png') });
 
   await seen.click();
