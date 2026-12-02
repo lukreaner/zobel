@@ -63,7 +63,7 @@ pub struct RoomInfo {
     pub latest_sender: Option<LatestSender>,
     pub group_members: Vec<GroupMemberView>,
     /// Zobel: your latest message, once someone else has read it.
-    pub zobel_read: Option<matrix_sdk::ruma::OwnedEventId>,
+    pub zobel_read: Option<ruma::OwnedEventId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

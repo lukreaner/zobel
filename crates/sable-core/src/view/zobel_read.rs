@@ -75,7 +75,7 @@ async fn events_since(room: &Room, own: &EventId) -> Vec<OwnedEventId> {
         .rfind_map_event_in_memory_by(|event| {
             let id = event.event_id()?;
             let reached = id == own;
-            events.push(id);
+            events.push(id.to_owned());
             (reached || events.len() > LATER_EVENTS).then_some(reached)
         })
         .await;
