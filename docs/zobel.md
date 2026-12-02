@@ -50,7 +50,8 @@ The README's section "How Zobel differs from Sable" lists every difference peopl
 notice. Whenever a change adds, removes or alters such a difference, update that list in the
 same commit, along with the change file in `zobel/changes`. A new feature people use (not a
 fix) also goes into `src/lib/zobel/features.ts`, which the app shows under Settings → "New in
-Zobel".
+Zobel", with `since` set to the release it will come with (the next version; `features.test.ts`
+checks that an older one is in `zobel/CHANGELOG.md`).
 
 ## Edits to Sable's files
 
@@ -240,6 +241,9 @@ in the table above.
   settings this device does not offer are left out. `features.test.ts` fails when a key no longer
   exists, which is the thing to look at after a merge. When a new feature with a setting comes
   in, add it there and its two texts under `zobel.features` in `src/lib/zobel/locales`.
+  Each feature names the release it came with (`since`). Those of the newest release that
+  brought any are marked "New" and come first in their group (`newestFeatureRelease()`), so a
+  release with fixes only keeps the marks of the one before.
   The welcome (`src/lib/zobel/welcome/ZobelWelcome.svelte`) opens once per device, the first time
   the signed-in app is ready, which is after Sable's own setup (`/setup`, outside the app's
   layout). It only changes ordinary settings: the look (with `chooseChatLook`, as the settings

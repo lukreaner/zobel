@@ -15,14 +15,19 @@ import BellIcon from 'phosphor-svelte/lib/BellIcon';
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
 import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwiseIcon';
+import DeviceMobileIcon from 'phosphor-svelte/lib/DeviceMobileIcon';
 import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
+import FolderSimpleIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
 import GifIcon from 'phosphor-svelte/lib/GifIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
+import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
 import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
+import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
 import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 import MicrophoneIcon from 'phosphor-svelte/lib/MicrophoneIcon';
 import PlugsIcon from 'phosphor-svelte/lib/PlugsIcon';
+import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import SquareSplitHorizontalIcon from 'phosphor-svelte/lib/SquareSplitHorizontalIcon';
 import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
@@ -43,6 +48,8 @@ export interface ZobelFeature {
   /** Text under `zobel.features.<id>` and `zobel.features.<id>Hint`. */
   id: string;
   group: FeatureGroup;
+  /** The release of Zobel it came with. Those of the newest such release are marked as new. */
+  since: string;
   icon: Component;
   /** Only on Android, which the page says next to its name. */
   android?: boolean;
@@ -61,21 +68,57 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
 export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
   {
     id: 'messengerLook',
+    since: '0.2.0',
     group: 'look',
     icon: ChatsCircleIcon,
     links: [{ setting: 'chatLook' }, { setting: 'chatLookMenu' }],
   },
-  { id: 'chatFaces', group: 'look', icon: SmileyIcon, links: [{ setting: 'chatLook' }] },
+  {
+    id: 'listFolders',
+    since: '0.18.0',
+    group: 'look',
+    icon: FolderSimpleIcon,
+    links: [{ setting: 'chatLookMenu' }],
+  },
+  {
+    id: 'pictureBubbles',
+    since: '0.18.0',
+    group: 'look',
+    icon: ImageIcon,
+    links: [{ setting: 'chatLook' }],
+  },
+  {
+    id: 'chatFaces',
+    since: '0.8.0',
+    group: 'look',
+    icon: SmileyIcon,
+    links: [{ setting: 'chatLook' }],
+  },
   {
     id: 'appIcons',
+    since: '0.4.0',
     group: 'look',
     icon: AppWindowIcon,
     android: true,
     links: [{ setting: 'app-icon' }],
   },
-  { id: 'motion', group: 'motion', icon: HandTapIcon, links: [{ setting: 'zobelMotion' }] },
+  {
+    id: 'motion',
+    since: '0.5.0',
+    group: 'motion',
+    icon: HandTapIcon,
+    links: [{ setting: 'zobelMotion' }],
+  },
+  {
+    id: 'bannerAway',
+    since: '0.18.0',
+    group: 'motion',
+    icon: ScrollIcon,
+    links: [{ setting: 'zobelMotion' }],
+  },
   {
     id: 'keyboardMotion',
+    since: '0.11.0',
     group: 'motion',
     icon: KeyboardIcon,
     android: true,
@@ -83,58 +126,116 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
   },
   {
     id: 'messagePhysics',
+    since: '0.7.0',
     group: 'motion',
     icon: WaveSineIcon,
     links: [{ setting: 'messagePhysics' }],
   },
-  { id: 'edgeStretch', group: 'motion', icon: ArrowsOutLineVerticalIcon, links: [] },
+  {
+    id: 'edgeStretch',
+    since: '0.8.0',
+    group: 'motion',
+    icon: ArrowsOutLineVerticalIcon,
+    links: [],
+  },
   {
     id: 'manualReadReceipts',
+    since: '0.1.0',
     group: 'chats',
     icon: EyeIcon,
     links: [{ setting: 'manualReadReceipts' }],
   },
   {
     id: 'hideBridgeMessages',
+    since: '0.8.0',
     group: 'chats',
     icon: PlugsIcon,
     links: [{ setting: 'hideBridgeMessages' }],
   },
   {
     id: 'chatListStatus',
+    since: '0.4.0',
     group: 'chats',
     icon: ChecksIcon,
     links: [{ setting: 'chatListStatus' }],
   },
-  { id: 'searchChats', group: 'chats', icon: MagnifyingGlassIcon, links: [] },
+  { id: 'searchChats', since: '0.7.0', group: 'chats', icon: MagnifyingGlassIcon, links: [] },
   {
     id: 'changelog',
+    since: '0.8.0',
     group: 'more',
     icon: ClockCounterClockwiseIcon,
     links: [{ page: 'about', name: 'settings.about' }],
   },
   {
     id: 'voiceToText',
+    since: '0.9.0',
     group: 'ai',
     icon: MicrophoneIcon,
     links: [{ page: 'ai', name: 'zobel.ai.title' }],
   },
   {
+    id: 'reopenLastList',
+    since: '0.18.0',
+    group: 'phone',
+    icon: ListBulletsIcon,
+    links: [{ setting: 'reopenLastList' }],
+  },
+  {
     id: 'startInList',
+    since: '0.6.0',
     group: 'phone',
     icon: HouseIcon,
-    links: [{ setting: 'reopenLastList' }, { setting: 'restoreLastRoom' }],
+    links: [{ setting: 'restoreLastRoom' }],
   },
   {
     id: 'focusComposer',
+    since: '0.2.0',
     group: 'phone',
     icon: KeyboardIcon,
     links: [{ setting: 'focusComposerOnOpen' }],
   },
-  { id: 'splitView', group: 'phone', icon: SquareSplitHorizontalIcon, links: [] },
-  { id: 'keyboardGifs', group: 'phone', icon: GifIcon, android: true, links: [] },
-  { id: 'bridgedNotifications', group: 'phone', icon: BellIcon, android: true, links: [] },
+  { id: 'splitView', since: '0.1.0', group: 'phone', icon: SquareSplitHorizontalIcon, links: [] },
+  {
+    id: 'splashIcon',
+    since: '0.18.0',
+    group: 'phone',
+    icon: DeviceMobileIcon,
+    android: true,
+    links: [{ setting: 'app-icon' }],
+  },
+  { id: 'keyboardGifs', since: '0.2.0', group: 'phone', icon: GifIcon, android: true, links: [] },
+  {
+    id: 'bridgedNotifications',
+    since: '0.3.0',
+    group: 'phone',
+    icon: BellIcon,
+    android: true,
+    links: [],
+  },
 ];
+
+/** Compares two versions such as `0.18.0` by their numbers. */
+export function compareVersions(left: string, right: string): number {
+  const a = left.split('.').map(Number);
+  const b = right.split('.').map(Number);
+  for (let index = 0; index < Math.max(a.length, b.length); index++) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+/**
+ * The newest release that brought something to this list: what came with it is marked as new.
+ * Releases with fixes only leave the marks where they are.
+ */
+export function newestFeatureRelease(features: readonly ZobelFeature[] = ZOBEL_FEATURES): string {
+  return features.reduce(
+    (newest, feature) => (compareVersions(feature.since, newest) > 0 ? feature.since : newest),
+    '0.0.0'
+  );
+}
 
 export interface ResolvedLink {
   /** The page of the settings and, for a single setting, the row to scroll to and light up. */

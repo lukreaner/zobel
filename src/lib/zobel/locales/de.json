@@ -205,6 +205,7 @@
       "intro": "Zobel ist Sable mit ein paar eigenen Ideen. Hier steht alles, was es nur in Zobel gibt, mit Links direkt zur passenden Einstellung.",
       "showWelcome": "Einrichtung erneut zeigen",
       "android": "Android",
+      "new": "Neu",
       "groups": {
         "look": "Aussehen",
         "motion": "Bewegung",
@@ -237,8 +238,8 @@
       "searchChatsHint": "Über den gefundenen Nachrichten stehen passende Chats und Personen. Auf dem Handy öffnet die Suche gleich mit Tastatur.",
       "voiceToText": "Sprachnachrichten als Text",
       "voiceToTextHint": "Ein Knopf unter Sprachnachrichten schreibt sie ab: mit Androids Spracherkennung, mit Whisper auf dem Gerät oder über einen Anbieter deiner Wahl.",
-      "startInList": "Start, wo du aufgehört hast",
-      "startInListHint": "Auf dem Handy startet Zobel in der Liste deiner Chats statt im zuletzt offenen Chat – und zwar in der Liste, die zuletzt offen war, etwa den Direktnachrichten.",
+      "startInList": "Start in der Chatliste",
+      "startInListHint": "Auf dem Handy startet Zobel in der Liste deiner Chats statt im zuletzt offenen Chat.",
       "focusComposer": "Keine Tastatur beim Öffnen eines Chats",
       "focusComposerHint": "Auf Touchscreens springt der Cursor nicht von selbst ins Nachrichtenfeld, die Tastatur bleibt also zu, bis du tippst.",
       "splitView": "Geteilte Ansicht auf Foldables",
@@ -248,7 +249,17 @@
       "bridgedNotifications": "Benachrichtigungen aus Bridges",
       "bridgedNotificationsHint": "Ein Chat, der wie die Person heißt (so benennt etwa die WhatsApp-Bridge ihre Chats), wird als Direktchat gemeldet statt als Gruppe mit doppeltem Namen.",
       "changelog": "Änderungsprotokoll in der App",
-      "changelogHint": "Unter „Über“ steht, was jede Version gebracht hat, von Zobel und von Sable."
+      "changelogHint": "Unter „Über“ steht, was jede Version gebracht hat, von Zobel und von Sable.",
+      "listFolders": "Ordner im Listenmenü",
+      "listFoldersHint": "Das Menü der Listen zeigt deine Spaces wie Sables Leiste: in der Reihenfolge, die du dort festgelegt hast, und in deinen Ordnern.",
+      "pictureBubbles": "Bilder ohne Blase",
+      "pictureBubblesHint": "Bilder, Videos und Sticker stehen für sich. Eine Bildunterschrift bekommt eine eigene Blase unter dem Bild.",
+      "bannerAway": "Banner scrollt mit",
+      "bannerAwayHint": "Das Banner eines Space wandert mit der Liste seiner Räume nach oben, so bekommt die Liste die ganze Höhe; der Titel bleibt oben.",
+      "reopenLastList": "Zurück zur letzten Liste",
+      "reopenLastListHint": "Zobel startet in der Liste, die zuletzt offen war, etwa den Direktnachrichten, statt immer in „Start“.",
+      "splashIcon": "Dein Symbol beim Start",
+      "splashIconHint": "Der Startbildschirm zeigt das App-Symbol, das du gewählt hast."
     },
     "welcome": {
       "label": "Willkommen bei Zobel",
