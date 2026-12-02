@@ -5,6 +5,10 @@
 //   pnpm build                                        # the web app, into dist
 //   node scripts/zobel/desktop-build.mjs --version 1.2.0 [--arch x64|arm64]
 //
+// `--stage native` builds only the native modules and the Electron code, which need no web app,
+// and `--stage package` only packs them with dist into the installer. The release workflow runs
+// the two apart, so that the long Rust build does not wait for the web app.
+//
 // The native core is Rust compiled for this machine, so each system and architecture builds on
 // its own machine (the release workflow has one runner each). Needs what Sable's Electron build
 // needs: Rust, and on Linux libclang and libpipewire's headers. Writes to electron/release:
@@ -29,6 +33,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 export const IDENTIFIER = 'io.github.lukreaner.zobel';
+const STAGES = ['all', 'native', 'package'];
 export const TRAY_ICONS = {
   'sable-tray.png': '../zobel/desktop/icon.png',
   'sable-tray.ico': '../zobel/desktop/icon.ico',
@@ -107,28 +112,41 @@ export function zobelExtraResources(sableConfig) {
 
 async function main() {
   const { values } = parseArgs({
-    options: { version: { type: 'string' }, arch: { type: 'string', default: process.arch } },
+    options: {
+      version: { type: 'string' },
+      arch: { type: 'string', default: process.arch },
+      stage: { type: 'string', default: 'all' },
+    },
   });
   const version = values.version;
   if (!version || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
     throw new Error('Pass the version to build, e.g. --version 1.2.0');
   }
-  if (!existsSync(join(root, 'dist/index.html'))) {
+  if (!STAGES.includes(values.stage)) {
+    throw new Error(`--stage is one of ${STAGES.join(', ')}, not ${values.stage}`);
+  }
+  if (values.stage !== 'native' && !existsSync(join(root, 'dist/index.html'))) {
     throw new Error('Build the web app first (pnpm build): dist/index.html is missing.');
   }
 
   const env = { ...process.env, VITE_APP_VERSION: version, SABLE_IDENTIFIER: IDENTIFIER };
+  if (values.stage !== 'package') buildNative(env, values.arch);
+  if (values.stage !== 'native') await pack(env, values.arch, version);
+}
+
+/** Sable's native core and Electron code, and Zobel's Whisper next to them, into electron/dist. */
+function buildNative(env, arch) {
   execFileSync(process.execPath, [join(electron, 'build.mjs'), '--release'], {
     stdio: 'inherit',
     env,
   });
 
   // Whisper for the desktop app, next to Sable's native core (electron/src/zobel-ai.ts).
-  if (whisperBuilt(process.platform, values.arch)) {
+  if (whisperBuilt(process.platform, arch)) {
     execFileSync('cargo', ['build', '-p', 'zobel-ai-node', '--release'], {
       cwd: root,
       stdio: 'inherit',
-      env: { ...env, ...whisperBuildEnv(process.platform, values.arch) },
+      env: { ...env, ...whisperBuildEnv(process.platform, arch) },
     });
     const target = process.env.CARGO_TARGET_DIR ?? join(root, 'target');
     copyFileSync(
@@ -136,9 +154,12 @@ async function main() {
       join(electron, 'dist', 'zobel_ai.node')
     );
   } else {
-    console.log(`No Whisper for ${process.platform} ${values.arch}.`);
+    console.log(`No Whisper for ${process.platform} ${arch}.`);
   }
+}
 
+/** electron/dist and the web app in dist, packed into the installer in electron/release. */
+async function pack(env, arch, version) {
   // electron-builder's YAML parser, loaded here so the tests need no installed packages.
   const { dump, load } = await import('../../electron/yaml.mjs');
   const sableConfig = load(readFileSync(join(electron, 'electron-builder.yml'), 'utf8'));
@@ -154,7 +175,7 @@ async function main() {
     );
     execFileSync(
       process.execPath,
-      [builder, ...builderArguments(process.platform, values.arch, version), '--config', config],
+      [builder, ...builderArguments(process.platform, arch, version), '--config', config],
       { cwd: electron, stdio: 'inherit', env }
     );
   } finally {
