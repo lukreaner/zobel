@@ -1,5 +1,14 @@
 # Zobel Changelog
 
+## 0.22.0 (2026-12-02)
+
+### Features
+
+* Whisper now turns voice messages into text in the desktop app too, on Linux, Windows and macOS (not yet on Windows for ARM), with the same models as on Android (Settings → AI). Processors without AVX2 (PCs from before about 2013) are told that Whisper does not run on them.
+* The Mac app now tells you when a new Zobel is out, in the sidebar and under Settings → About, with a button that downloads the right disk image for your Mac. It still cannot install it by itself.
+
+Based on Sable 26.12.1.
+
 ## 0.21.0 (2026-12-02)
 
 ### Features
