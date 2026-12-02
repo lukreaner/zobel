@@ -18,6 +18,7 @@
     provideRoomMediaPreviews,
     RoomMediaPreviews,
   } from '#lib/features/room/media/room-media-previews.svelte.js';
+  import { provideLinkPreviewRoom } from '#lib/zobel/room-link-previews.svelte.js';
   import { donateSentMessage } from '#lib/features/share/donate-sent-message.js';
   import {
     PinnedEvents,
@@ -98,6 +99,7 @@
 
   let resolvedRoom = $derived(findRoomByPathId(roomList.rooms, roomId));
   let resolvedRoomId = $derived(resolvedRoom?.room_id ?? roomId);
+  provideLinkPreviewRoom(() => resolvedRoomId);
   let roomName = $derived(resolvedRoom?.name ?? roomId);
   let backUnread = $derived(
     countNotificationsElsewhere(roomList.rooms, resolvedRoomId, roomList.badgeUnreadFor)
