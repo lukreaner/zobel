@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.23.0",
+    "date": "2026-12-02",
+    "sable": {
+      "version": "26.12.1",
+      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Accessibility has a new setting for the size of the bridge icons next to chats, up to two and a half times as large.",
+          "On a phone, a gear at the top right of the chat list opens the settings."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "\"Message spacing\" now also sets the room between messages of one sender in the messenger look.",
+          "Dragging a chat aside to the chat list runs smoothly again on phones: the list behind it is no longer painted anew for every frame."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.22.0",
     "date": "2026-12-02",
     "sable": {
@@ -298,30 +323,6 @@
         "title": "Features",
         "items": [
           "Zobel for the Linux desktop: each release carries an AppImage that installs next to Sable and updates itself from the latest release."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.12.0",
-    "date": "2026-11-30",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "919b627502b24332e0e3326e41df1c081533f799"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "A chat now stretches at its ends like the list of chats: at the newest message, swiping further makes it give a little and spring back instead of nothing happening."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "On Android the page on top now really follows your finger during the back gesture: Zobel's handler is the one Android asks, and the finger the system takes over no longer ends the page's move. Settings → About says what Android reported of the gesture, in case a phone does not announce it.",
-          "The note that there are new messages further up no longer wraps letter by letter in a narrow chat beside the list, as on an unfolded foldable. In the messenger look it is a small pill floating over the chat instead of a bar across it."
         ]
       }
     ],

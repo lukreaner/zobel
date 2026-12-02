@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.23.0 (2026-12-02)
+
+### Features
+
+* Accessibility has a new setting for the size of the bridge icons next to chats, up to two and a half times as large.
+* On a phone, a gear at the top right of the chat list opens the settings.
+
+### Fixes
+
+* "Message spacing" now also sets the room between messages of one sender in the messenger look.
+* Dragging a chat aside to the chat list runs smoothly again on phones: the list behind it is no longer painted anew for every frame.
+
+Based on Sable 26.12.1.
+
 ## 0.22.0 (2026-12-02)
 
 ### Features
