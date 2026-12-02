@@ -238,6 +238,11 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
       )
     );
     transition: none;
+
+    /* The list and its shade move on their own while the finger drags. Without layers of their
+       own, every move painted the whole strip, list and chat, anew: on a phone at 120 Hz that
+       cost every other frame. */
+    will-change: transform;
   }
 
   html[data-zobel-motion='on'] .drawer-track[style*='translate3d'] > .navigation-panel::after {
@@ -245,6 +250,7 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
 
     opacity: calc(var(--zobel-drawer-progress, 1) * var(--zobel-behind-dim));
     transition: none;
+    will-change: opacity;
   }
 }
 

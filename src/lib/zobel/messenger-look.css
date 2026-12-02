@@ -446,9 +446,15 @@ html[data-zobel-look='messenger'] .composer {
 
 /*
  * Sable's bubble layout leaves two pixels between the messages of one sender, whatever "Message
- * spacing" is set to, which reads as one crowded block. Six pixels keep them a group and still
- * let each bubble stand for itself. The distance to the next sender grows by the same four.
+ * spacing" is set to, which reads as one crowded block. Here the setting's row padding is added
+ * to those two: six pixels at "cozy", which keep them a group and still let each bubble stand for
+ * itself, two at "none", ten at "roomy". The distance to the next sender grows by the same.
  */
 html[data-zobel-look='messenger'] .message.layout-bubble {
-  padding-bottom: calc(var(--space-100) + var(--space-050));
+  padding-bottom: calc(var(--timeline-row-padding, var(--space-100)) + var(--space-050));
+}
+
+/* Sable writes "none" as a bare `0`, which `calc()` cannot add to a length. */
+html[data-zobel-look='messenger'] .spacing-none .message.layout-bubble {
+  padding-bottom: var(--space-050);
 }

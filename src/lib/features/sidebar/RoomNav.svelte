@@ -86,6 +86,7 @@
   import { messengerLook } from '#lib/zobel/chat-look.svelte.js';
   import ChatFace from '#lib/zobel/ChatFace.svelte';
   import RoomRowTime from '#lib/zobel/RoomRowTime.svelte';
+  import ListSettingsButton from '#lib/zobel/ListSettingsButton.svelte';
   import { reorderSmoothly } from '#lib/zobel/list-motion.js';
   import { edgeStretch } from '#lib/zobel/edge-stretch.js';
   import { bannerAway } from '#lib/zobel/banner-away.js';
@@ -579,6 +580,7 @@
 
   {#snippet roomSortControl()}
     <RoomListSortButton {sortKey} />
+    <ListSettingsButton />
   {/snippet}
 
   {#snippet optionsButton(room: RoomListItemView, parentSpaceId: string | null)}
