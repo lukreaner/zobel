@@ -5,6 +5,8 @@
   import { logoUrl } from '#lib/deployment/brand.js';
   // Zobel: its own sticker of a sable in place of Sable's logo (docs/zobel.md).
   import logo from '#lib/zobel/app-icons/sticker.svg';
+  // Zobel: or a picture of one's own (src/lib/zobel/custom-logo.svelte.ts).
+  import { customLogo } from '#lib/zobel/custom-logo.svelte.js';
 
   interface Props {
     class?: ClassValue;
@@ -15,8 +17,12 @@
 </script>
 
 <img
-  class={['brand-mark', { 'zobel-mark': !logoUrl(config) }, className]}
-  src={logoUrl(config) ?? logo}
+  class={[
+    'brand-mark',
+    { 'zobel-mark': !customLogo.url && !logoUrl(config), 'zobel-own-mark': !!customLogo.url },
+    className,
+  ]}
+  src={customLogo.url ?? logoUrl(config) ?? logo}
   alt=""
 />
 
@@ -32,5 +38,10 @@
   .zobel-mark {
     border-radius: 50%;
     object-view-box: inset(12%);
+  }
+
+  .zobel-own-mark {
+    border-radius: 50%;
+    object-fit: cover;
   }
 </style>

@@ -258,6 +258,8 @@
       "changelogHint": "Unter „Über“ steht, was jede Version gebracht hat, von Zobel und von Sable.",
       "updateNotes": "Nach jedem Update: was neu ist",
       "updateNotesHint": "Beim ersten Start nach einem Update zeigt Zobel, was dazugekommen ist, und neue Einstellungen gleich zum Ausprobieren.",
+      "customLogo": "Eigenes Logo",
+      "customLogoHint": "Statt des Zobel-Stickers zeigt die App auf Anmeldung, Startseite und unter „Über“ ein Bild von dir.",
       "listFolders": "Ordner im Listenmenü",
       "listFoldersHint": "Das Menü der Listen zeigt deine Spaces wie Sables Leiste: in der Reihenfolge, die du dort festgelegt hast, und in deinen Ordnern, die sich per Tipp auf- und zuklappen lassen.",
       "listMenuRail": "Spaces als Leiste links",
@@ -277,6 +279,14 @@
       "hint": "Das ist mit dem Update dazugekommen. Du kannst es gleich hier einstellen, alles Weitere findest du unter „Neu in Zobel“.",
       "everything": "Alles ansehen",
       "done": "Fertig"
+    },
+    "customLogo": {
+      "title": "Eigenes Logo",
+      "hint": "Ersetzt Zobels Logo in der App (Anmeldung, Startseite, Über) durch ein Bild von dir. Das Symbol auf dem Startbildschirm bleibt Zobels.",
+      "failed": "Das Bild ließ sich nicht öffnen. Versuch es mit einem PNG, JPEG oder SVG.",
+      "choose": "Bild wählen …",
+      "reset": "Zurücksetzen",
+      "preview": "Aktuelles Logo"
     },
     "welcome": {
       "label": "Willkommen bei Zobel",

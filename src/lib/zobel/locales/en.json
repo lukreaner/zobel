@@ -258,6 +258,8 @@
       "changelogHint": "About lists what each release brought, from Zobel and from Sable.",
       "updateNotes": "After each update: what is new",
       "updateNotesHint": "On the first start after an update, Zobel shows what came with it, with new settings right there to try out.",
+      "customLogo": "Your own logo",
+      "customLogoHint": "In place of Zobel's sable, the app shows a picture of yours on sign-in, the home page and About.",
       "listFolders": "Folders in the list menu",
       "listFoldersHint": "The menu of lists shows your spaces as Sable's bar does: in the order you arranged them there and in the folders you made, which open and close with a tap.",
       "listMenuRail": "Spaces as a bar at the left",
@@ -277,6 +279,14 @@
       "hint": "This came with the update. You can set it up right here; everything else is under \"New in Zobel\".",
       "everything": "See everything",
       "done": "Done"
+    },
+    "customLogo": {
+      "title": "Your own logo",
+      "hint": "Puts a picture of yours in place of Zobel's logo inside the app (sign-in, home page, About). The icon on your home screen stays Zobel's.",
+      "failed": "That picture could not be opened. Try a PNG, JPEG or SVG.",
+      "choose": "Choose picture…",
+      "reset": "Reset",
+      "preview": "Current logo"
     },
     "welcome": {
       "label": "Welcome to Zobel",
