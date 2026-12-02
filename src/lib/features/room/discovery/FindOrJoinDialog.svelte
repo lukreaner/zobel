@@ -25,6 +25,7 @@
   import { isComposingKey } from '#lib/ui/shortcuts/binding.js';
 
   import { UserDirectoryLookup } from '../members/user-directory-lookup.svelte.js';
+  import DirectEncryptionChoice from '#lib/zobel/DirectEncryptionChoice.svelte';
   import UserSuggestionList from '../members/UserSuggestionList.svelte';
   import '#lib/ui/primitives/dialog-body.css';
 
@@ -40,6 +41,8 @@
   let busy = $state(false);
   let failed = $state<string | null>(null);
   let suggestionList = $state<UserSuggestionList>();
+  // Zobel: whether a new conversation starts encrypted (DirectEncryptionChoice.svelte).
+  let encrypted = $state<boolean>();
 
   let room = $derived(parseJoinAddress(value) ?? null);
   let roomKey = $derived(room ? JSON.stringify([room.address, room.via]) : null);
@@ -143,7 +146,7 @@
     busy = true;
     failed = null;
     try {
-      const roomId = await openDirectMessage(core, userId);
+      const roomId = await openDirectMessage(core, userId, encrypted);
       await leaveTo(resolve('/(app)/direct/[roomId]', { roomId: roomPathParamFromId(roomId) }));
     } catch (error) {
       console.warn('[sable direct] could not open the chat', error);
@@ -223,6 +226,10 @@
         <p class="note">{i18n.t('findOrJoin.noPeople')}</p>
       {:else if term === ''}
         <p class="note">{i18n.t('findOrJoin.hint')}</p>
+      {/if}
+
+      {#if !room}
+        <DirectEncryptionChoice bind:encrypted />
       {/if}
 
       {#if failed}

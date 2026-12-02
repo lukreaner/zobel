@@ -226,6 +226,9 @@
   });
   let followingRead = $state(false);
   const heldReceipt = new HeldReadReceipt();
+  // Zobel: the typing indicator under the "Seen" button while it is there (`typingBelowSeen`).
+  let seenShown = $state(false);
+  let typingBelowSeen = $derived(preferences.typingBelowSeen && seenShown);
   let manualReceipts = $derived(usesManualReadReceipts(roomId));
   const rowModel = new TimelineRows({
     timeline: () => timeline,
@@ -1615,16 +1618,25 @@
     </div>
   {/if}
 
-  {#if typingUsers.length > 0 || footTrailingVisible}
+  {#if (typingUsers.length > 0 && !typingBelowSeen) || footTrailingVisible}
     <div class="timeline-foot">
-      <TypingIndicator users={typingUsers} onProfile={callbacks.onSenderProfile} />
+      {#if typingBelowSeen}
+        <span></span>
+      {:else}
+        <TypingIndicator users={typingUsers} onProfile={callbacks.onSenderProfile} />
+      {/if}
       {#if footTrailing && footTrailingVisible}
         <div class="foot-trailing">{@render footTrailing()}</div>
       {/if}
     </div>
   {/if}
 </div>
+{#snippet typingBelow()}
+  <TypingIndicator users={typingUsers} onProfile={callbacks.onSenderProfile} />
+{/snippet}
 <SeenBar
+  bind:shown={seenShown}
+  below={preferences.typingBelowSeen && !preferences.hideTypingIndicators ? typingBelow : undefined}
   manual={manualReceipts}
   receipt={heldReceipt}
   {roomId}

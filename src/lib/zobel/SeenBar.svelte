@@ -5,7 +5,7 @@
   when it appears a moment after them.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
 
   import { useCoreClient } from '#lib/core/context.js';
@@ -28,6 +28,10 @@
     /** The messages on screen; a thread is judged by its newest one. */
     items?: readonly TimelineItemView[];
     onSeen: (eventId: string) => Promise<void>;
+    /** Whether the button is there, for the timeline (bindable). */
+    shown?: boolean;
+    /** Shown under the button while it is there: the typing indicator (`typingBelowSeen`). */
+    below?: Snippet;
   }
 
   let {
@@ -38,6 +42,8 @@
     unread,
     items = [],
     onSeen,
+    shown = $bindable(false),
+    below,
   }: Props = $props();
   const core = useCoreClient();
 
@@ -101,6 +107,9 @@
   let waiting = $derived(
     manual && receipt.eventId !== null && (threadRootId === null ? unread : threadUnread)
   );
+  $effect(() => {
+    shown = waiting;
+  });
   /** The button is about to come: nothing has been on screen yet, but the chat is unread. */
   let expected = $derived(manual && threadRootId === null && unread && receipt.eventId === null);
 
@@ -121,11 +130,14 @@
 </script>
 
 {#if waiting}
-  <div class="seen-bar">
+  <div class={['seen-bar', { 'with-below': below }]}>
     <Button class="seen-button" loading={receipt.sending} onclick={confirm}>
       <ChecksIcon aria-hidden="true" />
       {i18n.t('zobel.seen')}
     </Button>
+    {#if below}
+      <div class="below">{@render below()}</div>
+    {/if}
   </div>
 {:else if expected}
   <div class="seen-bar expected" aria-hidden="true" inert>
@@ -154,6 +166,19 @@
 
   .seen-bar :global(.seen-button) {
     border-radius: var(--radii-pill);
+  }
+
+  /* The typing indicator under the button, with its room kept so the chat does not jump. */
+  .seen-bar.with-below {
+    align-items: center;
+    flex-direction: column;
+    gap: var(--space-100);
+  }
+
+  .seen-bar .below {
+    align-self: stretch;
+    display: flex;
+    min-height: 1.125rem;
   }
 
   .seen-bar.expected {

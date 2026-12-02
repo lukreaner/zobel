@@ -306,6 +306,16 @@ export const timelineCategory: SettingsCategory = {
       type: 'boolean',
     },
     {
+      key: 'typingBelowSeen',
+      section: 'receipts-typing',
+      icon: DotsThreeIcon,
+      name: 'zobel.typingBelowSeen',
+      description: 'zobel.typingBelowSeenHint',
+      terms: ['zobel.typingBelowSeenTerms'],
+      type: 'boolean',
+      shownWhen: { key: 'hideTypingIndicators', value: false },
+    },
+    {
       key: 'groupMembersByPresence',
       section: 'members-pronouns',
       icon: UsersIcon,

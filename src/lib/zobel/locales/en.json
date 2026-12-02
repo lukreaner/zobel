@@ -11,6 +11,11 @@
     "roomReadReceiptsOff": "Off",
     "roomLinkPreviewsTitle": "Link previews",
     "roomLinkPreviewsHint": "Cards for links in this chat, such as videos or articles. Switch them off where, say, newsletters fill the chat with them. Only for you, and only switches previews off: whether they are shown at all is set under Media. Reaches your other devices when “Sync settings across devices” is on.",
+    "directEncryption": "Encrypted",
+    "directEncryptionHint": "Only the two of you can read a new conversation. Switch it off only if the other side, such as a bridge, cannot do encryption; it cannot be switched off later.",
+    "typingBelowSeen": "Typing below “Seen”",
+    "typingBelowSeenHint": "While the “Seen” button is shown under the messages, who is typing appears below it instead of above it.",
+    "typingBelowSeenTerms": "typing, indicator, seen, read, button, below, order",
     "focusComposerOnOpen": "Jump to the message field when opening a chat",
     "focusComposerOnOpenHint": "On a touch screen this also opens the keyboard. “Automatic” only does it where the main input is a mouse or touchpad, not a touch screen.",
     "focusComposerOnOpenTerms": "keyboard, focus, composer, message field, open chat, autofocus",
@@ -280,7 +285,11 @@
       "bridgeBadgeSize": "Larger bridge icons",
       "bridgeBadgeSizeHint": "The small icon that shows which network a bridged chat comes from can be made larger, up to two and a half times.",
       "roomLinkPreviews": "Link previews per chat",
-      "roomLinkPreviewsHint": "A chat can have its link previews switched off, for example where newsletters arrive, while other chats keep them."
+      "roomLinkPreviewsHint": "A chat can have its link previews switched off, for example where newsletters arrive, while other chats keep them.",
+      "directEncryption": "Encrypted or not, when you start a chat",
+      "directEncryptionHint": "“New chat” asks whether a new conversation is encrypted.",
+      "typingBelowSeen": "Typing below “Seen”",
+      "typingBelowSeenHint": "Who is typing can appear below the “Seen” button instead of above it."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

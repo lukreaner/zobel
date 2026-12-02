@@ -1278,6 +1278,11 @@
           "type": "boolean",
           "default": false
         },
+        "typingBelowSeen": {
+          "title": "Typing below “Seen”",
+          "type": "boolean",
+          "default": false
+        },
         "sendPresence": {
           "title": "Online status",
           "type": "boolean",
@@ -2942,6 +2947,11 @@
         },
         "manualReadReceipts": {
           "title": "Mark chats as read by hand",
+          "type": "boolean",
+          "default": false
+        },
+        "typingBelowSeen": {
+          "title": "Typing below “Seen”",
           "type": "boolean",
           "default": false
         },
