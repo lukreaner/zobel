@@ -10,6 +10,7 @@ import type {
   DesktopCallShortcut,
   DesktopCallShortcutEvent,
 } from '../../src/lib/platform/call-shortcut-types';
+import { zobelAiBridge } from './zobel-ai-preload';
 
 interface ScreenShareCandidate {
   id: string;
@@ -53,6 +54,8 @@ contextBridge.exposeInMainWorld('sableElectron', {
   autostartAvailable: process.argv.includes('--sable-autostart'),
   // Zobel: the Intel app on Apple silicon (src/lib/zobel/rosetta.ts).
   zobelRosetta: process.argv.includes('--zobel-rosetta'),
+  // Zobel: Whisper for voice messages (zobel-ai-preload.ts).
+  zobelAi: zobelAiBridge(),
   setBadge: (count: number, overlay: string | null) =>
     ipcRenderer.invoke('sable-badge', count, overlay) as Promise<void>,
   requestAttention: () => {

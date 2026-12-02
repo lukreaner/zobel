@@ -686,6 +686,17 @@ in the table above.
     part of the app ships; the plugin's `android/build.gradle.kts` copies it from the NDK into
     the APK. `scripts/zobel/android-build.sh` sets what the C++ build needs (`CMAKE_ANDROID_NDK`,
     the ABI and API level, prebuilt bindings), so the build needs `cmake` on the `PATH`.
+    The desktop app (Electron) runs the same Rust: `crates/zobel-ai-node` is a napi module that
+    compiles the plugin's `device.rs`, `error.rs`, `models.rs` and `whisper.rs` as they are
+    (`#[path]`), loaded by `electron/src/zobel-ai.ts` in the main process (models under the
+    app's data folder, `whisper-models`) and handed to the page as `sableElectron.zobelAi`
+    (`electron/src/zobel-ai-preload.ts`) when it loaded (`--zobel-whisper`). Electron's IPC
+    cannot stream, so `native.ts` asks for the progress of a download or transcription every
+    400 ms. `scripts/zobel/desktop-build.mjs` builds it after Sable's own module with
+    `GGML_NATIVE=OFF` (a release runner's newer instructions would crash other machines),
+    AVX2/FMA/F16C on x86 and ARMv8.2 on ARM except Macs, and without OpenMP (no libgomp in an
+    AppImage); `device.rs` turns older processors away with a message. On macOS and Windows the
+    free memory is unknown, so the settings show no memory warning there.
   - **System** (`android/…/ZobelAiPlugin.kt`), Android 13 and later: Android's on-device
     `SpeechRecognizer`, handed the PCM through a pipe (`EXTRA_AUDIO_SOURCE`) in one segmented
     session, with `checkRecognitionSupport` for the installed languages and

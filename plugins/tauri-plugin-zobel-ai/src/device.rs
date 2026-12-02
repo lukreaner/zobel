@@ -83,6 +83,29 @@ pub(crate) fn whisper_unsupported() -> Option<&'static str> {
     if cfg!(all(target_os = "android", not(target_arch = "aarch64"))) {
         return Some("cpu");
     }
+    // The desktop app's whisper.cpp is built for a baseline rather than the build machine
+    // (scripts/zobel/desktop-build.mjs): AVX2 and FMA on x86, ARMv8.2 on ARM except Macs.
+    #[cfg(all(not(target_os = "android"), target_arch = "x86_64"))]
+    {
+        if !std::arch::is_x86_feature_detected!("avx2")
+            || !std::arch::is_x86_feature_detected!("fma")
+            || !std::arch::is_x86_feature_detected!("f16c")
+        {
+            return Some("cpu");
+        }
+    }
+    #[cfg(all(
+        not(target_os = "android"),
+        not(target_os = "macos"),
+        target_arch = "aarch64"
+    ))]
+    {
+        if !std::arch::is_aarch64_feature_detected!("dotprod")
+            || !std::arch::is_aarch64_feature_detected!("fp16")
+        {
+            return Some("cpu");
+        }
+    }
     None
 }
 

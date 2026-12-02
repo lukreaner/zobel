@@ -93,3 +93,28 @@ test('the app looks for updates where the release puts them', () => {
   const updater = readFileSync(join(root, 'electron/src/updater.ts'), 'utf8');
   assert.ok(updater.includes(`'${feed}/'`), 'electron/src/updater.ts reads another feed');
 });
+
+test('whisper.cpp is built for a baseline, not for the build machine', async () => {
+  const { whisperBuildEnv } = await import('./desktop-build.mjs');
+  assert.deepEqual(whisperBuildEnv('linux', 'x64'), {
+    GGML_NATIVE: 'OFF',
+    GGML_OPENMP: 'OFF',
+    GGML_AVX: 'ON',
+    GGML_AVX2: 'ON',
+    GGML_FMA: 'ON',
+    GGML_F16C: 'ON',
+  });
+  assert.deepEqual(whisperBuildEnv('win32', 'arm64'), {
+    GGML_NATIVE: 'OFF',
+    GGML_OPENMP: 'OFF',
+    GGML_CPU_ARM_ARCH: 'armv8.2-a+dotprod+fp16',
+  });
+  assert.deepEqual(whisperBuildEnv('darwin', 'arm64'), { GGML_NATIVE: 'OFF', GGML_OPENMP: 'OFF' });
+});
+
+test('the Whisper library has each system’s name', async () => {
+  const { nativeLibrary } = await import('./desktop-build.mjs');
+  assert.equal(nativeLibrary('linux', 'zobel_ai_node'), 'libzobel_ai_node.so');
+  assert.equal(nativeLibrary('darwin', 'zobel_ai_node'), 'libzobel_ai_node.dylib');
+  assert.equal(nativeLibrary('win32', 'zobel_ai_node'), 'zobel_ai_node.dll');
+});

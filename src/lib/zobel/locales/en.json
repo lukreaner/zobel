@@ -109,7 +109,7 @@
       "languageAuto": "Detect",
       "whisperModels": "Whisper models",
       "whisperModelsHint": "Larger models understand more and take longer and more memory. A model is only loaded while a message is transcribed and released a minute later.",
-      "whisperUnsupported": "Whisper does not run on this device's processor (it needs ARMv8.2 or later).",
+      "whisperUnsupported": "Whisper does not run on this device's processor (it needs ARMv8.2 or later, on PCs AVX2).",
       "memory": "Memory",
       "memoryFree": "{{free}} of {{total}} free right now",
       "memoryUnknown": "This system does not say how much memory is free.",

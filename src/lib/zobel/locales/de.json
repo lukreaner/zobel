@@ -109,7 +109,7 @@
       "languageAuto": "Erkennen",
       "whisperModels": "Whisper-Modelle",
       "whisperModelsHint": "Größere Modelle verstehen mehr, brauchen aber länger und mehr Arbeitsspeicher. Ein Modell wird nur geladen, während eine Nachricht transkribiert wird, und eine Minute danach wieder freigegeben.",
-      "whisperUnsupported": "Whisper läuft auf dem Prozessor dieses Geräts nicht (es braucht ARMv8.2 oder neuer).",
+      "whisperUnsupported": "Whisper läuft auf dem Prozessor dieses Geräts nicht (es braucht ARMv8.2 oder neuer, auf PCs AVX2).",
       "memory": "Arbeitsspeicher",
       "memoryFree": "Gerade {{free}} von {{total}} frei",
       "memoryUnknown": "Dieses System verrät nicht, wie viel Arbeitsspeicher frei ist.",
