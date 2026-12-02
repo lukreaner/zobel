@@ -5,6 +5,7 @@ import LinkIcon from 'phosphor-svelte/lib/LinkIcon';
 import MagnifyingGlassPlusIcon from 'phosphor-svelte/lib/MagnifyingGlassPlusIcon';
 import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
 import PauseIcon from 'phosphor-svelte/lib/PauseIcon';
+import PlugsIcon from 'phosphor-svelte/lib/PlugsIcon';
 import StickerIcon from 'phosphor-svelte/lib/StickerIcon';
 import TextAaIcon from 'phosphor-svelte/lib/TextAaIcon';
 import WheelchairMotionIcon from 'phosphor-svelte/lib/WheelchairMotionIcon';
@@ -61,6 +62,17 @@ export const accessibilityCategory: SettingsCategory = {
       name: 'settings.alwaysShowAltText',
       terms: ['settings.terms.altText'],
       type: 'boolean',
+    },
+    {
+      key: 'bridgeBadgeSize',
+      section: 'accessibility',
+      icon: PlugsIcon,
+      name: 'zobel.bridgeBadgeSize',
+      description: 'zobel.bridgeBadgeSizeHint',
+      terms: ['zobel.bridgeBadgeSizeTerms'],
+      type: 'range',
+      step: 0.05,
+      shownWhen: { key: 'showBridgeBadges', value: true },
     },
     {
       key: 'nameColorCorrection',

@@ -92,6 +92,13 @@ export function trackChatLook(): void {
     document.documentElement.dataset.zobelListMenu = listMenuPlace();
   });
   $effect(() => {
+    // How large the badge of a bridged network is next to a chat, for `sable-fixes.css`.
+    document.documentElement.style.setProperty(
+      '--zobel-bridge-badge-scale',
+      String(preferences.bridgeBadgeSize)
+    );
+  });
+  $effect(() => {
     const room = findRoomByPathId(roomList.rooms, page.params.roomId);
     const oneToOne =
       room !== undefined &&

@@ -70,6 +70,7 @@ accepts the same settings except those marked deployment only.
 
 ## Accessibility
 
+- `bridgeBadgeSize` (Size of bridge icons next to chats): Number from 0.75 to 2.5. Default `1`.
 - `underlineLinks` (Always underline links): `true` or `false`. Default `true`.
 - `renderRoomColors` (Use room colours instead of profile colours): `true` or `false`. Default `true`.
 - `renderProfileColors` (Show profile name colours): `true` or `false`. Default `true`.
