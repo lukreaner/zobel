@@ -179,6 +179,48 @@ html[data-zobel-look='messenger'] .message.layout-bubble.own .formatted-body a {
   color: inherit;
 }
 
+/*
+ * Pictures, videos and stickers stand on their own, without a bubble behind them, as in Signal
+ * and WhatsApp. A caption gets a bubble of its own under (or above) the picture, as wide as its
+ * text, on the same side as the picture. Sable's single bubble around both took the width of
+ * the longest line, which left a large empty bubble beside a small picture.
+ * (Sable sizes a picture by its container, with 800 pixels as its width before it is laid out,
+ * so nothing around a picture can take the picture's width.)
+ */
+html[data-zobel-look='messenger']
+  .message.layout-bubble
+  .content-bubble:has(.image, .sticker, .media-frame-video) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* Doubled classes: Sable's rule that takes the bubble off text inside a bubble is scoped. */
+html[data-zobel-look='messenger']
+  .content-bubble:has(.image, .sticker, .media-frame-video)
+  > .captioned.captioned.captioned
+  > :is(.body, .formatted-body) {
+  align-self: var(--zobel-caption-side, flex-start);
+  background: var(--zobel-caption-background, var(--bg-container-active));
+  border-radius: var(--zobel-bubble-radius);
+  box-sizing: border-box;
+  color: var(--zobel-caption-color, var(--bg-on-container));
+  max-width: 100%;
+  padding: var(--space-200) var(--space-300);
+  text-align: start;
+  width: fit-content;
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble.own .content-bubble {
+  --zobel-caption-background: var(--primary-main);
+  --zobel-caption-color: var(--primary-on-main);
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble.own.align-own .content-bubble {
+  --zobel-caption-side: flex-end;
+}
+
 /* Bubbles leave room on the other side, so it stays clear who wrote what. */
 html[data-zobel-look='messenger'] .message.layout-bubble .message-main > :is(.content-bubble, div) {
   max-width: min(50rem, 85%);
@@ -232,11 +274,12 @@ html[data-zobel-look='messenger']:not([data-zobel-chat='one-to-one'])
 }
 
 /*
- * What a message answers: a quote card above the bubble, as in Signal and WhatsApp, with a bar
- * in the accent colour, the name on its own line and up to two lines of the text. Sable shows a
- * single line with an arrow or a connecting line, which in bubbles floats loose above them.
+ * What a message answers, as Sable's setting "Reply preview" has it. "Expanded" (the look's own
+ * choice) and "Compact" become a quote card above the bubble, as in Signal and WhatsApp, with a
+ * bar in the accent colour: expanded with the name on its own line and up to two lines of the
+ * text, compact in one line. "Connected" stays Sable's line from the picture to the reply.
  */
-html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview {
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview:not(.reply-connected) {
   background: color-mix(in srgb, var(--bg-container-active) 65%, transparent);
   border-inline-start: 3px solid var(--primary-main);
   border-radius: calc(var(--zobel-bubble-radius) * 0.6);
@@ -250,7 +293,9 @@ html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview {
 }
 
 /* Sable aligns your own replies' text to the end; a card reads from its bar. */
-html[data-zobel-look='messenger'] .message.layout-bubble.own.align-own .reply-preview {
+html[data-zobel-look='messenger']
+  .message.layout-bubble.own.align-own
+  .reply-preview:not(.reply-connected) {
   justify-self: end;
   margin-inline-start: auto;
   text-align: start;
@@ -261,22 +306,36 @@ html[data-zobel-look='messenger'] .message.layout-bubble .message-content > head
   order: -1;
 }
 
-html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview::before,
-html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-icon {
+html[data-zobel-look='messenger']
+  .message.layout-bubble
+  .reply-preview:not(.reply-connected)::before,
+html[data-zobel-look='messenger']
+  .message.layout-bubble
+  .reply-preview:not(.reply-connected)
+  .reply-icon {
   display: none;
 }
 
-html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-copy {
+html[data-zobel-look='messenger']
+  .message.layout-bubble
+  .reply-preview:not(.reply-connected)
+  .reply-copy {
   display: grid;
   gap: 1px;
   white-space: normal;
 }
 
-html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-name {
+html[data-zobel-look='messenger']
+  .message.layout-bubble
+  .reply-preview:not(.reply-connected)
+  .reply-name {
   font-weight: var(--font-weight-semibold, 600);
 }
 
-html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-body {
+html[data-zobel-look='messenger']
+  .message.layout-bubble
+  .reply-preview:not(.reply-connected)
+  .reply-body {
   -webkit-box-orient: vertical;
   display: -webkit-box;
   filter: none;
@@ -284,6 +343,24 @@ html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview .reply-b
   line-clamp: 2;
   opacity: 0.8;
   overflow: hidden;
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview.reply-compact .reply-copy {
+  display: flex;
+  gap: var(--space-150);
+  white-space: nowrap;
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview.reply-compact .reply-name {
+  flex: none;
+  max-width: 50%;
+  text-overflow: ellipsis;
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble .reply-preview.reply-compact .reply-body {
+  display: block;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 /* ── New messages further up ──────────────────────────────────────────────────────────── */

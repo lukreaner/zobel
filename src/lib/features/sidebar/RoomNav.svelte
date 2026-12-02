@@ -88,6 +88,7 @@
   import RoomRowTime from '#lib/zobel/RoomRowTime.svelte';
   import { reorderSmoothly } from '#lib/zobel/list-motion.js';
   import { edgeStretch } from '#lib/zobel/edge-stretch.js';
+  import { bannerAway } from '#lib/zobel/banner-away.js';
   import { claimedRoomIds, markRoomsRead } from './nav-rooms.js';
   import { roomRow, type RoomNavRow } from './nav-rows.js';
   import { PeerProfiles } from './peer-profiles.svelte.js';
@@ -947,7 +948,12 @@
     </div>
   {/snippet}
 
-  <div class="room-nav-content" {@attach rowWindow.scroller} {@attach edgeStretch}>
+  <div
+    class="room-nav-content"
+    {@attach rowWindow.scroller}
+    {@attach edgeStretch}
+    {@attach bannerAway}
+  >
     <RoomNavActions {pathname} {activeSpace} {collapsed} {onNavigate} />
 
     {#if !collapsed && activeSpace && preferences.showSpaceEvents && calendarRooms.length > 0}

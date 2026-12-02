@@ -1,6 +1,7 @@
 package moe.sable.client
 
 import android.app.Activity
+import android.graphics.Insets
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -93,6 +94,18 @@ object ZobelKeyboardMotion {
         fun install(root: View, webView: WebView) {
             val density = webView.resources.displayMetrics.density
             webView.addJavascriptInterface(Bridge(webView), "__zobelKeyboardNative")
+
+            // From WebView 139 on, the WebView shrinks its visual viewport for any keyboard
+            // inset it is handed and pans the whole page to keep the field in sight. The
+            // plugin already makes room for a keyboard by padding the WebView's parent, so the
+            // WebView never has to; while the WebView is held under a rising keyboard (below),
+            // it would pan the page on top of what keyboard-ride.ts does, and snap back once
+            // the keyboard is up. So the keyboard is taken out of the insets the WebView sees.
+            webView.setOnApplyWindowInsetsListener { view, insets ->
+                view.onApplyWindowInsets(
+                    WindowInsets.Builder(insets).setInsets(WindowInsets.Type.ime(), Insets.NONE).build(),
+                )
+            }
 
             fun keyboard(insets: WindowInsets?): Int {
                 if (insets == null || !insets.isVisible(WindowInsets.Type.ime())) return 0

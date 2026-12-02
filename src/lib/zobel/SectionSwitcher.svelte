@@ -2,6 +2,7 @@
   import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
   import ChatsIcon from 'phosphor-svelte/lib/ChatsIcon';
   import CompassIcon from 'phosphor-svelte/lib/CompassIcon';
+  import FolderSimpleIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
   import HashIcon from 'phosphor-svelte/lib/HashIcon';
   import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
   import LinkIcon from 'phosphor-svelte/lib/LinkIcon';
@@ -17,6 +18,7 @@
   import { roomPathParam, useRoomList } from '#lib/rooms/room-list.svelte.js';
   import { NO_UNREAD, type UnreadCount } from '#lib/rooms/unread.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
+  import { folderName, type SidebarFolder } from '#lib/spaces/sidebar-layout.js';
   import { openFindOrJoin } from '#lib/ui/find-or-join-state.svelte.js';
   import ActionMenu from '#lib/ui/primitives/ActionMenu.svelte';
   import ActionMenuItem from '#lib/ui/primitives/ActionMenuItem.svelte';
@@ -24,9 +26,12 @@
   import Avatar from '#lib/ui/primitives/Avatar.svelte';
   import UnreadBadge from '#lib/ui/primitives/UnreadBadge.svelte';
 
+  import { railEntries } from './rail-entries.svelte.js';
+
   /**
    * The messenger look's stand-in for Sable's bar of spaces: the list's title opens a menu of
-   * every list (home, rooms, direct messages, each space), much as Beeper's "Inbox" does.
+   * every list (home, rooms, direct messages, each space), much as Beeper's "Inbox" does. The
+   * spaces come as the bar shows them: in its order, and in the folders they were put in there.
    */
   interface Props {
     /** The list's title; without it the menu names the list it finds itself. */
@@ -80,24 +85,43 @@
     },
   ]);
 
-  let spaces = $derived.by<Entry[]>(() => {
-    const joined = roomList.rooms.filter(
-      (room) => room.room_kind === 'space' && room.state === 'joined' && !room.is_tombstoned
-    );
-    const children = new Set(
-      joined.flatMap((space) => space.space_children.map((child) => child.room_id))
-    );
-    return joined
-      .filter((space) => !children.has(space.room_id))
-      .map((space) => ({
+  const rail = railEntries();
+
+  function spaceEntry(roomId: string): Entry[] {
+    const space = rail.spaces.get(roomId);
+    if (!space) return [];
+    return [
+      {
         href: resolve('/(app)/space/[spaceId]', {
           spaceId: roomPathParam(space, roomList.rooms),
         }),
         label: space.name ?? space.display_name,
         space,
         unread: unreadOf(space.room_id),
-      }));
-  });
+      },
+    ];
+  }
+
+  interface Group {
+    key: string;
+    folder?: SidebarFolder;
+    entries: Entry[];
+  }
+
+  let groups = $derived<Group[]>(
+    rail.entries.flatMap((item) => {
+      if (item.kind === 'space') return [{ key: item.room_id, entries: spaceEntry(item.room_id) }];
+      const entries = item.content.flatMap(spaceEntry);
+      return entries.length === 0 ? [] : [{ key: item.id, folder: item, entries }];
+    })
+  );
+  let spaces = $derived(groups.flatMap((group) => group.entries));
+
+  function folderLabel(folder: SidebarFolder): string {
+    return (
+      folderName(folder, (roomId) => rail.spaces.get(roomId)?.name ?? null) ?? i18n.t('nav.folder')
+    );
+  }
 
   let current = $derived(
     [...sections, ...spaces].find(
@@ -131,9 +155,9 @@
   }
 </script>
 
-{#snippet entryItem(entry: Entry)}
+{#snippet entryItem(entry: Entry, inFolder = false)}
   <ActionMenuItem
-    class="zobel-section-item"
+    class={['zobel-section-item', { 'zobel-in-folder': inFolder }]}
     checked={entry === current}
     kind="radio"
     onSelect={() => {
@@ -186,8 +210,25 @@
     {/each}
     {#if spaces.length > 0}
       <ActionMenuSeparator />
-      {#each spaces as entry (entry.href)}
-        {@render entryItem(entry)}
+      {#each groups as group (group.key)}
+        {#if group.folder}
+          {@const label = folderLabel(group.folder)}
+          <div class="zobel-folder-heading" role="presentation">
+            {#if group.folder.icon}
+              <Avatar id={group.folder.id} src={group.folder.icon} name={label} size="small" />
+            {:else}
+              <FolderSimpleIcon class="zobel-folder-icon" />
+            {/if}
+            <span class="zobel-section-label"><bdi>{label}</bdi></span>
+          </div>
+          {#each group.entries as entry (entry.href)}
+            {@render entryItem(entry, true)}
+          {/each}
+        {:else}
+          {#each group.entries as entry (entry.href)}
+            {@render entryItem(entry)}
+          {/each}
+        {/if}
       {/each}
     {/if}
     <ActionMenuSeparator />
@@ -329,6 +370,27 @@
     height: 1rem;
     opacity: var(--opacity-p300);
     width: 1rem;
+  }
+
+  .zobel-folder-heading {
+    align-items: center;
+    color: var(--surface-var-on-container);
+    display: flex;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-600);
+    gap: var(--space-200);
+    min-height: var(--space-700);
+    padding: var(--space-100) var(--control-padding-200) 0;
+  }
+
+  .zobel-folder-heading :global(.zobel-folder-icon) {
+    flex: none;
+    height: var(--icon-size-small);
+    width: var(--icon-size-small);
+  }
+
+  :global(.zobel-section-item.zobel-in-folder) {
+    padding-inline-start: calc(var(--control-padding-200) + var(--space-400));
   }
 
   .zobel-section-label {

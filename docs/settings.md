@@ -102,6 +102,7 @@ accepts the same settings except those marked deployment only.
 - `subspaceHierarchyLimit` (Subspace nesting depth): One of `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`. Default `3`.
 - `showHome` (Show Home with all rooms): `true` or `false`. Default `false`.
 - `restoreLastRoom` (Restore last viewed room): `true` or `false`. Default `true`.
+- `reopenLastList` (Reopen the last list): `true` or `false`. Default `true`.
 - `showUnreadCounts` (Show counts on quiet rooms): `true` or `false`. Default `false`.
 - `badgeCountDMsOnly` (Show counts on quiet direct messages): `true` or `false`. Default `true`.
 - `showEasterEggs` (Show :3 instead of 1k+ on huge counts): `true` or `false`. Default `true`.

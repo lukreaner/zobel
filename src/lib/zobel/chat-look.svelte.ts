@@ -5,7 +5,9 @@ import { preferences, setPreference } from '#lib/settings/preferences.svelte.js'
 import type { Preferences } from '#lib/settings/definitions.js';
 
 import './messenger-look.css';
+import './sable-fixes.css';
 import { trackBridgeBots } from './bridge-bots.svelte.js';
+import { trackLastList } from './last-list.svelte.js';
 import { trackMotion } from './motion.svelte.js';
 
 export type ChatLook = 'sable' | 'messenger';
@@ -20,7 +22,7 @@ export function listMenuAtBottom(): boolean {
   return messengerLook() && preferences.chatLookMenu === 'bottom';
 }
 
-type PresetKey = 'layout' | 'alignOwnMessages' | 'messagePreviews';
+type PresetKey = 'layout' | 'alignOwnMessages' | 'messagePreviews' | 'replyPreviewStyle';
 
 /**
  * Sable's own settings the messenger look turns on with it: messages in bubbles with your own on
@@ -31,12 +33,14 @@ const MESSENGER: { [K in PresetKey]: Preferences[K] } = {
   layout: 'bubble',
   alignOwnMessages: true,
   messagePreviews: 'all',
+  replyPreviewStyle: 'expanded',
 };
 
 const SABLE: { [K in PresetKey]: Preferences[K] } = {
   layout: 'modern',
   alignOwnMessages: true,
   messagePreviews: 'off',
+  replyPreviewStyle: 'connected',
 };
 
 function apply(values: { [K in PresetKey]: Preferences[K] }, from?: typeof values): void {
@@ -62,6 +66,7 @@ export function trackChatLook(): void {
   const roomList = useRoomList();
   trackMotion();
   trackBridgeBots();
+  trackLastList();
   $effect(() => {
     document.documentElement.dataset.zobelLook = preferences.chatLook;
     document.documentElement.dataset.zobelListMenu = listMenuAtBottom() ? 'bottom' : 'top';

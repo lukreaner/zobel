@@ -106,6 +106,9 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/timeline/TimelineList.svelte`                                   | Takes what it shows while loading from `src/lib/zobel/TimelinePlaceholder.svelte` and attaches `timelineMotion` (`src/lib/zobel/list-motion.ts`)                                           |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `reorderSmoothly` (`src/lib/zobel/list-motion.ts`) to the list of rooms                                                                                                           |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `edgeStretch` (`src/lib/zobel/edge-stretch.ts`) to the element that scrolls the list                                                                                              |
+| `src/lib/features/sidebar/RoomNav.svelte`                                              | Attaches `bannerAway` (`src/lib/zobel/banner-away.ts`) to the element that scrolls the list                                                                                                |
+| `src-tauri/gen/android/app/src/main/res/values*/themes.xml`                            | No `windowSplashScreenAnimatedIcon`, so the start screen shows the icon of the launcher entry that was tapped (the chosen app icon)                                                        |
+| `src/lib/features/room/timeline/timeline-row.svelte.ts`                                | Long press and context menu leave a field being typed in alone (`inTextField()`, `src/lib/zobel/text-field-press.ts`)                                                                      |
 | `postcss.config.js`                                                                    | Runs `scripts/zobel/postcss-hover.mjs` over all styles                                                                                                                                     |
 | `src/lib/features/settings/sections.ts`                                                | Adds the page AI (`src/lib/zobel/ai/AiSettings.svelte`) to the settings, before Developer                                                                                                  |
 | `src/lib/features/settings/sections.ts`                                                | Adds the page "New in Zobel" (`src/lib/zobel/ZobelFeatures.svelte`) first in the settings, in a group of its own                                                                           |
@@ -122,7 +125,8 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/RoomView.svelte`                                                | The header of a chat without a picture shows its one other person (`soleFace()`)                                                                                                           |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/timeline.ts`             | Add the setting `hideBridgeMessages` and list it under Timeline, with the other hidden room events                                                                                         |
 | `src/lib/features/room/timeline/timeline-format.ts`                                    | `isVisibleEvent` asks `fromBridgeBot()` (`src/lib/zobel/bridge-bots.svelte.ts`)                                                                                                            |
-| `src/routes/(app)/+page.svelte`                                                        | Asks `startsInLastChat()` (`src/lib/zobel/start-page.ts`) before it restores the last chat                                                                                                 |
+| `src/routes/(app)/+page.svelte`                                                        | Asks `startsInLastChat()` (`src/lib/zobel/start-page.ts`) before it restores the last chat, and otherwise starts in `lastListPath()` (setting `reopenLastList`)                            |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/sidebar.ts`              | Add the setting `reopenLastList` and list it under Sidebar, after "Restore last viewed room"                                                                                               |
 | `src/lib/config/config-reference.test.ts`                                              | Reads the names of Zobel's settings for those generated files                                                                                                                              |
 | Tests next to these files                                                              | Expect "Zobel" where they expected "Sable"                                                                                                                                                 |
 
@@ -497,6 +501,14 @@ in the table above.
     is up. Coming up from no keyboard, the field therefore rises by the keyboard's height less
     that room, where it used to rise by the whole height and then drop back.
 
+    The slide up and back stayed after `adjustResize` (Zobel 0.17.0, unfolded Fold, Android 17):
+    it was the WebView itself. From version 139 the WebView shrinks its visual viewport for any
+    keyboard inset it is handed and pans the page to keep the focused field in sight; while it is
+    held under a rising keyboard it gets one, so the page went up twice as far as the field and
+    snapped back once the WebView was let go. `ZobelKeyboardMotion.kt` therefore hands the
+    WebView its insets with the keyboard's set to nothing. The plugin's padding is what makes
+    room for the keyboard, as before, so nothing else changes.
+
   - The back gesture (Android 14 and later). `ZobelBackGesture.kt` has a back callback of its
     own, which tells the page where the finger is. Android tells a gesture to whichever callback
     was registered last, and Tauri and the WebView's wrapper register theirs too, so this one is
@@ -591,6 +603,11 @@ in the table above.
     since; that holds for the list of chats too. A finger only counts once it has moved the
     list up or down: after a tap, as on the arrow down to the newest message, the chat is
     scrolled by the app and arrives without giving.
+  - A space's banner scrolls away with its list (`src/lib/zobel/banner-away.ts`, `.css`). Sable
+    puts the banner above the element that scrolls the list. Zobel lays it over the start of the
+    list instead, which keeps room for it at its top, and moves it up with a scroll timeline as
+    far as the list has scrolled, until only the list's title is left; the title stays and takes
+    the list's colours. A timeline runs in the same frame as the scrolling, on the compositor.
   - [`scripts/zobel/postcss-hover.mjs`](../scripts/zobel/postcss-hover.mjs) is a PostCSS plugin
     that moves every `:hover` selector into `@media (hover: hover)`, so nothing stays lit after a
     tap on a touch screen. It covers the hover rules Sable adds later as well. Rules that reveal

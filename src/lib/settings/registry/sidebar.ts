@@ -4,6 +4,7 @@ import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 import ChatTextIcon from 'phosphor-svelte/lib/ChatTextIcon';
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
+import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
 import DotIcon from 'phosphor-svelte/lib/DotIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
 import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
@@ -41,6 +42,15 @@ export const sidebarCategory: SettingsCategory = {
       icon: ClockIcon,
       name: 'settings.restoreLastRoom',
       description: 'settings.restoreLastRoomHint',
+      type: 'boolean',
+    },
+    {
+      key: 'reopenLastList',
+      section: 'sidebar',
+      icon: ListBulletsIcon,
+      name: 'zobel.reopenLastList',
+      description: 'zobel.reopenLastListHint',
+      terms: ['zobel.reopenLastListTerms'],
       type: 'boolean',
     },
     {
