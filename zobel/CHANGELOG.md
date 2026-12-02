@@ -1,5 +1,15 @@
 # Zobel Changelog
 
+## 0.21.0 (2026-12-02)
+
+### Features
+
+* Settings → Appearance → "Your own logo" puts a picture of yours in place of Zobel's sable on the sign-in screen, the home page and About. The icon on the home screen stays Zobel's: it is built into the app.
+* The list menu has a third place, "Bar at the left": Sable's bar of spaces down the left edge, as in Sable or Discord, while the chats keep the messenger look. Folders in the list menu now open and close with a tap, as in Sable's bar, and a closed folder shows what its spaces have unread.
+* After an update, Zobel shows once what came with it, with any new settings right there to try out, much like the welcome on a new device.
+
+Based on Sable 26.12.1.
+
 ## 0.20.0 (2026-12-02)
 
 ### Features
