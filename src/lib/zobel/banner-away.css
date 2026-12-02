@@ -5,7 +5,9 @@
  * the picture has gone from behind it.
  */
 @media (prefers-reduced-motion: no-preference) {
+  /* Clipped at its own top: the banner must not move on up behind the system's status bar. */
   .room-nav[data-zobel-banner-away] {
+    overflow: clip;
     position: relative;
     timeline-scope: --zobel-room-list;
   }
@@ -29,6 +31,24 @@
     animation: zobel-banner-title linear both;
     animation-range: 0 var(--zobel-banner-travel);
     animation-timeline: --zobel-room-list;
+    isolation: isolate;
+  }
+
+  /*
+   * The list's own background fades in over the title's shade as the picture leaves, so the
+   * shade stays behind the title until then (a shade cannot fade, only switch).
+   */
+  .room-nav[data-zobel-banner-away] > .room-nav-top > .room-nav-header::before {
+    animation: zobel-banner-title-ground linear both;
+    animation-range: 0 var(--zobel-banner-travel);
+    animation-timeline: --zobel-room-list;
+    background: var(--bg-container);
+    content: '';
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
   }
 }
 
@@ -39,14 +59,22 @@
 }
 
 @keyframes zobel-banner-title {
-  80% {
-    background-color: transparent;
+  60% {
     color: var(--media-on-scrim);
   }
 
   100% {
-    background: var(--bg-container);
     color: var(--bg-on-container);
     translate: 0 var(--zobel-banner-travel);
+  }
+}
+
+@keyframes zobel-banner-title-ground {
+  60% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
   }
 }

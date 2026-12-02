@@ -34,6 +34,15 @@ test('pictures stand without a bubble and replies follow the setting', async ({
     url,
     info: { mimetype: 'image/png', w: 192, h: 192, size: image.byteLength },
   });
+  const voice = await me.uploadMedia(new Uint8Array(image), 'audio/ogg', 'voice.ogg');
+  await me.sendEvent(roomId, 'm.room.message', {
+    msgtype: 'm.audio',
+    body: 'Voice message',
+    url: voice,
+    info: { mimetype: 'audio/ogg', duration: 3000, size: image.byteLength },
+    'org.matrix.msc1767.audio': { duration: 3000, waveform: [100, 400, 800, 300, 600, 200] },
+    'org.matrix.msc3245.voice': {},
+  });
   const original = await me.sendMessage(roomId, 'Worauf geantwortet wird');
   await me.sendMessage(roomId, 'Die Antwort', {
     'm.relates_to': { 'm.in_reply_to': { event_id: original } },
@@ -85,6 +94,15 @@ test('pictures stand without a bubble and replies follow the setting', async ({
     await pictureMessage.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env.ZOBEL_SHOTS}/messenger-picture.png` });
   }
+
+  // A voice message has no bubble around it either.
+  const voiceMessage = feed.locator('.message').filter({ has: page.locator('.media-frame-audio') });
+  await expect(voiceMessage.locator('.media-frame-audio')).toBeVisible();
+  expect(
+    await voiceMessage
+      .locator('.content-bubble')
+      .evaluate((node) => getComputedStyle(node).backgroundColor)
+  ).toBe('rgba(0, 0, 0, 0)');
 
   // The messenger look shows a reply as a card ("Expanded").
   const reply = feed

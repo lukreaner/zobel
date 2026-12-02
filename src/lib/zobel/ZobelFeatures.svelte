@@ -22,6 +22,7 @@
   import {
     FEATURE_GROUPS,
     featureLinkPath,
+    newestFeatureRelease,
     resolveFeatureLink,
     ZOBEL_FEATURES,
     type ResolvedLink,
@@ -31,12 +32,17 @@
   const core = useCoreClient();
   const context = settingsContext(core);
 
+  /** What came with the newest release is marked as new and comes first in its group. */
+  const newest = newestFeatureRelease();
   const groups = FEATURE_GROUPS.map((group) => ({
     id: group,
-    features: ZOBEL_FEATURES.filter((feature) => feature.group === group).map((feature) => ({
-      ...feature,
-      resolved: feature.links.flatMap((link) => resolveFeatureLink(link, context) ?? []),
-    })),
+    features: ZOBEL_FEATURES.filter((feature) => feature.group === group)
+      .map((feature) => ({
+        ...feature,
+        fresh: feature.since === newest,
+        resolved: feature.links.flatMap((link) => resolveFeatureLink(link, context) ?? []),
+      }))
+      .sort((left, right) => Number(right.fresh) - Number(left.fresh)),
   }));
 
   /**
@@ -80,11 +86,18 @@
       <ul class="features">
         {#each group.features as feature (feature.id)}
           {@const Icon = feature.icon}
-          <li class="feature" id="zobel-feature-{feature.id}">
+          <li class={['feature', { fresh: feature.fresh }]} id="zobel-feature-{feature.id}">
             <span class="feature-icon" aria-hidden="true"><Icon /></span>
             <div class="feature-copy">
               <div class="feature-name">
                 <h3>{i18n.t(`zobel.features.${feature.id}`)}</h3>
+                {#if feature.fresh}
+                  <StatusBadge
+                    class="feature-new"
+                    variant="primary"
+                    label={i18n.t('zobel.features.new')}
+                  />
+                {/if}
                 {#if feature.android}
                   <StatusBadge label={i18n.t('zobel.features.android')} />
                 {/if}
@@ -175,6 +188,18 @@
     height: 2.25rem;
     justify-content: center;
     width: 2.25rem;
+  }
+
+  /* New with the newest release: the mark in the accent colour, and the icon too. */
+  .feature :global(.feature-new) {
+    background: var(--primary-main);
+    border-color: transparent;
+    color: var(--primary-on-main);
+  }
+
+  .feature.fresh .feature-icon {
+    background: var(--primary-main);
+    color: var(--primary-on-main);
   }
 
   .feature-copy {

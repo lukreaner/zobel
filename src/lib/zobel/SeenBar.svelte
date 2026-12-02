@@ -137,11 +137,19 @@
 {/if}
 
 <style>
+  /*
+   * In a chat with a background, Sable lays the composer over the bottom of the chat
+   * (`--composer-overlap`) and the timeline keeps that much room below its last message. The
+   * bar, below the timeline, would sit behind the composer: it moves up into the gap above it.
+   */
   .seen-bar {
     display: flex;
     flex: none;
     justify-content: center;
     padding: var(--space-100) var(--page-gutter);
+    position: relative;
+    translate: 0 calc(-1 * var(--composer-overlap, 0px));
+    z-index: 1;
   }
 
   .seen-bar :global(.seen-button) {
