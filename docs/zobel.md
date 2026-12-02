@@ -114,6 +114,9 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/settings/sections.ts`                                                | Adds the page AI (`src/lib/zobel/ai/AiSettings.svelte`) to the settings, before Developer                                                                                                  |
 | `src/lib/features/settings/sections.ts`                                                | Adds the page "New in Zobel" (`src/lib/zobel/ZobelFeatures.svelte`) first in the settings, in a group of its own                                                                           |
 | `src/routes/(app)/+layout.svelte`                                                      | Mounts the welcome (`src/lib/zobel/welcome/ZobelWelcome.svelte`), which opens itself once per device                                                                                       |
+| `src/routes/(app)/+layout.svelte`                                                      | Notes once per start when the Intel app runs on Apple silicon (`src/lib/zobel/rosetta.ts`)                                                                                                 |
+| `electron/src/main.ts`, `electron/src/preload.ts`                                      | Pass `app.runningUnderARM64Translation` to the page as `--zobel-rosetta` and `sableElectron.zobelRosetta`                                                                                  |
+| `src/lib/platform/electron.ts`                                                         | `ElectronBridge` has `zobelRosetta`                                                                                                                                                        |
 | `tests/e2e/fixtures/test.ts`                                                           | Marks each test's browser as welcomed already unless a test sets `zobelWelcome`                                                                                                            |
 | `src/lib/features/room/messages/MessageBody.svelte`                                    | Puts `src/lib/zobel/ai/VoiceTranscript.svelte` under a voice message                                                                                                                       |
 | `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `Cargo.lock`                           | Depend on `plugins/tauri-plugin-zobel-ai` and register it (one line each)                                                                                                                  |
@@ -755,9 +758,13 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
    runners (Linux, Windows and macOS, each for x64 and arm64), and checks their names, versions
    and update feeds (see [The desktop app as Zobel](#the-desktop-app-as-zobel)). The `assemble`
    job checks that every file is there and merges the two Windows feeds into one `latest.yml`.
-   Only the Apple silicon DMG may be missing, with a warning: GitHub often has no Apple silicon
-   runner to give (the job is then cancelled after 15 minutes), and the Intel app runs there too
-   through Rosetta;
+   The Apple silicon DMG is built on an Intel Mac: GitHub often had no Apple silicon runner to
+   give ("not acquired by Runner … even after multiple attempts", after 15 minutes), and the
+   Intel app runs there only through Rosetta, many times slower (0.18.0 had no other). The job
+   puts `scripts/zobel/cross-cargo.sh` in place of cargo, which builds the native core for
+   `aarch64-apple-darwin` where Sable's `electron/build.mjs` expects it, and checks with `lipo`
+   that the app's cores are arm64; the core's shutdown test cannot run there. A missing DMG
+   fails the release like any other file;
 5. publishes the GitHub release with the notes, `latest.json` and these files:
 
    | File                                              | For                                                       |
@@ -829,6 +836,12 @@ is installed by downloading the new DMG. Because the app is not notarised, macOS
 it the first time: open it with right-click → **Open**, or allow it under **System Settings →
 Privacy & Security → Open Anyway**; if macOS calls it damaged, run
 `xattr -dr com.apple.quarantine /Applications/Zobel.app` once.
+
+**The Intel app on Apple silicon.** It runs through Rosetta, which also has to translate the
+WebAssembly core, and is many times slower (a report from 0.18.0 had frames of seconds). Electron
+tells (`app.runningUnderARM64Translation`); the app then shows a note once per start with a link
+to the releases (`src/lib/zobel/rosetta.ts`), and "Measure motion" records `rosetta`. Test:
+`src/lib/zobel/rosetta.test.ts`.
 
 **Windows without a certificate.** The installer is not signed either, so SmartScreen warns
 before the first install (**More info → Run anyway**). Updates install without asking again.

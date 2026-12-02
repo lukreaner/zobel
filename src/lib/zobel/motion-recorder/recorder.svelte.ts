@@ -9,7 +9,10 @@
  * A pill at the top of the screen shows that it is recording and stops it; it also stops by
  * itself after `LONGEST_S` seconds. The result stays until the app is closed or the next one.
  */
+import { isElectron } from '#lib/platform/electron.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
+
+import { runsUnderRosetta } from '../rosetta.js';
 
 import { backGestureEvents } from '../motion/back-gesture.js';
 import './recorder.css';
@@ -43,6 +46,7 @@ interface LongAnimationFrame {
   startTime: number;
   duration: number;
   blockingDuration: number;
+  renderStart: number;
   styleAndLayoutStart: number;
   scripts: ScriptTiming[];
 }
@@ -121,9 +125,11 @@ export function startRecording(stopLabel: (seconds: number) => string): void {
           at: since(entry.startTime),
           duration: round(entry.duration),
           blocking: round(entry.blockingDuration),
-          styleAndLayout: entry.styleAndLayoutStart
-            ? round(entry.styleAndLayoutStart - entry.startTime)
+          beforeRender: entry.renderStart ? round(entry.renderStart - entry.startTime) : null,
+          styleAndLayoutMs: entry.styleAndLayoutStart
+            ? round(entry.startTime + entry.duration - entry.styleAndLayoutStart)
             : null,
+          scriptsMs: round(entry.scripts.reduce((sum, script) => sum + script.duration, 0)),
           scripts: entry.scripts
             .slice()
             .sort((a, b) => b.duration - a.duration)
@@ -193,6 +199,9 @@ export function startRecording(stopLabel: (seconds: number) => string): void {
         window: `${String(innerWidth)}x${String(innerHeight)}`,
         cores: navigator.hardwareConcurrency,
         memoryGb: navigatorMemory ?? null,
+        // The Intel app on Apple silicon runs through Rosetta and is many times slower.
+        rosetta: isElectron() ? runsUnderRosetta() : null,
+        appRunningMs: Math.round(started),
       },
       settings: {
         look: preferences.chatLook,

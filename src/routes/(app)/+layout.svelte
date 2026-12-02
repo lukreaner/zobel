@@ -112,6 +112,7 @@
   import { manualReadReceiptsDocument } from '#lib/zobel/manual-read-receipts.svelte.js';
   import { trackChatLook } from '#lib/zobel/chat-look.svelte.js';
   import { listenForKeyboardImages } from '#lib/zobel/keyboard-images.js';
+  import { warnAboutRosetta } from '#lib/zobel/rosetta.js';
   import ZobelWelcome from '#lib/zobel/welcome/ZobelWelcome.svelte';
   import {
     registerNativePush,
@@ -430,6 +431,9 @@
 
   trackChatLook();
   $effect(listenForKeyboardImages);
+  onMount(() => {
+    warnAboutRosetta();
+  });
 
   const syncDocuments = $derived([
     settingsDocument,

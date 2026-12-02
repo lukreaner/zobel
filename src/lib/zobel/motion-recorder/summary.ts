@@ -5,8 +5,12 @@ export interface LongFrame {
   at: number;
   duration: number;
   blocking: number;
-  /** When the frame's style and layout work began, from its start. */
-  styleAndLayout: number | null;
+  /** Time from the frame's start until it began to render: its tasks, scripts or not. */
+  beforeRender: number | null;
+  /** How long the frame's style and layout took. */
+  styleAndLayoutMs: number | null;
+  /** All scripts the browser names in the frame; only those over 5 ms are named. */
+  scriptsMs: number;
   scripts: { what: string; duration: number }[];
 }
 
