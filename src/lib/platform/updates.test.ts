@@ -93,7 +93,8 @@ test.each([
 
 test.each([
   ['linux', false, true],
-  ['darwin', false, false],
+  // Zobel: a Mac that cannot update itself still tells of a new release (src/lib/zobel/mac-update.ts).
+  ['darwin', false, true],
   ['win32', true, true],
 ])('desktop checks on %s with self updates %s are %s', async (platform, automatic, supported) => {
   vi.stubGlobal('sableElectron', { platform });

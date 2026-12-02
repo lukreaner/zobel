@@ -66,6 +66,9 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `electron/src/updater.ts`                                                              | The desktop app updates from Zobel's latest GitHub release, one feed for both channels (`scripts/zobel/desktop-build.mjs`)                                                                 |
 | `src/lib/features/feedback/report-problem.svelte.ts`                                   | A report to a support room names the app by `appName()`, not as Sable                                                                                                                      |
 | `src/lib/ui/SableBrandMark.svelte`                                                     | Shows the picture chosen as one's own logo, else Zobel's sticker of a sable, cut round, unless a deployment sets its own                                                                   |
+| `src/lib/platform/updates.ts` (and its test)                                           | `supportsDesktopUpdateChecks()` also on a Mac, which cannot update itself (`src/lib/zobel/mac-update.ts`)                                                                                  |
+| `src/lib/features/sidebar/DesktopUpdateAlert.svelte`, `AboutSettings.svelte`           | On a Mac the note of a new release offers its disk image instead of the package manager                                                                                                    |
+| `electron/src/preload.ts`, `src/lib/platform/electron.ts`                              | `sableElectron.zobelArch`, so a Mac is offered its own disk image                                                                                                                          |
 | `src/lib/settings/registry/panels.ts`, `src/lib/features/settings/category-panels.ts`  | Add the panel `zobel-custom-logo` (`src/lib/zobel/CustomLogoSettings.svelte`) to Appearance → Themes                                                                                       |
 | `src/lib/settings/registry/developer.ts`, `src/lib/settings/registry/panels.ts`        | Add the section and panel "Measure motion" to Developer, not behind the developer tools                                                                                                    |
 | `src/lib/features/settings/category-panels.ts`                                         | Maps that panel to `src/lib/zobel/motion-recorder/MotionRecorder.svelte`                                                                                                                   |
@@ -852,8 +855,11 @@ repository to stay public.
 **macOS without updates.** Zobel has no Apple developer certificate, so the Mac app is only
 signed ad hoc (Sable's `electron/after-pack.mjs` does that when no identity is set). macOS
 installs an update only when it is signed by the same developer as the running app, so the
-build sets `autoUpdate: false` and the app neither offers nor checks for updates; a new version
-is installed by downloading the new DMG. Because the app is not notarised, macOS refuses to open
+build sets `autoUpdate: false` and the app installs no updates itself; a new version is installed
+by downloading the new DMG. It does tell of one (`src/lib/zobel/mac-update.ts`): Sable's check for
+packages that update elsewhere reads the version from the release's `latest-linux.yml`, and on a
+Mac the note in the sidebar and in Settings → About offers the disk image for this Mac, the one
+for Apple silicon also when the Intel app runs there through Rosetta. Because the app is not notarised, macOS refuses to open
 it the first time: open it with right-click → **Open**, or allow it under **System Settings →
 Privacy & Security → Open Anyway**; if macOS calls it damaged, run
 `xattr -dr com.apple.quarantine /Applications/Zobel.app` once.

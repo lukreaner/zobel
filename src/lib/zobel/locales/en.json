@@ -288,6 +288,10 @@
       "reset": "Reset",
       "preview": "Current logo"
     },
+    "macUpdate": {
+      "body": "Zobel {{version}} is out. On a Mac, Zobel does not update itself: download the new disk image, open it and drag Zobel into Applications again.",
+      "download": "Download"
+    },
     "welcome": {
       "label": "Welcome to Zobel",
       "kicker": "Welcome to Zobel",
