@@ -180,8 +180,8 @@ html[data-zobel-look='messenger'] .message.layout-bubble.own .formatted-body a {
 }
 
 /*
- * Pictures, videos and stickers stand on their own, without a bubble behind them, as in Signal
- * and WhatsApp. A caption gets a bubble of its own under (or above) the picture, as wide as its
+ * Pictures, videos, stickers and voice messages stand on their own, without a bubble behind
+ * them, as in Signal and WhatsApp (an audio file keeps Sable's card of its own). A caption gets a bubble of its own under (or above) the picture, as wide as its
  * text, on the same side as the picture. Sable's single bubble around both took the width of
  * the longest line, which left a large empty bubble beside a small picture.
  * (Sable sizes a picture by its container, with 800 pixels as its width before it is laid out,
@@ -189,7 +189,7 @@ html[data-zobel-look='messenger'] .message.layout-bubble.own .formatted-body a {
  */
 html[data-zobel-look='messenger']
   .message.layout-bubble
-  .content-bubble:has(.image, .sticker, .media-frame-video) {
+  .content-bubble:has(.image, .sticker, .media-frame-video, .media-frame-audio) {
   background: none;
   border-color: transparent;
   box-shadow: none;
@@ -198,7 +198,7 @@ html[data-zobel-look='messenger']
 
 /* Doubled classes: Sable's rule that takes the bubble off text inside a bubble is scoped. */
 html[data-zobel-look='messenger']
-  .content-bubble:has(.image, .sticker, .media-frame-video)
+  .content-bubble:has(.image, .sticker, .media-frame-video, .media-frame-audio)
   > .captioned.captioned.captioned
   > :is(.body, .formatted-body) {
   align-self: var(--zobel-caption-side, flex-start);

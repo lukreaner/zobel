@@ -67,7 +67,15 @@ test('a space’s banner scrolls away with its list', async ({ page, freshLogin 
       titleBefore &&
       bannerAfter.y + bannerAfter.height <= titleBefore.y + titleBefore.height + 1
   ).toBe(true);
-  const background = await title.evaluate((node) => getComputedStyle(node).backgroundColor);
-  expect(background).not.toBe('rgba(0, 0, 0, 0)');
+  await expect
+    .poll(() => title.evaluate((node) => getComputedStyle(node, '::before').opacity))
+    .toBe('1');
+  // The banner stays inside the list: nothing of it above the list's top.
+  const navTop = (await page.locator('.navigation-panel .room-nav').boundingBox())?.y ?? 0;
+  const clipped = await page
+    .locator('.navigation-panel .room-nav')
+    .evaluate((node) => getComputedStyle(node).overflow);
+  expect(clipped).toBe('clip');
+  expect(navTop).toBeGreaterThanOrEqual(0);
   if (shots) await page.screenshot({ path: `${shots}/banner-end.png` });
 });
