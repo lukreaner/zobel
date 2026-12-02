@@ -12,6 +12,7 @@ export const ZOBEL_DEFAULTS = {
   chatLookMenu: 'bottom',
   layout: 'bubble',
   messagePreviews: 'all',
+  replyPreviewStyle: 'expanded',
 } as const satisfies Partial<Preferences>;
 
 /** The deployment's defaults with Zobel's under them. */

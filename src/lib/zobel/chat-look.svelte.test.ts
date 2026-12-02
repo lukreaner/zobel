@@ -11,6 +11,7 @@ afterEach(() => {
   setPreference('layout', 'modern');
   setPreference('alignOwnMessages', true);
   setPreference('messagePreviews', 'off');
+  setPreference('replyPreviewStyle', 'connected');
 });
 
 test('the messenger look turns on bubbles and message previews', () => {
@@ -21,6 +22,7 @@ test('the messenger look turns on bubbles and message previews', () => {
   expect(preferences.layout).toBe('bubble');
   expect(preferences.alignOwnMessages).toBe(true);
   expect(preferences.messagePreviews).toBe('all');
+  expect(preferences.replyPreviewStyle).toBe('expanded');
 });
 
 test("going back to Sable's look undoes them", () => {
@@ -31,6 +33,7 @@ test("going back to Sable's look undoes them", () => {
   expect(messengerLook()).toBe(false);
   expect(preferences.layout).toBe('modern');
   expect(preferences.messagePreviews).toBe('off');
+  expect(preferences.replyPreviewStyle).toBe('connected');
 });
 
 test('a setting changed since stays as it is', () => {
@@ -40,4 +43,12 @@ test('a setting changed since stays as it is', () => {
 
   expect(preferences.layout).toBe('compact');
   expect(preferences.messagePreviews).toBe('off');
+});
+
+test('a reply preview chosen in the messenger look stays as it is', () => {
+  chooseChatLook('messenger');
+  setPreference('replyPreviewStyle', 'compact');
+  chooseChatLook('sable');
+
+  expect(preferences.replyPreviewStyle).toBe('compact');
 });

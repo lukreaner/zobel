@@ -22,7 +22,7 @@ export function listMenuAtBottom(): boolean {
   return messengerLook() && preferences.chatLookMenu === 'bottom';
 }
 
-type PresetKey = 'layout' | 'alignOwnMessages' | 'messagePreviews';
+type PresetKey = 'layout' | 'alignOwnMessages' | 'messagePreviews' | 'replyPreviewStyle';
 
 /**
  * Sable's own settings the messenger look turns on with it: messages in bubbles with your own on
@@ -33,12 +33,14 @@ const MESSENGER: { [K in PresetKey]: Preferences[K] } = {
   layout: 'bubble',
   alignOwnMessages: true,
   messagePreviews: 'all',
+  replyPreviewStyle: 'expanded',
 };
 
 const SABLE: { [K in PresetKey]: Preferences[K] } = {
   layout: 'modern',
   alignOwnMessages: true,
   messagePreviews: 'off',
+  replyPreviewStyle: 'connected',
 };
 
 function apply(values: { [K in PresetKey]: Preferences[K] }, from?: typeof values): void {

@@ -2,7 +2,8 @@
     <!-- Base application theme. -->
     <style name="Theme.app" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:windowSplashScreenBackground">#1A1C28</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <!-- Zobel: no splash icon of its own, so Android shows the icon of the launcher entry
+             that started the app: the one chosen under Appearance → App icon. -->
         <item name="colorControlActivated">#BDB6EC</item>
     </style>
 </resources>
