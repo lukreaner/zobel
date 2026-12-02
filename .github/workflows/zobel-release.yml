@@ -377,10 +377,14 @@ jobs:
             codesign --verify --deep --strict "$app" || fail "The app's ad hoc signature does not hold"
             # The core must be built for the app's architecture, not the runner's.
             want=$([ "$ARCH" = arm64 ] && echo arm64 || echo x86_64)
-            for core in "$app"/Contents/Resources/app.asar.unpacked/dist/*.node "$app"/Contents/Resources/*.node; do
+            checked=0
+            for core in "$app"/Contents/Resources/app.asar.unpacked/dist/*.node; do
               [ -f "$core" ] || continue
-              lipo -archs "$core" | grep -qx "$want" || fail "$core is not built for $want"
+              echo "$(basename "$core"): $(lipo -archs "$core")"
+              [ "$(lipo -archs "$core")" = "$want" ] || fail "$core is not built for $want"
+              checked=$((checked + 1))
             done
+            [ "$checked" -gt 0 ] || fail "No native core found in the app"
           fi
           mkdir "$GITHUB_WORKSPACE/desktop"
           cp "${files[@]}" "$GITHUB_WORKSPACE/desktop/"
