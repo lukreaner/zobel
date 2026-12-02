@@ -698,7 +698,9 @@ in the table above.
     400 ms. `scripts/zobel/desktop-build.mjs` builds it after Sable's own module with
     `GGML_NATIVE=OFF` (a release runner's newer instructions would crash other machines),
     AVX2/FMA/F16C on x86 and ARMv8.2 on ARM except Macs, and without OpenMP (no libgomp in an
-    AppImage); `device.rs` turns older processors away with a message. On macOS and Windows the
+    AppImage); `device.rs` turns older processors away with a message. Windows for ARM goes
+    without it for now (`whisperBuilt()`): ggml refuses Microsoft's compiler on ARM and wants
+    clang-cl, which Sable's build does not set up. On macOS and Windows the
     free memory is unknown, so the settings show no memory warning there.
   - **System** (`android/…/ZobelAiPlugin.kt`), Android 13 and later: Android's on-device
     `SpeechRecognizer`, handed the PCM through a pipe (`EXTRA_AUDIO_SOURCE`) in one segmented

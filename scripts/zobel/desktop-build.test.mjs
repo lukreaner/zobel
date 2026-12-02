@@ -118,3 +118,17 @@ test('the Whisper library has each system’s name', async () => {
   assert.equal(nativeLibrary('darwin', 'zobel_ai_node'), 'libzobel_ai_node.dylib');
   assert.equal(nativeLibrary('win32', 'zobel_ai_node'), 'zobel_ai_node.dll');
 });
+
+test('Windows for ARM goes without Whisper, everything else has it', async () => {
+  const { whisperBuilt } = await import('./desktop-build.mjs');
+  assert.equal(whisperBuilt('win32', 'arm64'), false);
+  for (const [platform, arch] of [
+    ['win32', 'x64'],
+    ['linux', 'x64'],
+    ['linux', 'arm64'],
+    ['darwin', 'x64'],
+    ['darwin', 'arm64'],
+  ]) {
+    assert.equal(whisperBuilt(platform, arch), true, `${platform} ${arch}`);
+  }
+});

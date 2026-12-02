@@ -67,6 +67,14 @@ export function whisperBuildEnv(platform, arch) {
   return env;
 }
 
+/**
+ * Whether the desktop app gets Whisper. Not on Windows for ARM: ggml refuses Microsoft's compiler
+ * there and wants clang-cl, which Sable's build does not use. The app then offers no Whisper.
+ */
+export function whisperBuilt(platform, arch) {
+  return !(platform === 'win32' && arch === 'arm64');
+}
+
 /** The library cargo writes for a crate on each system. */
 export function nativeLibrary(platform, name) {
   if (platform === 'win32') return `${name}.dll`;
@@ -116,16 +124,20 @@ async function main() {
   });
 
   // Whisper for the desktop app, next to Sable's native core (electron/src/zobel-ai.ts).
-  execFileSync('cargo', ['build', '-p', 'zobel-ai-node', '--release'], {
-    cwd: root,
-    stdio: 'inherit',
-    env: { ...env, ...whisperBuildEnv(process.platform, values.arch) },
-  });
-  const target = process.env.CARGO_TARGET_DIR ?? join(root, 'target');
-  copyFileSync(
-    join(target, 'release', nativeLibrary(process.platform, 'zobel_ai_node')),
-    join(electron, 'dist', 'zobel_ai.node')
-  );
+  if (whisperBuilt(process.platform, values.arch)) {
+    execFileSync('cargo', ['build', '-p', 'zobel-ai-node', '--release'], {
+      cwd: root,
+      stdio: 'inherit',
+      env: { ...env, ...whisperBuildEnv(process.platform, values.arch) },
+    });
+    const target = process.env.CARGO_TARGET_DIR ?? join(root, 'target');
+    copyFileSync(
+      join(target, 'release', nativeLibrary(process.platform, 'zobel_ai_node')),
+      join(electron, 'dist', 'zobel_ai.node')
+    );
+  } else {
+    console.log(`No Whisper for ${process.platform} ${values.arch}.`);
+  }
 
   // electron-builder's YAML parser, loaded here so the tests need no installed packages.
   const { dump, load } = await import('../../electron/yaml.mjs');
