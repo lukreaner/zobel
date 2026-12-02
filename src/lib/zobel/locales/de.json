@@ -9,6 +9,8 @@
     "roomReadReceiptsHint": "Ist das an, gilt dieser Chat erst als gelesen, wenn du unter den Nachrichten auf „Gesehen“ tippst. Gilt nur für dich. Wird auf deine anderen Geräte übertragen, wenn du deine Einstellungen zwischen Geräten synchronisierst.",
     "roomReadReceiptsOn": "An",
     "roomReadReceiptsOff": "Aus",
+    "roomLinkPreviewsTitle": "Link-Vorschauen",
+    "roomLinkPreviewsHint": "Vorschaukarten für Links in diesem Chat, etwa Videos oder Artikel. Schalte sie aus, wo zum Beispiel Newsletter den Chat damit füllen. Gilt nur für dich und schaltet nur aus: Ob es Vorschauen überhaupt gibt, stellst du unter Medien ein. Wird auf deine anderen Geräte übertragen, wenn du deine Einstellungen zwischen Geräten synchronisierst.",
     "focusComposerOnOpen": "Beim Öffnen eines Chats ins Eingabefeld springen",
     "focusComposerOnOpenHint": "Auf Touchscreens öffnet sich dabei auch die Tastatur. „Automatisch“ tut das nur, wenn du hauptsächlich mit Maus oder Touchpad arbeitest, nicht auf Touchscreens.",
     "focusComposerOnOpenTerms": "Tastatur, Fokus, Eingabefeld, Nachrichtenfeld, Chat öffnen, automatisch",
@@ -276,7 +278,9 @@
       "splashIcon": "Dein Symbol beim Start",
       "splashIconHint": "Der Startbildschirm zeigt das App-Symbol, das du gewählt hast.",
       "bridgeBadgeSize": "Größere Brücken-Symbole",
-      "bridgeBadgeSizeHint": "Das kleine Symbol, das zeigt, aus welchem Netzwerk ein überbrückter Chat kommt, lässt sich vergrößern, bis aufs Zweieinhalbfache."
+      "bridgeBadgeSizeHint": "Das kleine Symbol, das zeigt, aus welchem Netzwerk ein überbrückter Chat kommt, lässt sich vergrößern, bis aufs Zweieinhalbfache.",
+      "roomLinkPreviews": "Link-Vorschauen pro Chat",
+      "roomLinkPreviewsHint": "Ein Chat kann seine Link-Vorschauen ausgeschaltet bekommen, etwa einer mit Newslettern, während andere Chats sie behalten."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

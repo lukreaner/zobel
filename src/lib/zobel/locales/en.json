@@ -9,6 +9,8 @@
     "roomReadReceiptsHint": "With this on, this chat is only marked as read once you tap “Seen” below the messages. Only for you. Reaches your other devices when “Sync settings across devices” is on.",
     "roomReadReceiptsOn": "On",
     "roomReadReceiptsOff": "Off",
+    "roomLinkPreviewsTitle": "Link previews",
+    "roomLinkPreviewsHint": "Cards for links in this chat, such as videos or articles. Switch them off where, say, newsletters fill the chat with them. Only for you, and only switches previews off: whether they are shown at all is set under Media. Reaches your other devices when “Sync settings across devices” is on.",
     "focusComposerOnOpen": "Jump to the message field when opening a chat",
     "focusComposerOnOpenHint": "On a touch screen this also opens the keyboard. “Automatic” only does it where the main input is a mouse or touchpad, not a touch screen.",
     "focusComposerOnOpenTerms": "keyboard, focus, composer, message field, open chat, autofocus",
@@ -276,7 +278,9 @@
       "splashIcon": "Your icon at the start",
       "splashIconHint": "The start screen shows the app icon you chose.",
       "bridgeBadgeSize": "Larger bridge icons",
-      "bridgeBadgeSizeHint": "The small icon that shows which network a bridged chat comes from can be made larger, up to two and a half times."
+      "bridgeBadgeSizeHint": "The small icon that shows which network a bridged chat comes from can be made larger, up to two and a half times.",
+      "roomLinkPreviews": "Link previews per chat",
+      "roomLinkPreviewsHint": "A chat can have its link previews switched off, for example where newsletters arrive, while other chats keep them."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
