@@ -22,6 +22,7 @@
   import Switch from '#lib/ui/primitives/Switch.svelte';
   import '#lib/ui/primitives/settings-row.css';
 
+  import { changeCount, groupLabel, inlineParts } from '../changelog.js';
   import { featureLinkPath, resolveFeatureLink, type ZobelFeature } from '../features.js';
   import {
     finishUpdateNotes,
@@ -33,7 +34,7 @@
   const context = settingsContext(useCoreClient());
 
   $effect(() => {
-    updateNotesIfDue();
+    void updateNotesIfDue();
   });
 
   /** The new things this device can use, each with the settings it links to. */
@@ -74,6 +75,15 @@
     openLink('settings/zobel');
   }
 
+  /** What Sable brought with these releases, counted rather than listed: it is often long. */
+  let sableCount = $derived(
+    updateNotes.releases.reduce(
+      (count, release) =>
+        count + release.fromSable.reduce((sum, block) => sum + changeCount(block.groups), 0),
+      0
+    )
+  );
+
   function title(feature: ZobelFeature): string {
     return i18n.t(`zobel.features.${feature.id}`);
   }
@@ -85,70 +95,106 @@
       <span class="icon" aria-hidden="true"><GiftIcon /></span>
       <p class="kicker">{i18n.t('zobel.updateNotes.kicker', { version: updateNotes.version })}</p>
       <h2>{i18n.t('zobel.updateNotes.title')}</h2>
-      <p class="hint">{i18n.t('zobel.updateNotes.hint')}</p>
+      <p class="hint">
+        {i18n.t(shown.length > 0 ? 'zobel.updateNotes.hint' : 'zobel.updateNotes.hintChanges')}
+      </p>
     </header>
-    <ul class="features">
-      {#each shown as { feature, settings, others } (feature.id)}
-        <li class="feature">
-          <div class="feature-head">
-            <span class="feature-icon" aria-hidden="true"><feature.icon /></span>
-            <div class="feature-copy">
-              <h3>{title(feature)}</h3>
-              <p class="hint">{i18n.t(`zobel.features.${feature.id}Hint`)}</p>
+    {#if shown.length > 0}
+      <ul class="features">
+        {#each shown as { feature, settings, others } (feature.id)}
+          <li class="feature">
+            <div class="feature-head">
+              <span class="feature-icon" aria-hidden="true"><feature.icon /></span>
+              <div class="feature-copy">
+                <h3>{title(feature)}</h3>
+                <p class="hint">{i18n.t(`zobel.features.${feature.id}Hint`)}</p>
+              </div>
             </div>
-          </div>
-          {#if settings.length > 0}
-            <ul class="settings-rows">
-              {#each settings as setting (setting.key)}
-                {@const control = `zobel-update-${settingFocusId(setting.key)}`}
-                <SettingsRow
-                  title={i18n.t(setting.name)}
-                  wide={setting.type !== 'boolean'}
-                  control={setting.type === 'boolean' ? control : undefined}
-                >
-                  {#if setting.type === 'boolean'}
-                    {@const key = setting.key}
-                    <Switch
-                      id={control}
-                      label={i18n.t(setting.name)}
-                      checked={preferences[key]}
-                      onCheckedChange={(checked) => {
-                        setPreference(key, checked);
-                        setting.onChange?.(checked);
-                      }}
-                    />
-                  {:else if setting.type === 'select'}
-                    {@const key = setting.key}
-                    <Select
-                      aria-label={i18n.t(setting.name)}
-                      value={setting.getValue?.() ?? preferences[key]}
-                      items={setting.options.map((option) => ({
-                        value: option.value,
-                        label: option.literal ? option.label : i18n.t(option.label),
-                      }))}
-                      onValueChange={(value) => {
-                        if (setting.setValue) setting.setValue(value);
-                        else setPreference(key, value as Preferences[typeof key]);
-                        setting.onChange?.(value);
-                      }}
-                    />
-                  {/if}
-                </SettingsRow>
+            {#if settings.length > 0}
+              <ul class="settings-rows">
+                {#each settings as setting (setting.key)}
+                  {@const control = `zobel-update-${settingFocusId(setting.key)}`}
+                  <SettingsRow
+                    title={i18n.t(setting.name)}
+                    wide={setting.type !== 'boolean'}
+                    control={setting.type === 'boolean' ? control : undefined}
+                  >
+                    {#if setting.type === 'boolean'}
+                      {@const key = setting.key}
+                      <Switch
+                        id={control}
+                        label={i18n.t(setting.name)}
+                        checked={preferences[key]}
+                        onCheckedChange={(checked) => {
+                          setPreference(key, checked);
+                          setting.onChange?.(checked);
+                        }}
+                      />
+                    {:else if setting.type === 'select'}
+                      {@const key = setting.key}
+                      <Select
+                        aria-label={i18n.t(setting.name)}
+                        value={setting.getValue?.() ?? preferences[key]}
+                        items={setting.options.map((option) => ({
+                          value: option.value,
+                          label: option.literal ? option.label : i18n.t(option.label),
+                        }))}
+                        onValueChange={(value) => {
+                          if (setting.setValue) setting.setValue(value);
+                          else setPreference(key, value as Preferences[typeof key]);
+                          setting.onChange?.(value);
+                        }}
+                      />
+                    {/if}
+                  </SettingsRow>
+                {/each}
+              </ul>
+            {/if}
+            {#if others.length > 0}
+              <div class="links">
+                {#each others as link (featureLinkPath(link))}
+                  <Button size="small" onclick={() => openLink(featureLinkPath(link))}>
+                    {i18n.t(link.name)}
+                  </Button>
+                {/each}
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if updateNotes.releases.length > 0}
+      <section class="changes" aria-labelledby="zobel-update-changes">
+        <h3 id="zobel-update-changes">{i18n.t('zobel.updateNotes.changes')}</h3>
+        {#each updateNotes.releases as release (release.version)}
+          {#if updateNotes.releases.length > 1}
+            <h4>Zobel {release.version}</h4>
+          {/if}
+          {#each release.zobel as group, position (position)}
+            {@const label = groupLabel(group.title)}
+            {#if group.title !== '' && group.items.length > 0}
+              <h5>{label === null ? group.title : i18n.t(label)}</h5>
+            {/if}
+            <ul>
+              {#each group.items as item, index (index)}
+                <li>
+                  {#each inlineParts(item) as part, at (at)}{#if part.code}<code>{part.text}</code
+                      >{:else}{part.text}{/if}{/each}
+                </li>
               {/each}
             </ul>
-          {/if}
-          {#if others.length > 0}
-            <div class="links">
-              {#each others as link (featureLinkPath(link))}
-                <Button size="small" onclick={() => openLink(featureLinkPath(link))}>
-                  {i18n.t(link.name)}
-                </Button>
-              {/each}
-            </div>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+          {/each}
+        {/each}
+        {#if sableCount > 0}
+          <p class="hint">{i18n.t('zobel.updateNotes.fromSable', { count: sableCount })}</p>
+        {/if}
+        <div class="links">
+          <Button size="small" onclick={() => openLink('settings/about')}>
+            {i18n.t('zobel.updateNotes.changelog')}
+          </Button>
+        </div>
+      </section>
+    {/if}
     <footer class="actions">
       <Button variant="ghost" onclick={showEverything}
         >{i18n.t('zobel.updateNotes.everything')}</Button
@@ -275,6 +321,29 @@
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+
+  .changes {
+    display: grid;
+    gap: var(--space-200);
+  }
+
+  .changes h4,
+  .changes h5 {
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-600);
+    margin: var(--space-100) 0 0;
+  }
+
+  .changes ul {
+    display: grid;
+    gap: var(--space-100);
+    margin: 0;
+    padding-inline-start: var(--space-500);
+  }
+
+  .changes li {
+    font-size: var(--font-size-small);
   }
 
   .links {

@@ -276,9 +276,13 @@
     "updateNotes": {
       "kicker": "Zobel {{version}}",
       "title": "New in this update",
-      "hint": "This came with the update. You can set it up right here; everything else is under \"New in Zobel\".",
+      "hint": "This came with the update. New settings can be tried out right here.",
+      "hintChanges": "This came with the update.",
       "everything": "See everything",
-      "done": "Done"
+      "done": "Done",
+      "changes": "What changed",
+      "fromSable": "Plus {{count}} changes from Sable.",
+      "changelog": "See the whole changelog"
     },
     "customLogo": {
       "title": "Your own logo",
