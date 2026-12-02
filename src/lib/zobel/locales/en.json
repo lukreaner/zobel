@@ -62,6 +62,8 @@
     "chatListStatusTerms": "status, sent, sending, tick, check mark, delivery, chat list, message preview",
     "messageSending": "Sending",
     "messageSent": "Sent",
+    "rosetta": "This Mac runs the Zobel app for Intel. macOS has to translate it, which makes it very slow here. Download the app for Apple silicon (the file with \"arm64\" in its name).",
+    "rosettaDownload": "Download",
     "changelog": "What's new",
     "changelogHint": "What each release changed: Zobel's own changes, and what came from Sable with the merges since the release before.",
     "backGestureSeen": "Back gesture since the app started: announced by Android {{announced}} times, a page went along {{followed}} times, {{moves}} moves reported, “back” {{ended}} times.",

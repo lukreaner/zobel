@@ -51,6 +51,8 @@ contextBridge.exposeInMainWorld('sableElectron', {
   systemVersion: process.getSystemVersion(),
   screenAudioAvailable: process.argv.includes('--sable-screen-audio'),
   autostartAvailable: process.argv.includes('--sable-autostart'),
+  // Zobel: the Intel app on Apple silicon (src/lib/zobel/rosetta.ts).
+  zobelRosetta: process.argv.includes('--zobel-rosetta'),
   setBadge: (count: number, overlay: string | null) =>
     ipcRenderer.invoke('sable-badge', count, overlay) as Promise<void>,
   requestAttention: () => {

@@ -62,6 +62,8 @@
     "chatListStatusTerms": "Status, gesendet, wird gesendet, Haken, Häkchen, Zustellung, Chatliste, Nachrichtenvorschau",
     "messageSending": "Wird gesendet",
     "messageSent": "Gesendet",
+    "rosetta": "Auf diesem Mac läuft die Zobel-Version für Intel. macOS muss sie übersetzen, deshalb ist sie hier sehr langsam. Lade die Version für Apple Silicon (die Datei mit „arm64“ im Namen).",
+    "rosettaDownload": "Herunterladen",
     "changelog": "Was ist neu",
     "changelogHint": "Was sich mit jedem Release geändert hat: Zobels eigene Änderungen und das, was seit dem Release davor von Sable dazugekommen ist. Die Einträge selbst sind auf Englisch.",
     "backGestureSeen": "Zurück-Geste seit dem Start der App: {{announced}}× von Android angekündigt, {{followed}}× ist eine Seite mitgegangen, {{moves}} Bewegungen gemeldet, {{ended}}× „zurück“.",

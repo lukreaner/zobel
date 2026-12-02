@@ -29,7 +29,9 @@ test('the scripts that took the most time in long frames come first, added up', 
     at: 0,
     duration,
     blocking: 0,
-    styleAndLayout: null,
+    beforeRender: null,
+    styleAndLayoutMs: null,
+    scriptsMs: 0,
     scripts,
   });
   const summary = summarize(

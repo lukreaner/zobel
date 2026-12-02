@@ -279,6 +279,9 @@ jobs:
       # The native core is compiled for the machine it runs on, so each system and architecture
       # has a runner of its own, as in Sable's GitHub workflow (tauri-build.yml in Sable's main).
       # Linux builds on 24.04 so that the AppImage runs on older distributions too.
+      # Except Apple silicon: GitHub often gives no such runner ("not acquired by Runner ... even
+      # after multiple attempts"), and the Intel app is many times slower there (Rosetta). An
+      # Intel Mac compiles the core for Apple silicon instead (`cross`).
       matrix:
         include:
           - { name: Linux x64, id: linux-x64, runner: ubuntu-24.04, arch: x64 }
@@ -286,7 +289,7 @@ jobs:
           - { name: Windows x64, id: windows-x64, runner: windows-latest, arch: x64 }
           - { name: Windows arm64, id: windows-arm64, runner: windows-11-arm, arch: arm64 }
           - { name: macOS x64, id: macos-x64, runner: macos-26-intel, arch: x64 }
-          - { name: macOS arm64, id: macos-arm64, runner: macos-15, arch: arm64 }
+          - { name: macOS arm64, id: macos-arm64, runner: macos-26-intel, arch: arm64, cross: aarch64-apple-darwin }
     defaults:
       run:
         shell: bash
@@ -294,6 +297,7 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       VITE_APP_VERSION: ${{ needs.prepare.outputs.version }}
       ARCH: ${{ matrix.arch }}
+      CROSS: ${{ matrix.cross }}
       CARGO_INCREMENTAL: 0
       CARGO_TERM_COLOR: always
     steps:
@@ -331,6 +335,15 @@ jobs:
             [ -f "$perl" ] || choco install strawberryperl --yes --no-progress
             export OPENSSL_SRC_PERL="$perl"
           fi
+          if [ -n "$CROSS" ]; then
+            # Builds the native core for $CROSS (scripts/zobel/cross-cargo.sh).
+            rustup target add "$CROSS"
+            REAL_CARGO=$(command -v cargo)
+            export REAL_CARGO
+            mkdir -p "$RUNNER_TEMP/cross"
+            ln -s "$PWD/scripts/zobel/cross-cargo.sh" "$RUNNER_TEMP/cross/cargo"
+            export PATH="$RUNNER_TEMP/cross:$PATH"
+          fi
           node scripts/zobel/desktop-build.mjs --version "$VERSION" --arch "$ARCH"
 
       - name: Check the package
@@ -362,6 +375,12 @@ jobs:
             [ "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = io.github.lukreaner.zobel ] \
               || fail "The app is not io.github.lukreaner.zobel"
             codesign --verify --deep --strict "$app" || fail "The app's ad hoc signature does not hold"
+            # The core must be built for the app's architecture, not the runner's.
+            want=$([ "$ARCH" = arm64 ] && echo arm64 || echo x86_64)
+            for core in "$app"/Contents/Resources/app.asar.unpacked/dist/*.node "$app"/Contents/Resources/*.node; do
+              [ -f "$core" ] || continue
+              lipo -archs "$core" | grep -qx "$want" || fail "$core is not built for $want"
+            done
           fi
           mkdir "$GITHUB_WORKSPACE/desktop"
           cp "${files[@]}" "$GITHUB_WORKSPACE/desktop/"
@@ -371,7 +390,8 @@ jobs:
           fi
 
       - name: Verify native core shutdown
-        if: ${{ runner.os != 'Windows' }}
+        # A core built for another architecture cannot run on the runner.
+        if: ${{ runner.os != 'Windows' && !matrix.cross }}
         run: SABLE_NODE_ADDON="$PWD/electron/dist/sable_node.node" node --test crates/sable-node/tests/native-lifecycle.mjs
 
       - name: Keep the package
@@ -420,8 +440,8 @@ jobs:
           merge-multiple: true
           path: files
 
-      # Every package is needed except the Apple silicon DMG: GitHub often has no Apple silicon
-      # runner to give, and the Intel app runs there too (through Rosetta).
+      # Every package is needed, the DMG for Apple silicon too: the Intel app runs there only
+      # through Rosetta, many times slower.
       - name: Check the files
         run: |
           cd files
@@ -431,7 +451,7 @@ jobs:
             "zobel-$VERSION-x86_64.AppImage" latest-linux.yml "zobel-$VERSION-arm64.AppImage" latest-linux-arm64.yml \
             "zobel-$VERSION-x64.exe" "zobel-$VERSION-x64.exe.blockmap" latest-win-x64.yml \
             "zobel-$VERSION-arm64.exe" "zobel-$VERSION-arm64.exe.blockmap" latest-win-arm64.yml \
-            "zobel-$VERSION-x64.dmg"; do
+            "zobel-$VERSION-x64.dmg" "zobel-$VERSION-arm64.dmg"; do
             # shellcheck disable=SC2086 # The APK names are patterns.
             compgen -G $file > /dev/null || missing+=("$file")
           done
@@ -439,8 +459,6 @@ jobs:
             echo "::error::Missing: ${missing[*]}"
             exit 1
           fi
-          [ -f "zobel-$VERSION-arm64.dmg" ] \
-            || echo "::warning::No macOS build for Apple silicon this time (no runner); the Intel one runs there too."
 
       # One Windows feed for both architectures; the app picks its own installer from it.
       - name: Merge the Windows update feeds

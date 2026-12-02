@@ -624,6 +624,8 @@ function createWindow(): BrowserWindow {
         ...(supportsAutoUpdate() ? [] : ['--sable-disable-auto-update']),
         ...(screenAudioAvailable ? ['--sable-screen-audio'] : []),
         ...(autostartAvailable() ? ['--sable-autostart'] : []),
+        // Zobel: the Intel app on Apple silicon (src/lib/zobel/rosetta.ts).
+        ...(app.runningUnderARM64Translation ? ['--zobel-rosetta'] : []),
       ],
     },
   });
