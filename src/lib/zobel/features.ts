@@ -18,6 +18,7 @@ import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwise
 import DeviceMobileIcon from 'phosphor-svelte/lib/DeviceMobileIcon';
 import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
 import FolderSimpleIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
+import ImageSquareIcon from 'phosphor-svelte/lib/ImageSquareIcon';
 import GifIcon from 'phosphor-svelte/lib/GifIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
@@ -79,6 +80,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'look',
     icon: FolderSimpleIcon,
     links: [{ setting: 'chatLookMenu' }],
+  },
+  {
+    id: 'customLogo',
+    since: '0.21.0',
+    group: 'look',
+    icon: ImageSquareIcon,
+    links: [{ setting: 'zobel-custom-logo' }],
   },
   {
     id: 'pictureBubbles',

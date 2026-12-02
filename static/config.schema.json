@@ -558,7 +558,7 @@
           "default": "off"
         },
         "chatListStatus": {
-          "title": "Show whether your last message was sent",
+          "title": "Show whether your last message was sent and read",
           "type": "boolean",
           "default": false
         },
@@ -2217,7 +2217,7 @@
           "default": "off"
         },
         "chatListStatus": {
-          "title": "Show whether your last message was sent",
+          "title": "Show whether your last message was sent and read",
           "type": "boolean",
           "default": false
         },

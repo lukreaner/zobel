@@ -60,6 +60,12 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
       supported: isNativeMobile,
       targets: targets([['app-icon', 'settings.appIconTitle']]),
     },
+    // Zobel: a picture of one's own in place of the logo inside the app.
+    {
+      id: 'zobel-custom-logo',
+      section: 'themes',
+      targets: targets([['zobel-custom-logo', 'zobel.customLogo.title', 'zobel.customLogo.hint']]),
+    },
     {
       id: 'font',
       section: 'font',
