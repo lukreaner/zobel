@@ -57,8 +57,10 @@ function database(): Promise<IDBPDatabase | null> {
   opened ??= (async () => {
     if (typeof indexedDB === 'undefined') return null;
     try {
-      const db = await openDB(DATABASE, 1, {
+      // Version 2: a database that something opened before Zobel created its store gets it now.
+      const db = await openDB(DATABASE, 2, {
         upgrade(upgrade) {
+          if (upgrade.objectStoreNames.contains(STORE)) return;
           upgrade
             .createObjectStore(STORE, { keyPath: 'key' })
             .createIndex('timestamp', 'timestamp');

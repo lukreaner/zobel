@@ -2,7 +2,11 @@ import { registerUser } from './fixtures/continuwuity';
 import { LOGIN_PASSWORD } from './fixtures/loginAccount';
 import { MatrixAdmin } from './fixtures/matrix';
 import { expect, test, SIGNED_OUT } from './fixtures/test';
+import { quietFor } from './fixtures/settle';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
+
+/** kept-messages.svelte.ts writes its copies a second after the messages show. */
+const KEPT_WRITE_MS = 2_000;
 
 test.use({ storageState: SIGNED_OUT, zobelDefaults: true });
 
@@ -31,8 +35,7 @@ test('a message deleted after it was shown can be read again', async ({
   const row = page.locator(`.room-row-wrap a[href$="/${encodeURIComponent(roomId)}"]`).first();
   await row.click({ timeout: COLD_BOOT_TIMEOUT });
   await expect(page.getByText(said).first()).toBeVisible({ timeout: 30_000 });
-  // The copy is written a moment after the message was shown.
-  await page.waitForTimeout(2_000);
+  await quietFor(page, KEPT_WRITE_MS);
 
   await paul.redact(roomId, eventId);
   await expect(page.getByText(said)).toHaveCount(0, { timeout: 20_000 });
