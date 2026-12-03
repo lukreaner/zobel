@@ -296,11 +296,12 @@ in the table above.
   everyone again. End-to-end tests start welcomed unless they set `zobelWelcome`.
   After an update the welcome's place is taken by the update notes
   (`src/lib/zobel/welcome/UpdateNotes.svelte`, mounted by `ZobelWelcome.svelte`): on the first
-  start of a version they list the features whose `since` lies after the version the device ran
-  before (`zobel.lastVersion` in local storage; without one, those of this version), each with its
-  boolean and choice settings drawn in place from the registry and links for the rest. A version
-  that brought nothing opens nothing; development builds never do; finishing the welcome counts as
-  having seen the version. So `since` must name the release a feature comes with.
+  start of every newer version they list the changelog's entries of the releases since the version
+  the device ran before (`zobel.lastVersion` in local storage; without one, this version's; Sable's
+  changes only counted), and above them the features whose `since` lies in that range, each with
+  its boolean and choice settings drawn in place from the registry and links for the rest. A
+  version whose changelog and features are both empty opens nothing; development builds never do;
+  finishing the welcome counts as having seen the version.
   Tests: `src/lib/zobel/features.test.ts`, `src/lib/zobel/welcome/update-notes.svelte.test.ts`,
   `tests/e2e/zobel-welcome.spec.ts`.
 - **Stopping a scroll is no long press.** Sable times long presses itself (`LongPress`), so a
