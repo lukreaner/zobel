@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.25.0 (2026-12-03)
+
+### Features
+
+* A design editor under Appearance → Themes: start from a palette or a few base colours, or set every one of over 200 details (colours, bubbles, name colours, shadows, corners, lines, spacing, sizes, type, layout, opacity) plus variables and CSS of your own, with a live preview on the whole app. Designs show up among your themes and can be exported as .sable.css files.
+* In the floating list menu, hold a space or a folder for a moment and drag it to change the order of your spaces.
+* Leaving a chat on a phone, the list answers while it slides in: a chat tapped on the way opens as soon as the app has gone back, and a finger on the sliding list stops it where it is and drags it on, back to the chat or on to the list. Since 0.24.1 the list had stayed blocked for about half a second after it arrived.
+
+### Fixes
+
+* In the chat list, a sent message shows one tick in the colour of the text and a read one two blue ticks; the design editor can change both colours.
+
+Based on Sable 26.12.1.
+
 ## 0.24.2 (2026-12-03)
 
 ### Fixes
