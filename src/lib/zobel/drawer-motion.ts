@@ -3,6 +3,7 @@ import { on } from 'svelte/events';
 import { clamp } from '#lib/clamp.js';
 import { VELOCITY_THRESHOLD } from '#lib/ui/swipe-gesture.js';
 
+import { motionOn } from './motion/on.js';
 import { springPlan, SPRINGS } from './motion/spring.js';
 
 /** How the strip of list and chat finishes its way once the finger lets go. */
@@ -168,20 +169,33 @@ export function watchDrawer(): () => void {
 const LONGEST_WAIT_MS = 2000;
 
 /**
- * Slides the strip from where the back gesture left it to the list at once, at the gesture's
- * speed, while Sable still holds it there (`back-gesture.ts`).
+ * Slides the strip from the chat to the list at once, in the browser's compositor, and resolves
+ * once the list has arrived; null when there is nothing to slide. Either from where the back
+ * gesture left it, at the gesture's speed, while Sable still holds it there (`back-gesture.ts`),
+ * or, without a drag, from the chat itself (the back arrow, or a "back" the phone reports
+ * without a gesture).
  *
- * The app has to go back before Sable lets go, or the strip would head back to the chat first.
- * Going back is work for the page, a frame or more on a phone, and the chat stood still all that
- * time. So the slide is started here, in the browser's compositor, where that work cannot hold it
- * up: the strip and the list behind it get a transition to where they end up anyway, and the
- * list's shadow fades. Sable then lets go to the same place, and once both are done the strip is
- * handed back to the stylesheet.
+ * Going back is work for the page: the chat is taken down and the list brought up to date. On a
+ * slow phone that is a few hundred milliseconds, which stopped the slide halfway when it ran at
+ * the same time. So whoever goes back waits for the promise: the slide is over first, and the
+ * work happens while the list already stands still. The strip and the list behind it get a
+ * transition to where they end up anyway, and the list's shadow fades. Sable then sets the same
+ * place (lets go of its drag, or opens the list), and once both are done the strip is handed back
+ * to the stylesheet.
  */
-export function slideToList(track: HTMLElement, settle: Settle): void {
-  const offset = draggedOffset(track.style.transform);
+export function slideToList(track: HTMLElement, settle: Settle): Promise<void> | null {
+  const dragged = draggedOffset(track.style.transform) !== null;
   const panel = track.querySelector<HTMLElement>(':scope > .navigation-panel');
-  if (offset === null || !panel) return;
+  if (!panel || handedOver.has(track)) return null;
+  // Without a drag only a chat that covers the list slides, and only while nothing else moves it.
+  if (
+    !dragged &&
+    (track.classList.contains('open') ||
+      track.classList.contains('dragging') ||
+      track.style.transform !== '')
+  ) {
+    return null;
+  }
   handedOver.add(track);
   const timing = `${String(settle.durationMs)}ms ${settle.easing}`;
   const covered = Number(getComputedStyle(panel, '::after').opacity) || 0;
@@ -207,21 +221,40 @@ export function slideToList(track: HTMLElement, settle: Settle): void {
     panel.style.removeProperty('transition');
     panel.style.removeProperty('transform');
     track.style.removeProperty('transition');
+    // Without a drag the offset is this slide's own; Sable's open list has the same.
+    if (!dragged) track.style.removeProperty('transform');
     shade.cancel();
     handedOver.delete(track);
   };
-  // Sable lets go by taking its offset off the strip.
-  const letGo = (): boolean => track.style.transform === '';
+  // Sable lets go of a drag by taking its offset off the strip; without one, it opens the list.
+  const letGo = (): boolean =>
+    dragged ? track.style.transform === '' : track.classList.contains('open');
   const watch = new MutationObserver(() => {
     if (slid && letGo()) handBack();
   });
-  watch.observe(track, { attributes: true, attributeFilter: ['style'] });
+  watch.observe(track, { attributes: true, attributeFilter: ['style', 'class'] });
   const timer = setTimeout(handBack, settle.durationMs + LONGEST_WAIT_MS);
-  void shade.finished.then(
+  return shade.finished.then(
     () => {
       slid = true;
       if (letGo()) handBack();
     },
     () => {}
   );
+}
+
+/**
+ * Leaves the chat for the list the way a native app does: the list slides in first, and `go`,
+ * which goes back, runs once it has arrived. False where Zobel's motion is off or no chat covers
+ * the list; then the caller goes back as Sable would.
+ */
+export function leaveChatSliding(go: () => void): boolean {
+  if (!motionOn()) return false;
+  const track = document.querySelector<HTMLElement>('.drawer-viewport > .drawer-track');
+  if (!track || track.getClientRects().length === 0) return false;
+  const plan = springPlan(SPRINGS.surface, Math.max(track.clientWidth / 2, 1), 0);
+  const slid = slideToList(track, plan);
+  if (!slid) return false;
+  void slid.then(go);
+  return true;
 }
