@@ -278,6 +278,29 @@ html[data-zobel-look='messenger']:not([data-zobel-chat='one-to-one'])
   box-shadow: 0 0 0 1.5px var(--sec-container-line);
 }
 
+/* A picture, video or voice message stands without a bubble, so the ring goes round the picture
+   or the player itself, not round the empty bubble and what lies under the player (the button
+   and progress of a transcript, a caption). */
+html[data-zobel-look='messenger']:not([data-zobel-chat='one-to-one'])
+  .message.layout-bubble:is(.mention-loud, .mention-silent)
+  .content-bubble:has(.image, .sticker, .media-frame-video, .media-frame-audio) {
+  box-shadow: none;
+}
+
+html[data-zobel-look='messenger']:not([data-zobel-chat='one-to-one'])
+  .message.layout-bubble.mention-loud
+  .content-bubble
+  :is(.image, .media-frame-video, .media-frame-audio) {
+  box-shadow: 0 0 0 1.5px var(--warn-container-line);
+}
+
+html[data-zobel-look='messenger']:not([data-zobel-chat='one-to-one'])
+  .message.layout-bubble.mention-silent
+  .content-bubble
+  :is(.image, .media-frame-video, .media-frame-audio) {
+  box-shadow: 0 0 0 1.5px var(--sec-container-line);
+}
+
 /*
  * What a message answers, as Sable's setting "Reply preview" has it. "Expanded" (the look's own
  * choice) and "Compact" become a quote card above the bubble, as in Signal and WhatsApp, with a

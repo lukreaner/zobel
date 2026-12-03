@@ -16,6 +16,7 @@ import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
 import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwiseIcon';
 import DeviceMobileIcon from 'phosphor-svelte/lib/DeviceMobileIcon';
+import DropHalfIcon from 'phosphor-svelte/lib/DropHalfIcon';
 import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
 import FolderSimpleIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
 import GiftIcon from 'phosphor-svelte/lib/GiftIcon';
@@ -34,6 +35,7 @@ import MicrophoneIcon from 'phosphor-svelte/lib/MicrophoneIcon';
 import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
 import PlugsIcon from 'phosphor-svelte/lib/PlugsIcon';
 import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
+import ShareFatIcon from 'phosphor-svelte/lib/ShareFatIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import SquareSplitHorizontalIcon from 'phosphor-svelte/lib/SquareSplitHorizontalIcon';
 import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
@@ -100,6 +102,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'look',
     icon: ImageSquareIcon,
     links: [{ setting: 'zobel-custom-logo' }],
+  },
+  {
+    id: 'glassLook',
+    since: '0.26.0',
+    group: 'look',
+    icon: DropHalfIcon,
+    links: [{ setting: 'glassLook' }],
   },
   {
     id: 'pictureBubbles',
@@ -186,6 +195,20 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'chats',
     icon: LinkIcon,
     links: [],
+  },
+  {
+    id: 'threadLinkPreviews',
+    since: '0.26.0',
+    group: 'chats',
+    icon: LinkIcon,
+    links: [],
+  },
+  {
+    id: 'bridgedForwards',
+    since: '0.26.0',
+    group: 'chats',
+    icon: ShareFatIcon,
+    links: [{ setting: 'cleanBridgedForwards' }],
   },
   {
     id: 'directEncryption',

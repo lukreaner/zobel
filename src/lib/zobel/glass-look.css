@@ -1,0 +1,193 @@
+/*
+ * Frosted glass (Appearance → Look → Frosted glass). Sable frosts the message field, the hover
+ * of a message and the bars over the timeline only in a chat with a background picture
+ * (`ChatBackground.svelte`), through its variables `--composer-container`, `--composer-backdrop`
+ * and the like. Here the same holds in every chat, with the messages scrolling on under the
+ * message field, and also for the header, menus, sheets and the buttons that float.
+ *
+ * `<html data-zobel-glass="off | bars | all">` is set by `trackChatLook()`. "all" also turns the
+ * bubbles to glass and lays a soft gradient behind a chat without a picture of its own, so they
+ * have something to frost.
+ *
+ * A design of the design editor can tune the glass with `--zobel-glass-blur`,
+ * `--zobel-glass-tint`, `--zobel-glass-menu-tint` and `--zobel-glass-bubble-tint` (how much of a
+ * surface's own colour is left, a number of percent) and replace the gradient with `--zobel-glass-backdrop`.
+ */
+
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
+  --zobel-glass-blur: 18px;
+  --zobel-glass-tint: 66;
+  --zobel-glass-menu-tint: 78;
+  --zobel-glass-bubble-tint: 72;
+  --zobel-glass-filter: blur(var(--zobel-glass-blur)) saturate(1.8);
+  --zobel-glass-edge: color-mix(in srgb, var(--bg-on-container) 10%, transparent);
+  --zobel-glass-shine: inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
+}
+
+/* ── The chat: Sable's own glass, in every chat ─────────────────────────────────────────── */
+
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) :is(.timeline-stage, .chat-column) {
+  --message-hover-container: color-mix(in srgb, var(--surface-container-hover) 55%, transparent);
+  --message-hover-backdrop: blur(12px);
+  --composer-container: color-mix(
+    in srgb,
+    var(--surface-var-container) calc(var(--zobel-glass-tint) * 1%),
+    transparent
+  );
+  --composer-backdrop: var(--zobel-glass-filter);
+  --timeline-overlay-container: color-mix(
+    in srgb,
+    var(--surface-container) calc(var(--zobel-glass-tint) * 1%),
+    transparent
+  );
+  --timeline-overlay-backdrop: var(--zobel-glass-filter);
+  --timeline-foot-background: transparent;
+}
+
+/* The message field floats over the end of the timeline, as it does over a background picture. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .chat-column {
+  --composer-overlap: calc(var(--composer-height, 0%) - var(--composer-tuck, 0%));
+}
+
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .chat-column > .composer-dock {
+  inset-block-end: 0;
+  inset-inline: 0;
+  position: absolute;
+  z-index: 2;
+}
+
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .composer {
+  border-color: var(--zobel-glass-edge);
+  box-shadow: var(--zobel-glass-shine);
+}
+
+/* Something for the glass to frost in a chat without a picture: soft light in the theme's own
+   colours, as Telegram puts behind its chats. */
+html[data-zobel-glass='all'] .chat-column:not(:has(> .chat-background)) {
+  background: var(
+    --zobel-glass-backdrop,
+    radial-gradient(
+      60% 45% at 12% 18%,
+      color-mix(in srgb, var(--primary-container) 75%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      55% 50% at 88% 62%,
+      color-mix(in srgb, var(--sec-container) 65%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      50% 40% at 30% 95%,
+      color-mix(in srgb, var(--primary-main) 16%, transparent),
+      transparent
+    )
+  );
+}
+
+/* The header of a chat on a phone is glass, with the messages scrolling on beneath it. On the
+   desktop Sable's header spans the side panels as well and keeps its place, as it does above a
+   call (`RoomCallStage`), which sits between the header and the messages. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  .timeline
+  > .room-header:has(+ .chat-column) {
+  backdrop-filter: var(--zobel-glass-filter);
+  background: color-mix(
+    in srgb,
+    var(--surface-container) calc(var(--zobel-glass-tint) * 1%),
+    transparent
+  );
+  border-bottom-color: var(--zobel-glass-edge);
+  inset-block-start: 0;
+  inset-inline: 0;
+  position: absolute;
+  z-index: 3;
+}
+
+/* Sable lets the title's button inherit the header's colour, which glass would lay on twice. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .room-header button.main {
+  background: transparent;
+}
+
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  .timeline
+  > .room-header
+  + .chat-column {
+  --zobel-header-space: calc(var(--header-height) + var(--edge-inset-top));
+}
+
+/* Room for the header above the oldest message; `TimelineWindow` measures rows against the
+   scroller's box, so its padding moves nothing it keeps count of. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .chat-column .viewport {
+  padding-block-start: var(--zobel-header-space, 0);
+}
+
+/* What Sable lays over the top of the timeline moves below the header. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  .chat-column
+  :is(.unread-float, .history-loading) {
+  translate: 0 var(--zobel-header-space, 0);
+}
+
+/* ── Menus, sheets and what floats ──────────────────────────────────────────────────────── */
+
+/* Menus, the menu of a held message and sheets from below. A little more of their colour stays,
+   as they are read rather than looked through. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  :is(.menu-surface, .dialog-content-sheet) {
+  backdrop-filter: var(--zobel-glass-filter);
+  background-color: color-mix(
+    in srgb,
+    var(--surface-container) calc(var(--zobel-glass-menu-tint) * 1%),
+    transparent
+  );
+  border-color: var(--zobel-glass-edge);
+}
+
+/* The list menu floating over the end of the list, and the buttons that float over the timeline. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  :is(
+    .zobel-section-switcher.floating,
+    .zobel-floating-search,
+    .unread-float .unread-bar,
+    .timeline-jumps .icon-button
+  ) {
+  backdrop-filter: var(--zobel-glass-filter);
+  background-color: color-mix(
+    in srgb,
+    var(--surface-container) calc(var(--zobel-glass-menu-tint) * 1%),
+    transparent
+  );
+  border-color: var(--zobel-glass-edge);
+}
+
+/* ── Bubbles ────────────────────────────────────────────────────────────────────────────── */
+
+html[data-zobel-glass='all'] .message.layout-bubble :is(.content-bubble, .formatted-body) {
+  backdrop-filter: var(--zobel-glass-filter);
+  background: color-mix(
+    in srgb,
+    var(--zobel-bubble-other, var(--bg-container-active)) calc(var(--zobel-glass-bubble-tint) * 1%),
+    transparent
+  );
+  box-shadow:
+    var(--zobel-glass-shine),
+    0 0 0 var(--border-width) var(--zobel-glass-edge);
+}
+
+html[data-zobel-glass='all'] .message.layout-bubble.own :is(.content-bubble, .formatted-body) {
+  background: color-mix(
+    in srgb,
+    var(--zobel-bubble-own, var(--primary-main)) calc((var(--zobel-glass-bubble-tint) + 12) * 1%),
+    transparent
+  );
+}
+
+/* Text inside a bubble is no bubble of its own; pictures keep standing without one. */
+html[data-zobel-glass='all'] .message.layout-bubble .content-bubble .formatted-body,
+html[data-zobel-glass='all']
+  .message.layout-bubble
+  .content-bubble:has(.image, .sticker, .media-frame-video, .media-frame-audio) {
+  backdrop-filter: none;
+  background: none;
+  box-shadow: none;
+}

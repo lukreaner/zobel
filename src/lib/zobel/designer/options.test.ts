@@ -13,6 +13,7 @@ const stylesheets = [
   'src/styles.css',
   'src/lib/zobel/messenger-look.css',
   'src/lib/zobel/sable-fixes.css',
+  'src/lib/zobel/glass-look.css',
 ].map((path) => readFileSync(resolve(ROOT, path), 'utf8'));
 
 function text(locale: unknown, key: string): unknown {

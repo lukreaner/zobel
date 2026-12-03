@@ -1,0 +1,133 @@
+import type { Page } from '@playwright/test';
+
+import { registerUser } from './fixtures/continuwuity';
+import { LOGIN_PASSWORD } from './fixtures/loginAccount';
+import { MatrixAdmin } from './fixtures/matrix';
+import { expect, test, SIGNED_OUT } from './fixtures/test';
+import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
+
+/**
+ * Frosted glass (Appearance → Look → Frosted glass), on a phone in the messenger look: the
+ * message field and the header turn to glass with the messages scrolling on beneath them, and
+ * "Everywhere" frosts the bubbles too. With `ZOBEL_SHOTS=<directory>` it saves screenshots.
+ */
+test.use({
+  storageState: SIGNED_OUT,
+  hasTouch: true,
+  viewport: { width: 412, height: 860 },
+  zobelDefaults: true,
+});
+test.setTimeout(240_000);
+
+const SHOTS = process.env.ZOBEL_SHOTS;
+
+async function shot(page: Page, name: string): Promise<void> {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+}
+
+async function chooseGlass(page: Page, option: string, theme = 'Dark'): Promise<void> {
+  await page.goto('/settings/appearance');
+  const radio = page
+    .getByRole('radiogroup', { name: 'Frosted glass' })
+    .getByRole('radio', { name: option });
+  await radio.click({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(radio).toBeChecked();
+  await page
+    .getByRole('radiogroup', { name: 'Light or dark' })
+    .getByRole('radio', { name: theme })
+    .click();
+}
+
+const LINES = [
+  'Hast du die Fotos vom Wochenende schon gesehen?',
+  'Noch nicht, schick mal!',
+  'Kommen gleich, das WLAN hier ist furchtbar langsam',
+  'Kein Stress',
+  'Wie war denn die Wanderung am Samstag?',
+  'Lang, aber die Aussicht oben war der Wahnsinn. Wir waren fast sechs Stunden unterwegs.',
+  'Sechs Stunden?! Respekt',
+  'Nächstes Mal kommst du mit',
+  'Nur wenn es danach Kuchen gibt',
+  'Abgemacht 🍰',
+  'Ich muss gleich los, schreib dir heute Abend',
+  'Bis später!',
+];
+
+test('frosted glass lets the messages show through the bars and bubbles', async ({
+  page,
+  homeserver,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const account = await registerUser(
+    homeserver.baseUrl,
+    `mira-${String(Date.now())}`,
+    LOGIN_PASSWORD
+  );
+  const other = new MatrixAdmin(homeserver.baseUrl, account.accessToken, account.userId);
+  await other.setDisplayName('Mira');
+  const roomId = await other.createRoom({ preset: 'trusted_private_chat', invite: [me.userId] });
+  await me.join(roomId);
+  await me.request('PUT', `client/v3/user/${encodeURIComponent(me.userId)}/account_data/m.direct`, {
+    [other.userId]: [roomId],
+  });
+  for (const [index, line] of LINES.entries()) {
+    await (index % 2 === 0 ? other : me).sendMessage(roomId, line);
+  }
+
+  await chooseGlass(page, 'Bars and menus');
+  await page.goto(`/direct/${encodeURIComponent(roomId)}`);
+  const last = page.locator('.message').filter({ hasText: 'Bis später!' });
+  await expect(last).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+
+  // The message field is glass and floats over the end of the timeline.
+  const composer = page.locator('.chat-column .composer').first();
+  await expect(composer).toHaveCSS('backdrop-filter', /blur/);
+  const dock = page.locator('.chat-column > .composer-dock');
+  await expect(dock).toHaveCSS('position', 'absolute');
+  await expect
+    .poll(async () => {
+      const field = await composer.boundingBox();
+      const message = await last.boundingBox();
+      return field !== null && message !== null && message.y + message.height <= field.y;
+    })
+    .toBe(true);
+  // Bubbles stay solid with "Bars and menus".
+  await expect(last.locator('.formatted-body, .content-bubble').first()).toHaveCSS(
+    'backdrop-filter',
+    'none'
+  );
+  await shot(page, 'glass-bars-dark');
+  // The header is glass, and messages scroll on beneath it.
+  const header = page.locator('.room-header').first();
+  await expect(header).toHaveCSS('backdrop-filter', /blur/);
+  await page.getByRole('feed').evaluate((feed) => {
+    feed.scrollBy(0, -260);
+  });
+  await shot(page, 'glass-bars-dark-scrolled');
+
+  await chooseGlass(page, 'Everywhere');
+  await page.goto(`/direct/${encodeURIComponent(roomId)}`);
+  await expect(last).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(last.locator('.formatted-body, .content-bubble').first()).toHaveCSS(
+    'backdrop-filter',
+    /blur/
+  );
+  await shot(page, 'glass-all-dark');
+  await page.getByRole('feed').evaluate((feed) => {
+    feed.scrollBy(0, -260);
+  });
+  await shot(page, 'glass-all-dark-scrolled');
+
+  await chooseGlass(page, 'Everywhere', 'Light');
+  await page.goto(`/direct/${encodeURIComponent(roomId)}`);
+  await expect(last).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await shot(page, 'glass-all-light');
+
+  // Back to no glass: Sable's solid surfaces.
+  await chooseGlass(page, 'Off');
+  await page.goto(`/direct/${encodeURIComponent(roomId)}`);
+  await expect(last).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(composer).toHaveCSS('backdrop-filter', 'none');
+  await shot(page, 'glass-off-dark');
+});

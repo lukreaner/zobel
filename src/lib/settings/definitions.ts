@@ -262,6 +262,7 @@ const SETTINGS = {
   }),
   chatLook: choice(['sable', 'messenger'], 'sable', { account: true, device: true }),
   chatLookMenu: choice(['top', 'bottom', 'rail'], 'top', { account: true, device: true }),
+  glassLook: choice(['off', 'bars', 'all'], 'off', { account: true, device: true }),
   zobelMotion: toggle(true, { account: true, device: true }),
   keyboardMotion: toggle(true, { account: true, device: true }),
   messagePhysics: choice(['off', 'light', 'medium', 'strong'], 'medium', {
@@ -425,6 +426,7 @@ const SETTINGS = {
   linkMscReferences: choice(['ask', 'always', 'never'], 'ask', { account: true }),
   inlineEditing: toggle(false, { account: true }),
   mentionInReplies: toggle(true, { account: true }),
+  cleanBridgedForwards: toggle(true, { account: true }),
   formattingToolbar: toggle(false, { account: true }),
   composerFormatButton: toggle(true, { account: true }),
   richTextComposer: toggle(false, { account: true }),

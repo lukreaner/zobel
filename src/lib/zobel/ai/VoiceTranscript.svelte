@@ -111,6 +111,17 @@
 {/if}
 
 <style>
+  /* Always under the player, whatever "Caption position" does to the caption: "Above" turns
+     the column round, "Inline" puts things in a row. */
+  :global(.caption-above) > .voice-transcript {
+    order: -1;
+  }
+
+  :global(.caption-inline) > .voice-transcript {
+    flex-basis: 100%;
+    order: 1;
+  }
+
   .voice-transcript {
     align-items: center;
     display: flex;

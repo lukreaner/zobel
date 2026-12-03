@@ -169,6 +169,15 @@
           ],
           "default": "top"
         },
+        "glassLook": {
+          "title": "Frosted glass",
+          "enum": [
+            "off",
+            "bars",
+            "all"
+          ],
+          "default": "off"
+        },
         "zobelMotion": {
           "title": "Motion and touch feedback like an app",
           "type": "boolean",
@@ -806,6 +815,11 @@
         },
         "mentionInReplies": {
           "title": "Default reply notifications",
+          "type": "boolean",
+          "default": true
+        },
+        "cleanBridgedForwards": {
+          "title": "Clean forwards to bridged chats",
           "type": "boolean",
           "default": true
         },
@@ -1181,6 +1195,15 @@
           ],
           "default": "top"
         },
+        "glassLook": {
+          "title": "Frosted glass",
+          "enum": [
+            "off",
+            "bars",
+            "all"
+          ],
+          "default": "off"
+        },
         "zobelMotion": {
           "title": "Motion and touch feedback like an app",
           "type": "boolean",
@@ -1818,6 +1841,11 @@
         },
         "mentionInReplies": {
           "title": "Default reply notifications",
+          "type": "boolean",
+          "default": true
+        },
+        "cleanBridgedForwards": {
+          "title": "Clean forwards to bridged chats",
           "type": "boolean",
           "default": true
         },

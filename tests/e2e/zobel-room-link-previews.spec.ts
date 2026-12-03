@@ -59,3 +59,44 @@ test('link previews can be switched off for one chat', async ({
   await timeline.expectRevealed();
   await expect(page.locator('.link-preview')).toBeVisible({ timeout: 20_000 });
 });
+
+test('a thread can have its link previews switched off while its chat keeps them', async ({
+  page,
+  app,
+  timeline,
+  homeserverProxy,
+  proxiedLogin,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem('sable-preferences', JSON.stringify({ urlPreviews: true }));
+  });
+  homeserverProxy.respond(/GET \/_matrix\/(media|client)\/[^ ]*preview_url/, PREVIEW, {
+    times: 50,
+  });
+
+  const account = await proxiedLogin();
+  const room = await account.createRoom({ name: `Links ${String(Date.now())}` });
+  const root = await account.sendMessage(room, `Start: ${ARTICLE}`);
+  await account.sendMessage(room, `In the thread: ${ARTICLE}`, {
+    'm.relates_to': { rel_type: 'm.thread', event_id: root },
+  });
+
+  await app.openRoom(room);
+  await timeline.expectRevealed();
+  await page.locator('.thread-summary').first().click();
+  const thread = page.getByRole('region', { name: 'Thread', exact: true });
+  await expect(thread).toBeVisible();
+  await expect(thread.locator('.link-preview').first()).toBeVisible({ timeout: 20_000 });
+
+  await thread.getByRole('button', { name: 'Turn link previews off in this thread' }).click();
+  await expect(thread.locator('.link-preview')).toHaveCount(0);
+  await expect(
+    thread.getByRole('button', { name: 'Turn link previews on in this thread' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: testInfo.outputPath('thread-off.png') });
+
+  // The chat itself keeps its previews.
+  await expect(page.locator('.room-view > .timeline .link-preview').first()).toBeVisible();
+});

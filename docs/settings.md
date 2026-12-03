@@ -61,6 +61,7 @@ accepts the same settings except those marked deployment only.
 
 - `chatLook` (Look): One of `sable`, `messenger`. Default `sable`.
 - `chatLookMenu` (List menu): One of `top`, `bottom`, `rail`. Default `top`.
+- `glassLook` (Frosted glass): One of `off`, `bars`, `all`. Default `off`.
 - `zobelMotion` (Motion and touch feedback like an app): `true` or `false`. Default `true`.
 - `keyboardMotion` (Move with the keyboard): `true` or `false`. Default `true`.
 - `messagePhysics` (Messages swing when scrolling): One of `off`, `light`, `medium`, `strong`. Default `medium`.
@@ -157,6 +158,7 @@ accepts the same settings except those marked deployment only.
 - `linkMscReferences` (Link MSC references): One of `ask`, `always`, `never`. Default `ask`.
 - `inlineEditing` (Edit messages in the timeline): `true` or `false`. Default `false`.
 - `mentionInReplies` (Default reply notifications): `true` or `false`. Default `true`.
+- `cleanBridgedForwards` (Clean forwards to bridged chats): `true` or `false`. Default `true`.
 - `formattingToolbar` (Keep formatting toolbar open): `true` or `false`. Default `false`.
 - `composerFormatButton` (Formatting button): `true` or `false`. Default `true`.
 - `richTextComposer` (Format text as you type): `true` or `false`. Default `false`.

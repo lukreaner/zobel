@@ -937,6 +937,27 @@ impl SignedIn {
         persona: Option<&PerMessageProfileView>,
         include_metadata: bool,
     ) -> Result<(), RpcError> {
+        self.zobel_forward_message(
+            room_id,
+            event_id,
+            to_room_id,
+            persona,
+            include_metadata,
+            false,
+        )
+        .await
+    }
+
+    /// Zobel: `forward_message`, and without the header for a bridged chat (`zobel_plain`).
+    pub(crate) async fn zobel_forward_message(
+        &self,
+        room_id: &OwnedRoomId,
+        event_id: &OwnedEventId,
+        to_room_id: &OwnedRoomId,
+        persona: Option<&PerMessageProfileView>,
+        include_metadata: bool,
+        zobel_plain: bool,
+    ) -> Result<(), RpcError> {
         let source = self.room(room_id)?;
         let (event, replacements) = source
             .load_or_fetch_event_with_relations(
@@ -1027,6 +1048,9 @@ impl SignedIn {
             route.as_ref(),
             sender_name.as_deref(),
         ));
+        if zobel_plain {
+            zobel_forward::without_forward_header(&mut content);
+        }
 
         if let Some(profile) = persona {
             crate::personas::stamp_profile(
@@ -1661,6 +1685,9 @@ fn add_forward_fallback(
 #[cfg(test)]
 #[path = "messages_tests.rs"]
 mod tests;
+
+#[path = "zobel_forward.rs"]
+mod zobel_forward;
 
 impl Core {
     async fn edit_sent_message(

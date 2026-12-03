@@ -5,6 +5,7 @@ import { preferences, setPreference } from '#lib/settings/preferences.svelte.js'
 import type { Preferences } from '#lib/settings/definitions.js';
 
 import './messenger-look.css';
+import './glass-look.css';
 import './sable-fixes.css';
 import { trackBridgeBots } from './bridge-bots.svelte.js';
 import { trackLastList } from './last-list.svelte.js';
@@ -91,6 +92,8 @@ export function trackChatLook(): void {
   $effect(() => {
     document.documentElement.dataset.zobelLook = preferences.chatLook;
     document.documentElement.dataset.zobelListMenu = listMenuPlace();
+    // Frosted glass (Appearance → Glass), for `glass-look.css`.
+    document.documentElement.dataset.zobelGlass = preferences.glassLook;
   });
   $effect(() => {
     // Switched off: the copies of deleted messages go with it (kept-messages.svelte.ts).

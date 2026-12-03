@@ -30,6 +30,8 @@
   import { replyPreviewBody } from '../messages/reply-preview.js';
   import TimelineList from '../timeline/TimelineList.svelte';
   import ThreadSidebarActions from './ThreadSidebarActions.svelte';
+  import ThreadLinkPreviewButton from '#lib/zobel/ThreadLinkPreviewButton.svelte';
+  import { provideLinkPreviewThread } from '#lib/zobel/room-link-previews.svelte.js';
   import type { TimelineCallbacks } from '../timeline/timeline-row.svelte.js';
   import {
     clampThreadPanelWidth,
@@ -83,6 +85,7 @@
     onCopyLink,
   }: Props = $props();
   const stage = usePanelStage();
+  provideLinkPreviewThread(() => rootEventId);
 
   let composer = $state<ConversationComposer>();
   let timelineList = $state<TimelineList>();
@@ -298,6 +301,7 @@
           <ArrowUpIcon />
         </PanelHeaderButton>
       {/if}
+      <ThreadLinkPreviewButton {roomId} rootId={rootEventId} />
       <ThreadSidebarActions {roomId} rootId={rootEventId} root={original} />
       {#if sidePanel}
         <PanelHeaderButton label={i18n.t('timeline.threadClose')} onclick={onClose}>

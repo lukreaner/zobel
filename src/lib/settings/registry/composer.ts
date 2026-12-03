@@ -9,6 +9,7 @@ import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
 import MicrophoneIcon from 'phosphor-svelte/lib/MicrophoneIcon';
 import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
 import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+import ShareFatIcon from 'phosphor-svelte/lib/ShareFatIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import StickerIcon from 'phosphor-svelte/lib/StickerIcon';
 import SubtitlesIcon from 'phosphor-svelte/lib/SubtitlesIcon';
@@ -203,6 +204,15 @@ export const composerCategory: SettingsCategory = {
       section: 'sending',
       icon: BellIcon,
       name: 'settings.mentionInReplies',
+      type: 'boolean',
+    },
+    {
+      key: 'cleanBridgedForwards',
+      section: 'sending',
+      icon: ShareFatIcon,
+      name: 'zobel.cleanBridgedForwards',
+      description: 'zobel.cleanBridgedForwardsHint',
+      terms: ['zobel.cleanBridgedForwardsTerms'],
       type: 'boolean',
     },
     {

@@ -40,7 +40,7 @@ The sync script keeps Zobel's version of these and drops Sable's changes to them
   removed them.
 
 Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `scripts/zobel`), the
-end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs` and `zobel_read.rs`,
+end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs` and `zobel_read.rs`, `crates/sable-core/src/zobel_forward.rs`,
 the plugin `plugins/tauri-plugin-zobel-ai`, `electron/src/zobel-desktop-entry.ts` with its test, the capability `src-tauri/capabilities/zobel-ai.json`
 and this page exist only in Zobel, so they never conflict.
 
@@ -157,6 +157,12 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/sidebar/MobileNavDrawer.svelte`                                      | A swipe starts where a finger stopped Zobel's slide to the list (`heldOffset`, `src/lib/zobel/drawer-motion.ts`)                                                                           |
 | `src/lib/config/config-reference.test.ts`                                              | Reads the names of Zobel's settings for those generated files                                                                                                                              |
 | Tests next to these files                                                              | Expect "Zobel" where they expected "Sable"                                                                                                                                                 |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the setting `glassLook` and list it under Appearance → Look (`src/lib/zobel/glass-look.css`)                                                                                           |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/composer.ts`             | Add the setting `cleanBridgedForwards` and list it under Composer → Sending                                                                                                                |
+| `src/lib/features/room/messages/message-selection.svelte.ts`                           | `forwardToRooms` adds `bridgedForwardParams()` (`src/lib/zobel/bridged-forwards.ts`) to each forward                                                                                       |
+| `crates/sable-core/src/api/messages.rs`                                                | `ForwardParams.zobel_plain` (`specta(skip)`, so `protocol.ts` stays Sable's); when set, the handler calls `zobel_forward_message`                                                          |
+| `crates/sable-core/src/messages.rs`                                                    | `forward_message` hands on to `zobel_forward_message`, which drops the header (`zobel_forward.rs`) when asked; declares that module                                                        |
+| `src/lib/features/room/conversation/ThreadView.svelte`                                 | Tells its messages which thread they are in (`provideLinkPreviewThread`) and puts `src/lib/zobel/ThreadLinkPreviewButton.svelte` in its header                                             |
 
 ## Interface text
 

@@ -720,12 +720,29 @@ pub struct ForwardParams {
     pub include_metadata: Option<bool>,
     #[serde(default)]
     pub persona: Option<PerMessageProfileView>,
+    /// Zobel: leaves out the "Forwarded from" header (`zobel_forward.rs`). Kept out of the
+    /// generated types, so Sable's `protocol.ts` stays as it is.
+    #[serde(default)]
+    #[cfg_attr(feature = "typegen", specta(skip))]
+    pub zobel_plain: bool,
 }
 
 impl SessionHandler for ForwardParams {
     type Ok = ();
 
     async fn run(self, session: &SignedIn) -> Result<(), RpcError> {
+        if self.zobel_plain {
+            return session
+                .zobel_forward_message(
+                    &self.room_id,
+                    &self.event_id,
+                    &self.to_room_id,
+                    self.persona.as_ref(),
+                    self.include_metadata.unwrap_or(true),
+                    true,
+                )
+                .await;
+        }
         session.forward_message(
             &self.room_id,
             &self.event_id,

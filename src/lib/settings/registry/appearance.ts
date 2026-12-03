@@ -1,4 +1,5 @@
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
+import DropHalfIcon from 'phosphor-svelte/lib/DropHalfIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
 import ListIcon from 'phosphor-svelte/lib/ListIcon';
@@ -49,6 +50,20 @@ export const appearanceCategory: SettingsCategory = {
         { value: 'rail', label: 'zobel.chatLookMenuRail' },
       ],
       shownWhen: { key: 'chatLook', value: 'messenger' },
+    },
+    {
+      key: 'glassLook',
+      section: 'look',
+      icon: DropHalfIcon,
+      name: 'zobel.glassLook',
+      description: 'zobel.glassLookHint',
+      terms: ['zobel.glassLookTerms'],
+      type: 'select',
+      options: [
+        { value: 'off', label: 'zobel.glassLookOff' },
+        { value: 'bars', label: 'zobel.glassLookBars' },
+        { value: 'all', label: 'zobel.glassLookAll' },
+      ],
     },
     {
       key: 'zobelMotion',

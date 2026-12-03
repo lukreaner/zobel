@@ -10,6 +10,7 @@ import { projectPersona, senderDisplayName } from '#lib/personas/persona.js';
 import type { PersonaStore } from '#lib/personas/personas.svelte.js';
 import type { Bookmarks } from '#lib/rooms/bookmarks.svelte.js';
 import type { RoomList } from '#lib/rooms/room-list.svelte.js';
+import { bridgedForwardParams } from '#lib/zobel/bridged-forwards.js';
 
 import { findMember } from '../members/members.js';
 import { canRedact } from '../timeline/timeline-format.js';
@@ -206,6 +207,7 @@ export async function forwardToRooms(
         to_room_id: toRoomId,
         include_metadata: params.includeMetadata,
         persona,
+        ...bridgedForwardParams(roomList, toRoomId),
       });
     } catch (error: unknown) {
       firstError ??= error instanceof Error ? error : new Error(String(error));
