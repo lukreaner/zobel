@@ -29,7 +29,7 @@
 
   function close(): void {
     if (history.length > 1) history.back();
-    else void goto(resolve('/settings/[section]', { section: 'appearance' }));
+    else void goto(resolve('/(app)/settings/[section]', { section: 'appearance' }));
   }
 </script>
 

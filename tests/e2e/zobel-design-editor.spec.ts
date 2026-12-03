@@ -84,3 +84,22 @@ test('a design made in the editor shows live, is saved as a theme and stays', as
     )
   ).toBe(0);
 });
+
+test('a theme file is brought into the editor to go on with', async ({ page, freshLogin }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 412, height: 915 });
+  await freshLogin();
+  await page.goto('/design');
+  const editor = page.getByRole('region', { name: 'Design editor' });
+  await expect(editor).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await editor.locator('input[type="file"]').setInputFiles({
+    name: 'Harbour.sable.css',
+    mimeType: 'text/css',
+    buffer: Buffer.from(
+      '/* @sable-theme\nname: Harbour\nkind: dark\n*/\n:root { --primary-main: #33aaff; --bg-container: #0b1d2a; --bg-on-container: #e8f1f7; }\n'
+    ),
+  });
+  await expect(editor.getByRole('textbox', { name: 'Name' })).toHaveValue('Harbour');
+  await expect(editor.getByLabel('Accent', { exact: true })).toHaveValue('#33aaff');
+  await expect.poll(() => pictured(page, '--primary-main')).toBe('#33aaff');
+});

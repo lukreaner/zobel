@@ -16,13 +16,18 @@ import { SvelteMap } from 'svelte/reactivity';
 import { readJson, writeJson } from '#lib/platform/local-json.js';
 import type { SyncedDocument } from '#lib/settings/account-sync.svelte.js';
 
+import { choiceOfSpaces } from './space-choices.svelte.js';
+
 const STORAGE_KEY = 'zobel-room-link-previews';
 const THREADS_STORAGE_KEY = 'zobel-thread-link-previews';
 const DOCUMENT_VERSION = 1;
 
 export const ROOM_LINK_PREVIEWS_ACCOUNT_DATA_TYPE = 'io.github.lukreaner.zobel.link_previews';
 
-/** Chats by ID, `false` where link previews are off. */
+/**
+ * Chats and spaces by ID with their own choice: `false` where link previews are off, `true` for
+ * a chat that keeps them in a space that has them off.
+ */
 const rooms = new SvelteMap<string, boolean>(readJson(STORAGE_KEY, parseRoomChoices, []));
 
 /** Threads by `threadKey`, with the choice they have where it differs from their chat's. */
@@ -64,11 +69,13 @@ function threadChoicesByRoom(): Record<string, Record<string, boolean>> {
   return byRoom;
 }
 
-/** Reads `{ roomId: false }` and drops everything else: only "off" is ever stored. */
+/** Reads `{ roomId: boolean }` and drops everything else. */
 export function parseRoomChoices(value: unknown): [string, boolean][] {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return [];
 
-  return Object.entries(value).filter((entry): entry is [string, boolean] => entry[1] === false);
+  return Object.entries(value).filter(
+    (entry): entry is [string, boolean] => typeof entry[1] === 'boolean'
+  );
 }
 
 function persist(): void {
@@ -80,14 +87,21 @@ function persist(): void {
   );
 }
 
-/** Whether this chat shows link previews, as far as its own choice goes. */
-export function roomShowsLinkPreviews(roomId: string | null | undefined): boolean {
-  return !roomId || rooms.get(roomId) !== false;
+/** What a chat (or space) follows without a choice of its own: the nearest space's, else on. */
+export function inheritedLinkPreviews(roomId: string | null | undefined): boolean {
+  return choiceOfSpaces(roomId, (spaceId) => rooms.get(spaceId)) ?? true;
 }
 
+/** Whether this chat shows link previews, as far as its own choice and its spaces' go. */
+export function roomShowsLinkPreviews(roomId: string | null | undefined): boolean {
+  if (!roomId) return true;
+  return rooms.get(roomId) ?? inheritedLinkPreviews(roomId);
+}
+
+/** Sets a chat's or a space's choice; the same as it would follow anyway is no choice. */
 export function setRoomShowsLinkPreviews(roomId: string, shown: boolean): void {
-  if (shown) rooms.delete(roomId);
-  else rooms.set(roomId, false);
+  if (shown === inheritedLinkPreviews(roomId)) rooms.delete(roomId);
+  else rooms.set(roomId, shown);
   persist();
 }
 

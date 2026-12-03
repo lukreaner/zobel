@@ -10,6 +10,7 @@
  */
 import type { Component } from 'svelte';
 import AppWindowIcon from 'phosphor-svelte/lib/AppWindowIcon';
+import ArchiveIcon from 'phosphor-svelte/lib/ArchiveIcon';
 import ArrowsOutLineVerticalIcon from 'phosphor-svelte/lib/ArrowsOutLineVerticalIcon';
 import BellIcon from 'phosphor-svelte/lib/BellIcon';
 import ChatCircleIcon from 'phosphor-svelte/lib/ChatCircleIcon';
@@ -112,6 +113,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'glassLook' }],
   },
   {
+    id: 'designImport',
+    since: '0.26.0',
+    group: 'look',
+    icon: PaletteIcon,
+    links: [{ setting: 'zobel-design-editor' }],
+  },
+  {
     id: 'bubbleTails',
     since: '0.26.0',
     group: 'look',
@@ -211,6 +219,8 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     icon: LinkIcon,
     links: [],
   },
+  { id: 'chatInbox', since: '0.26.0', group: 'chats', icon: ArchiveIcon, links: [] },
+  { id: 'spaceChoices', since: '0.26.0', group: 'chats', icon: FolderSimpleIcon, links: [] },
   {
     id: 'voiceKeepsPlaying',
     since: '0.26.0',

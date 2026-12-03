@@ -11,6 +11,7 @@
   import { onDestroy } from 'svelte';
   import ArrowCounterClockwiseIcon from 'phosphor-svelte/lib/ArrowCounterClockwiseIcon';
   import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
+  import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
 
   import { i18n } from '#lib/i18n.js';
   import { clearThemePreview, previewTheme } from '#lib/settings/custom-themes.svelte.js';
@@ -20,9 +21,15 @@
   import Switcher from '#lib/ui/primitives/Switcher.svelte';
   import TextInput from '#lib/ui/primitives/TextInput.svelte';
   import { toasts } from '#lib/ui/toasts.svelte.js';
+  import {
+    MAX_THEME_FILE_BYTES,
+    themeFileBaseName,
+    themeFileMetadata,
+  } from '#lib/settings/theme-file.js';
 
   import {
     compileDesign,
+    designFromCss,
     previewValues,
     newDesign,
     SABLE_BASE,
@@ -187,6 +194,27 @@
     draft.base = { accent: palette.accent, background: palette.background, text: palette.text };
   }
 
+  let fileInput = $state<HTMLInputElement>();
+
+  /** Goes on with a theme file: an exported design, or any theme, as far as variables reach. */
+  async function importFile(file: File | undefined): Promise<void> {
+    if (!file) return;
+    if (file.size > MAX_THEME_FILE_BYTES) {
+      toasts.error(t('importFailed'));
+      return;
+    }
+    try {
+      const css = await file.text();
+      const meta = themeFileMetadata(css);
+      const name = meta.name ?? themeFileBaseName(file.name).replace(/\.css$/i, '');
+      draft = designFromCss(css, name || t('untitled'), meta.kind);
+      toasts.info(t('imported', { name: draft.name }));
+    } catch (error: unknown) {
+      console.debug('[zobel designer] the file could not be read', error);
+      toasts.error(t('importFailed'));
+    }
+  }
+
   function startOver(): void {
     draft = newDesign(draft.kind, draft.name);
   }
@@ -297,6 +325,26 @@
             {t(`palette.${palette.id}`)}
           </button>
         {/each}
+        <button
+          type="button"
+          class="palette"
+          onclick={() => {
+            fileInput?.click();
+          }}
+        >
+          <UploadSimpleIcon aria-hidden="true" />
+          {t('importFile')}
+        </button>
+        <input
+          bind:this={fileInput}
+          class="file"
+          type="file"
+          accept=".css,text/css"
+          onchange={(event) => {
+            void importFile(event.currentTarget.files?.[0]);
+            event.currentTarget.value = '';
+          }}
+        />
       </div>
     </div>
     <label class="field">
@@ -642,6 +690,10 @@
   .palettes {
     display: grid;
     gap: var(--space-200);
+  }
+
+  .file {
+    display: none;
   }
 
   .palette-list {

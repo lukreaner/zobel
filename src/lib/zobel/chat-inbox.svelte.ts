@@ -1,0 +1,133 @@
+/**
+ * Archiving and low priority for chats, as in Beeper. An archived chat leaves the list for the
+ * "Archive" at its end and comes back by itself with the next message after it was archived; a
+ * chat of low priority stays in the section "Low priority" under the others, in the same order.
+ * Both are kept here and synced as their own account data, like the per-chat choices of
+ * `room-link-previews.svelte.ts`. Sable's core only models the tag "favourite", so this does not
+ * read Matrix's `m.lowpriority` or Beeper's own archive.
+ */
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+
+import type { RoomListItemView } from '#src/generated/protocol';
+import { readJson, writeJson } from '#lib/platform/local-json.js';
+import type { SyncedDocument } from '#lib/settings/account-sync.svelte.js';
+
+const STORAGE_KEY = 'zobel-chat-inbox';
+const DOCUMENT_VERSION = 1;
+
+export const CHAT_INBOX_ACCOUNT_DATA_TYPE = 'io.github.lukreaner.zobel.chat_inbox';
+
+interface Stored {
+  archived: Record<string, number>;
+  lowPriority: string[];
+}
+
+/** Reads what was stored or synced, keeping only well-formed entries. */
+export function parseInbox(value: unknown): Stored {
+  const body =
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  const archived: Record<string, number> = {};
+  if (typeof body.archived === 'object' && body.archived !== null) {
+    for (const [roomId, at] of Object.entries(body.archived)) {
+      if (typeof at === 'number' && Number.isFinite(at)) archived[roomId] = at;
+    }
+  }
+  const lowPriority = Array.isArray(body.lowPriority)
+    ? body.lowPriority.filter((roomId): roomId is string => typeof roomId === 'string')
+    : [];
+  return { archived, lowPriority };
+}
+
+const stored = readJson(STORAGE_KEY, parseInbox, { archived: {}, lowPriority: [] });
+/** Archived chats, with when (milliseconds) they were archived. */
+const archived = new SvelteMap<string, number>(Object.entries(stored.archived));
+const lowPriority = new SvelteSet<string>(stored.lowPriority);
+
+function snapshot(): Stored {
+  return { archived: Object.fromEntries(archived), lowPriority: [...lowPriority] };
+}
+
+function persist(): void {
+  writeJson(STORAGE_KEY, snapshot(), '[zobel] archive not stored');
+}
+
+function latestOf(room: RoomListItemView | undefined): number {
+  return room?.latest_event?.timestamp ?? 0;
+}
+
+/** Whether the chat stays in the archive: archived, and nothing came after. */
+export function isArchived(room: RoomListItemView | undefined, roomId = room?.room_id): boolean {
+  if (!roomId) return false;
+  const at = archived.get(roomId);
+  return at !== undefined && latestOf(room) <= at;
+}
+
+export function hasArchiveEntry(roomId: string): boolean {
+  return archived.has(roomId);
+}
+
+/** Archives a chat, or brings it back. */
+export function setArchived(room: RoomListItemView, on: boolean): void {
+  // Not before its newest message, whatever this device's clock says.
+  if (on) archived.set(room.room_id, Math.max(Date.now(), latestOf(room)));
+  else archived.delete(room.room_id);
+  persist();
+}
+
+export function isLowPriority(roomId: string): boolean {
+  return lowPriority.has(roomId);
+}
+
+export function setLowPriority(roomId: string, on: boolean): void {
+  if (on) lowPriority.add(roomId);
+  else lowPriority.delete(roomId);
+  persist();
+}
+
+/** The rows of a list, sorted into the list itself, low priority and the archive. */
+export function sortIntoInbox<Row extends { roomId: string; room?: RoomListItemView }>(
+  rows: readonly Row[]
+): { main: Row[]; low: Row[]; archive: Row[] } {
+  const main: Row[] = [];
+  const low: Row[] = [];
+  const archive: Row[] = [];
+  for (const row of rows) {
+    if (isArchived(row.room, row.roomId)) archive.push(row);
+    else if (lowPriority.has(row.roomId)) low.push(row);
+    else main.push(row);
+  }
+  return { main, low, archive };
+}
+
+/** Forgets archive entries of chats that came back with a new message. */
+export function forgetReturned(rooms: readonly RoomListItemView[]): void {
+  const back = rooms.filter((room) => archived.has(room.room_id) && !isArchived(room));
+  if (back.length === 0) return;
+  for (const room of back) archived.delete(room.room_id);
+  persist();
+}
+
+/** Carries the archive and low priority to the reader's other devices. */
+export const chatInboxDocument: SyncedDocument = {
+  eventType: CHAT_INBOX_ACCOUNT_DATA_TYPE,
+  sealed: true,
+
+  snapshot: () => ({ content: { v: DOCUMENT_VERSION, ...snapshot() } }),
+
+  adopt(content) {
+    const body =
+      typeof content === 'object' && content !== null && !Array.isArray(content)
+        ? (content as Record<string, unknown>)
+        : null;
+    if (body?.v !== DOCUMENT_VERSION) return archived.size === 0 && lowPriority.size === 0;
+    const next = parseInbox(body);
+    archived.clear();
+    for (const [roomId, at] of Object.entries(next.archived)) archived.set(roomId, at);
+    lowPriority.clear();
+    for (const roomId of next.lowPriority) lowPriority.add(roomId);
+    persist();
+    return true;
+  },
+};

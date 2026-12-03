@@ -168,6 +168,11 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/media.ts`                | Add the setting `voiceKeepsPlaying` and list it under Media → Playback                                                                                                                     |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the settings `bubbleTails` and `voiceBubble` and list them under Appearance → Look (`src/lib/zobel/messenger-look.css`)                                                                |
 | `src/routes/(app)/design/+page.svelte`                                                 | Zobel's own route: the design editor as a page (`src/lib/zobel/designer/DesignEditorPage.svelte`)                                                                                          |
+| `src/lib/features/sidebar/RoomNav.svelte`                                              | Sorts its chats with `sortIntoInbox` and draws archived ones and those of low priority under the list (`src/lib/zobel/ChatInboxSections.svelte`)                                           |
+| `src/lib/features/sidebar/RoomOptionsMenu.svelte`                                      | Adds "Archive" and "Low priority" after "Favourite" (`src/lib/zobel/ChatInboxMenuItems.svelte`)                                                                                            |
+| `src/routes/(app)/+layout.svelte`                                                      | Syncs the archive and low priority (`chatInboxDocument`)                                                                                                                                   |
+| `src/lib/features/room/settings/RoomGeneralSettings.svelte`                            | A space's settings get the rows for read receipts by hand and link previews, for all its chats (`space`)                                                                                   |
+| `.github/workflows/zobel-release.yml`                                                  | Before the web app and Android are built, `scripts/zobel/check-update-notes.mjs` checks that the app's changelog starts with this release                                                  |
 
 ## Interface text
 

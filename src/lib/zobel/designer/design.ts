@@ -282,3 +282,56 @@ export function designOfTheme(css: string): Design | null {
     return null;
   }
 }
+
+/** A `:root` rule's selector, alone or with Sable's classes: `:root`, `:root.dark`, … */
+const ROOT_SELECTOR = /^\s*(?::root(?:\.[\w-]+|:not\([^()]*\))*\s*,?\s*)+$/;
+
+/**
+ * A design from any theme file, to go on editing it: one exported from the editor comes back
+ * whole; another theme gives its variables on `:root` as values set by hand, its own colours
+ * of accent, background and text as base, and the rest of its CSS as CSS of one's own.
+ * Rules inside `@media` and the like stay in that CSS as they are.
+ */
+export function designFromCss(css: string, name: string, kind: DesignKind): Design {
+  const own = designOfTheme(css);
+  if (own) return own;
+  const design = newDesign(kind, name);
+  const values: Record<string, string> = {};
+  const rest: string[] = [];
+  let depth = 0;
+  let start = 0;
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (let at = 0; at < text.length; at++) {
+    if (text[at] === '{') depth++;
+    if (text[at] !== '}' || --depth !== 0) continue;
+    const block = text.slice(start, at + 1);
+    start = at + 1;
+    const open = block.indexOf('{');
+    const selector = block.slice(0, open);
+    const body = block.slice(open + 1, -1);
+    if (!ROOT_SELECTOR.test(selector) || body.includes('{')) {
+      rest.push(block.trim());
+      continue;
+    }
+    const leftover: string[] = [];
+    for (const declaration of body.split(';')) {
+      const variable = /^\s*--([a-z0-9-]+)\s*:\s*([\s\S]+?)\s*$/i.exec(declaration);
+      if (variable && safeValue(variable[2])) values[variable[1].toLowerCase()] = variable[2];
+      else if (declaration.trim() !== '') leftover.push(declaration.trim());
+    }
+    if (leftover.length > 0) rest.push(`${selector.trim()} {\n  ${leftover.join(';\n  ')};\n}`);
+  }
+  const tail = text.slice(start).trim();
+  if (tail !== '') rest.push(tail);
+  const hex = (token: string): string | undefined =>
+    /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(values[token] ?? '') ? values[token] : undefined;
+  design.base = {
+    accent: hex('primary-main') ?? design.base.accent,
+    background: hex('bg-container') ?? design.base.background,
+    text: hex('bg-on-container') ?? design.base.text,
+  };
+  design.values = values;
+  const extra = rest.join('\n\n').trim();
+  if (extra !== '') design.css = extra;
+  return design;
+}

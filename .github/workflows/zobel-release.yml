@@ -129,7 +129,10 @@ jobs:
           path: ${{ runner.temp }}/release-notes
 
       - name: Put this release into the app's changelog
-        run: cp "$RUNNER_TEMP/release-notes/changelog.json" zobel/changelog.json
+        run: |
+          cp "$RUNNER_TEMP/release-notes/changelog.json" zobel/changelog.json
+          # The note after an update shows this release's entries: never build without them.
+          node scripts/zobel/check-update-notes.mjs "${VERSION:-$VITE_APP_VERSION}"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -247,7 +250,10 @@ jobs:
           path: ${{ runner.temp }}/release-notes
 
       - name: Put this release into the app's changelog
-        run: cp "$RUNNER_TEMP/release-notes/changelog.json" zobel/changelog.json
+        run: |
+          cp "$RUNNER_TEMP/release-notes/changelog.json" zobel/changelog.json
+          # The note after an update shows this release's entries: never build without them.
+          node scripts/zobel/check-update-notes.mjs "${VERSION:-$VITE_APP_VERSION}"
 
       # Sable's own setup: toolchain, dependencies and the web app in dist.
       - name: Set up and build the web app

@@ -3,14 +3,17 @@
  * on screen. With this on, the timeline keeps that receipt back and shows a "Seen" button
  * instead; the receipt goes out when the reader taps it.
  *
- * The preference `manualReadReceipts` is the default for every chat. A chat can be set
- * apart from it, and those choices are kept here and synced as their own account data.
+ * The preference `manualReadReceipts` is the default for every chat. A space can be set apart
+ * from it for all its chats, and a chat for itself; those choices are kept here, by room ID, and
+ * synced as their own account data.
  */
 import { SvelteMap } from 'svelte/reactivity';
 
 import { readJson, writeJson } from '#lib/platform/local-json.js';
 import type { SyncedDocument } from '#lib/settings/account-sync.svelte.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
+
+import { choiceOfSpaces } from './space-choices.svelte.js';
 
 const STORAGE_KEY = 'zobel-manual-read-receipts';
 const DOCUMENT_VERSION = 1;
@@ -44,9 +47,14 @@ export function setRoomManualReadReceipts(roomId: string, manual: boolean | null
   persist();
 }
 
+/** What a chat follows without a choice of its own: its space's, else the setting for all. */
+export function inheritedManualReadReceipts(roomId: string | null | undefined): boolean {
+  return choiceOfSpaces(roomId, roomManualReadReceipts) ?? preferences.manualReadReceipts;
+}
+
 /** Whether read receipts for this chat wait for the reader to tap "Seen". */
 export function usesManualReadReceipts(roomId: string | null | undefined): boolean {
-  return roomManualReadReceipts(roomId) ?? preferences.manualReadReceipts;
+  return roomManualReadReceipts(roomId) ?? inheritedManualReadReceipts(roomId);
 }
 
 function adoptRoomChoices(entries: [string, boolean][]): void {

@@ -10,6 +10,7 @@ import './sable-fixes.css';
 import { trackBridgeBots } from './bridge-bots.svelte.js';
 import { trackLastList } from './last-list.svelte.js';
 import { trackMotion } from './motion.svelte.js';
+import { provideRoomSpaces } from './space-choices.svelte.js';
 import { forgetKeptMessages } from './kept-messages.svelte.js';
 
 export type ChatLook = 'sable' | 'messenger';
@@ -86,6 +87,7 @@ export function chooseChatLook(look: string): void {
  */
 export function trackChatLook(): void {
   const roomList = useRoomList();
+  provideRoomSpaces(roomList.roomSpaces);
   trackMotion();
   trackBridgeBots();
   trackLastList();

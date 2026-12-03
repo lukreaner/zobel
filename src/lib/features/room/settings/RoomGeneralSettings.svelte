@@ -417,6 +417,9 @@
         <RoomPresenceSettings {room} {levels} {ownPowerLevel} />
         <RoomReadReceiptSetting {roomId} />
         <RoomLinkPreviewSetting {roomId} />
+      {:else}
+        <RoomReadReceiptSetting {roomId} space />
+        <RoomLinkPreviewSetting {roomId} space />
       {/if}
       <RoomPublishSettings {room} {levels} {ownPowerLevel} />
       <RoomSpacesSettings {room} {levels} {ownPowerLevel} />

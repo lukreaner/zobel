@@ -92,6 +92,8 @@
   import { bannerAway } from '#lib/zobel/banner-away.js';
   import { claimedRoomIds, markRoomsRead } from './nav-rooms.js';
   import { roomRow, type RoomNavRow } from './nav-rows.js';
+  import { sortIntoInbox } from '#lib/zobel/chat-inbox.svelte.js';
+  import ChatInboxSections from '#lib/zobel/ChatInboxSections.svelte';
   import { PeerProfiles } from './peer-profiles.svelte.js';
   import { VirtualWindow } from '#lib/ui/virtual-window.svelte.js';
   import { publishVisibleRoomOrder } from './visible-rooms.svelte.js';
@@ -405,7 +407,9 @@
   }
 
   let favourites = $derived(sectionRows(navSection?.favourites, false));
-  let rooms = $derived(sectionRows(navSection?.rooms, true));
+  // Zobel: archived chats and those of low priority go under the list (chat-inbox.svelte.ts).
+  let inbox = $derived(sortIntoInbox(sectionRows(navSection?.rooms, true)));
+  let rooms = $derived(inbox.main);
   let sectionRooms = $derived([...favourites, ...rooms]);
   let invites = $derived(
     listedRooms(navSection?.invites).filter(
@@ -1084,6 +1088,23 @@
           </div>
         {/if}
       </div>
+      {#snippet inboxHeading(
+        label: string,
+        closed: boolean,
+        controls: string,
+        onToggle: () => void
+      )}
+        <RoomListHeading {label} {closed} {controls} {onToggle} />
+      {/snippet}
+      <ChatInboxSections
+        low={inbox.low}
+        archive={inbox.archive}
+        row={navRoom}
+        heading={inboxHeading}
+        {collapsed}
+        rooms={listedRooms(navSection?.rooms)}
+        listId={roomListId}
+      />
     </div>
     {#if unspacedSection}<ReplacedRooms {collapsed} />{/if}
   </div>

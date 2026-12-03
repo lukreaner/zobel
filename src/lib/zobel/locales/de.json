@@ -11,6 +11,10 @@
     "roomReadReceiptsOff": "Aus",
     "roomLinkPreviewsTitle": "Link-Vorschauen",
     "roomLinkPreviewsHint": "Vorschaukarten für Links in diesem Chat, etwa Videos oder Artikel. Schalte sie aus, wo zum Beispiel Newsletter den Chat damit füllen. Gilt nur für dich und schaltet nur aus: Ob es Vorschauen überhaupt gibt, stellst du unter Medien ein. Einen einzelnen Thread schaltest du oben im Thread über das Link-Symbol. Wird auf deine anderen Geräte übertragen, wenn du deine Einstellungen zwischen Geräten synchronisierst.",
+    "spaceReadReceiptsTitle": "Chats im Space von Hand als gelesen markieren",
+    "spaceReadReceiptsHint": "Gilt für alle Chats dieses Space (auch in Unter-Spaces), die nichts Eigenes eingestellt haben – etwa aus mit einer Discord-Bridge, wo Lesebestätigungen niemand sieht. Gilt nur für dich.",
+    "spaceLinkPreviewsTitle": "Link-Vorschauen in den Chats des Space",
+    "spaceLinkPreviewsHint": "Schaltet die Vorschaukarten für alle Chats dieses Space aus oder an; ein Chat mit eigener Einstellung behält sie. Gilt nur für dich.",
     "threadLinkPreviewsOff": "Link-Vorschauen in diesem Thread ausschalten",
     "threadLinkPreviewsOn": "Link-Vorschauen in diesem Thread einschalten",
     "threadLinkPreviewsAreOff": "Keine Link-Vorschauen mehr in diesem Thread",
@@ -335,7 +339,13 @@
       "voiceKeepsPlaying": "Sprachnachrichten spielen weiter",
       "voiceKeepsPlayingHint": "Wechselst du den Chat, läuft die Sprachnachricht weiter, mit einer Leiste wie bei Anrufen zum Pausieren und Zurückspringen.",
       "voiceBubble": "Sprachnachrichten in Farbe",
-      "voiceBubbleHint": "Sprachnachrichten stehen nicht mehr auf Schwarz, sondern in einer eigenen Farbe, auf Wunsch in einer Blase."
+      "voiceBubbleHint": "Sprachnachrichten stehen nicht mehr auf Schwarz, sondern in einer eigenen Farbe, auf Wunsch in einer Blase.",
+      "chatInbox": "Archiv und niedrige Priorität",
+      "chatInboxHint": "Wie in Beeper: Chats lassen sich über ihr Menü archivieren (sie kommen mit der nächsten Nachricht zurück) oder nach unten in „Niedrige Priorität“ schieben.",
+      "spaceChoices": "Einstellungen für ganze Spaces",
+      "spaceChoicesHint": "„Von Hand als gelesen markieren“ und Link-Vorschauen lassen sich für alle Chats eines Space einstellen, etwa aus für eine Discord-Bridge.",
+      "designImport": "Design-Dateien im Editor öffnen",
+      "designImportHint": "Der Design-Editor lädt exportierte Designs und andere Themes, um daran weiterzuarbeiten."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -599,6 +609,9 @@
       "hidePreview": "Vorschau ausblenden",
       "palettes": "Starten mit",
       "palettesHint": "Eine Palette als Anfang; alles bleibt änderbar",
+      "importFile": "Aus Datei …",
+      "imported": "„{{name}}“ geladen",
+      "importFailed": "Die Datei ließ sich nicht als Theme lesen.",
       "palette": {
         "sable-light": "Sable hell",
         "sable-dark": "Sable dunkel",
@@ -655,6 +668,16 @@
         "secondary": "Nebensächliches",
         "disabled": "Deaktiviertes"
       }
+    },
+    "inbox": {
+      "lowPriority": "Niedrige Priorität · {{count}}",
+      "archive": "Archiv · {{count}}",
+      "archiveChat": "Archivieren",
+      "unarchive": "Aus dem Archiv holen",
+      "archived": "Archiviert. Mit der nächsten Nachricht kommt der Chat zurück.",
+      "undo": "Rückgängig",
+      "lowPriorityChat": "Niedrige Priorität",
+      "normalPriority": "Normale Priorität"
     }
   }
 }

@@ -11,6 +11,10 @@
     "roomReadReceiptsOff": "Off",
     "roomLinkPreviewsTitle": "Link previews",
     "roomLinkPreviewsHint": "Cards for links in this chat, such as videos or articles. Switch them off where, say, newsletters fill the chat with them. Only for you, and only switches previews off: whether they are shown at all is set under Media. A single thread has a link button of its own at its top. Reaches your other devices when “Sync settings across devices” is on.",
+    "spaceReadReceiptsTitle": "Mark the space’s chats as read by hand",
+    "spaceReadReceiptsHint": "For every chat of this space (also in its subspaces) that has no choice of its own – off, say, for a Discord bridge, where nobody sees read receipts. Only for you.",
+    "spaceLinkPreviewsTitle": "Link previews in the space’s chats",
+    "spaceLinkPreviewsHint": "Switches the preview cards off or on for every chat of this space; a chat with a choice of its own keeps it. Only for you.",
     "threadLinkPreviewsOff": "Turn link previews off in this thread",
     "threadLinkPreviewsOn": "Turn link previews on in this thread",
     "threadLinkPreviewsAreOff": "No more link previews in this thread",
@@ -335,7 +339,13 @@
       "voiceKeepsPlaying": "Voice messages play on",
       "voiceKeepsPlayingHint": "Open another chat and the voice message keeps playing, with a bar like a call's to pause it or go back.",
       "voiceBubble": "Voice messages in colour",
-      "voiceBubbleHint": "Voice messages no longer sit on black but in a colour of their own, in a bubble if you like."
+      "voiceBubbleHint": "Voice messages no longer sit on black but in a colour of their own, in a bubble if you like.",
+      "chatInbox": "Archive and low priority",
+      "chatInboxHint": "As in Beeper: a chat can be archived from its menu (it comes back with its next message) or moved down into “Low priority”.",
+      "spaceChoices": "Choices for whole spaces",
+      "spaceChoicesHint": "“Mark chats as read by hand” and link previews can be set for every chat of a space, off for a Discord bridge, say.",
+      "designImport": "Open design files in the editor",
+      "designImportHint": "The design editor loads exported designs and other themes to go on with them."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -599,6 +609,9 @@
       "hidePreview": "Hide preview",
       "palettes": "Start from",
       "palettesHint": "A palette to begin with; everything stays changeable",
+      "importFile": "From a file …",
+      "imported": "“{{name}}” loaded",
+      "importFailed": "The file could not be read as a theme.",
       "palette": {
         "sable-light": "Sable light",
         "sable-dark": "Sable dark",
@@ -655,6 +668,16 @@
         "secondary": "secondary",
         "disabled": "disabled"
       }
+    },
+    "inbox": {
+      "lowPriority": "Low priority · {{count}}",
+      "archive": "Archive · {{count}}",
+      "archiveChat": "Archive",
+      "unarchive": "Take out of the archive",
+      "archived": "Archived. The chat comes back with its next message.",
+      "undo": "Undo",
+      "lowPriorityChat": "Low priority",
+      "normalPriority": "Normal priority"
     }
   }
 }

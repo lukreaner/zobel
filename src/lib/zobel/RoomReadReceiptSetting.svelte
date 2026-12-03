@@ -1,11 +1,14 @@
-<!-- The row in a chat's settings that sets it apart from "Mark chats as read by hand". -->
+<!--
+  The row in a chat's settings that sets it apart from "Mark chats as read by hand", and in a
+  space's settings the same for all its chats (`space`).
+-->
 <script lang="ts">
   import { i18n } from '#lib/i18n.js';
-  import { preferences } from '#lib/settings/preferences.svelte.js';
   import Select from '#lib/ui/primitives/Select.svelte';
   import SettingsRow from '#lib/ui/primitives/SettingsRow.svelte';
 
   import {
+    inheritedManualReadReceipts,
     roomManualReadReceipts,
     setRoomManualReadReceipts,
   } from './manual-read-receipts.svelte.js';
@@ -16,9 +19,11 @@
 
   interface Props {
     roomId: string | null;
+    /** In a space's settings: the choice for all its chats. */
+    space?: boolean;
   }
 
-  let { roomId }: Props = $props();
+  let { roomId, space = false }: Props = $props();
 
   let choice = $derived(roomManualReadReceipts(roomId));
   let value = $derived(choice === null ? DEFAULT : choice ? ON : OFF);
@@ -27,7 +32,9 @@
       value: DEFAULT,
       label: i18n.t('room.appearanceIconDefault', {
         mode: i18n.t(
-          preferences.manualReadReceipts ? 'zobel.roomReadReceiptsOn' : 'zobel.roomReadReceiptsOff'
+          inheritedManualReadReceipts(roomId)
+            ? 'zobel.roomReadReceiptsOn'
+            : 'zobel.roomReadReceiptsOff'
         ),
       }),
     },
@@ -41,12 +48,12 @@
 </script>
 
 <SettingsRow
-  title={i18n.t('zobel.roomReadReceiptsTitle')}
-  description={i18n.t('zobel.roomReadReceiptsHint')}
+  title={i18n.t(space ? 'zobel.spaceReadReceiptsTitle' : 'zobel.roomReadReceiptsTitle')}
+  description={i18n.t(space ? 'zobel.spaceReadReceiptsHint' : 'zobel.roomReadReceiptsHint')}
 >
   <Select
     {value}
-    aria-label={i18n.t('zobel.roomReadReceiptsTitle')}
+    aria-label={i18n.t(space ? 'zobel.spaceReadReceiptsTitle' : 'zobel.roomReadReceiptsTitle')}
     items={options}
     onValueChange={select}
   />

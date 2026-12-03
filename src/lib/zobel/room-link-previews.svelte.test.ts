@@ -10,6 +10,7 @@ import {
   threadHasOwnLinkPreviewChoice,
   threadShowsLinkPreviews,
 } from './room-link-previews.svelte.js';
+import { provideRoomSpaces } from './space-choices.svelte.js';
 
 const ROOM = '!newsletters:example.org';
 const OTHER = '!friends:example.org';
@@ -34,9 +35,10 @@ describe('chats with link previews switched off', () => {
     expect(roomShowsLinkPreviews(undefined)).toBe(true);
   });
 
-  test('only chats switched off are read back', () => {
+  test('only choices of on or off are read back', () => {
     expect(parseRoomChoices({ [ROOM]: false, [OTHER]: true, broken: 'no' })).toEqual([
       [ROOM, false],
+      [OTHER, true],
     ]);
     expect(parseRoomChoices(null)).toEqual([]);
     expect(parseRoomChoices([ROOM])).toEqual([]);
@@ -118,5 +120,42 @@ describe('threads with a choice of their own', () => {
       parseThreadChoices({ [ROOM]: { [ROOT]: false, broken: 'no' }, other: 'x', list: [] })
     ).toEqual([[`${ROOM} ${ROOT}`, false]]);
     expect(parseThreadChoices(null)).toEqual([]);
+  });
+});
+
+describe('spaces with a choice for their chats', () => {
+  const SPACE = '!discord:example.org';
+  const CHAT = '!general:example.org';
+
+  afterEach(() => {
+    setRoomShowsLinkPreviews(CHAT, true);
+    setRoomShowsLinkPreviews(SPACE, true);
+    provideRoomSpaces(() => undefined);
+  });
+
+  test('a chat follows its space until it has a choice of its own', () => {
+    provideRoomSpaces((roomId) =>
+      roomId === CHAT
+        ? {
+            room_id: CHAT,
+            joined: true,
+            levels: [[SPACE]],
+            root_name: null,
+            parent: null,
+            containing: [SPACE],
+            descendants: [],
+          }
+        : undefined
+    );
+    setRoomShowsLinkPreviews(SPACE, false);
+    expect(roomShowsLinkPreviews(CHAT)).toBe(false);
+
+    setRoomShowsLinkPreviews(CHAT, true);
+    expect(roomShowsLinkPreviews(CHAT)).toBe(true);
+
+    // Back to what the space says: no choice of its own any more.
+    setRoomShowsLinkPreviews(CHAT, false);
+    setRoomShowsLinkPreviews(SPACE, true);
+    expect(roomShowsLinkPreviews(CHAT)).toBe(true);
   });
 });

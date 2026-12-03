@@ -42,6 +42,7 @@
   import ActionMenuItem from '#lib/ui/primitives/ActionMenuItem.svelte';
   import ActionMenuSub from '#lib/ui/primitives/ActionMenuSub.svelte';
   import ActionMenuSeparator from '#lib/ui/primitives/ActionMenuSeparator.svelte';
+  import ChatInboxMenuItems from '#lib/zobel/ChatInboxMenuItems.svelte';
   import { untrack } from 'svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
@@ -327,6 +328,9 @@
       <StarIcon weight={favourite ? 'fill' : 'regular'} />
       {i18n.t('room.menuFavourite')}
     </ActionMenuItem>
+    {#if room.room_kind !== 'space'}
+      <ChatInboxMenuItems {room} />
+    {/if}
     <ActionMenuSub label={i18n.t('room.menuUnreadDot')} class="room-options-menu">
       {#snippet trigger()}
         <EyeSlashIcon />

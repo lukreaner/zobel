@@ -4,6 +4,7 @@ import {
   compileDesign,
   contrast,
   derived,
+  designFromCss,
   designOfTheme,
   newDesign,
   readableOn,
@@ -82,5 +83,39 @@ describe('a design from the editor', () => {
   test('a theme of someone else is no design', () => {
     expect(designOfTheme('/* @sable-theme\nname: X\n*/ :root { --primary-main: red; }')).toBeNull();
     expect(designOfTheme('/* @sable-theme\nzobel-design: !!!\n*/')).toBeNull();
+  });
+});
+
+describe('a theme file brought into the editor', () => {
+  test('a design exported from the editor comes back whole', () => {
+    const design = { ...newDesign('dark', 'Night'), values: { 'zobel-bubble-own': '#112233' } };
+    expect(designFromCss(compileDesign(design), 'file', 'light')).toMatchObject({
+      name: 'Night',
+      kind: 'dark',
+      values: { 'zobel-bubble-own': '#112233' },
+    });
+  });
+
+  test('another theme gives its variables, base colours and the rest of its CSS', () => {
+    const css = `/* @sable-theme
+name: Win95
+kind: dark
+*/
+:root, :root.dark {
+  --primary-main: #000080;
+  --bg-container: #c0c0c0;
+  --bg-on-container: #000;
+  --font-family: 'W95FA', monospace;
+  color-scheme: light;
+}
+@media (width > 40rem) { :root { --radius: 0; } }
+.button { border: 2px outset; }`;
+    const design = designFromCss(css, 'Win95', 'dark');
+    expect(design.kind).toBe('dark');
+    expect(design.base).toEqual({ accent: '#000080', background: '#c0c0c0', text: '#000' });
+    expect(design.values['font-family']).toBe("'W95FA', monospace");
+    expect(design.css).toContain('color-scheme: light');
+    expect(design.css).toContain('@media (width > 40rem) { :root { --radius: 0; } }');
+    expect(design.css).toContain('.button { border: 2px outset; }');
   });
 });
