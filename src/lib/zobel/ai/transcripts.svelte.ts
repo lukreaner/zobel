@@ -122,6 +122,11 @@ type Job = {
 const jobs = new SvelteMap<string, Job>();
 const failures = new SvelteMap<string, TranscriptionError>();
 
+/** Whether any voice message is being transcribed right now. */
+export function transcribing(): boolean {
+  return jobs.size > 0;
+}
+
 export function jobOf(eventId: string): Job | undefined {
   return jobs.get(eventId);
 }

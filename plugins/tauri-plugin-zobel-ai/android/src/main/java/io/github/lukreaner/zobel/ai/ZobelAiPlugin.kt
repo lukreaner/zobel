@@ -16,6 +16,9 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import android.util.Base64
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
@@ -47,6 +50,18 @@ class TranscribeArgs {
 
 private const val SAMPLE_RATE = 16_000
 private const val BYTES_PER_SECOND = SAMPLE_RATE * 2
+
+/** Linux's `fcntl` command for a pipe's size, which `OsConstants` does not name. */
+private const val F_SETPIPE_SZ = 1031
+
+/** The pipe's size: how much the next run may repeat (a page, an eighth of a second). */
+private const val PIPE_SLACK = 4096
+
+/** What is written to the pipe at once, a tenth of a second. */
+private const val CHUNK = BYTES_PER_SECOND / 10
+
+/** Runs of the recognizer for one message at most, should one keep ending early. */
+private const val MAX_RUNS = 30
 
 /**
  * The speech recognition Android itself offers (Zobel's "system" option, docs/zobel.md "AI").
@@ -233,56 +248,83 @@ class ZobelAiPlugin(private val activity: Activity) : Plugin(activity) {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun transcribe(language: String, pcm: ByteArray, invoke: Invoke) {
         session?.fail("Another voice message took over", "cancelled")
-        val pipe = try {
-            ParcelFileDescriptor.createPipe()
-        } catch (error: IOException) {
-            invoke.reject("No pipe for the audio", "internal", error)
-            return
-        }
-        val (read, write) = pipe
-        val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
-        val current = Session(recognizer, invoke)
+        val current = Session(language, pcm, invoke)
         session = current
-        recognizer.setRecognitionListener(current)
-        val intent = intent(language).apply {
-            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, read)
-            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
-            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, SAMPLE_RATE)
-            // One session over the whole message: results come in segments and the session
-            // ends when the audio does, not at the first pause.
-            putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
-            putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-        }
-        recognizer.startListening(intent)
-        // The recognizer holds its own copy of the read end now.
-        read.close()
-        thread(name = "zobel-ai-audio", isDaemon = true) {
-            try {
-                ParcelFileDescriptor.AutoCloseOutputStream(write).use { it.write(pcm) }
-            } catch (_: IOException) {
-                // The recognizer stopped reading: it reports why through the listener.
-            }
-        }
+        current.start(0)
         // A recognizer that never answers must not hold the voice message forever.
         val seconds = pcm.size / BYTES_PER_SECOND
         main.postDelayed(current.timeout, (seconds * 3L + 30L) * 1000L)
     }
 
+    /**
+     * One voice message, in one or more runs of the recognizer. A run is meant to last the whole
+     * message (`EXTRA_SEGMENTED_SESSION`), but recognizers that do not keep to it, and one that
+     * loses the audio focus to a player, end at a pause. Then the next run starts where the
+     * recognizer stopped reading, so the transcript does not stop in the middle.
+     */
     private inner class Session(
-        private val recognizer: SpeechRecognizer,
+        private val language: String,
+        private val pcm: ByteArray,
         private val invoke: Invoke,
-    ) : RecognitionListener {
+    ) {
         private val segments = mutableListOf<String>()
         private var finished = false
+        private var run: Run? = null
+        private var runs = 0
         val timeout = Runnable { fail("The speech recognizer did not answer", "timeout") }
 
-        private fun end() {
-            finished = true
-            main.removeCallbacks(timeout)
-            if (session === this) session = null
-            recognizer.destroy()
+        fun start(from: Int) {
+            runs += 1
+            val pipe = try {
+                ParcelFileDescriptor.createPipe()
+            } catch (error: IOException) {
+                if (segments.isEmpty()) fail("No pipe for the audio", "internal") else succeed()
+                return
+            }
+            val (read, write) = pipe
+            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
+            val next = Run(this, recognizer, write, from)
+            run = next
+            recognizer.setRecognitionListener(next)
+            recognizer.startListening(
+                intent(language).apply {
+                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, read)
+                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, SAMPLE_RATE)
+                    // One session over the whole message: results come in segments and the
+                    // session ends when the audio does, not at the first pause.
+                    putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+                    putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                },
+            )
+            // The recognizer holds its own copy of the read end now.
+            read.close()
+            next.feed(pcm)
+        }
+
+        fun take(results: Bundle?) {
+            results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                ?.firstOrNull()
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { segments.add(it) }
+        }
+
+        /** A run ended without an error: go on with what it did not read, or finish. */
+        fun ended(ended: Run) {
+            if (finished || ended !== run) return
+            ended.close()
+            thread(name = "zobel-ai-rest", isDaemon = true) {
+                val readUpTo = ended.readUpTo()
+                main.post {
+                    if (finished || ended !== run) return@post
+                    val rest = pcm.size - readUpTo
+                    val moved = readUpTo > ended.from + PIPE_SLACK
+                    if (rest >= BYTES_PER_SECOND && moved && runs < MAX_RUNS) start(readUpTo) else succeed()
+                }
+            }
         }
 
         fun succeed() {
@@ -293,39 +335,101 @@ class ZobelAiPlugin(private val activity: Activity) : Plugin(activity) {
 
         fun fail(message: String, code: String) {
             if (finished) return
-            recognizer.cancel()
+            run?.recognizer?.cancel()
             end()
             invoke.reject(message, code)
         }
 
-        private fun take(results: Bundle?) {
-            results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                ?.firstOrNull()
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.let { segments.add(it) }
+        private fun end() {
+            finished = true
+            main.removeCallbacks(timeout)
+            if (session === this) session = null
+            run?.close()
+        }
+    }
+
+    /** One run of the recognizer over the message from `from`, fed through a pipe. */
+    private inner class Run(
+        private val owner: Session,
+        val recognizer: SpeechRecognizer,
+        private val write: ParcelFileDescriptor,
+        val from: Int,
+    ) : RecognitionListener {
+        @Volatile private var stopped = false
+        @Volatile private var written = from
+        private var writer: Thread? = null
+        private var closed = false
+
+        /**
+         * Writes the audio without blocking, into a pipe kept small, so that what was written is
+         * at most `PIPE_SLACK` ahead of what the recognizer read, and a run that ends can tell.
+         */
+        fun feed(pcm: ByteArray) {
+            val fd = write.fileDescriptor
+            try {
+                Os.fcntlInt(fd, F_SETPIPE_SZ, PIPE_SLACK)
+            } catch (_: ErrnoException) {
+                // The default pipe holds more; the next run then repeats a little more.
+            }
+            try {
+                Os.fcntlInt(fd, OsConstants.F_SETFL, OsConstants.O_NONBLOCK)
+            } catch (_: ErrnoException) {
+                // Blocking writes still work; stopping only waits for the recognizer to let go.
+            }
+            writer = thread(name = "zobel-ai-audio", isDaemon = true) {
+                var offset = from
+                while (offset < pcm.size && !stopped) {
+                    try {
+                        offset += Os.write(fd, pcm, offset, minOf(CHUNK, pcm.size - offset))
+                        written = offset
+                    } catch (error: ErrnoException) {
+                        if (error.errno != OsConstants.EAGAIN) break
+                        Thread.sleep(10)
+                    } catch (_: IOException) {
+                        break
+                    }
+                }
+                try {
+                    write.close()
+                } catch (_: IOException) {
+                }
+            }
         }
 
-        override fun onSegmentResults(segmentResults: Bundle) = take(segmentResults)
+        /** How far the recognizer read, once the writer has stopped: no further than written. */
+        fun readUpTo(): Int {
+            stopped = true
+            writer?.join(2_000)
+            return maxOf(from, written - PIPE_SLACK)
+        }
 
-        override fun onEndOfSegmentedSession() = succeed()
+        fun close() {
+            if (closed) return
+            closed = true
+            stopped = true
+            recognizer.destroy()
+        }
+
+        override fun onSegmentResults(segmentResults: Bundle) = owner.take(segmentResults)
+
+        override fun onEndOfSegmentedSession() = owner.ended(this)
 
         override fun onResults(results: Bundle?) {
-            take(results)
-            succeed()
+            owner.take(results)
+            owner.ended(this)
         }
 
         override fun onError(error: Int) {
             when (error) {
-                // Silence, or the end of the audio after the last words.
-                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> succeed()
+                // Silence, or a pause: the run is over, perhaps before the message is.
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> owner.ended(this)
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                    fail("The speech recognizer needs the microphone permission", "permission")
+                    owner.fail("The speech recognizer needs the microphone permission", "permission")
                 SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
-                    fail("The language is not installed for speech recognition", "language")
+                    owner.fail("The language is not installed for speech recognition", "language")
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
-                    fail("The speech recognizer is busy", "busy")
-                else -> fail("The speech recognizer failed ($error)", "recognizer")
+                    owner.fail("The speech recognizer is busy", "busy")
+                else -> owner.fail("The speech recognizer failed ($error)", "recognizer")
             }
         }
 
