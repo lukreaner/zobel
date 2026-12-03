@@ -1,11 +1,14 @@
 import { readFile } from 'node:fs/promises';
 
+import { registerUser } from './fixtures/continuwuity';
+import { LOGIN_PASSWORD } from './fixtures/loginAccount';
+import { MatrixAdmin } from './fixtures/matrix';
 import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
- * The messenger look's bubbles: a tail on the side of the one who wrote, and messages of emoji
- * alone and files with or without a bubble (Appearance → Look).
+ * The messenger look's bubbles: a tail on the side of the one who wrote, messages of emoji alone
+ * and files with or without a bubble (Appearance → Look), and readers' faces at the bubble.
  */
 test.use({
   storageState: SIGNED_OUT,
@@ -80,4 +83,41 @@ test('tails point to the writer; emoji and files can go without a bubble', async
   expect(await emoji.evaluate((bubble) => getComputedStyle(bubble, '::after').content)).toBe(
     'none'
   );
+});
+
+test('the faces of who has read a message sit at its bubble', async ({
+  page,
+  homeserver,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await me.createRoom({ name: 'Gruppe' });
+  const readers: MatrixAdmin[] = [];
+  for (const name of ['mira', 'tom']) {
+    const account = await registerUser(
+      homeserver.baseUrl,
+      `${name}-${String(Date.now())}`,
+      LOGIN_PASSWORD
+    );
+    const reader = new MatrixAdmin(homeserver.baseUrl, account.accessToken, account.userId);
+    await me.invite(roomId, reader.userId);
+    await reader.join(roomId);
+    readers.push(reader);
+  }
+  const [mira, tom] = readers as [MatrixAdmin, MatrixAdmin];
+  const read = await mira.sendMessage(roomId, 'Super, dann bis später');
+  await tom.request(
+    'POST',
+    `client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(read)}`,
+    {}
+  );
+  await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
+  const message = page.locator('.message').filter({ hasText: 'Super, dann bis später' });
+  const faces = message.locator('.receipt-slot');
+  await expect(faces).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  const bubble = await message.locator('.formatted-body').boundingBox();
+  const stack = await faces.boundingBox();
+  if (!bubble || !stack) throw new Error('no bubble or faces');
+  // Under the bubble's end, not across the screen at the far edge.
+  expect(Math.abs(stack.x + stack.width - (bubble.x + bubble.width))).toBeLessThan(24);
 });

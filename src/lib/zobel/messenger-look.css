@@ -490,6 +490,50 @@ html[data-zobel-look='messenger'] .composer {
   border-radius: calc(var(--zobel-bubble-radius) + var(--space-100));
 }
 
+/* ── Who has read a message ───────────────────────────────────────────────────────────── */
+
+/*
+ * Sable lets the line of a message that holds its readers' faces span the whole width beside
+ * other people's bubbles, with the faces at its far end, across the screen from the bubble.
+ * Here the line is as wide as the bubble, so the faces sit right under its end; the bubble keeps
+ * the width of its text. Beside reactions the faces follow them instead of the far end.
+ */
+html[data-zobel-look='messenger']
+  .message.layout-bubble:not(.own.align-own)
+  .has-receipts:not(.content-bubble) {
+  align-self: flex-start;
+  max-width: min(50rem, 85%);
+  width: fit-content;
+}
+
+html[data-zobel-look='messenger']
+  .message.layout-bubble:not(.own.align-own)
+  .has-receipts:not(.content-bubble)
+  > .formatted-body {
+  width: fit-content;
+}
+
+html[data-zobel-look='messenger']
+  .message.layout-bubble:not(.own.align-own)
+  .message-main
+  > .receipt-slot {
+  align-self: flex-start;
+}
+
+/* The faces take no width of their own: the bubble's sets it, and more faces than fit run on
+   past its end rather than back over the sender's picture. */
+html[data-zobel-look='messenger']
+  .message.layout-bubble:not(.own.align-own)
+  .has-receipts:not(.content-bubble)
+  > .receipt-slot {
+  contain: inline-size;
+  justify-content: safe flex-end;
+}
+
+html[data-zobel-look='messenger'] .message.layout-bubble:not(.own.align-own) .reaction-row {
+  justify-content: flex-start;
+}
+
 /* ── Room between the messages ─────────────────────────────────────────────────────────── */
 
 /*
