@@ -15,6 +15,7 @@ import { matchesAppLayout } from '#lib/ui/app-layout.svelte.js';
 import { focusRegion } from '#lib/ui/shortcuts/focus-regions.js';
 import { chatDrawn } from '#lib/zobel/chat-drawn.js';
 import { focusComposerOnOpen } from '#lib/zobel/composer-focus.js';
+import { leaveChatSliding } from '#lib/zobel/drawer-motion.js';
 
 let enteredFrom: string | null = null;
 
@@ -54,6 +55,8 @@ export function backToRoomList(): void {
     void leaveRoomView();
     return;
   }
+  // Zobel: the list slides in first, then the app goes back (drawer-motion.ts).
+  if (leaveChatSliding(() => setMobileDrawerOpen(true))) return;
   setMobileDrawerOpen(true);
 }
 

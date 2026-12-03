@@ -1,8 +1,9 @@
+import { page } from '$app/state';
 import { tick } from 'svelte';
 
 import { afterNextPaint } from '#lib/ui/after-paint.js';
 
-import { slideToList } from '../drawer-motion.js';
+import { leaveChatSliding, slideToList } from '../drawer-motion.js';
 
 import { motionOn } from './on.js';
 import { hasLeft } from './push-motion.js';
@@ -249,7 +250,20 @@ const FLICK = { px: 12, ms: 24 };
  * only lets it slide away for its own arrow and a swipe. Here it gets the shortest of swipes,
  * and leaves the way it does for a finger. True if it did, so that `back` is not needed.
  */
+/**
+ * Whether going back from here shows the list under the chat: the chat was opened over it
+ * (Sable's `mobileDrawerBack`, see `setMobileDrawerOpen` in room-navigation.ts).
+ */
+function backLeadsToList(): boolean {
+  if (typeof document === 'undefined') return false;
+  if (!document.querySelector('.drawer-viewport > .drawer-track:not(.open)')) return false;
+  const state = page.state as { mobileDrawer?: string; mobileDrawerBack?: boolean };
+  return state.mobileDrawerBack === true && state.mobileDrawer !== 'open';
+}
+
 function leaveUnannounced(back: () => void): boolean {
+  // A "back" without a gesture from a chat over the list: the list slides in first.
+  if (backLeadsToList() && leaveChatSliding(back)) return true;
   if (!motionOn() || typeof Touch !== 'function' || typeof TouchEvent !== 'function') return false;
   const target = document.querySelector<HTMLElement>(
     '.dialog-content-settings[data-state="open"] .settings-shell.paged .settings-content'
@@ -323,20 +337,24 @@ export function endBackGesture(back: () => void): boolean {
   told('end');
   if (!current) return leaveUnannounced(back);
   if (current.target.matches('.drawer-viewport')) {
+    let slid: Promise<void> | null = null;
     const track = current.target.querySelector<HTMLElement>(':scope > .drawer-track');
     if (track) {
       const left = current.target.clientWidth - Math.abs(current.x - current.startX);
       const plan = springPlan(SPRINGS.surface, Math.max(left, 1), current.velocity);
       // Twice the spring's pace: a gesture the system has already taken for "back" is done,
       // and the chat leaving at the spring's own pace felt slow after it.
-      slideToList(track, {
+      slid = slideToList(track, {
         durationMs: Math.round(plan.durationMs / BACK_PACE),
         easing: plan.easing,
       });
       told('slide');
     }
-    // Going back is work for the page; the frame that starts the slide is drawn first.
-    afterNextPaint(back);
+    // Going back is work for the page, which stopped the slide halfway on a slow phone when it
+    // ran at the same time: it waits for the list to have arrived (`slideToList`). Where nothing
+    // slides, the frame that ends the gesture is drawn first.
+    if (slid) void slid.then(back);
+    else afterNextPaint(back);
     void settled(LIST_SHOWN_MS).then(() => {
       send('touchcancel', current);
     });
