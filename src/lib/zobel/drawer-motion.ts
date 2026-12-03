@@ -10,6 +10,8 @@ import { springPlan, SPRINGS } from './motion/spring.js';
 export interface Settle {
   durationMs: number;
   easing: string;
+  /** Whether the strip ends on the list; set by `settleAfterRelease`. */
+  showsList?: boolean;
 }
 
 /**
@@ -30,7 +32,7 @@ export function settleAfterRelease(
   const showsList = Math.abs(velocity) > VELOCITY_THRESHOLD ? towardList > 0 : progress < 0.5;
   const remaining = (showsList ? progress : 1 - progress) * width;
   const plan = springPlan(SPRINGS.surface, remaining, showsList ? towardList : -towardList);
-  return { durationMs: plan.durationMs, easing: plan.easing };
+  return { durationMs: plan.durationMs, easing: plan.easing, showsList };
 }
 
 /** The strip's offset in pixels while a finger holds it, which Sable writes as `translate3d`. */
@@ -144,6 +146,23 @@ export function watchDrawer(): () => void {
     const { sign, width } = drags.get(track) ?? measureDrag(track);
     const velocity = event.type === 'touchcancel' ? 0 : speedOf(samples);
     const settle = settleAfterRelease(offset, width, velocity, sign);
+    // A swipe from the chat to the list: the list slides in first, and the app goes back once it
+    // has arrived (`slideToList`). Sable's own end of the swipe would go back at once, which on
+    // a slow phone stopped the slide halfway, so it does not get this touchend.
+    if (
+      event.type === 'touchend' &&
+      settle.showsList === true &&
+      !track.classList.contains('open') &&
+      motionOn()
+    ) {
+      const slid = slideToList(track, settle);
+      const viewport = track.parentElement;
+      if (slid && viewport) {
+        event.stopPropagation();
+        void slid.then(() => openListAfterSwipe(track, viewport));
+        return;
+      }
+    }
     track.style.setProperty('--zobel-slide-ms', `${String(settle.durationMs)}ms`);
     track.style.setProperty('--zobel-slide-ease', settle.easing);
     clearTimeout(forget);
@@ -241,6 +260,38 @@ export function slideToList(track: HTMLElement, settle: Settle): Promise<void> |
     },
     () => {}
   );
+}
+
+/** Resolves once Sable shows the list (`.open`), or after `waitMs` at the latest. */
+function whenOpen(track: HTMLElement, waitMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (track.classList.contains('open')) {
+      resolve();
+      return;
+    }
+    const done = (): void => {
+      watch.disconnect();
+      clearTimeout(timer);
+      resolve();
+    };
+    const watch = new MutationObserver(() => {
+      if (track.classList.contains('open')) done();
+    });
+    watch.observe(track, { attributes: true, attributeFilter: ['class'] });
+    const timer = setTimeout(done, waitMs);
+  });
+}
+
+/**
+ * What Sable does at the end of a swipe to the list, after the slide: it opens the list, and the
+ * swipe it still follows is cancelled, so that it lets go of the strip where it already is.
+ */
+async function openListAfterSwipe(track: HTMLElement, viewport: HTMLElement): Promise<void> {
+  // Loaded here: room-navigation.ts itself uses this module.
+  const { setMobileDrawerOpen } = await import('#lib/features/room/room-navigation.js');
+  setMobileDrawerOpen(true);
+  await whenOpen(track, LONGEST_WAIT_MS);
+  viewport.dispatchEvent(new TouchEvent('touchcancel', { bubbles: true, cancelable: true }));
 }
 
 /**
