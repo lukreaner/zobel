@@ -1,5 +1,27 @@
 # Zobel Changelog
 
+## 0.26.0 (2026-12-03)
+
+### Features
+
+* Forwarding a message to a chat bridged from WhatsApp, Signal, Discord or another network sends it as it was written, without Matrix's bold "Forwarded from @…" line and the quote around it, which the other apps showed as they were. Matrix apps still show it as forwarded. Settings → Composer → "Clean forwards to bridged chats" (on by default).
+* Archive and low priority for chats, as in Beeper: a chat's menu archives it (it comes back with its next message) or moves it into "Low priority" under the other chats.
+* The design editor opens design files ("From a file …" under "Start from"): one exported from the editor comes back whole, another theme as far as its colours and variables go, with the rest kept as CSS of your own.
+* Frosted glass (Appearance → Look): the header of a chat on a phone, the message field, menus, sheets and floating buttons turn translucent, with the messages scrolling on beneath them. "Everywhere" also makes the bubbles glass and puts a soft gradient in the theme's colours behind chats without a background picture. Blur and how much colour the glass keeps can be tuned in the design editor.
+* A space's settings set "Mark chats as read by hand" and link previews for all its chats, which a chat can still set apart for itself – off for every chat of a Discord bridge, say.
+* Link previews can be turned off (or on) for a single thread, with the link button in the thread's header, whatever its chat does.
+* Voice messages no longer sit on an almost black card but in the colour of the bubbles (design editor: "Voice messages"), and "Voice messages in a bubble" puts them in a bubble like a text. "Speech bubbles with a tail" (Appearance → Look) gives every bubble, or only the last of each person's run, a tail towards them.
+* A voice message goes on playing when you open another chat, also on the desktop and the web. A bar like the one of a running call (at the foot of the chat list, and on a phone at the top of other chats) pauses it, changes the speed, stops it or takes you back. Settings → Media → "Keep voice messages playing".
+
+### Fixes
+
+* The design editor opens as a page of its own over the whole window. Its picture shows the design, and "Show it on the whole app" the app as well; it no longer changed the whole app while it opened (which turned the text wide on Android) or left the settings pushed aside and black after closing.
+* The note after an update now comes with every update and lists what changed, not only when an update brings new settings; Sable's changes are counted, with a link to the whole changelog.
+* The note after an update can no longer miss what a release brings: a release is only built when the app's changelog in it starts with that release.
+* A voice message, picture or video that mentions you has the ring round the player or picture itself, not round an empty bubble with the transcript inside it, and the transcript of a voice message stays under the player when captions are set to show above or beside.
+
+Based on Sable 26.12.1.
+
 ## 0.25.0 (2026-12-03)
 
 ### Features
