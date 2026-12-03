@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.24.1 (2026-12-03)
+
+### Fixes
+
+* Leaving a chat on a phone no longer stops halfway: the list slides in first, and only then does the app take the chat down. This holds for the back arrow, the back gesture and a back the phone reports without a gesture.
+
+Based on Sable 26.12.1.
+
 ## 0.24.0 (2026-12-03)
 
 ### Features

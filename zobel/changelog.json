@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.24.1",
+    "date": "2026-12-03",
+    "sable": {
+      "version": "26.12.1",
+      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "Leaving a chat on a phone no longer stops halfway: the list slides in first, and only then does the app take the chat down. This holds for the back arrow, the back gesture and a back the phone reports without a gesture."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.24.0",
     "date": "2026-12-03",
     "sable": {
@@ -301,31 +318,6 @@
         "title": "Features",
         "items": [
           "Settings → \"New in Zobel\" lists everything Zobel adds to Sable, with links that jump straight to each setting. After the first start a short setup lets you pick the look, the motion and Zobel's options for chats; it can be opened again from that page."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.14.0",
-    "date": "2026-11-30",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "919b627502b24332e0e3326e41df1c081533f799"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "Zobel now starts out in its messenger look, with the menu of lists floating at the bottom, messages in bubbles and the last message under each chat. Anything you chose stays as it is, and Settings → Appearance → Look → \"Sable\" switches back."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "On an unfolded phone the page no longer slides up and back after the keyboard has come up, and the message field no longer rises past the keyboard and drops back.",
-          "A tap on a notification opens the chat in the list you read in, such as \"Home\", instead of switching to \"Direct messages\" for a chat with one person.",
-          "A chat no longer gives and springs back when the arrow down to the newest message takes it there."
         ]
       }
     ],
