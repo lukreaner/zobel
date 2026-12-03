@@ -198,15 +198,16 @@ test('a drag tells the stylesheet how far it is and how to finish', async ({
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const finish = await page.evaluate(() => {
     const track = document.querySelector<HTMLElement>('.drawer-track');
-    return {
-      duration: track?.style.getPropertyValue('--zobel-slide-ms'),
-      easing: track?.style.getPropertyValue('--zobel-slide-ease'),
-    };
+    return { transition: track?.style.transition, open: track?.classList.contains('open') };
   });
-  expect(finish.duration).toMatch(/^\d+ms$/);
-  // A spring, sampled from where the finger let go.
-  expect(finish.easing).toMatch(/^linear\(/);
+  // The strip slides on to the list on its own, as a spring sampled from where the finger let
+  // go, and the app opens the list only once it has arrived (drawer-motion.ts).
+  expect(finish.transition).toMatch(/^transform \d+ms linear\(/);
+  expect(finish.open).toBe(false);
   await expect(page.locator('.drawer-track.open')).toBeVisible();
+  // Then Sable has the strip back: no drag, no offset of Zobel's.
+  await expect(page.locator('.drawer-track')).not.toHaveClass(/dragging/);
+  await expect(page.locator('.drawer-track')).not.toHaveAttribute('style', /transform/);
 });
 
 test('a menu opens where it was asked for, and Sable’s motion is one switch away', async ({
