@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.24.2 (2026-12-03)
+
+### Fixes
+
+* Swiping a chat aside to the list anywhere on the screen no longer stops halfway on slow phones: the list slides in first, and the app goes back once it has arrived.
+
+Based on Sable 26.12.1.
+
 ## 0.24.1 (2026-12-03)
 
 ### Fixes

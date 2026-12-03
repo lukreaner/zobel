@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.24.2",
+    "date": "2026-12-03",
+    "sable": {
+      "version": "26.12.1",
+      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "Swiping a chat aside to the list anywhere on the screen no longer stops halfway on slow phones: the list slides in first, and the app goes back once it has arrived."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.24.1",
     "date": "2026-12-03",
     "sable": {
@@ -301,23 +318,6 @@
         "title": "Fixes",
         "items": [
           "The back gesture from a chat to the list no longer stutters: the chat follows the finger in every frame and slides on to the list the moment you let go, instead of stopping for a moment first. A chat scrolled fast to its newest message now comes to rest smoothly, without its messages shooting past their places and the stretch at the end opening in one jolt."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.15.0",
-    "date": "2026-12-01",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "919b627502b24332e0e3326e41df1c081533f799"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "Settings → \"New in Zobel\" lists everything Zobel adds to Sable, with links that jump straight to each setting. After the first start a short setup lets you pick the look, the motion and Zobel's options for chats; it can be opened again from that page."
         ]
       }
     ],
