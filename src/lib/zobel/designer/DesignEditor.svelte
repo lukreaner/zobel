@@ -18,6 +18,7 @@
   import Button from '#lib/ui/primitives/Button.svelte';
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
   import Slider from '#lib/ui/primitives/Slider.svelte';
+  import Switch from '#lib/ui/primitives/Switch.svelte';
   import Switcher from '#lib/ui/primitives/Switcher.svelte';
   import TextInput from '#lib/ui/primitives/TextInput.svelte';
   import { toasts } from '#lib/ui/toasts.svelte.js';
@@ -289,10 +290,10 @@
         {#if previewShown}<DesignPreview />{/if}
       </div>
       <p class="note">
-        <label class="whole-app">
-          <input type="checkbox" bind:checked={wholeApp} />
-          {t('wholeApp')}
-        </label>
+        <span class="whole-app">
+          <Switch bind:checked={wholeApp} label={t('wholeApp')} />
+          <span aria-hidden="true">{t('wholeApp')}</span>
+        </span>
         <button
           type="button"
           class="toggle"
@@ -651,6 +652,20 @@
     margin: 0;
   }
 
+  .whole-app {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--space-200);
+    margin-inline-end: var(--space-300);
+  }
+
+  .note {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-100);
+  }
+
   .toggle {
     background: none;
     border: 0;
@@ -696,10 +711,11 @@
     display: none;
   }
 
+  /* Wrapped, not scrolled sideways: a row that scrolls sideways took the page along with it. */
   .palette-list {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-200);
-    overflow-x: auto;
     padding-block-end: var(--space-100);
   }
 

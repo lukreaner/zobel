@@ -48,7 +48,7 @@
     display: flex;
     flex-direction: column;
     inset: 0;
-    padding-block-start: var(--edge-inset-top, var(--safe-top, 0));
+    padding-block-start: var(--safe-top, 0px);
     position: fixed;
     z-index: var(--layer-dialog, 50);
   }
@@ -58,7 +58,7 @@
     min-height: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    padding-block-end: max(var(--space-400), var(--edge-inset-bottom, 0));
+    padding-block-end: max(var(--space-400), var(--safe-bottom, 0px));
   }
 
   .column {

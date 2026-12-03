@@ -44,7 +44,7 @@ test('a design made in the editor shows live, is saved as a theme and stays', as
   // The picture shows it; the app only when asked to.
   await expect.poll(() => pictured(page, '--primary-main')).toBe('#ff8800');
   expect(await accent(page)).toBe(before);
-  await editor.getByRole('checkbox', { name: 'Show it on the whole app' }).check();
+  await editor.getByRole('switch', { name: 'Show it on the whole app' }).click();
   await expect.poll(() => accent(page)).toBe('#ff8800');
   expect(before).not.toBe('#ff8800');
   await page.screenshot({ path: testInfo.outputPath('editor-phone.png') });

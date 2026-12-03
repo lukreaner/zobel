@@ -137,7 +137,7 @@
     border: var(--border-width) solid var(--surface-container-line);
     border-radius: var(--radius-pill, 999px);
     box-shadow: var(--shadow-float);
-    inset-block-start: calc(var(--header-height) + var(--edge-inset-top) + var(--space-200));
+    inset-block-start: calc(var(--header-height) + var(--safe-top, 0px) + var(--space-200));
     inset-inline: var(--space-300);
     padding-inline: var(--space-200);
     position: fixed;
