@@ -20,6 +20,10 @@ Sable.
 In short: prefer new files under a `zobel` directory, keep edits to Sable's files to a few
 lines, and do not reformat or move Sable's code.
 
+[`docs/zobel-setup.md`](docs/zobel-setup.md) (in German) describes how to set up a machine,
+how to test without Docker, and how several people, each with their own Claude, work on Zobel
+at the same time.
+
 Run the tests for the code you changed, and add tests for new behavior.
 [`docs/TESTING.md`](docs/TESTING.md) describes the suites.
 

@@ -41,8 +41,9 @@ The sync script keeps Zobel's version of these and drops Sable's changes to them
 
 Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `scripts/zobel`), the
 end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs` and `zobel_read.rs`,
-the plugin `plugins/tauri-plugin-zobel-ai`, `electron/src/zobel-desktop-entry.ts` with its test, the capability `src-tauri/capabilities/zobel-ai.json`
-and this page exist only in Zobel, so they never conflict.
+the plugin `plugins/tauri-plugin-zobel-ai`, `electron/src/zobel-desktop-entry.ts` with its test, the capability `src-tauri/capabilities/zobel-ai.json`,
+this page, `docs/zobel-setup.md` (setting up and working side by side) and `CLAUDE.md`
+exist only in Zobel, so they never conflict.
 
 ## Keeping the README's list current
 
