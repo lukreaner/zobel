@@ -476,7 +476,11 @@ test('the back gesture pulls the chat aside while the finger moves', async ({
     let least = Infinity;
     const chat = document.querySelector('.drawer-track > .content-panel');
     const track = document.querySelector<HTMLElement>('.drawer-track');
-    const record = window as unknown as { zobelLeast: number; zobelAtBack?: string };
+    const record = window as unknown as {
+      zobelLeast: number;
+      zobelAtBack?: string;
+      zobelSlide?: string;
+    };
     const watch = (): void => {
       if (chat) least = Math.min(least, chat.getBoundingClientRect().left);
       record.zobelLeast = least;
@@ -485,21 +489,39 @@ test('the back gesture pulls the chat aside while the finger moves', async ({
     watch();
     const gesture = (window as unknown as { __zobelBack?: { end: (back: () => void) => boolean } })
       .__zobelBack;
-    return gesture?.end(() => {
-      record.zobelAtBack = `${track?.style.transform ?? ''} | ${track?.style.transition ?? ''}`;
+    const slideStarted = track?.style.transition ?? '';
+    const ended = gesture?.end(() => {
+      const chatLeft = chat?.getBoundingClientRect().left ?? 0;
+      record.zobelAtBack = `${track?.style.transform ?? ''} | ${track?.style.transition ?? ''} | ${String(Math.round(chatLeft))}`;
       history.back();
     });
+    record.zobelSlide = track?.style.transition ?? slideStarted;
+    return ended;
   });
   expect(followed).toBe(true);
-  // The chat is already on its way to the list when the app goes back, which can take a while
-  // on a phone: the slide does not wait for it.
+  // The chat sets off for the list at once, as a spring at the finger's speed …
+  expect(
+    await page.evaluate(() => (window as unknown as { zobelSlide?: string }).zobelSlide)
+  ).toMatch(/^transform \d+ms linear\(/);
+  // … and the app goes back only once it has arrived, which on a slow phone would otherwise stop
+  // the slide halfway. By then the strip has no transition left, so Sable takes the list for
+  // settled at once and it answers taps right away.
   await page.waitForFunction(
     () => (window as unknown as { zobelAtBack?: string }).zobelAtBack !== undefined
   );
   const atBack = await page.evaluate(
     () => (window as unknown as { zobelAtBack?: string }).zobelAtBack
   );
-  expect(atBack).toMatch(/^translateX\(0px\) \| transform \d+ms linear\(/);
+  const [, arrivedAt] = /^translateX\(0px\) \| none \| (\d+)$/.exec(atBack ?? '') ?? [];
+  // The chat has left the screen: it sits a whole width to the side.
+  expect(Number(arrivedAt)).toBeGreaterThan(300);
+  await expect(page.locator('.drawer-track > .navigation-panel')).not.toHaveAttribute(
+    'inert',
+    /.*/,
+    {
+      timeout: 1_000,
+    }
+  );
   await expect(page.locator('.drawer-track.open')).toBeVisible();
   await settled(page);
   expect(await chatOffset()).toBeGreaterThan(400);

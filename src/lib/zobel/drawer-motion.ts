@@ -256,6 +256,11 @@ export function slideToList(track: HTMLElement, settle: Settle): Promise<void> |
   return shade.finished.then(
     () => {
       slid = true;
+      // The strip is where the list shows. Sable keeps the list inert for as long as the strip's
+      // transition lasts once it opens the list (`MobileNavDrawer.svelte`), which here would be
+      // the whole slide over again: with none, the list takes taps at once. It goes with the
+      // rest once Sable has the strip back (`handBack`).
+      track.style.transition = 'none';
       if (letGo()) handBack();
     },
     () => {}
