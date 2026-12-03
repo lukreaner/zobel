@@ -1,5 +1,21 @@
 # Zobel Changelog
 
+## 0.27.0 (2026-12-03)
+
+### Features
+
+* "Bubbles behind emoji" and "Bubbles around files" (Appearance → Look) let messages of emoji alone and files stand without a bubble. A file's card now has the colours of a voice message's card instead of black, with its name readable.
+
+### Fixes
+
+* Voice messages on Android: a transcript by Android's own speech recognition no longer stops in the middle of a message – where the recognizer ends at a pause, it goes on from where it stopped reading – and a voice message started while one is being transcribed can be paused again, where Android had held the player back so that it showed as stopped and then played on.
+* The design editor's page no longer runs under Android's status bar, its "Show it on the whole app" is a switch, and its palettes wrap instead of running off the screen; the card of a voice message playing on in another chat also keeps clear of the status bar.
+* Frosted glass "Everywhere" no longer makes scrolling stutter: bubbles are translucent without a blur of their own, which cost every bubble a pass of its own on every frame (in a measurement the median frame went from 50 ms back to 17 ms). The header, message field and menus keep their blur.
+* In the messenger look the faces of who has read a message sit right under its bubble, also beside other people's bubbles, instead of at the far edge of the chat; beside reactions they follow them.
+* Speech bubble tails are drawn anew: larger, curving out from a square corner as in iMessage, on the right side for your own messages, and without a lighter patch or seam on frosted glass.
+
+Based on Sable 26.12.1.
+
 ## 0.26.0 (2026-12-03)
 
 ### Features
