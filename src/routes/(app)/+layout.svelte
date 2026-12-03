@@ -115,6 +115,7 @@
   import { listenForKeyboardImages } from '#lib/zobel/keyboard-images.js';
   import { warnAboutRosetta } from '#lib/zobel/rosetta.js';
   import ZobelWelcome from '#lib/zobel/welcome/ZobelWelcome.svelte';
+  import VoiceDock from '#lib/zobel/voice-dock/VoiceDock.svelte';
   import {
     registerNativePush,
     retryNativePushNow,
@@ -1468,6 +1469,7 @@
       />
     {/if}
     <ZobelWelcome />
+    <VoiceDock variant="float" />
     <CommandPalette bind:open={paletteState.open} />
     <FindOrJoinDialog />
     <ShortcutsHelpDialog bind:open={shortcutsHelpState.open} />

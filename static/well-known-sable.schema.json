@@ -178,6 +178,16 @@
           ],
           "default": "off"
         },
+        "bubbleTails": {
+          "title": "Speech bubbles with a tail",
+          "type": "boolean",
+          "default": false
+        },
+        "voiceBubble": {
+          "title": "Voice messages in a bubble",
+          "type": "boolean",
+          "default": false
+        },
         "zobelMotion": {
           "title": "Motion and touch feedback like an app",
           "type": "boolean",
@@ -820,6 +830,11 @@
         },
         "cleanBridgedForwards": {
           "title": "Clean forwards to bridged chats",
+          "type": "boolean",
+          "default": true
+        },
+        "voiceKeepsPlaying": {
+          "title": "Keep voice messages playing",
           "type": "boolean",
           "default": true
         },
@@ -1204,6 +1219,16 @@
           ],
           "default": "off"
         },
+        "bubbleTails": {
+          "title": "Speech bubbles with a tail",
+          "type": "boolean",
+          "default": false
+        },
+        "voiceBubble": {
+          "title": "Voice messages in a bubble",
+          "type": "boolean",
+          "default": false
+        },
         "zobelMotion": {
           "title": "Motion and touch feedback like an app",
           "type": "boolean",
@@ -1846,6 +1871,11 @@
         },
         "cleanBridgedForwards": {
           "title": "Clean forwards to bridged chats",
+          "type": "boolean",
+          "default": true
+        },
+        "voiceKeepsPlaying": {
+          "title": "Keep voice messages playing",
           "type": "boolean",
           "default": true
         },

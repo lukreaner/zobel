@@ -163,6 +163,11 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `crates/sable-core/src/api/messages.rs`                                                | `ForwardParams.zobel_plain` (`specta(skip)`, so `protocol.ts` stays Sable's); when set, the handler calls `zobel_forward_message`                                                          |
 | `crates/sable-core/src/messages.rs`                                                    | `forward_message` hands on to `zobel_forward_message`, which drops the header (`zobel_forward.rs`) when asked; declares that module                                                        |
 | `src/lib/features/room/conversation/ThreadView.svelte`                                 | Tells its messages which thread they are in (`provideLinkPreviewThread`) and puts `src/lib/zobel/ThreadLinkPreviewButton.svelte` in its header                                             |
+| `src/lib/ui/VoiceMessagePlayer.svelte`                                                 | Plays through `zobelVoice` (`src/lib/zobel/voice-dock/voice-player.svelte.ts`), one player for the whole app, in place of `nativeAudio`; the volume stays where Sable shows it             |
+| `src/lib/features/sidebar/SidebarNav.svelte`, `src/routes/(app)/+layout.svelte`        | Show the voice message that plays on (`src/lib/zobel/voice-dock/VoiceDock.svelte`): a bar under the call bar, a card over another chat on a phone                                          |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/media.ts`                | Add the setting `voiceKeepsPlaying` and list it under Media → Playback                                                                                                                     |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the settings `bubbleTails` and `voiceBubble` and list them under Appearance → Look (`src/lib/zobel/messenger-look.css`)                                                                |
+| `src/routes/(app)/design/+page.svelte`                                                 | Zobel's own route: the design editor as a page (`src/lib/zobel/designer/DesignEditorPage.svelte`)                                                                                          |
 
 ## Interface text
 
@@ -1024,6 +1029,10 @@ accessibility settings still applies. Variables of one's own and CSS of one's ow
 the variables) cover whatever no option reaches. `PALETTES` are starting points of kind and base
 colours. Sections draw their controls only while open.
 The bubble variables are read by `messenger-look.css` and, for Sable's
-look, `sable-fixes.css`, with Sable's colours as fallback. While the editor is open the whole app
-shows the draft through Sable's `previewTheme`; `resolve.ts` reads the values off the page for
-the controls. Covered by `design.test.ts` and `tests/e2e/zobel-design-editor.spec.ts`.
+look, `sable-fixes.css`, with Sable's colours as fallback. The editor is a page of its own
+(`/design`, `DesignEditorPage.svelte`, moved to the end of `<body>` so the phone's sliding drawer
+cannot shift it). Its picture of the app carries the draft's variables itself
+(`previewValues`, every shade worked out); "Show it on the whole app" also hands the draft to
+Sable's `previewTheme`. Inside Sable's settings the editor once changed the whole app as it
+opened (wide text in Android's WebView) and its `scrollIntoView` pushed the settings aside.
+`resolve.ts` reads the values off the picture for the controls. Covered by `design.test.ts` and `tests/e2e/zobel-design-editor.spec.ts`.

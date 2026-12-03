@@ -94,6 +94,9 @@ export function trackChatLook(): void {
     document.documentElement.dataset.zobelListMenu = listMenuPlace();
     // Frosted glass (Appearance → Glass), for `glass-look.css`.
     document.documentElement.dataset.zobelGlass = preferences.glassLook;
+    // Speech bubbles with a tail, and voice messages in a bubble (messenger-look.css).
+    document.documentElement.dataset.zobelTails = preferences.bubbleTails ? 'on' : 'off';
+    document.documentElement.dataset.zobelVoiceBubble = preferences.voiceBubble ? 'on' : 'off';
   });
   $effect(() => {
     // Switched off: the copies of deleted messages go with it (kept-messages.svelte.ts).

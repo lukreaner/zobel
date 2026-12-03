@@ -263,6 +263,8 @@ const SETTINGS = {
   chatLook: choice(['sable', 'messenger'], 'sable', { account: true, device: true }),
   chatLookMenu: choice(['top', 'bottom', 'rail'], 'top', { account: true, device: true }),
   glassLook: choice(['off', 'bars', 'all'], 'off', { account: true, device: true }),
+  bubbleTails: toggle(false, { account: true, device: true }),
+  voiceBubble: toggle(false, { account: true, device: true }),
   zobelMotion: toggle(true, { account: true, device: true }),
   keyboardMotion: toggle(true, { account: true, device: true }),
   messagePhysics: choice(['off', 'light', 'medium', 'strong'], 'medium', {
@@ -427,6 +429,7 @@ const SETTINGS = {
   inlineEditing: toggle(false, { account: true }),
   mentionInReplies: toggle(true, { account: true }),
   cleanBridgedForwards: toggle(true, { account: true }),
+  voiceKeepsPlaying: toggle(true, { account: true }),
   formattingToolbar: toggle(false, { account: true }),
   composerFormatButton: toggle(true, { account: true }),
   richTextComposer: toggle(false, { account: true }),

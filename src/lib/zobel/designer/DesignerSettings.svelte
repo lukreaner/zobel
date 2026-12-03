@@ -1,34 +1,32 @@
 <!--
   Settings → Appearance → Themes: Zobel's design editor and the designs made with it. Each is
   one of Sable's custom themes, so it also shows in Sable's list of themes above, and is chosen
-  for light or dark there like any other. Editing happens right here, in place of the list.
+  for light or dark there like any other. The editor opens as a page of its own (`/design`).
 -->
 <script lang="ts">
   import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
 
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { i18n } from '#lib/i18n.js';
-  import { preferences } from '#lib/settings/preferences.svelte.js';
-  import { resolveTheme } from '#lib/settings/theme.js';
   import Button from '#lib/ui/primitives/Button.svelte';
   import SettingsRow from '#lib/ui/primitives/SettingsRow.svelte';
   import { toasts } from '#lib/ui/toasts.svelte.js';
   import '#lib/ui/primitives/settings-row.css';
 
-  import { newDesign, type Design } from './design.js';
+  import type { Design } from './design.js';
   import { deleteDesign, exportDesign, storedDesigns } from './designs.svelte.js';
-  import DesignEditor from './DesignEditor.svelte';
 
   const t = (key: string, values?: Record<string, unknown>): string =>
     i18n.t(`zobel.designer.${key}`, values);
 
-  let editing = $state<{ id: string | null; design: Design } | null>(null);
   let designs = $derived(storedDesigns());
 
-  function startNew(): void {
-    const dark =
-      typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
-    const kind = resolveTheme(preferences.theme, dark);
-    editing = { id: null, design: newDesign(kind, t('untitled')) };
+  /** The editor's page, for a new design or the stored one of `id`. */
+  function openEditor(id: string | null): void {
+    const query = id === null ? '' : `?id=${encodeURIComponent(id)}`;
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, with a query
+    void goto(`${resolve('/design')}${query}`);
   }
 
   async function exportOne(design: Design): Promise<void> {
@@ -36,62 +34,48 @@
   }
 </script>
 
-{#if editing}
-  <DesignEditor
-    id={editing.id}
-    design={editing.design}
-    onclose={() => {
-      editing = null;
-    }}
-  />
-{:else}
-  <ul class="settings settings-rows">
-    <SettingsRow
-      id="zobel-design-editor"
-      data-settings-focus="zobel-design-editor"
-      title={t('title')}
-      description={t('hint')}
-      wide
-    >
-      <Button size="small" onclick={startNew}>
-        <PaletteIcon aria-hidden="true" />
-        {t('new')}
-      </Button>
-    </SettingsRow>
-    {#each designs as entry (entry.id)}
-      <li class="design">
-        <span class="swatches" aria-hidden="true">
-          <span style:background={entry.design.base.background}></span>
-          <span style:background={entry.design.base.accent}></span>
-          <span style:background={entry.design.base.text}></span>
-        </span>
-        <span class="name">
-          {entry.design.name}
-          <span class="meta">{t(entry.design.kind)}{entry.active ? ` · ${t('inUse')}` : ''}</span>
-        </span>
-        <span class="actions">
-          <Button
-            size="small"
-            variant="ghost"
-            onclick={() => {
-              editing = { id: entry.id, design: entry.design };
-            }}>{t('edit')}</Button
-          >
-          <Button size="small" variant="ghost" onclick={() => void exportOne(entry.design)}
-            >{t('export')}</Button
-          >
-          <Button
-            size="small"
-            variant="ghost"
-            onclick={() => {
-              deleteDesign(entry.id);
-            }}>{t('delete')}</Button
-          >
-        </span>
-      </li>
-    {/each}
-  </ul>
-{/if}
+<ul class="settings settings-rows">
+  <SettingsRow
+    id="zobel-design-editor"
+    data-settings-focus="zobel-design-editor"
+    title={t('title')}
+    description={t('hint')}
+    wide
+  >
+    <Button size="small" onclick={() => openEditor(null)}>
+      <PaletteIcon aria-hidden="true" />
+      {t('new')}
+    </Button>
+  </SettingsRow>
+  {#each designs as entry (entry.id)}
+    <li class="design">
+      <span class="swatches" aria-hidden="true">
+        <span style:background={entry.design.base.background}></span>
+        <span style:background={entry.design.base.accent}></span>
+        <span style:background={entry.design.base.text}></span>
+      </span>
+      <span class="name">
+        {entry.design.name}
+        <span class="meta">{t(entry.design.kind)}{entry.active ? ` · ${t('inUse')}` : ''}</span>
+      </span>
+      <span class="actions">
+        <Button size="small" variant="ghost" onclick={() => openEditor(entry.id)}
+          >{t('edit')}</Button
+        >
+        <Button size="small" variant="ghost" onclick={() => void exportOne(entry.design)}
+          >{t('export')}</Button
+        >
+        <Button
+          size="small"
+          variant="ghost"
+          onclick={() => {
+            deleteDesign(entry.id);
+          }}>{t('delete')}</Button
+        >
+      </span>
+    </li>
+  {/each}
+</ul>
 
 <style>
   .design {

@@ -6,7 +6,12 @@
   import SpeakerXIcon from 'phosphor-svelte/lib/SpeakerXIcon';
 
   import { i18n } from '#lib/i18n.js';
-  import { nativeAudio, playsNatively } from '#lib/platform/native-audio.svelte.js';
+  import { playsNatively as sablePlaysNatively } from '#lib/platform/native-audio.svelte.js';
+  // Zobel: one player for the whole app, so a voice message plays on in another chat.
+  import {
+    zobelPlaysNatively as playsNatively,
+    zobelVoice as nativeAudio,
+  } from '#lib/zobel/voice-dock/voice-player.svelte.js';
   import { formatClockDuration } from '#lib/ui/clock-duration.js';
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
   import Pill from '#lib/ui/primitives/Pill.svelte';
@@ -128,7 +133,7 @@
   >
     {voicePlayback.speed}×
   </Pill>
-  {#if !native}
+  {#if !sablePlaysNatively()}
     <label class="voice-volume">
       {#if voicePlayback.volume === 0}
         <SpeakerXIcon />
@@ -147,6 +152,8 @@
         aria-label={i18n.t('timeline.voiceMessageVolume')}
       />
     </label>
+  {/if}
+  {#if !native}
     <audio
       bind:this={audio}
       src={url}

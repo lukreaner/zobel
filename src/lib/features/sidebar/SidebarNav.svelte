@@ -8,6 +8,7 @@
   import { page } from '$app/state';
   import { useCoreClient } from '#lib/core/context.js';
   import ActiveCallBar from '#lib/features/call/ActiveCallBar.svelte';
+  import VoiceDock from '#lib/zobel/voice-dock/VoiceDock.svelte';
   import { useCallSession } from '#lib/features/call/call-session.svelte.js';
   import { roomSectionPath } from '#lib/rooms/permalink.js';
   import { findRoomByPathId, useRoomList } from '#lib/rooms/room-list.svelte.js';
@@ -325,6 +326,7 @@
         {/if}
       </div>
       {@render callBar()}
+      <VoiceDock variant="bar" />
       <UserQuickTools mobile {onNavigate} />
     </nav>
   {:else}
@@ -367,6 +369,7 @@
       </div>
       {@render callBar()}
       {#if !collapsed}
+        <VoiceDock variant="bar" />
         <UserQuickTools />
       {/if}
       <ResizeHandle

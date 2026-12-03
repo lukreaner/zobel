@@ -112,14 +112,15 @@ export const COLOR_FAMILIES = {
 
 /**
  * Every shade worked out from the base colours. Only families whose base differs from Sable's are
- * worked out, so a new design looks exactly like Sable until something is changed.
+ * worked out, so a new design looks exactly like Sable until something is changed; `everything`
+ * works them all out, for the editor's picture, which cannot fall back on the page's own.
  */
-export function derived(design: Design): Record<string, string> {
+export function derived(design: Design, everything = false): Record<string, string> {
   const { accent, background: bg, text } = design.base;
   const sable = SABLE_BASE[design.kind];
   const out: Record<string, string> = {};
-  const backdropChanged = !SAME(bg, sable.background) || !SAME(text, sable.text);
-  const accentChanged = !SAME(accent, sable.accent) || backdropChanged;
+  const backdropChanged = everything || !SAME(bg, sable.background) || !SAME(text, sable.text);
+  const accentChanged = everything || !SAME(accent, sable.accent) || backdropChanged;
 
   if (backdropChanged) {
     const steps = (base: string, prefix: string, onText: string): void => {
@@ -170,6 +171,18 @@ export function derived(design: Design): Record<string, string> {
 }
 
 /** Every value the theme sets: worked out first, then those set by hand over them. */
+/**
+ * The variables of the editor's picture of a design: all its shades, since the picture sits in a
+ * page that shows another theme, then the values set by hand.
+ */
+export function previewValues(design: Design): Record<string, string> {
+  const values: Record<string, string> = { ...derived(design, true) };
+  for (const [name, value] of Object.entries(design.values)) {
+    if (value.trim() !== '' && safeValue(value)) values[name] = value.trim();
+  }
+  return values;
+}
+
 export function themeValues(design: Design): Record<string, string> {
   const values: Record<string, string> = { ...derived(design) };
   for (const [name, value] of Object.entries(design.values)) {

@@ -26,21 +26,27 @@ export function colorToHex(value: string): string | null {
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
-/** The value of a variable on the page, as written there (with `var()` already resolved). */
-export function variable(token: string): string {
+/**
+ * The value of a variable on the page (or in the element `from`, such as the editor's picture),
+ * as written there (with `var()` already resolved).
+ */
+export function variable(token: string, from?: Element | null): string {
   if (typeof document === 'undefined') return '';
-  return getComputedStyle(document.documentElement).getPropertyValue(`--${token}`).trim();
+  return getComputedStyle(from ?? document.documentElement)
+    .getPropertyValue(`--${token}`)
+    .trim();
 }
 
-/** A length variable in pixels, however it is written. */
-export function variablePx(token: string): number {
+/** A length variable in pixels, however it is written, on the page or in the element `from`. */
+export function variablePx(token: string, from?: Element | null): number {
   if (typeof document === 'undefined') return 0;
   if (!probe) {
     probe = document.createElement('div');
     probe.setAttribute('aria-hidden', 'true');
     probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;height:0;';
-    document.body.append(probe);
   }
+  const parent = from ?? document.body;
+  if (probe.parentElement !== parent) parent.append(probe);
   probe.style.width = `var(--${token})`;
   return probe.getBoundingClientRect().width;
 }

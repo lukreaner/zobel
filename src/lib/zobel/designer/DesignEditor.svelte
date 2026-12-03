@@ -1,10 +1,11 @@
 <!--
-  Zobel's design editor (Settings → Appearance → Themes → Design editor). Easy to start: a
-  palette to begin from and five base controls shape the whole palette (`design.ts`). Behind
-  them, every variable of the design can be set on its own, in folded sections with a search
-  across all of them, and whatever no variable reaches takes variables and CSS of one's own.
-  While it is open the whole app shows the design (Sable's theme preview), and a small picture
-  of the app stays in view above the controls.
+  Zobel's design editor, a page of its own (`src/routes/(app)/design/+page.svelte`), opened from
+  Settings → Appearance → Themes. Easy to start: a palette to begin from and five base controls
+  shape the whole palette (`design.ts`). Behind them, every variable of the design can be set on
+  its own, in folded sections with a search across all of them, and whatever no variable reaches
+  takes variables and CSS of one's own. A picture of the app stays in view above the controls,
+  drawn in the design (`previewValues`); "Whole app" shows it on the whole app as well (Sable's
+  theme preview), which once changed the whole page while it was being edited.
 -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
@@ -12,7 +13,6 @@
   import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 
   import { i18n } from '#lib/i18n.js';
-  import { holdOverlayBack } from '#lib/platform/overlay-back.svelte.js';
   import { clearThemePreview, previewTheme } from '#lib/settings/custom-themes.svelte.js';
   import Button from '#lib/ui/primitives/Button.svelte';
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -23,6 +23,7 @@
 
   import {
     compileDesign,
+    previewValues,
     newDesign,
     SABLE_BASE,
     safeValue,
@@ -57,7 +58,6 @@
   let shown = $state(0);
   let saving = $state(false);
   let previewShown = $state(true);
-  let root = $state<HTMLElement>();
   /** Sections drawn: a closed one costs nothing, with some 250 controls in all. */
   let opened = $state<string[]>([]);
   /** The slider a person last took hold of: a slider only writes once it is used. */
@@ -68,14 +68,24 @@
   const t = (key: string, values?: Record<string, unknown>): string =>
     i18n.t(`zobel.designer.${key}`, values);
 
-  // Opened from further down the settings: the editor starts at the top of the view.
-  $effect(() => {
-    root?.scrollIntoView({ block: 'start' });
-  });
+  /** The picture of the design, whose variables the controls read. */
+  let scope = $state<HTMLElement>();
+  /** The whole app in the design while editing, as a theme preview; off, only the picture. */
+  let wholeApp = $state(false);
+  let scopeStyle = $derived(
+    Object.entries(previewValues(draft))
+      .map(([name, value]) => `--${name}: ${value}`)
+      .join('; ')
+  );
 
   $effect(() => {
-    const css = compileDesign(draft);
-    previewTheme({ source: 'zobel-designer', name: draft.name, kind: draft.kind, css });
+    if (wholeApp) {
+      const css = compileDesign(draft);
+      previewTheme({ source: 'zobel-designer', name: draft.name, kind: draft.kind, css });
+    } else {
+      clearThemePreview();
+    }
+    void scopeStyle;
     const frame = requestAnimationFrame(() => {
       shown += 1;
     });
@@ -87,13 +97,6 @@
   onDestroy(() => {
     clearThemePreview();
   });
-
-  holdOverlayBack(
-    () => true,
-    () => {
-      onclose(null);
-    }
-  );
 
   /** A step's own name where there is one ("body", "small"), else the step as it is. */
   function stepName(step: string): string {
@@ -121,23 +124,23 @@
   /** The value on the page now, for a placeholder. */
   function currentOf(token: string): string {
     void shown;
-    return variable(token);
+    return variable(token, scope);
   }
 
   function colorOf(token: string): string {
     void shown;
-    return colorToHex(draft.values[token] ?? variable(token)) ?? '#000000';
+    return colorToHex(draft.values[token] ?? variable(token, scope)) ?? '#000000';
   }
 
   function pxOf(token: string): number {
     void shown;
     const own = /^(-?[\d.]+)px$/.exec(draft.values[token] ?? '');
-    return own ? Number(own[1]) : Math.round(variablePx(token) * 2) / 2;
+    return own ? Number(own[1]) : Math.round(variablePx(token, scope) * 2) / 2;
   }
 
   function numberOf(token: string): number {
     void shown;
-    return Number.parseFloat(draft.values[token] ?? variable(token)) || 0;
+    return Number.parseFloat(draft.values[token] ?? variable(token, scope)) || 0;
   }
 
   /** A font size in rem, as the text size of the accessibility settings scales it. */
@@ -146,7 +149,7 @@
     const own = /^calc\(([\d.]+)rem \* var\(--text-scale\)\)$/.exec(draft.values[token] ?? '');
     if (own) return Number(own[1]);
     const scale = Number.parseFloat(variable('text-scale')) || 1;
-    return Math.round((variablePx(token) / 16 / scale) * 16) / 16;
+    return Math.round((variablePx(token, scope) / 16 / scale) * 16) / 16;
   }
 
   /** Where a slider without a range of its own starts and ends: 0 to three times the value. */
@@ -239,7 +242,7 @@
   }
 </script>
 
-<section class="zobel-designer" aria-label={t('title')} bind:this={root}>
+<section class="zobel-designer" aria-label={t('title')}>
   <div class="pinned">
     <header class="head">
       <Button size="small" variant="ghost" onclick={() => onclose(null)}>{t('cancel')}</Button>
@@ -249,9 +252,19 @@
       </Button>
     </header>
     <div class="preview">
-      {#if previewShown}<DesignPreview />{/if}
+      <div
+        class={['preview-scope', draft.kind]}
+        style={scopeStyle}
+        style:color-scheme={draft.kind}
+        bind:this={scope}
+      >
+        {#if previewShown}<DesignPreview />{/if}
+      </div>
       <p class="note">
-        {t('previewNote')}
+        <label class="whole-app">
+          <input type="checkbox" bind:checked={wholeApp} />
+          {t('wholeApp')}
+        </label>
         <button
           type="button"
           class="toggle"

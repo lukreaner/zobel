@@ -4,6 +4,7 @@ import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
 import LinkSimpleIcon from 'phosphor-svelte/lib/LinkSimpleIcon';
 import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
 import TargetIcon from 'phosphor-svelte/lib/TargetIcon';
+import WaveformIcon from 'phosphor-svelte/lib/WaveformIcon';
 import InstagramLogoIcon from 'phosphor-svelte/lib/InstagramLogoIcon';
 import TiktokLogoIcon from 'phosphor-svelte/lib/TiktokLogoIcon';
 import YoutubeLogoIcon from 'phosphor-svelte/lib/YoutubeLogoIcon';
@@ -40,6 +41,15 @@ export const mediaCategory: SettingsCategory = {
           toasts.error(i18next.t('errors.actionFailed'));
         });
       },
+    },
+    {
+      key: 'voiceKeepsPlaying',
+      section: 'playback',
+      icon: WaveformIcon,
+      name: 'zobel.voiceKeepsPlaying',
+      description: 'zobel.voiceKeepsPlayingHint',
+      terms: ['zobel.voiceKeepsPlayingTerms'],
+      type: 'boolean',
     },
     {
       key: 'urlPreviews',

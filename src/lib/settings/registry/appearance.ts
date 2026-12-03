@@ -1,9 +1,11 @@
+import ChatCircleIcon from 'phosphor-svelte/lib/ChatCircleIcon';
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import DropHalfIcon from 'phosphor-svelte/lib/DropHalfIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
 import ListIcon from 'phosphor-svelte/lib/ListIcon';
 import LockSimpleIcon from 'phosphor-svelte/lib/LockSimpleIcon';
+import MicrophoneIcon from 'phosphor-svelte/lib/MicrophoneIcon';
 import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
 import PaintBrushIcon from 'phosphor-svelte/lib/PaintBrushIcon';
 import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
@@ -64,6 +66,26 @@ export const appearanceCategory: SettingsCategory = {
         { value: 'bars', label: 'zobel.glassLookBars' },
         { value: 'all', label: 'zobel.glassLookAll' },
       ],
+    },
+    {
+      key: 'bubbleTails',
+      section: 'look',
+      icon: ChatCircleIcon,
+      name: 'zobel.bubbleTails',
+      description: 'zobel.bubbleTailsHint',
+      terms: ['zobel.bubbleTailsTerms'],
+      type: 'boolean',
+      shownWhen: { key: 'chatLook', value: 'messenger' },
+    },
+    {
+      key: 'voiceBubble',
+      section: 'look',
+      icon: MicrophoneIcon,
+      name: 'zobel.voiceBubble',
+      description: 'zobel.voiceBubbleHint',
+      terms: ['zobel.voiceBubbleTerms'],
+      type: 'boolean',
+      shownWhen: { key: 'chatLook', value: 'messenger' },
     },
     {
       key: 'zobelMotion',

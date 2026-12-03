@@ -12,6 +12,7 @@ import type { Component } from 'svelte';
 import AppWindowIcon from 'phosphor-svelte/lib/AppWindowIcon';
 import ArrowsOutLineVerticalIcon from 'phosphor-svelte/lib/ArrowsOutLineVerticalIcon';
 import BellIcon from 'phosphor-svelte/lib/BellIcon';
+import ChatCircleIcon from 'phosphor-svelte/lib/ChatCircleIcon';
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
 import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwiseIcon';
@@ -111,6 +112,20 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'glassLook' }],
   },
   {
+    id: 'bubbleTails',
+    since: '0.26.0',
+    group: 'look',
+    icon: ChatCircleIcon,
+    links: [{ setting: 'bubbleTails' }],
+  },
+  {
+    id: 'voiceBubble',
+    since: '0.26.0',
+    group: 'look',
+    icon: MicrophoneIcon,
+    links: [{ setting: 'voiceBubble' }, { setting: 'zobel-design-editor' }],
+  },
+  {
     id: 'pictureBubbles',
     since: '0.18.0',
     group: 'look',
@@ -195,6 +210,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'chats',
     icon: LinkIcon,
     links: [],
+  },
+  {
+    id: 'voiceKeepsPlaying',
+    since: '0.26.0',
+    group: 'chats',
+    icon: WaveSineIcon,
+    links: [{ setting: 'voiceKeepsPlaying' }],
   },
   {
     id: 'threadLinkPreviews',
