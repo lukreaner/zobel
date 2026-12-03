@@ -337,24 +337,25 @@ export function endBackGesture(back: () => void): boolean {
   told('end');
   if (!current) return leaveUnannounced(back);
   if (current.target.matches('.drawer-viewport')) {
-    let slid: Promise<void> | null = null;
+    let slid: Promise<boolean> | null = null;
     const track = current.target.querySelector<HTMLElement>(':scope > .drawer-track');
     if (track) {
       const left = current.target.clientWidth - Math.abs(current.x - current.startX);
       const plan = springPlan(SPRINGS.surface, Math.max(left, 1), current.velocity);
       // Twice the spring's pace: a gesture the system has already taken for "back" is done,
       // and the chat leaving at the spring's own pace felt slow after it.
-      slid = slideToList(track, {
-        durationMs: Math.round(plan.durationMs / BACK_PACE),
-        easing: plan.easing,
-      });
+      // Going back is work for the page, which stopped the slide halfway on a slow phone when
+      // it ran at the same time: it waits for the list to have arrived (`slideToList`). Sable
+      // still follows the system's gesture here, so no finger may stop the slide.
+      slid = slideToList(
+        track,
+        { durationMs: Math.round(plan.durationMs / BACK_PACE), easing: plan.easing },
+        { go: back, interruptible: false }
+      );
       told('slide');
     }
-    // Going back is work for the page, which stopped the slide halfway on a slow phone when it
-    // ran at the same time: it waits for the list to have arrived (`slideToList`). Where nothing
-    // slides, the frame that ends the gesture is drawn first.
-    if (slid) void slid.then(back);
-    else afterNextPaint(back);
+    // Where nothing slides, the frame that ends the gesture is drawn first.
+    if (!slid) afterNextPaint(back);
     void settled(LIST_SHOWN_MS).then(() => {
       send('touchcancel', current);
     });
