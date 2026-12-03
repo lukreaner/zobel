@@ -1,5 +1,16 @@
 # Zobel Changelog
 
+## 0.24.0 (2026-12-03)
+
+### Features
+
+* "New chat" asks whether a new conversation is encrypted.
+* A message deleted after this device showed it can be read again with "View content" below it, from a copy kept only on this device for 30 days (Privacy → Keep deleted messages readable).
+* A chat can have its link previews switched off in its settings (General), for example a room where newsletters arrive, while other chats keep them.
+* A new setting under Timeline shows who is typing below the "Seen" button instead of above it.
+
+Based on Sable 26.12.1.
+
 ## 0.23.0 (2026-12-02)
 
 ### Features

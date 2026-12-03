@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.24.0",
+    "date": "2026-12-03",
+    "sable": {
+      "version": "26.12.1",
+      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "\"New chat\" asks whether a new conversation is encrypted.",
+          "A message deleted after this device showed it can be read again with \"View content\" below it, from a copy kept only on this device for 30 days (Privacy → Keep deleted messages readable).",
+          "A chat can have its link previews switched off in its settings (General), for example a room where newsletters arrive, while other chats keep them.",
+          "A new setting under Timeline shows who is typing below the \"Seen\" button instead of above it."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.23.0",
     "date": "2026-12-02",
     "sable": {
@@ -306,23 +326,6 @@
           "On an unfolded phone the page no longer slides up and back after the keyboard has come up, and the message field no longer rises past the keyboard and drops back.",
           "A tap on a notification opens the chat in the list you read in, such as \"Home\", instead of switching to \"Direct messages\" for a chat with one person.",
           "A chat no longer gives and springs back when the arrow down to the newest message takes it there."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.13.0",
-    "date": "2026-11-30",
-    "sable": {
-      "version": "26.11.5",
-      "commit": "919b627502b24332e0e3326e41df1c081533f799"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "Zobel for the Linux desktop: each release carries an AppImage that installs next to Sable and updates itself from the latest release."
         ]
       }
     ],
