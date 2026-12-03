@@ -24,6 +24,8 @@ export interface Design {
   roundness: number;
   /** Values set by hand, by variable name without the dashes. */
   values: Record<string, string>;
+  /** CSS of one's own, after the variables, for whatever no variable reaches. */
+  css?: string;
 }
 
 /** Sable's own base colours, from `src/styles.css`. */
@@ -219,8 +221,15 @@ export function compileDesign(design: Design, author?: string): string {
     `zobel-design: ${encode(design)}`,
     '*/',
   ];
+  const own = ownCss(design.css);
   // As specific as Sable's own palettes (`:root.dark`), and later on the page, so it wins.
-  return `${header.join('\n')}\n:root,\n:root.light,\n:root.dark,\n:root:not(.light) {\n${lines.join('\n')}\n}\n`;
+  return `${header.join('\n')}\n:root,\n:root.light,\n:root.dark,\n:root:not(.light) {\n${lines.join('\n')}\n}\n${own ? `\n/* Own CSS */\n${own}\n` : ''}`;
+}
+
+/** CSS of one's own, at most 64 KB; a theme is CSS anyway, it only must not end early. */
+export function ownCss(css: string | undefined): string {
+  // Sable takes a file with this marker for a tweak instead of a theme.
+  return (css ?? '').slice(0, 65_536).replaceAll('@sable-tweak', '@sable-tweak-off').trim();
 }
 
 function isDesign(value: unknown): value is Design {
@@ -237,7 +246,8 @@ function isDesign(value: unknown): value is Design {
     typeof design.base.text === 'string' &&
     typeof design.roundness === 'number' &&
     typeof design.values === 'object' &&
-    design.values !== null
+    design.values !== null &&
+    (design.css === undefined || typeof design.css === 'string')
   );
 }
 

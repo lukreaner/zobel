@@ -1,8 +1,10 @@
 <!--
-  Zobel's design editor (Settings → Appearance → Themes → Design editor). A few base controls
-  shape the whole palette (`design.ts`); every detail behind them is in folded sections, with a
-  search across all of them. While it is open the whole app shows the design (Sable's theme
-  preview), and a small picture of the app stays in view above the controls.
+  Zobel's design editor (Settings → Appearance → Themes → Design editor). Easy to start: a
+  palette to begin from and five base controls shape the whole palette (`design.ts`). Behind
+  them, every variable of the design can be set on its own, in folded sections with a search
+  across all of them, and whatever no variable reaches takes variables and CSS of one's own.
+  While it is open the whole app shows the design (Sable's theme preview), and a small picture
+  of the app stays in view above the controls.
 -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
@@ -29,7 +31,13 @@
   } from './design.js';
   import { exportDesign, saveDesign } from './designs.svelte.js';
   import DesignPreview from './DesignPreview.svelte';
-  import { DESIGN_SECTIONS, FONT_PRESETS, type DesignOption } from './options.js';
+  import {
+    CATALOG_TOKENS,
+    DESIGN_SECTIONS,
+    FONT_PRESETS,
+    PALETTES,
+    type DesignOption,
+  } from './options.js';
   import { colorToHex, variable, variablePx } from './resolve.js';
 
   interface Props {
@@ -50,14 +58,20 @@
   let saving = $state(false);
   let previewShown = $state(true);
   let root = $state<HTMLElement>();
+  /** Sections drawn: a closed one costs nothing, with some 250 controls in all. */
+  let opened = $state<string[]>([]);
+  /** The slider a person last took hold of: a slider only writes once it is used. */
+  let held = $state<string | null>(null);
+  let newName = $state('');
+  let newValue = $state('');
+
+  const t = (key: string, values?: Record<string, unknown>): string =>
+    i18n.t(`zobel.designer.${key}`, values);
 
   // Opened from further down the settings: the editor starts at the top of the view.
   $effect(() => {
     root?.scrollIntoView({ block: 'start' });
   });
-
-  const t = (key: string, values?: Record<string, unknown>): string =>
-    i18n.t(`zobel.designer.${key}`, values);
 
   $effect(() => {
     const css = compileDesign(draft);
@@ -81,8 +95,19 @@
     }
   );
 
+  /** A step's own name where there is one ("body", "small"), else the step as it is. */
+  function stepName(step: string): string {
+    const key = `stepName.${step}`;
+    const name = t(key);
+    return name === `zobel.designer.${key}` ? step : name;
+  }
+
   function labelOf(option: DesignOption): string {
-    return option.state ? `${t(option.label)} · ${t(option.state)}` : t(option.label);
+    if (option.state) return `${t(option.label)} · ${t(option.state)}`;
+    if (option.values?.step !== undefined) {
+      return t(option.label, { step: stepName(option.values.step) });
+    }
+    return t(option.label);
   }
 
   function set(token: string, value: string | null): void {
@@ -98,9 +123,6 @@
     void shown;
     return variable(token);
   }
-
-  /** The slider a person last took hold of: a slider only writes once it is used. */
-  let held = $state<string | null>(null);
 
   function colorOf(token: string): string {
     void shown;
@@ -118,6 +140,32 @@
     return Number.parseFloat(draft.values[token] ?? variable(token)) || 0;
   }
 
+  /** A font size in rem, as the text size of the accessibility settings scales it. */
+  function remOf(token: string): number {
+    void shown;
+    const own = /^calc\(([\d.]+)rem \* var\(--text-scale\)\)$/.exec(draft.values[token] ?? '');
+    if (own) return Number(own[1]);
+    const scale = Number.parseFloat(variable('text-scale')) || 1;
+    return Math.round((variablePx(token) / 16 / scale) * 16) / 16;
+  }
+
+  /** Where a slider without a range of its own starts and ends: 0 to three times the value. */
+  // Only remembered, never shown: a plain Map.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read while drawing, never watched
+  const startedAt = new Map<string, number>();
+  function rangeOf(
+    option: DesignOption,
+    value: number
+  ): { min: number; max: number; step: number } {
+    if (option.min !== undefined && option.max !== undefined) {
+      return { min: option.min, max: option.max, step: option.step ?? 1 };
+    }
+    if (!startedAt.has(option.token)) startedAt.set(option.token, value);
+    const max = Math.max(16, Math.ceil((startedAt.get(option.token) ?? value) * 3));
+    const step = option.step ?? (max <= 24 ? 0.5 : max > 600 ? 10 : 1);
+    return { min: option.min ?? 0, max, step };
+  }
+
   function chooseKind(next: string): void {
     const kind: DesignKind = next === 'dark' ? 'dark' : 'light';
     if (kind === draft.kind) return;
@@ -131,8 +179,26 @@
     draft.base = base;
   }
 
+  function usePalette(palette: (typeof PALETTES)[number]): void {
+    draft.kind = palette.kind;
+    draft.base = { accent: palette.accent, background: palette.background, text: palette.text };
+  }
+
   function startOver(): void {
     draft = newDesign(draft.kind, draft.name);
+  }
+
+  function toggled(section: string, open: boolean): void {
+    const others = opened.filter((item) => item !== section);
+    opened = open ? [...others, section] : others;
+  }
+
+  function addOwnVariable(): void {
+    const name = newName.trim().replace(/^-+/, '').toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(name) || newValue.trim() === '') return;
+    set(name, newValue);
+    newName = '';
+    newValue = '';
   }
 
   let needle = $derived(query.trim().toLowerCase());
@@ -148,6 +214,10 @@
       ),
     })).filter((section) => section.options.length > 0)
   );
+  let ownVariables = $derived(
+    Object.entries(draft.values).filter(([token]) => !CATALOG_TOKENS.has(token))
+  );
+  const total = DESIGN_SECTIONS.reduce((sum, section) => sum + section.options.length, 0);
 
   async function save(): Promise<void> {
     saving = true;
@@ -178,7 +248,6 @@
         {t('save')}
       </Button>
     </header>
-
     <div class="preview">
       {#if previewShown}<DesignPreview />{/if}
       <p class="note">
@@ -196,6 +265,27 @@
   </div>
 
   <div class="basics">
+    <div class="palettes" role="group" aria-label={t('palettes')}>
+      <span class="label">{t('palettes')}<span class="hint">{t('palettesHint')}</span></span>
+      <div class="palette-list">
+        {#each PALETTES as palette (palette.id)}
+          <button
+            type="button"
+            class="palette"
+            onclick={() => {
+              usePalette(palette);
+            }}
+          >
+            <span class="dots" aria-hidden="true">
+              <span style:background={palette.background}></span>
+              <span style:background={palette.accent}></span>
+              <span style:background={palette.text}></span>
+            </span>
+            {t(`palette.${palette.id}`)}
+          </button>
+        {/each}
+      </div>
+    </div>
     <label class="field">
       <span class="label">{t('name')}</span>
       <TextInput bind:value={draft.name} placeholder={t('untitled')} maxlength={60} />
@@ -213,7 +303,7 @@
       />
     </div>
     {#each [['accent', 'accentHint'], ['background', 'backgroundHint'], ['text', 'textHint']] as const as [key, hint] (key)}
-      <label class="field color-field">
+      <label class="field">
         <span class="label">{t(key)}<span class="hint">{t(hint)}</span></span>
         <input
           type="color"
@@ -242,6 +332,7 @@
     </div>
   </div>
 
+  <p class="details-note">{t('detailsNote', { count: total })}</p>
   <label class="search">
     <MagnifyingGlassIcon aria-hidden="true" />
     <TextInput bind:value={query} placeholder={t('search')} aria-label={t('search')} />
@@ -249,110 +340,203 @@
 
   {#each sections as section (section.id)}
     {@const changed = section.options.filter((option) => draft.values[option.token]).length}
-    <details class="section" open={needle !== ''}>
+    {@const open = needle !== '' || opened.includes(section.id)}
+    <details
+      class="section"
+      {open}
+      ontoggle={(event) => {
+        if (needle === '') toggled(section.id, event.currentTarget.open);
+      }}
+    >
       <summary>
         <span class="section-name">{t(section.label)}</span>
+        <span class="count">{t('options', { count: section.options.length })}</span>
         {#if changed > 0}<span class="changed">{t('changed', { count: changed })}</span>{/if}
         <span class="section-hint">{t(section.hint)}</span>
       </summary>
-      <ul class="options">
-        {#each section.options as option (option.token)}
-          {@const own = draft.values[option.token]}
-          <li class={['option', { own: own !== undefined }]}>
-            <span class="option-name">{labelOf(option)}</span>
-            <span class="control">
-              {#if option.kind === 'color'}
-                <input
-                  type="color"
-                  value={colorOf(option.token)}
-                  aria-label={labelOf(option)}
-                  oninput={(event) => {
-                    set(option.token, event.currentTarget.value);
-                  }}
-                />
-                <input
-                  class="form-control raw"
-                  value={own ?? ''}
-                  placeholder={currentOf(option.token) || t('automatic')}
-                  aria-label={t('rawValue', { name: labelOf(option) })}
-                  onchange={(event) => {
-                    set(option.token, event.currentTarget.value);
-                  }}
-                />
-              {:else if option.kind === 'font'}
-                <select
-                  class="form-control"
-                  aria-label={labelOf(option)}
-                  value={FONT_PRESETS.find((preset) => preset.value === (own ?? ''))?.value ??
-                    'custom'}
-                  onchange={(event) => {
-                    const value = event.currentTarget.value;
-                    if (value !== 'custom') set(option.token, value === '' ? null : value);
-                  }}
-                >
-                  {#each FONT_PRESETS as preset (preset.value)}
-                    <option value={preset.value}>{t(preset.label)}</option>
-                  {/each}
-                  <option value="custom">{t('font.custom')}</option>
-                </select>
-                <input
-                  class="form-control raw"
-                  value={own ?? ''}
-                  placeholder={t('font.placeholder')}
-                  aria-label={t('rawValue', { name: labelOf(option) })}
-                  onchange={(event) => {
-                    set(option.token, event.currentTarget.value);
-                  }}
-                />
-              {:else}
-                {@const value =
-                  option.kind === 'length' ? pxOf(option.token) : numberOf(option.token)}
-                <span
-                  class="slider-hold"
-                  role="presentation"
-                  onpointerdown={() => {
-                    held = option.token;
-                  }}
-                  onkeydown={() => {
-                    held = option.token;
-                  }}
-                >
-                  <Slider
-                    label={labelOf(option)}
-                    min={option.min ?? 0}
-                    max={option.max ?? 100}
-                    step={option.step ?? 1}
-                    {value}
-                    oninput={(next) => {
-                      // A slider snaps a value off its steps on its own; only a person's move counts.
-                      if (held !== option.token) return;
-                      set(
-                        option.token,
-                        option.kind === 'length' ? `${String(next)}px` : String(next)
-                      );
+      {#if open}
+        <ul class="options">
+          {#each section.options as option (option.token)}
+            {@const own = draft.values[option.token]}
+            <li class={['option', { own: own !== undefined }]}>
+              <span class="option-name">{labelOf(option)}</span>
+              <span class="control">
+                {#if option.kind === 'color'}
+                  <input
+                    type="color"
+                    value={colorOf(option.token)}
+                    aria-label={labelOf(option)}
+                    oninput={(event) => {
+                      set(option.token, event.currentTarget.value);
                     }}
                   />
-                </span>
-                <span class="reading">{value}{option.unit}</span>
-              {/if}
-              {#if own !== undefined}
-                <IconButton
-                  size="small"
-                  variant="ghost"
-                  label={t('reset', { name: labelOf(option) })}
-                  onclick={() => {
-                    set(option.token, null);
-                  }}
-                >
-                  <ArrowCounterClockwiseIcon />
-                </IconButton>
-              {/if}
-            </span>
-          </li>
-        {/each}
-      </ul>
+                  <input
+                    class="form-control raw"
+                    value={own ?? ''}
+                    placeholder={currentOf(option.token) || t('automatic')}
+                    aria-label={t('rawValue', { name: labelOf(option) })}
+                    onchange={(event) => {
+                      set(option.token, event.currentTarget.value);
+                    }}
+                  />
+                {:else if option.kind === 'text'}
+                  <input
+                    class="form-control raw"
+                    value={own ?? ''}
+                    placeholder={currentOf(option.token) || t('automatic')}
+                    aria-label={labelOf(option)}
+                    onchange={(event) => {
+                      set(option.token, event.currentTarget.value);
+                    }}
+                  />
+                {:else if option.kind === 'font'}
+                  <select
+                    class="form-control"
+                    aria-label={labelOf(option)}
+                    value={FONT_PRESETS.find((preset) => preset.value === (own ?? ''))?.value ??
+                      'custom'}
+                    onchange={(event) => {
+                      const value = event.currentTarget.value;
+                      if (value !== 'custom') set(option.token, value === '' ? null : value);
+                    }}
+                  >
+                    {#each FONT_PRESETS as preset (preset.value)}
+                      <option value={preset.value}>{t(preset.label)}</option>
+                    {/each}
+                    <option value="custom">{t('font.custom')}</option>
+                  </select>
+                  <input
+                    class="form-control raw"
+                    value={own ?? ''}
+                    placeholder={t('font.placeholder')}
+                    aria-label={t('rawValue', { name: labelOf(option) })}
+                    onchange={(event) => {
+                      set(option.token, event.currentTarget.value);
+                    }}
+                  />
+                {:else}
+                  {@const value =
+                    option.kind === 'length'
+                      ? pxOf(option.token)
+                      : option.kind === 'fontsize'
+                        ? remOf(option.token)
+                        : numberOf(option.token)}
+                  {@const range = rangeOf(option, value)}
+                  <span
+                    class="slider-hold"
+                    role="presentation"
+                    onpointerdown={() => {
+                      held = option.token;
+                    }}
+                    onkeydown={() => {
+                      held = option.token;
+                    }}
+                  >
+                    <Slider
+                      label={labelOf(option)}
+                      min={range.min}
+                      max={range.max}
+                      step={range.step}
+                      {value}
+                      oninput={(next) => {
+                        // A slider snaps a value off its steps on its own; only a person's move counts.
+                        if (held !== option.token) return;
+                        set(
+                          option.token,
+                          option.kind === 'length'
+                            ? `${String(next)}px`
+                            : option.kind === 'fontsize'
+                              ? `calc(${String(next)}rem * var(--text-scale))`
+                              : String(next)
+                        );
+                      }}
+                    />
+                  </span>
+                  <span class="reading"
+                    >{value}{option.kind === 'length'
+                      ? 'px'
+                      : option.kind === 'fontsize'
+                        ? 'rem'
+                        : ''}</span
+                  >
+                {/if}
+                {#if own !== undefined}
+                  <IconButton
+                    size="small"
+                    variant="ghost"
+                    label={t('reset', { name: labelOf(option) })}
+                    onclick={() => {
+                      set(option.token, null);
+                    }}
+                  >
+                    <ArrowCounterClockwiseIcon />
+                  </IconButton>
+                {/if}
+              </span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </details>
   {/each}
+
+  <details class="section" open={ownVariables.length > 0 || (draft.css ?? '') !== ''}>
+    <summary>
+      <span class="section-name">{t('section.own')}</span>
+      <span class="section-hint">{t('section.ownHint')}</span>
+    </summary>
+    <div class="own-area">
+      {#each ownVariables as [token, value] (token)}
+        <div class="own-variable">
+          <code>--{token}</code>
+          <input
+            class="form-control raw"
+            {value}
+            aria-label={t('rawValue', { name: `--${token}` })}
+            onchange={(event) => {
+              set(token, event.currentTarget.value);
+            }}
+          />
+          <IconButton
+            size="small"
+            variant="ghost"
+            label={t('reset', { name: `--${token}` })}
+            onclick={() => {
+              set(token, null);
+            }}
+          >
+            <ArrowCounterClockwiseIcon />
+          </IconButton>
+        </div>
+      {/each}
+      <div class="own-variable">
+        <input
+          class="form-control raw"
+          bind:value={newName}
+          placeholder={t('ownName')}
+          aria-label={t('ownName')}
+        />
+        <input
+          class="form-control raw"
+          bind:value={newValue}
+          placeholder={t('ownValue')}
+          aria-label={t('ownValue')}
+        />
+        <Button size="small" onclick={addOwnVariable}>{t('ownAdd')}</Button>
+      </div>
+      <label class="own-css">
+        <span class="label">{t('ownCss')}<span class="hint">{t('ownCssHint')}</span></span>
+        <textarea
+          class="form-control raw"
+          rows="6"
+          spellcheck="false"
+          value={draft.css ?? ''}
+          onchange={(event) => {
+            draft.css = event.currentTarget.value;
+          }}></textarea>
+      </label>
+    </div>
+  </details>
 
   <footer class="foot">
     <Button size="small" onclick={() => void exportDraft()}>{t('export')}</Button>
@@ -390,26 +574,19 @@
     margin: 0;
   }
 
-  /* The picture stays in view while the controls below it scroll. */
   .preview {
     display: grid;
     gap: var(--space-100);
   }
 
-  .slider-hold {
-    display: flex;
-    flex: 1;
-  }
-
-  .slider-hold :global(.slider) {
-    flex: 1;
-  }
-
   .note,
   .hint,
-  .section-hint {
+  .section-hint,
+  .details-note,
+  .count {
     color: var(--surface-var-on-container);
     font-size: var(--font-size-small);
+    font-weight: var(--font-weight-normal);
     margin: 0;
   }
 
@@ -439,7 +616,7 @@
     justify-content: space-between;
   }
 
-  .field > .label {
+  .label {
     display: grid;
     font-weight: var(--font-weight-medium);
     min-width: 0;
@@ -447,6 +624,49 @@
 
   .field :global(.slider) {
     flex: 1 1 10rem;
+  }
+
+  .palettes {
+    display: grid;
+    gap: var(--space-200);
+  }
+
+  .palette-list {
+    display: flex;
+    gap: var(--space-200);
+    overflow-x: auto;
+    padding-block-end: var(--space-100);
+  }
+
+  .palette {
+    align-items: center;
+    background: var(--bg-container);
+    border: var(--border-width) solid var(--surface-container-line);
+    border-radius: var(--radius-pill, 9999px);
+    color: var(--bg-on-container);
+    cursor: pointer;
+    display: inline-flex;
+    flex: none;
+    font: inherit;
+    font-size: var(--font-size-small);
+    gap: var(--space-200);
+    padding: var(--space-100) var(--space-300) var(--space-100) var(--space-100);
+  }
+
+  .dots {
+    display: inline-flex;
+  }
+
+  .dots > span {
+    block-size: 1.25rem;
+    border: 1px solid rgb(127 127 127 / 40%);
+    border-radius: 50%;
+    inline-size: 1.25rem;
+    margin-inline-end: -0.375rem;
+  }
+
+  .dots > span:last-child {
+    margin-inline-end: 0;
   }
 
   input[type='color'] {
@@ -472,6 +692,7 @@
   }
 
   summary {
+    align-items: baseline;
     cursor: pointer;
     display: flex;
     flex-wrap: wrap;
@@ -522,7 +743,12 @@
     justify-content: flex-end;
   }
 
-  .control :global(.slider) {
+  .slider-hold {
+    display: flex;
+    flex: 1;
+  }
+
+  .slider-hold :global(.slider) {
     flex: 1;
   }
 
@@ -535,8 +761,30 @@
 
   .reading {
     font-variant-numeric: tabular-nums;
-    min-width: 3.5rem;
+    min-width: 4rem;
     text-align: end;
+  }
+
+  .own-area {
+    display: grid;
+    gap: var(--space-300);
+    padding: 0 var(--space-400) var(--space-400);
+  }
+
+  .own-variable {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-200);
+  }
+
+  .own-variable code {
+    font-size: var(--font-size-small);
+  }
+
+  .own-css {
+    display: grid;
+    gap: var(--space-200);
   }
 
   .foot {

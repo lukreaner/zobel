@@ -1000,10 +1000,18 @@ Sable's `installCustomTheme` (`designs.svelte.ts`), so it shows among the themes
 light or dark slot, syncs and exports like any other, and `designOfTheme()` opens it again, also
 after an export and import of the `.sable.css` file.
 
-What can be set is listed in `options.ts`: Sable's colour families with all their states, and
-single variables of Sable's (corners, lines, type, sizes, shadows) and of Zobel's
-(`--zobel-bubble-own`, `-own-text`, `-other`, `-other-text`, `--zobel-bubble-radius`,
-`--zobel-list-avatar`). The bubble variables are read by `messenger-look.css` and, for Sable's
+What can be set is listed in `options.ts`: practically every variable of Sable's design (all
+colour families and their states, name colours, links, media and overlays, shadows, every step
+of the corner, line, spacing, size, font size, weight and opacity scales, layout widths) and
+Zobel's own (`--zobel-bubble-own`, `-own-text`, `-other`, `-other-text`,
+`--zobel-bubble-radius`, `--zobel-list-avatar`), over 200 in all; `options.test.ts` checks each
+is used by a stylesheet and named in both languages. Left out are what the system sets (safe
+areas, the keyboard), the order of layers and motion, so that "Reduce motion" keeps working.
+Font sizes are written as `calc(<n>rem * var(--text-scale))`, so the text size of the
+accessibility settings still applies. Variables of one's own and CSS of one's own (`css`, after
+the variables) cover whatever no option reaches. `PALETTES` are starting points of kind and base
+colours. Sections draw their controls only while open.
+The bubble variables are read by `messenger-look.css` and, for Sable's
 look, `sable-fixes.css`, with Sable's colours as fallback. While the editor is open the whole app
 shows the draft through Sable's `previewTheme`; `resolve.ts` reads the values off the page for
 the controls. Covered by `design.test.ts` and `tests/e2e/zobel-design-editor.spec.ts`.
