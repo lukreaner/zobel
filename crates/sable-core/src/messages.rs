@@ -1048,9 +1048,7 @@ impl SignedIn {
             route.as_ref(),
             sender_name.as_deref(),
         ));
-        if zobel_plain {
-            zobel_forward::without_forward_header(&mut content);
-        }
+        zobel_forward::plain_if(zobel_plain, &mut content);
 
         if let Some(profile) = persona {
             crate::personas::stamp_profile(

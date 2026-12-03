@@ -2,8 +2,8 @@
 //!
 //! A forward carries its own fallback for clients that do not read the forward's metadata:
 //! a bold line "Forwarded from @someone:server - view original message" with a link, and the
-//! message quoted below it. A bridge passes that fallback on, so in WhatsApp, Signal or Discord
-//! the message arrives as `*Forwarded from @whatsapp_49170…:beeper.com - view original message*`
+//! message quoted below it. A bridge passes that fallback on, so on the other network the
+//! message arrives as `*Forwarded from @whatsapp_49170…:beeper.com - view original message*`
 //! with the text quoted under it. Zobel's "Clean forwards to bridged chats" sends such a forward
 //! with the message's own text instead, as if it had been written there. The forward's metadata
 //! stays, so Matrix clients in that chat still show it as forwarded.
@@ -12,6 +12,13 @@ use crate::view::FORWARDED;
 
 /// The fields of the forwarded message the fallback replaces.
 const OWN_FIELDS: [&str; 5] = ["msgtype", "body", "format", "formatted_body", "filename"];
+
+/// `without_forward_header` when `plain`, as `zobel_forward_message` is asked.
+pub(crate) fn plain_if(plain: bool, content: &mut serde_json::Value) {
+    if plain {
+        without_forward_header(content);
+    }
+}
 
 /// Puts the forwarded message's own text back in place of the fallback of `content`, a forward
 /// as `forward_content_for_event` builds it. Content that is no forward stays as it is.
