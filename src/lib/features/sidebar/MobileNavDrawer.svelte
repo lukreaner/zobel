@@ -23,6 +23,7 @@
   import CoreHealthBanner from '#lib/ui/CoreHealthBanner.svelte';
   import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
   import AlertList, { alertListState } from './AlertList.svelte';
+  import { heldOffset } from '#lib/zobel/drawer-motion.js';
 
   interface Props {
     children: Snippet;
@@ -159,7 +160,8 @@
     const width = target.clientWidth;
     if (width === 0 || pinnedClosed) return;
 
-    if (swipe.start(event, open ? 0 : -width * sign)) swipeWidth = width;
+    // Zobel: a finger that stopped the slide to the list drags it on from there (drawer-motion.ts).
+    if (swipe.start(event, heldOffset(track) ?? (open ? 0 : -width * sign))) swipeWidth = width;
   }
 
   function handleTouchMove(event: TouchEvent) {

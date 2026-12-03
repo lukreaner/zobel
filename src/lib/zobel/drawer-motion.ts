@@ -138,6 +138,12 @@ export function watchDrawer(): () => void {
 
   const end = (event: TouchEvent): void => {
     const track = trackOf(event.target);
+    // A finger that stopped Zobel's slide and dragged nothing sends it on (`resumeAfterTap`).
+    if (track && stoppedSlides.has(track) && !track.classList.contains('dragging')) {
+      resumeAfterTap(track);
+      return;
+    }
+    if (track) stoppedSlides.delete(track);
     // Sable marks the strip while it follows a finger; a plain tap or a scroll leaves it alone.
     if (!track?.classList.contains('dragging')) return;
     if (handedOver.has(track)) return;
@@ -146,6 +152,12 @@ export function watchDrawer(): () => void {
     const { sign, width } = drags.get(track) ?? measureDrag(track);
     const velocity = event.type === 'touchcancel' ? 0 : speedOf(samples);
     const settle = settleAfterRelease(offset, width, velocity, sign);
+    // Dragged back to the chat after the list had been let answer on its way in: it goes back to
+    // sleep, as Sable keeps it while the chat covers it.
+    if (settle.showsList !== true && !track.classList.contains('open')) {
+      const list = track.querySelector<HTMLElement>(':scope > .navigation-panel');
+      if (list) list.inert = true;
+    }
     // A swipe from the chat to the list: the list slides in first, and the app goes back once it
     // has arrived (`slideToList`). Sable's own end of the swipe would go back at once, which on
     // a slow phone stopped the slide halfway, so it does not get this touchend.
@@ -155,11 +167,11 @@ export function watchDrawer(): () => void {
       !track.classList.contains('open') &&
       motionOn()
     ) {
-      const slid = slideToList(track, settle);
       const viewport = track.parentElement;
-      if (slid && viewport) {
+      const slid =
+        viewport && slideToList(track, settle, { go: () => openListAfterSwipe(track, viewport) });
+      if (slid) {
         event.stopPropagation();
-        void slid.then(() => openListAfterSwipe(track, viewport));
         return;
       }
     }
@@ -173,6 +185,7 @@ export function watchDrawer(): () => void {
   };
 
   const stop = [
+    catchDuringSlide(),
     on(document, 'touchstart', start, { capture: true, passive: true }),
     on(document, 'touchmove', move, { capture: true, passive: true }),
     on(document, 'touchend', end, { capture: true, passive: true }),
@@ -187,23 +200,66 @@ export function watchDrawer(): () => void {
 /** How long a slide `slideToList` started may wait for Sable to let go of the strip. */
 const LONGEST_WAIT_MS = 2000;
 
+/** The slide to the list under way, which a finger can stop and a tap on the list waits for. */
+interface Slide {
+  track: HTMLElement;
+  panel: HTMLElement;
+  shade: Animation;
+  dragged: boolean;
+  /** What goes back once the list has arrived. */
+  go?: () => void | Promise<void>;
+  /** May a finger stop it; not while Sable still follows the system's back gesture. */
+  interruptible: boolean;
+  /** Links tapped in the list on the way, followed once the app has gone back. */
+  taps: HTMLAnchorElement[];
+  stopped: boolean;
+}
+
+let sliding: Slide | null = null;
+
+/** Where a finger stopped a slide, for Sable's swipe to start from (`MobileNavDrawer.svelte`). */
+const held = new WeakMap<HTMLElement, number>();
+
 /**
- * Slides the strip from the chat to the list at once, in the browser's compositor, and resolves
- * once the list has arrived; null when there is nothing to slide. Either from where the back
- * gesture left it, at the gesture's speed, while Sable still holds it there (`back-gesture.ts`),
- * or, without a drag, from the chat itself (the back arrow, or a "back" the phone reports
- * without a gesture).
+ * Where Sable's swipe starts on this strip: where a finger has just stopped Zobel's slide, read
+ * once, or undefined for Sable's own start (the list or the chat).
+ */
+export function heldOffset(track: HTMLElement | undefined): number | undefined {
+  if (!track) return undefined;
+  const offset = held.get(track);
+  held.delete(track);
+  return offset;
+}
+
+/**
+ * Slides the strip from the chat to the list at once, in the browser's compositor; null when
+ * there is nothing to slide. Either from where a drag left it, at the finger's speed, or, without
+ * a drag, from the chat itself (the back arrow, or a "back" the phone reports without a gesture).
  *
  * Going back is work for the page: the chat is taken down and the list brought up to date. On a
  * slow phone that is a few hundred milliseconds, which stopped the slide halfway when it ran at
- * the same time. So whoever goes back waits for the promise: the slide is over first, and the
- * work happens while the list already stands still. The strip and the list behind it get a
- * transition to where they end up anyway, and the list's shadow fades. Sable then sets the same
- * place (lets go of its drag, or opens the list), and once both are done the strip is handed back
- * to the stylesheet.
+ * the same time. So `go` runs once the list has arrived, and the work happens while it already
+ * stands still. Meanwhile the app has nothing else to do, so the list answers at once: a link
+ * tapped on the way is followed as soon as the app has gone back, and a finger on the strip
+ * stops the slide where it is and drags it on (`interruptible`). The promise tells whether the
+ * slide arrived; stopped, `go` does not run.
+ *
+ * The strip and the list behind it get a transition to where they end up anyway, and the list's
+ * shadow fades. Sable then sets the same place (lets go of its drag, or opens the list), and once
+ * both are done the strip is handed back to the stylesheet.
  */
-export function slideToList(track: HTMLElement, settle: Settle): Promise<void> | null {
-  const dragged = draggedOffset(track.style.transform) !== null;
+export function slideToList(
+  track: HTMLElement,
+  settle: Settle,
+  options: {
+    go?: () => void | Promise<void>;
+    interruptible?: boolean;
+    /** The offset on the strip is Zobel's own (a stopped slide), not a drag of Sable's. */
+    ownsOffset?: boolean;
+  } = {}
+): Promise<boolean> | null {
+  const ownsOffset = options.ownsOffset === true;
+  const dragged = !ownsOffset && draggedOffset(track.style.transform) !== null;
   const panel = track.querySelector<HTMLElement>(':scope > .navigation-panel');
   if (!panel || handedOver.has(track)) return null;
   // Without a drag only a chat that covers the list slides, and only while nothing else moves it.
@@ -211,7 +267,7 @@ export function slideToList(track: HTMLElement, settle: Settle): Promise<void> |
     !dragged &&
     (track.classList.contains('open') ||
       track.classList.contains('dragging') ||
-      track.style.transform !== '')
+      (track.style.transform !== '' && !ownsOffset))
   ) {
     return null;
   }
@@ -225,12 +281,25 @@ export function slideToList(track: HTMLElement, settle: Settle): Promise<void> |
   track.style.transform = 'translateX(0px)';
   panel.style.transition = `transform ${timing}`;
   panel.style.transform = 'none';
+  // The list answers while it comes in; Sable makes it inert again should the chat stay.
+  panel.inert = false;
   const shade = panel.animate([{ opacity: covered }, { opacity: 0 }], {
     duration: settle.durationMs,
     easing: settle.easing,
     fill: 'forwards',
     pseudoElement: '::after',
   });
+  const slide: Slide = {
+    track,
+    panel,
+    shade,
+    dragged,
+    go: options.go,
+    interruptible: options.interruptible ?? true,
+    taps: [],
+    stopped: false,
+  };
+  sliding = slide;
 
   let slid = false;
   const handBack = (): void => {
@@ -253,8 +322,14 @@ export function slideToList(track: HTMLElement, settle: Settle): Promise<void> |
   });
   watch.observe(track, { attributes: true, attributeFilter: ['style', 'class'] });
   const timer = setTimeout(handBack, settle.durationMs + LONGEST_WAIT_MS);
+  slideEnds.set(slide, () => {
+    watch.disconnect();
+    clearTimeout(timer);
+  });
+
   return shade.finished.then(
-    () => {
+    async () => {
+      if (slide.stopped) return false;
       slid = true;
       // The strip is where the list shows. Sable keeps the list inert for as long as the strip's
       // transition lasts once it opens the list (`MobileNavDrawer.svelte`), which here would be
@@ -262,9 +337,72 @@ export function slideToList(track: HTMLElement, settle: Settle): Promise<void> |
       // rest once Sable has the strip back (`handBack`).
       track.style.transition = 'none';
       if (letGo()) handBack();
+      if (sliding === slide) sliding = null;
+      if (slide.go) {
+        await slide.go();
+        await whenOpen(track, LONGEST_WAIT_MS);
+      }
+      for (const link of slide.taps) link.click();
+      return true;
     },
-    () => {}
+    () => false
   );
+}
+
+/** How a slide's own watching ends when a finger stops it. */
+const slideEnds = new WeakMap<Slide, () => void>();
+
+/**
+ * A finger came down on the strip while it slid to the list: it stops where it is, and Sable's
+ * swipe starts from there (`heldOffset`), so the finger drags it on, to the list or back to the
+ * chat. A tap that drags nothing sends it on to the list from there (`resumeAfterTap`).
+ */
+function stopSlide(slide: Slide): void {
+  const { track, panel, shade } = slide;
+  const offset = new DOMMatrix(getComputedStyle(track).transform).m41;
+  const drag = drags.get(track) ?? measureDrag(track);
+  slide.stopped = true;
+  sliding = null;
+  slideEnds.get(slide)?.();
+  shade.cancel();
+  panel.style.removeProperty('transition');
+  panel.style.removeProperty('transform');
+  panel.style.setProperty(
+    '--zobel-drawer-progress',
+    clamp((-offset * drag.sign) / drag.width, 0, 1).toFixed(4)
+  );
+  // Back to the stylesheet's transition: from where it stands to the same place it does not move,
+  // and Sable's own end of the drag then slides as it always does.
+  track.style.removeProperty('transition');
+  // In Sable's form for a held strip, so the stylesheet treats it as one (`motion.css`).
+  track.style.transform = `translate3d(${String(offset)}px, 0px, 0px)`;
+  handedOver.delete(track);
+  held.set(track, offset);
+  stoppedSlides.set(track, slide);
+}
+
+/** Slides a finger stopped, until that finger is lifted. */
+const stoppedSlides = new WeakMap<HTMLElement, Slide>();
+
+/**
+ * The finger that stopped a slide was lifted without dragging: the slide goes on to the list
+ * from where it stands, and goes back as it would have. A drag instead is Sable's swipe, which
+ * ends as any other (`watchDrawer`).
+ */
+function resumeAfterTap(track: HTMLElement): void {
+  const slide = stoppedSlides.get(track);
+  stoppedSlides.delete(track);
+  if (!slide || track.classList.contains('dragging')) return;
+  const offset = draggedOffset(track.style.transform) ?? 0;
+  const { sign, width } = drags.get(track) ?? measureDrag(track);
+  track.style.removeProperty('transition');
+  const resumed = slideToList(track, settleAfterRelease(offset, width, 0, sign), {
+    go: slide.go,
+    interruptible: true,
+    ownsOffset: true,
+  });
+  if (!resumed) track.style.removeProperty('transform');
+  if (sliding) sliding.taps.push(...slide.taps);
 }
 
 /** Resolves once Sable shows the list (`.open`), or after `waitMs` at the latest. */
@@ -309,8 +447,34 @@ export function leaveChatSliding(go: () => void): boolean {
   const track = document.querySelector<HTMLElement>('.drawer-viewport > .drawer-track');
   if (!track || track.getClientRects().length === 0) return false;
   const plan = springPlan(SPRINGS.surface, Math.max(track.clientWidth / 2, 1), 0);
-  const slid = slideToList(track, plan);
-  if (!slid) return false;
-  void slid.then(go);
-  return true;
+  return slideToList(track, plan, { go }) !== null;
+}
+
+/**
+ * While the list slides in, a finger on the strip stops the slide, and a link tapped in the list
+ * waits for the app to have gone back. Installed with `watchDrawer`.
+ */
+function catchDuringSlide(): () => void {
+  const down = (event: TouchEvent): void => {
+    const slide = sliding;
+    if (!slide?.interruptible || event.touches.length !== 1) return;
+    if (!(event.target instanceof Node) || !slide.track.contains(event.target)) return;
+    stopSlide(slide);
+  };
+  const click = (event: MouseEvent): void => {
+    const slide = sliding;
+    if (!slide || !(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href]');
+    if (!link || !slide.panel.contains(link) || !event.isTrusted) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!slide.taps.includes(link)) slide.taps.push(link);
+  };
+  const stop = [
+    on(document, 'touchstart', down, { capture: true, passive: true }),
+    on(document, 'click', click, { capture: true }),
+  ];
+  return () => {
+    for (const off of stop) off();
+  };
 }
