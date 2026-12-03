@@ -127,6 +127,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'bubbleTails' }],
   },
   {
+    id: 'emojiFileBubbles',
+    since: '0.27.0',
+    group: 'look',
+    icon: SmileyIcon,
+    links: [{ setting: 'emojiBubble' }, { setting: 'fileBubble' }],
+  },
+  {
     id: 'voiceBubble',
     since: '0.26.0',
     group: 'look',

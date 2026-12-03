@@ -46,7 +46,7 @@
     "chatLookMenuBottom": "Floating at the bottom",
     "chatLookMenuRail": "Bar at the left",
     "glassLook": "Frosted glass",
-    "glassLookHint": "The header, the message field, menus and floating buttons turn translucent, with the messages that scroll beneath them showing through blurred. “Everywhere” makes the bubbles glass as well and puts a soft gradient behind chats without a background of their own. Costs some speed on older phones.",
+    "glassLookHint": "The header, the message field, menus and floating buttons turn translucent, with the messages that scroll beneath them showing through blurred. “Everywhere” makes the bubbles translucent as well and puts a soft gradient behind chats without a background of their own.",
     "glassLookTerms": "glass, frosted, translucent, transparent, blur, iOS, liquid glass, bubbles, background",
     "glassLookOff": "Off",
     "glassLookBars": "Bars and menus",
@@ -57,6 +57,12 @@
     "bubbleTailsOff": "Off",
     "bubbleTailsAll": "On every message",
     "bubbleTailsLast": "Only on the last",
+    "emojiBubble": "Bubbles behind emoji",
+    "emojiBubbleHint": "When off, a message of emoji alone stands large in the chat without a bubble, as in Signal or WhatsApp.",
+    "emojiBubbleTerms": "emoji, smiley, large, jumbo, bubble, background",
+    "fileBubble": "Bubbles around files",
+    "fileBubbleHint": "When off, a file stands in the chat as a card of its own without a bubble around it, as a picture does.",
+    "fileBubbleTerms": "file, attachment, PDF, document, bubble, card, background",
     "voiceBubble": "Voice messages in a bubble",
     "voiceBubbleHint": "Voice messages stand in a bubble in the colours of your messages instead of on a card of their own. The card's colour is set in the design editor.",
     "voiceBubbleTerms": "voice message, audio, bubble, background, card, colour, black",
@@ -348,7 +354,9 @@
       "spaceChoices": "Choices for whole spaces",
       "spaceChoicesHint": "“Mark chats as read by hand” and link previews can be set for every chat of a space, off for a Discord bridge, say.",
       "designImport": "Open design files in the editor",
-      "designImportHint": "The design editor loads exported designs and other themes to go on with them."
+      "designImportHint": "The design editor loads exported designs and other themes to go on with them.",
+      "emojiFileBubbles": "Emoji and files without a bubble",
+      "emojiFileBubblesHint": "Messages of emoji alone and files can stand in the chat without a bubble, as pictures do."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

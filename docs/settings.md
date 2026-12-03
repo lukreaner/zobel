@@ -64,6 +64,8 @@ accepts the same settings except those marked deployment only.
 - `glassLook` (Frosted glass): One of `off`, `bars`, `all`. Default `off`.
 - `bubbleTails` (Speech bubbles with a tail): One of `off`, `all`, `last`. Default `off`.
 - `voiceBubble` (Voice messages in a bubble): `true` or `false`. Default `false`.
+- `emojiBubble` (Bubbles behind emoji): `true` or `false`. Default `true`.
+- `fileBubble` (Bubbles around files): `true` or `false`. Default `true`.
 - `zobelMotion` (Motion and touch feedback like an app): `true` or `false`. Default `true`.
 - `keyboardMotion` (Move with the keyboard): `true` or `false`. Default `true`.
 - `messagePhysics` (Messages swing when scrolling): One of `off`, `light`, `medium`, `strong`. Default `medium`.

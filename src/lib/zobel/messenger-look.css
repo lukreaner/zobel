@@ -226,6 +226,30 @@ html[data-zobel-look='messenger'] .message.layout-bubble.own.align-own .content-
   --zobel-caption-side: flex-end;
 }
 
+/* ── Emoji alone, and files ─────────────────────────────────────────────────────────────── */
+
+/* "Bubbles behind emoji" off: a message of emoji alone stands on its own, as in Signal. */
+html[data-zobel-look='messenger'][data-zobel-emoji-bubble='off']
+  .message.layout-bubble
+  .jumbo
+  > .formatted-body {
+  backdrop-filter: none;
+  background: none;
+  box-shadow: none;
+  padding-inline: 0;
+}
+
+/* "Bubbles around files" off: the file's card stands on its own, as a picture does. */
+html[data-zobel-look='messenger'][data-zobel-file-bubble='off']
+  .message.layout-bubble
+  .content-bubble:has(.media-frame-file) {
+  backdrop-filter: none;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
 /* Bubbles leave room on the other side, so it stays clear who wrote what. */
 html[data-zobel-look='messenger'] .message.layout-bubble .message-main > :is(.content-bubble, div) {
   max-width: min(50rem, 85%);
@@ -490,12 +514,17 @@ html[data-zobel-look='messenger'] .spacing-none .message.layout-bubble {
  * it gets a colour of its own, which the design editor sets (`--zobel-voice-*`): by default the
  * shade of other people's bubbles, and for your own a touch of your bubble's colour.
  */
-html[data-zobel-look='messenger'] .message.layout-bubble .media-frame-audio {
+html[data-zobel-look='messenger']
+  .message.layout-bubble
+  :is(.media-frame-audio, .media-frame-file) {
   background: var(--zobel-voice-background, var(--bg-container-active));
   border-radius: var(--zobel-bubble-radius);
+  color: var(--bg-on-container);
 }
 
-html[data-zobel-look='messenger'] .message.layout-bubble.own .media-frame-audio {
+html[data-zobel-look='messenger']
+  .message.layout-bubble.own
+  :is(.media-frame-audio, .media-frame-file) {
   background: var(
     --zobel-voice-own-background,
     color-mix(in srgb, var(--zobel-bubble-own, var(--primary-main)) 22%, var(--bg-container-active))
@@ -541,25 +570,44 @@ html[data-zobel-look='messenger'][data-zobel-voice-bubble='on']
 /*
  * "Speech bubbles with a tail" (Appearance → Look): every bubble ("all"), or the last of each
  * sender's run ("last"), gets a tail towards its sender, as in iMessage and WhatsApp. The tail
- * is a masked corner in the bubble's own colour (`background: inherit`), and the corner it grows
- * from is drawn sharper. A run ends where the next row is no continuation (`.item.collapsed`)
- * of it; with "all" every row counts (`[data-zobel-tails='all'] *` matches any row).
+ * is a masked shape beside the bubble in its own colour (`background: inherit`, and its glass;
+ * it lies wholly outside, so translucent glass is never laid twice), and the corner it grows
+ * from is square. A run ends where the next row is no continuation
+ * (`.item.collapsed`) of it; with "all" every row counts (`[data-zobel-tails='all'] *` matches
+ * any row). Which side the tail is on is set on the message (`--zobel-tail-*`), so the rule
+ * that draws it stays one, whatever bubble it is drawn for.
  */
+html[data-zobel-look='messenger'] .message.layout-bubble:not(.own.align-own) {
+  --zobel-tail-start: calc(-0.5rem - var(--border-width, 0px));
+  --zobel-tail-end: auto;
+  --zobel-tail-turn: 1 1;
+  --zobel-tail-corner-start: 0;
+  --zobel-tail-corner-end: var(--zobel-bubble-radius);
+}
+
+/* Your own on the right: the tail turned round, on the other side. */
+html[data-zobel-look='messenger'] .message.layout-bubble.own.align-own {
+  --zobel-tail-start: auto;
+  --zobel-tail-end: calc(-0.5rem - var(--border-width, 0px));
+  --zobel-tail-turn: -1 1;
+  --zobel-tail-corner-start: var(--zobel-bubble-radius);
+  --zobel-tail-corner-end: 0;
+}
+
 /* stylelint-disable selector-max-combinators -- which row, which kind of bubble, its tail */
 html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
   .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
   .message.layout-bubble
   :is(
-    .content-bubble:not(:has(.image, .sticker, .media-frame-video, .media-frame-audio)),
-    .formatted-body:not(.content-bubble *)
-  ),
-html[data-zobel-look='messenger']:not([data-zobel-tails='off'])[data-zobel-voice-bubble='on']
-  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
-  .message.layout-bubble
-  .media-frame-audio {
-  --zobel-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 16'%3E%3Cpath d='M13 0V16H1C4 15.5 7 13 7 8V0Z'/%3E%3C/svg%3E");
-
-  border-end-start-radius: calc(var(--zobel-bubble-radius) * 0.3);
+    .content-bubble:not(
+      :has(.image, .sticker, .media-frame-video, .media-frame-audio),
+      [data-zobel-file-bubble='off'] .content-bubble:has(.media-frame-file)
+    ),
+    .formatted-body:not(.content-bubble *, [data-zobel-emoji-bubble='off'] .jumbo > *),
+    [data-zobel-voice-bubble='on'] .media-frame-audio
+  ) {
+  border-end-end-radius: var(--zobel-tail-corner-end);
+  border-end-start-radius: var(--zobel-tail-corner-start);
   position: relative;
 }
 
@@ -567,38 +615,25 @@ html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
   .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
   .message.layout-bubble
   :is(
-    .content-bubble:not(:has(.image, .sticker, .media-frame-video, .media-frame-audio)),
-    .formatted-body:not(.content-bubble *)
-  )::after,
-html[data-zobel-look='messenger']:not([data-zobel-tails='off'])[data-zobel-voice-bubble='on']
-  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
-  .message.layout-bubble
-  .media-frame-audio::after {
+    .content-bubble:not(
+      :has(.image, .sticker, .media-frame-video, .media-frame-audio),
+      [data-zobel-file-bubble='off'] .content-bubble:has(.media-frame-file)
+    ),
+    .formatted-body:not(.content-bubble *, [data-zobel-emoji-bubble='off'] .jumbo > *),
+    [data-zobel-voice-bubble='on'] .media-frame-audio
+  )::after {
+  /* The bubble's own colour, and its glass where it has some (glass-look.css). */
+  backdrop-filter: inherit;
   background: inherit;
-  block-size: 16px;
+  block-size: 1.25rem;
   content: '';
-  inline-size: 13px;
+  inline-size: 0.5rem;
   inset-block-end: calc(-1 * var(--border-width, 0px));
-  inset-inline-start: -7px;
-  mask: var(--zobel-tail) no-repeat center / 100% 100%;
+  inset-inline: var(--zobel-tail-start) var(--zobel-tail-end);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 20'%3E%3Cpath d='M8 5C8 11.5 6.4 16.4 0 19.8C2.8 20.2 5.6 20.1 8 19.9Z'/%3E%3C/svg%3E")
+    no-repeat center / 100% 100%;
   pointer-events: none;
   position: absolute;
-}
-
-/* Your own on the other side, the tail turned round. */
-html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
-  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
-  .message.layout-bubble.own.align-own
-  :is(.content-bubble, .formatted-body:not(.content-bubble *), .media-frame-audio) {
-  border-end-end-radius: calc(var(--zobel-bubble-radius) * 0.3);
-  border-end-start-radius: var(--zobel-bubble-radius);
-}
-
-html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
-  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
-  .message.layout-bubble.own.align-own
-  :is(.content-bubble, .formatted-body:not(.content-bubble *), .media-frame-audio)::after {
-  inset-inline: auto -7px;
-  scale: -1 1;
+  scale: var(--zobel-tail-turn);
 }
 /* stylelint-enable selector-max-combinators */

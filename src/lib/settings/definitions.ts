@@ -265,6 +265,8 @@ const SETTINGS = {
   glassLook: choice(['off', 'bars', 'all'], 'off', { account: true, device: true }),
   bubbleTails: choice(['off', 'all', 'last'], 'off', { account: true, device: true }),
   voiceBubble: toggle(false, { account: true, device: true }),
+  emojiBubble: toggle(true, { account: true, device: true }),
+  fileBubble: toggle(true, { account: true, device: true }),
   zobelMotion: toggle(true, { account: true, device: true }),
   keyboardMotion: toggle(true, { account: true, device: true }),
   messagePhysics: choice(['off', 'light', 'medium', 'strong'], 'medium', {

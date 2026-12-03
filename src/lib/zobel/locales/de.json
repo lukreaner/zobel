@@ -46,7 +46,7 @@
     "chatLookMenuBottom": "Schwebend unten",
     "chatLookMenuRail": "Leiste links",
     "glassLook": "Milchglas",
-    "glassLookHint": "Kopfzeile, Nachrichtenfeld, Menüs und schwebende Knöpfe werden durchscheinend und lassen die Nachrichten verschwommen durchschimmern, die unter ihnen durchscrollen. „Überall“ macht auch die Blasen zu Glas und legt einen sanften Farbverlauf hinter Chats ohne eigenen Hintergrund. Kostet auf älteren Handys etwas Leistung.",
+    "glassLookHint": "Kopfzeile, Nachrichtenfeld, Menüs und schwebende Knöpfe werden durchscheinend und lassen die Nachrichten verschwommen durchschimmern, die unter ihnen durchscrollen. „Überall“ macht auch die Blasen durchscheinend und legt einen sanften Farbverlauf hinter Chats ohne eigenen Hintergrund.",
     "glassLookTerms": "Glas, Milchglas, frosted glass, durchscheinend, transparent, Unschärfe, blur, iOS, Liquid Glass, Blasen, Hintergrund",
     "glassLookOff": "Aus",
     "glassLookBars": "Leisten und Menüs",
@@ -57,6 +57,12 @@
     "bubbleTailsOff": "Aus",
     "bubbleTailsAll": "Bei allen Nachrichten",
     "bubbleTailsLast": "Nur bei der letzten",
+    "emojiBubble": "Blase hinter Emoji-Nachrichten",
+    "emojiBubbleHint": "Ist das aus, stehen Nachrichten, die nur aus Emoji bestehen, groß und ohne Blase im Chat, wie in Signal oder WhatsApp.",
+    "emojiBubbleTerms": "Emoji, Smiley, groß, Jumbo, Blase, Hintergrund",
+    "fileBubble": "Blase um Dateien",
+    "fileBubbleHint": "Ist das aus, steht eine Datei als eigene Karte im Chat, ohne Blase drumherum, wie ein Bild.",
+    "fileBubbleTerms": "Datei, Anhang, PDF, Dokument, Blase, Karte, Hintergrund",
     "voiceBubble": "Sprachnachrichten in einer Blase",
     "voiceBubbleHint": "Sprachnachrichten stehen in einer Blase in den Farben deiner Nachrichten statt auf einer eigenen Karte. Die Farbe der Karte stellst du im Design-Editor ein.",
     "voiceBubbleTerms": "Sprachnachricht, Audio, Blase, Hintergrund, Karte, Farbe, schwarz",
@@ -348,7 +354,9 @@
       "spaceChoices": "Einstellungen für ganze Spaces",
       "spaceChoicesHint": "„Von Hand als gelesen markieren“ und Link-Vorschauen lassen sich für alle Chats eines Space einstellen, etwa aus für eine Discord-Bridge.",
       "designImport": "Design-Dateien im Editor öffnen",
-      "designImportHint": "Der Design-Editor lädt exportierte Designs und andere Themes, um daran weiterzuarbeiten."
+      "designImportHint": "Der Design-Editor lädt exportierte Designs und andere Themes, um daran weiterzuarbeiten.",
+      "emojiFileBubbles": "Emoji und Dateien ohne Blase",
+      "emojiFileBubblesHint": "Nachrichten nur aus Emoji und Dateien können ohne Blase im Chat stehen, wie Bilder."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

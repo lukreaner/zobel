@@ -5,9 +5,9 @@
  * and the like. Here the same holds in every chat, with the messages scrolling on under the
  * message field, and also for the header, menus, sheets and the buttons that float.
  *
- * `<html data-zobel-glass="off | bars | all">` is set by `trackChatLook()`. "all" also turns the
- * bubbles to glass and lays a soft gradient behind a chat without a picture of its own, so they
- * have something to frost.
+ * `<html data-zobel-glass="off | bars | all">` is set by `trackChatLook()`. "all" also makes the
+ * bubbles translucent (without a blur, see below) and lays a soft gradient behind a chat without
+ * a picture of its own, so they have something to show through.
  *
  * A design of the design editor can tune the glass with `--zobel-glass-blur`,
  * `--zobel-glass-tint`, `--zobel-glass-menu-tint` and `--zobel-glass-bubble-tint` (how much of a
@@ -18,7 +18,7 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
   --zobel-glass-blur: 18px;
   --zobel-glass-tint: 66;
   --zobel-glass-menu-tint: 78;
-  --zobel-glass-bubble-tint: 72;
+  --zobel-glass-bubble-tint: 80;
   --zobel-glass-filter: blur(var(--zobel-glass-blur)) saturate(1.8);
   --zobel-glass-edge: color-mix(in srgb, var(--bg-on-container) 10%, transparent);
   --zobel-glass-shine: inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
@@ -162,8 +162,13 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
 
 /* ── Bubbles ────────────────────────────────────────────────────────────────────────────── */
 
+/*
+ * Bubbles are translucent, without a blur of their own: each would be a pass of its own for the
+ * compositor on every frame of a scroll, which halved the frames of a scroll in a measurement
+ * (`backdrop-filter` on every bubble: median 50 ms a frame against 17 ms). Behind them is mostly
+ * the soft gradient below, where a blur shows little anyway.
+ */
 html[data-zobel-glass='all'] .message.layout-bubble :is(.content-bubble, .formatted-body) {
-  backdrop-filter: var(--zobel-glass-filter);
   background: color-mix(
     in srgb,
     var(--zobel-bubble-other, var(--bg-container-active)) calc(var(--zobel-glass-bubble-tint) * 1%),
@@ -180,6 +185,13 @@ html[data-zobel-glass='all'] .message.layout-bubble.own :is(.content-bubble, .fo
     var(--zobel-bubble-own, var(--primary-main)) calc((var(--zobel-glass-bubble-tint) + 12) * 1%),
     transparent
   );
+}
+
+/* With speech bubble tails, no rim: the tail has none, and a rim would part it from its bubble. */
+html[data-zobel-glass='all']:not([data-zobel-tails='off'])
+  .message.layout-bubble
+  :is(.content-bubble, .formatted-body) {
+  box-shadow: var(--zobel-glass-shine);
 }
 
 /* Text inside a bubble is no bubble of its own; pictures keep standing without one. */

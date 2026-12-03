@@ -9,7 +9,7 @@ import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 /**
  * Frosted glass (Appearance → Look → Frosted glass), on a phone in the messenger look: the
  * message field and the header turn to glass with the messages scrolling on beneath them, and
- * "Everywhere" frosts the bubbles too. With `ZOBEL_SHOTS=<directory>` it saves screenshots.
+ * "Everywhere" makes the bubbles translucent too. With `ZOBEL_SHOTS=<directory>` it saves screenshots.
  */
 test.use({
   storageState: SIGNED_OUT,
@@ -109,10 +109,10 @@ test('frosted glass lets the messages show through the bars and bubbles', async 
   await chooseGlass(page, 'Everywhere');
   await page.goto(`/direct/${encodeURIComponent(roomId)}`);
   await expect(last).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
-  await expect(last.locator('.formatted-body, .content-bubble').first()).toHaveCSS(
-    'backdrop-filter',
-    /blur/
-  );
+  // Bubbles turn translucent, without a blur of their own, which would cost every frame.
+  const bubble = last.locator('.formatted-body, .content-bubble').first();
+  await expect(bubble).toHaveCSS('background-color', /rgba?\(.*, 0\.\d+\)|color\(.* \/ 0\.\d+\)/);
+  await expect(bubble).toHaveCSS('backdrop-filter', 'none');
   await shot(page, 'glass-all-dark');
   await page.getByRole('feed').evaluate((feed) => {
     feed.scrollBy(0, -260);
