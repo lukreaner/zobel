@@ -26,7 +26,9 @@ import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
 import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
 import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
+import LinkIcon from 'phosphor-svelte/lib/LinkIcon';
 import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
+import LockSimpleIcon from 'phosphor-svelte/lib/LockSimpleIcon';
 import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 import MicrophoneIcon from 'phosphor-svelte/lib/MicrophoneIcon';
 import PlugsIcon from 'phosphor-svelte/lib/PlugsIcon';
@@ -176,6 +178,34 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'chats',
     icon: PlugsIcon,
     links: [{ setting: 'bridgeBadgeSize' }],
+  },
+  {
+    id: 'roomLinkPreviews',
+    since: '0.24.0',
+    group: 'chats',
+    icon: LinkIcon,
+    links: [],
+  },
+  {
+    id: 'directEncryption',
+    since: '0.24.0',
+    group: 'chats',
+    icon: LockSimpleIcon,
+    links: [],
+  },
+  {
+    id: 'typingBelowSeen',
+    since: '0.24.0',
+    group: 'chats',
+    icon: ChecksIcon,
+    links: [{ setting: 'typingBelowSeen' }],
+  },
+  {
+    id: 'keepDeletedMessages',
+    since: '0.24.0',
+    group: 'chats',
+    icon: EyeIcon,
+    links: [{ setting: 'keepDeletedMessages' }],
   },
   {
     id: 'chatListStatus',

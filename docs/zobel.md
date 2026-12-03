@@ -140,6 +140,18 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/timeline/timeline-format.ts`                                    | `isVisibleEvent` asks `fromBridgeBot()` (`src/lib/zobel/bridge-bots.svelte.ts`)                                                                                                            |
 | `src/routes/(app)/+page.svelte`                                                        | Asks `startsInLastChat()` (`src/lib/zobel/start-page.ts`) before it restores the last chat, and otherwise starts in `lastListPath()` (setting `reopenLastList`)                            |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/sidebar.ts`              | Add the setting `reopenLastList` and list it under Sidebar, after "Restore last viewed room"                                                                                               |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/accessibility.ts`        | Add the setting `bridgeBadgeSize` and list it under Accessibility → Display (size: `src/lib/zobel/sable-fixes.css`)                                                                        |
+| `src/lib/features/sidebar/RoomNav.svelte`                                              | Puts `src/lib/zobel/ListSettingsButton.svelte` (a gear to the settings, phone only) next to the sort button                                                                                |
+| `src/lib/features/room/RoomView.svelte`, `src/lib/features/forum/ForumPage.svelte`     | Tell the messages which chat they are in (`provideLinkPreviewRoom`, `src/lib/zobel/room-link-previews.svelte.ts`)                                                                          |
+| `src/lib/features/room/media/embeds/LinkEmbed.svelte`                                  | Leaves out link previews in a chat that has them switched off (`useLinkPreviewsShown`)                                                                                                     |
+| `src/lib/features/room/settings/RoomGeneralSettings.svelte`                            | Puts `src/lib/zobel/RoomLinkPreviewSetting.svelte` under the read receipt row                                                                                                              |
+| `src/routes/(app)/+layout.svelte`                                                      | Syncs the chats with link previews off (`roomLinkPreviewsDocument`)                                                                                                                        |
+| `src/lib/features/room/discovery/FindOrJoinDialog.svelte`                              | Asks in "New chat" whether a new conversation is encrypted (`src/lib/zobel/DirectEncryptionChoice.svelte`) and passes a choice made to `openDirectMessage`                                 |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/timeline.ts`             | Add the setting `typingBelowSeen` and list it under Timeline, after hiding typing indicators                                                                                               |
+| `src/lib/features/room/timeline/TimelineList.svelte`                                   | Hands the typing indicator to `SeenBar.svelte` while the "Seen" button is shown and `typingBelowSeen` is on                                                                                |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/privacy.ts`              | Add the setting `keepDeletedMessages` and list it under Privacy, after marking chats as read by hand                                                                                       |
+| `src/lib/features/room/timeline/TimelineList.svelte`                                   | Hands the messages it shows to `rememberMessages` (`src/lib/zobel/kept-messages.svelte.ts`)                                                                                                |
+| `src/lib/features/room/messages/message-action-controller.svelte.ts`                   | Offers "View content" on a deleted message this device kept a copy of, and shows that copy before asking the server                                                                        |
 | `src/lib/config/config-reference.test.ts`                                              | Reads the names of Zobel's settings for those generated files                                                                                                                              |
 | Tests next to these files                                                              | Expect "Zobel" where they expected "Sable"                                                                                                                                                 |
 
@@ -780,17 +792,20 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
 3. moves the change files into [`zobel/CHANGELOG.md`](../zobel/CHANGELOG.md), writes
    [`zobel/changelog.json`](../zobel/changelog.json), commits both onto the built commit, tags
    it and merges it into `main`;
-4. builds the web app once with the same `changelog.json`, and from it the desktop app on six
-   runners (Linux, Windows and macOS, each for x64 and arm64), and checks their names, versions
-   and update feeds (see [The desktop app as Zobel](#the-desktop-app-as-zobel)). The `assemble`
+4. builds the web app once with the same `changelog.json`, and the desktop app on six runners
+   (Linux, Windows and macOS, each for x64 and arm64), and checks their names, versions and
+   update feeds (see [The desktop app as Zobel](#the-desktop-app-as-zobel)). The desktop jobs
+   start with the web job: they compile the native modules first
+   (`desktop-build.mjs --stage native`), then wait for the web app and only pack it
+   (`--stage package`), so the long Rust build does not wait for the web app. The `assemble`
    job checks that every file is there and merges the two Windows feeds into one `latest.yml`.
-   The Apple silicon DMG is built on an Intel Mac: GitHub often had no Apple silicon runner to
-   give ("not acquired by Runner … even after multiple attempts", after 15 minutes), and the
-   Intel app runs there only through Rosetta, many times slower (0.18.0 had no other). The job
-   puts `scripts/zobel/cross-cargo.sh` in place of cargo, which builds the native core for
-   `aarch64-apple-darwin` where Sable's `electron/build.mjs` expects it, and checks with `lipo`
-   that the app's cores are arm64; the core's shutdown test cannot run there. A missing DMG
-   fails the release like any other file;
+   The Apple silicon DMG is built on an Intel Mac: GitHub gives no Apple silicon runner to this
+   repository ("not acquired by Runner … even after multiple attempts", or cancelled after 15
+   minutes when tried again in December 2026), and the Intel app runs there only through
+   Rosetta, many times slower (0.18.0 had no other). The job puts `scripts/zobel/cross-cargo.sh`
+   in place of cargo, which builds the native core for `aarch64-apple-darwin` where Sable's
+   `electron/build.mjs` expects it, and checks with `lipo` that the app's cores are arm64; the
+   core's shutdown test cannot run there. A missing DMG fails the release like any other file;
 5. publishes the GitHub release with the notes, `latest.json` and these files:
 
    | File                                              | For                                                       |

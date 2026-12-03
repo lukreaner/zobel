@@ -66,6 +66,7 @@
     provideRoomMediaPreviews,
     RoomMediaPreviews,
   } from './media/room-media-previews.svelte.js';
+  import { provideLinkPreviewRoom } from '#lib/zobel/room-link-previews.svelte.js';
   import ThreadView from './conversation/ThreadView.svelte';
   import MentionProfile from './members/MentionProfile.svelte';
   import RoomHeader from './RoomHeader.svelte';
@@ -496,6 +497,7 @@
     void mediaPreviews.load(resolvedRoomId);
   });
   provideRoomMemberNames({ displayName: memberDisplayName });
+  provideLinkPreviewRoom(() => resolvedRoomId);
   let senderRoles = $derived.by((): Record<string, SenderRole> => {
     const tags = roomSession.powerTags;
     if (!tags) return {};

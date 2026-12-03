@@ -9,6 +9,7 @@ import './sable-fixes.css';
 import { trackBridgeBots } from './bridge-bots.svelte.js';
 import { trackLastList } from './last-list.svelte.js';
 import { trackMotion } from './motion.svelte.js';
+import { forgetKeptMessages } from './kept-messages.svelte.js';
 
 export type ChatLook = 'sable' | 'messenger';
 
@@ -90,6 +91,10 @@ export function trackChatLook(): void {
   $effect(() => {
     document.documentElement.dataset.zobelLook = preferences.chatLook;
     document.documentElement.dataset.zobelListMenu = listMenuPlace();
+  });
+  $effect(() => {
+    // Switched off: the copies of deleted messages go with it (kept-messages.svelte.ts).
+    if (!preferences.keepDeletedMessages) void forgetKeptMessages();
   });
   $effect(() => {
     // How large the badge of a bridged network is next to a chat, for `sable-fixes.css`.

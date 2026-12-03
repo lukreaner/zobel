@@ -21,6 +21,7 @@ import { pinErrorMessage, type PinnedEvents } from '../timeline/pinned-events.sv
 import type { Bookmarks } from '#lib/rooms/bookmarks.svelte.js';
 import { meowlnirFor } from '#lib/rooms/meowlnir-registry.svelte.js';
 import { serverFeatures } from '#lib/core/server-features.svelte.js';
+import { hasKeptCopy, keptContent } from '#lib/zobel/kept-messages.svelte.js';
 import { isCoreError } from '#src/transport';
 import type { MessageDialogs } from './message-dialogs.svelte.js';
 import type { ReplyVersion } from './reply-preview';
@@ -112,7 +113,9 @@ export class MessageActionExecutor {
       canRedactOthers,
       canViewRedacted:
         item.content.kind === 'redacted' &&
-        ((canRedactOthers && item.redacted_on_ban === true) ||
+        // Zobel: this device kept what it said (kept-messages.svelte.ts).
+        (hasKeptCopy(roomId, item.event_id) ||
+          (canRedactOthers && item.redacted_on_ban === true) ||
           (((canRedactOthers && !isDirect(roomId)) || preferences.developerTools) &&
             serverFeatures(core).includes(MSC2815))),
       canToggleReaction: onToggleReaction !== undefined,
@@ -265,6 +268,8 @@ export class MessageActionExecutor {
 
     async function unredacted(eventId: string): Promise<RevealState> {
       const failed = (message: string): RevealState => ({ kind: 'failed', message });
+      const kept = await keptContent(roomId, eventId);
+      if (kept) return { kind: 'shown', content: kept };
       try {
         const found = await core.rpc.timeline.unredactedEvent({
           room_id: roomId,

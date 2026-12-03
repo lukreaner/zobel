@@ -89,6 +89,7 @@
     usesManualReadReceipts,
   } from '#lib/zobel/manual-read-receipts.svelte.js';
   import SeenBar from '#lib/zobel/SeenBar.svelte';
+  import { rememberMessages } from '#lib/zobel/kept-messages.svelte.js';
   import HoldVisibleReceipt from '#lib/zobel/HoldVisibleReceipt.svelte';
   import { timelineMotion } from '#lib/zobel/list-motion.js';
   import {
@@ -226,6 +227,9 @@
   });
   let followingRead = $state(false);
   const heldReceipt = new HeldReadReceipt();
+  // Zobel: the typing indicator under the "Seen" button while it is there (`typingBelowSeen`).
+  let seenShown = $state(false);
+  let typingBelowSeen = $derived(preferences.typingBelowSeen && seenShown);
   let manualReceipts = $derived(usesManualReadReceipts(roomId));
   const rowModel = new TimelineRows({
     timeline: () => timeline,
@@ -238,6 +242,10 @@
   const visibleItems = $derived(rowModel.visibleItems);
   const entries = $derived(rowModel.entries);
   let events = $derived(new TimelineEventIndex(timeline.items, timeline.aggregations));
+  // Zobel: a copy of what is shown, for messages deleted later (kept-messages.svelte.ts).
+  $effect(() => {
+    rememberMessages(roomId, timeline.items);
+  });
   const selection = provideMessageSelection(new MessageSelection(() => visibleItems));
   let selectionBar = $state<MessageSelectionBar>();
   let selectableCount = $derived(visibleItems.filter(isSelectable).length);
@@ -1615,16 +1623,25 @@
     </div>
   {/if}
 
-  {#if typingUsers.length > 0 || footTrailingVisible}
+  {#if (typingUsers.length > 0 && !typingBelowSeen) || footTrailingVisible}
     <div class="timeline-foot">
-      <TypingIndicator users={typingUsers} onProfile={callbacks.onSenderProfile} />
+      {#if typingBelowSeen}
+        <span></span>
+      {:else}
+        <TypingIndicator users={typingUsers} onProfile={callbacks.onSenderProfile} />
+      {/if}
       {#if footTrailing && footTrailingVisible}
         <div class="foot-trailing">{@render footTrailing()}</div>
       {/if}
     </div>
   {/if}
 </div>
+{#snippet typingBelow()}
+  <TypingIndicator users={typingUsers} onProfile={callbacks.onSenderProfile} />
+{/snippet}
 <SeenBar
+  bind:shown={seenShown}
+  below={preferences.typingBelowSeen && !preferences.hideTypingIndicators ? typingBelow : undefined}
   manual={manualReceipts}
   receipt={heldReceipt}
   {roomId}

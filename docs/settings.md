@@ -55,6 +55,7 @@ accepts the same settings except those marked deployment only.
 - `showPronounPills` (Show pronoun pills): `true` or `false`. Default `true`.
 - `pronounPillLimit` (Pronoun pills per message): One of `1`, `2`, `3`, `all`. Default `3`.
 - `pronounPillLength` (Pronoun pill length): One of `12`, `16`, `24`, `all`. Default `all`.
+- `typingBelowSeen` (Typing below “Seen”): `true` or `false`. Default `false`.
 
 ## Appearance
 
@@ -188,6 +189,7 @@ accepts the same settings except those marked deployment only.
 - `sendTypingNotifications` (Send typing notifications): `true` or `false`. Default `true`.
 - `sendReadReceipts` (Read receipts): `true` or `false`. Default `true`.
 - `manualReadReceipts` (Mark chats as read by hand): `true` or `false`. Default `false`.
+- `keepDeletedMessages` (Keep deleted messages readable): `true` or `false`. Default `true`. Deployment only.
 - `sendPresence` (Online status): `true` or `false`. Default `true`.
 - `blurMedia` (Blur media until hovered): `true` or `false`. Default `false`.
 - `blurAvatars` (Blur profile pictures until hovered): `true` or `false`. Default `false`.
