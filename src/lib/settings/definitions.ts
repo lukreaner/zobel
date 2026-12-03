@@ -263,7 +263,7 @@ const SETTINGS = {
   chatLook: choice(['sable', 'messenger'], 'sable', { account: true, device: true }),
   chatLookMenu: choice(['top', 'bottom', 'rail'], 'top', { account: true, device: true }),
   glassLook: choice(['off', 'bars', 'all'], 'off', { account: true, device: true }),
-  bubbleTails: toggle(false, { account: true, device: true }),
+  bubbleTails: choice(['off', 'all', 'last'], 'off', { account: true, device: true }),
   voiceBubble: toggle(false, { account: true, device: true }),
   zobelMotion: toggle(true, { account: true, device: true }),
   keyboardMotion: toggle(true, { account: true, device: true }),

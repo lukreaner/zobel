@@ -539,20 +539,22 @@ html[data-zobel-look='messenger'][data-zobel-voice-bubble='on']
 /* ── Speech bubbles ────────────────────────────────────────────────────────────────────── */
 
 /*
- * "Speech bubbles" (Appearance → Look): the last bubble of each sender's run gets a tail
- * towards its sender, as in iMessage and WhatsApp. The tail is a masked corner in the bubble's
- * own colour (`background: inherit`), and the corner it grows from is drawn sharper. A run ends
- * where the next row is no continuation (`.item.collapsed`) of it.
+ * "Speech bubbles with a tail" (Appearance → Look): every bubble ("all"), or the last of each
+ * sender's run ("last"), gets a tail towards its sender, as in iMessage and WhatsApp. The tail
+ * is a masked corner in the bubble's own colour (`background: inherit`), and the corner it grows
+ * from is drawn sharper. A run ends where the next row is no continuation (`.item.collapsed`)
+ * of it; with "all" every row counts (`[data-zobel-tails='all'] *` matches any row).
  */
-html[data-zobel-look='messenger'][data-zobel-tails='on']
-  .item:not(:has(+ .item.collapsed))
+/* stylelint-disable selector-max-combinators -- which row, which kind of bubble, its tail */
+html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
+  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
   .message.layout-bubble
   :is(
     .content-bubble:not(:has(.image, .sticker, .media-frame-video, .media-frame-audio)),
     .formatted-body:not(.content-bubble *)
   ),
-html[data-zobel-look='messenger'][data-zobel-tails='on'][data-zobel-voice-bubble='on']
-  .item:not(:has(+ .item.collapsed))
+html[data-zobel-look='messenger']:not([data-zobel-tails='off'])[data-zobel-voice-bubble='on']
+  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
   .message.layout-bubble
   .media-frame-audio {
   --zobel-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 16'%3E%3Cpath d='M13 0V16H1C4 15.5 7 13 7 8V0Z'/%3E%3C/svg%3E");
@@ -561,15 +563,15 @@ html[data-zobel-look='messenger'][data-zobel-tails='on'][data-zobel-voice-bubble
   position: relative;
 }
 
-html[data-zobel-look='messenger'][data-zobel-tails='on']
-  .item:not(:has(+ .item.collapsed))
+html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
+  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
   .message.layout-bubble
   :is(
     .content-bubble:not(:has(.image, .sticker, .media-frame-video, .media-frame-audio)),
     .formatted-body:not(.content-bubble *)
   )::after,
-html[data-zobel-look='messenger'][data-zobel-tails='on'][data-zobel-voice-bubble='on']
-  .item:not(:has(+ .item.collapsed))
+html[data-zobel-look='messenger']:not([data-zobel-tails='off'])[data-zobel-voice-bubble='on']
+  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
   .message.layout-bubble
   .media-frame-audio::after {
   background: inherit;
@@ -584,18 +586,19 @@ html[data-zobel-look='messenger'][data-zobel-tails='on'][data-zobel-voice-bubble
 }
 
 /* Your own on the other side, the tail turned round. */
-html[data-zobel-look='messenger'][data-zobel-tails='on']
-  .item:not(:has(+ .item.collapsed))
+html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
+  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
   .message.layout-bubble.own.align-own
   :is(.content-bubble, .formatted-body:not(.content-bubble *), .media-frame-audio) {
   border-end-end-radius: calc(var(--zobel-bubble-radius) * 0.3);
   border-end-start-radius: var(--zobel-bubble-radius);
 }
 
-html[data-zobel-look='messenger'][data-zobel-tails='on']
-  .item:not(:has(+ .item.collapsed))
+html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
+  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
   .message.layout-bubble.own.align-own
   :is(.content-bubble, .formatted-body:not(.content-bubble *), .media-frame-audio)::after {
   inset-inline: auto -7px;
   scale: -1 1;
 }
+/* stylelint-enable selector-max-combinators */

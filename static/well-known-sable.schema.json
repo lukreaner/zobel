@@ -180,8 +180,12 @@
         },
         "bubbleTails": {
           "title": "Speech bubbles with a tail",
-          "type": "boolean",
-          "default": false
+          "enum": [
+            "off",
+            "all",
+            "last"
+          ],
+          "default": "off"
         },
         "voiceBubble": {
           "title": "Voice messages in a bubble",
@@ -1221,8 +1225,12 @@
         },
         "bubbleTails": {
           "title": "Speech bubbles with a tail",
-          "type": "boolean",
-          "default": false
+          "enum": [
+            "off",
+            "all",
+            "last"
+          ],
+          "default": "off"
         },
         "voiceBubble": {
           "title": "Voice messages in a bubble",

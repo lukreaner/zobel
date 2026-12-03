@@ -50,7 +50,7 @@ test('a voice message plays on in another chat, with a bar to control it', async
   await page.addInitScript(() => {
     localStorage.setItem(
       'sable-preferences',
-      JSON.stringify({ bubbleTails: true, voiceBubble: true })
+      JSON.stringify({ bubbleTails: 'last', voiceBubble: true })
     );
   });
   const me = await freshLogin();
@@ -112,4 +112,42 @@ test('a voice message plays on in another chat, with a bar to control it', async
   // The cross stops it, and the card goes.
   await card.getByRole('button', { name: 'Stop voice message' }).click();
   await expect(card).toBeHidden();
+});
+
+test('speech bubbles get a tail on every message, or on the last of a run', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await me.createRoom({ name: 'Zipfel' });
+  await me.sendMessage(roomId, 'Eins');
+  await me.sendMessage(roomId, 'Zwei');
+  const choose = async (option: string): Promise<void> => {
+    await page.goto('/settings/appearance');
+    const radio = page
+      .getByRole('radiogroup', { name: 'Speech bubbles with a tail' })
+      .getByRole('radio', { name: option });
+    await radio.click({ timeout: COLD_BOOT_TIMEOUT });
+    await expect(radio).toBeChecked();
+    await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
+  };
+  await choose('On every message');
+  const tail = (text: string) =>
+    page
+      .locator('.message')
+      .filter({ hasText: text })
+      .locator('.formatted-body')
+      .evaluate((bubble) => getComputedStyle(bubble, '::after').content);
+  await expect(page.locator('.message').filter({ hasText: 'Zwei' })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  await expect.poll(() => tail('Eins')).toBe('""');
+  await expect.poll(() => tail('Zwei')).toBe('""');
+
+  await choose('Only on the last');
+  await expect(page.locator('.message').filter({ hasText: 'Zwei' })).toBeVisible({
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  await expect.poll(() => tail('Zwei')).toBe('""');
+  await expect.poll(() => tail('Eins')).toBe('none');
 });

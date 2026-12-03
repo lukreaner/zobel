@@ -97,7 +97,7 @@ export function trackChatLook(): void {
     // Frosted glass (Appearance → Glass), for `glass-look.css`.
     document.documentElement.dataset.zobelGlass = preferences.glassLook;
     // Speech bubbles with a tail, and voice messages in a bubble (messenger-look.css).
-    document.documentElement.dataset.zobelTails = preferences.bubbleTails ? 'on' : 'off';
+    document.documentElement.dataset.zobelTails = preferences.bubbleTails;
     document.documentElement.dataset.zobelVoiceBubble = preferences.voiceBubble ? 'on' : 'off';
   });
   $effect(() => {

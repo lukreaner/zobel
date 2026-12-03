@@ -74,7 +74,12 @@ export const appearanceCategory: SettingsCategory = {
       name: 'zobel.bubbleTails',
       description: 'zobel.bubbleTailsHint',
       terms: ['zobel.bubbleTailsTerms'],
-      type: 'boolean',
+      type: 'select',
+      options: [
+        { value: 'off', label: 'zobel.bubbleTailsOff' },
+        { value: 'all', label: 'zobel.bubbleTailsAll' },
+        { value: 'last', label: 'zobel.bubbleTailsLast' },
+      ],
       shownWhen: { key: 'chatLook', value: 'messenger' },
     },
     {

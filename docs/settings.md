@@ -62,7 +62,7 @@ accepts the same settings except those marked deployment only.
 - `chatLook` (Look): One of `sable`, `messenger`. Default `sable`.
 - `chatLookMenu` (List menu): One of `top`, `bottom`, `rail`. Default `top`.
 - `glassLook` (Frosted glass): One of `off`, `bars`, `all`. Default `off`.
-- `bubbleTails` (Speech bubbles with a tail): `true` or `false`. Default `false`.
+- `bubbleTails` (Speech bubbles with a tail): One of `off`, `all`, `last`. Default `off`.
 - `voiceBubble` (Voice messages in a bubble): `true` or `false`. Default `false`.
 - `zobelMotion` (Motion and touch feedback like an app): `true` or `false`. Default `true`.
 - `keyboardMotion` (Move with the keyboard): `true` or `false`. Default `true`.
