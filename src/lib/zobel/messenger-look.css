@@ -164,14 +164,15 @@ html[data-zobel-list-menu='bottom'] .room-nav-content {
 /* Other people's messages a shade lighter than the chat, as in Signal, your own in the accent
    colour, like Signal's blue ones. */
 html[data-zobel-look='messenger'] .message.layout-bubble :is(.content-bubble, .formatted-body) {
-  background: var(--bg-container-active);
+  background: var(--zobel-bubble-other, var(--bg-container-active));
   border-radius: var(--zobel-bubble-radius);
-  color: var(--bg-on-container);
+  color: var(--zobel-bubble-other-text, var(--bg-on-container));
 }
 
+/* `--zobel-bubble-*`: set by a design of Zobel's design editor (designer/design.ts). */
 html[data-zobel-look='messenger'] .message.layout-bubble.own :is(.content-bubble, .formatted-body) {
-  background: var(--primary-main);
-  color: var(--primary-on-main);
+  background: var(--zobel-bubble-own, var(--primary-main));
+  color: var(--zobel-bubble-own-text, var(--primary-on-main));
 }
 
 html[data-zobel-look='messenger'] .message.layout-bubble .content-bubble .formatted-body {
@@ -217,8 +218,8 @@ html[data-zobel-look='messenger']
 }
 
 html[data-zobel-look='messenger'] .message.layout-bubble.own .content-bubble {
-  --zobel-caption-background: var(--primary-main);
-  --zobel-caption-color: var(--primary-on-main);
+  --zobel-caption-background: var(--zobel-bubble-own, var(--primary-main));
+  --zobel-caption-color: var(--zobel-bubble-own-text, var(--primary-on-main));
 }
 
 html[data-zobel-look='messenger'] .message.layout-bubble.own.align-own .content-bubble {

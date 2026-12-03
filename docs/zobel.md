@@ -153,6 +153,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/timeline/TimelineList.svelte`                                   | Hands the messages it shows to `rememberMessages` (`src/lib/zobel/kept-messages.svelte.ts`)                                                                                                |
 | `src/lib/features/room/messages/message-action-controller.svelte.ts`                   | Offers "View content" on a deleted message this device kept a copy of, and shows that copy before asking the server                                                                        |
 | `src/lib/features/room/room-navigation.ts`                                             | The back arrow on a phone lets the list slide in first (`leaveChatSliding`, `src/lib/zobel/drawer-motion.ts`) and goes back once it has arrived                                            |
+| `src/lib/settings/registry/panels.ts`, `src/lib/features/settings/category-panels.ts`  | List Zobel's design editor (`src/lib/zobel/designer/`) first under Appearance → Themes                                                                                                     |
 | `src/lib/config/config-reference.test.ts`                                              | Reads the names of Zobel's settings for those generated files                                                                                                                              |
 | Tests next to these files                                                              | Expect "Zobel" where they expected "Sable"                                                                                                                                                 |
 
@@ -984,3 +985,25 @@ in the email.
   desktop app's update feed is Zobel's in every build. The URL schemes are Sable's everywhere.
 - **Internal names.** Crates (`sable-*`), the package name, CSS and storage keys keep their
   names. Renaming them would conflict with nearly every Sable update.
+
+## The design editor
+
+Settings → Appearance → Themes → Design editor (`src/lib/zobel/designer/`). A design is a few
+base colours (accent, background, text), a roundness and any value set by hand
+(`design.ts`). `derived()` works out every shade of Sable's palette from the base colours with
+`color-mix()`, only for the families whose base differs from Sable's, so a new design looks like
+Sable until something changes. `compileDesign()` turns it into an ordinary Sable theme: a
+`@sable-theme` header (name, kind, `tags: zobel`, and the design itself as `zobel-design:`
+base64url JSON) and the variables on `:root`, `:root.light`, `:root.dark` and
+`:root:not(.light)`, as specific as Sable's own palettes and later on the page. It is saved with
+Sable's `installCustomTheme` (`designs.svelte.ts`), so it shows among the themes, sits in the
+light or dark slot, syncs and exports like any other, and `designOfTheme()` opens it again, also
+after an export and import of the `.sable.css` file.
+
+What can be set is listed in `options.ts`: Sable's colour families with all their states, and
+single variables of Sable's (corners, lines, type, sizes, shadows) and of Zobel's
+(`--zobel-bubble-own`, `-own-text`, `-other`, `-other-text`, `--zobel-bubble-radius`,
+`--zobel-list-avatar`). The bubble variables are read by `messenger-look.css` and, for Sable's
+look, `sable-fixes.css`, with Sable's colours as fallback. While the editor is open the whole app
+shows the draft through Sable's `previewTheme`; `resolve.ts` reads the values off the page for
+the controls. Covered by `design.test.ts` and `tests/e2e/zobel-design-editor.spec.ts`.

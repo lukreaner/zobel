@@ -37,3 +37,23 @@
 
   font-size: calc(var(--font-size-small) * 0.75 * var(--zobel-bridge-badge-scale, 1));
 }
+
+/*
+ * Bubble colours a design of Zobel's design editor may set (`--zobel-bubble-*`); without one,
+ * Sable's own. In the messenger look, messenger-look.css reads them. Tripled class: Sable's
+ * rules are scoped, so a class heavier. A formatted body inside a bubble keeps Sable's
+ * transparent background.
+ */
+html:not([data-zobel-look='messenger'])
+  .message.layout-bubble
+  :is(.content-bubble.content-bubble.content-bubble, .formatted-body:not(.content-bubble *)) {
+  background: var(--zobel-bubble-other, var(--surface-var-container));
+  color: var(--zobel-bubble-other-text, var(--surface-var-on-container));
+}
+
+html:not([data-zobel-look='messenger'])
+  .message.layout-bubble.own
+  :is(.content-bubble.content-bubble.content-bubble, .formatted-body:not(.content-bubble *)) {
+  background: var(--zobel-bubble-own, var(--primary-container));
+  color: var(--zobel-bubble-own-text, var(--primary-on-container));
+}
