@@ -153,6 +153,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/timeline/TimelineList.svelte`                                   | Hands the messages it shows to `rememberMessages` (`src/lib/zobel/kept-messages.svelte.ts`)                                                                                                |
 | `src/lib/features/room/messages/message-action-controller.svelte.ts`                   | Offers "View content" on a deleted message this device kept a copy of, and shows that copy before asking the server                                                                        |
 | `src/lib/features/room/room-navigation.ts`                                             | The back arrow on a phone lets the list slide in first (`leaveChatSliding`, `src/lib/zobel/drawer-motion.ts`) and goes back once it has arrived                                            |
+| `src/lib/settings/registry/panels.ts`, `src/lib/features/settings/category-panels.ts`  | List Zobel's design editor (`src/lib/zobel/designer/`) first under Appearance → Themes                                                                                                     |
 | `src/lib/config/config-reference.test.ts`                                              | Reads the names of Zobel's settings for those generated files                                                                                                                              |
 | Tests next to these files                                                              | Expect "Zobel" where they expected "Sable"                                                                                                                                                 |
 
@@ -211,7 +212,12 @@ in the table above.
   stand six pixels apart, where Sable's bubble layout leaves two. With the setting
   `chatLookMenu` on `bottom`, that menu floats at the bottom of the list instead, next to a button for message search,
   which then leaves the list
-  (`data-zobel-list-menu` on `<html>`).
+  (`data-zobel-list-menu` on `<html>`). In the menu a space or a folder held still for a moment
+  lifts and can be dragged to another place (`src/lib/zobel/hold-reorder.ts`); the order is
+  stored with Sable's `applyDrop`, as dragging in Sable's bar of spaces stores it, and a space
+  in a folder moves within its folder. The ticks before your last message in the chat list
+  (`RowMessageStatus.svelte`) take `--zobel-tick-sent` (the colour of text) and
+  `--zobel-tick-read` (blue) from `sable-fixes.css`, which the design editor can change.
 
   The note that there are new messages further up, which Sable draws as a bar in the accent
   colour across the top of the chat, is a pill floating over the messages here, of the same
@@ -984,3 +990,33 @@ in the email.
   desktop app's update feed is Zobel's in every build. The URL schemes are Sable's everywhere.
 - **Internal names.** Crates (`sable-*`), the package name, CSS and storage keys keep their
   names. Renaming them would conflict with nearly every Sable update.
+
+## The design editor
+
+Settings → Appearance → Themes → Design editor (`src/lib/zobel/designer/`). A design is a few
+base colours (accent, background, text), a roundness and any value set by hand
+(`design.ts`). `derived()` works out every shade of Sable's palette from the base colours with
+`color-mix()`, only for the families whose base differs from Sable's, so a new design looks like
+Sable until something changes. `compileDesign()` turns it into an ordinary Sable theme: a
+`@sable-theme` header (name, kind, `tags: zobel`, and the design itself as `zobel-design:`
+base64url JSON) and the variables on `:root`, `:root.light`, `:root.dark` and
+`:root:not(.light)`, as specific as Sable's own palettes and later on the page. It is saved with
+Sable's `installCustomTheme` (`designs.svelte.ts`), so it shows among the themes, sits in the
+light or dark slot, syncs and exports like any other, and `designOfTheme()` opens it again, also
+after an export and import of the `.sable.css` file.
+
+What can be set is listed in `options.ts`: practically every variable of Sable's design (all
+colour families and their states, name colours, links, media and overlays, shadows, every step
+of the corner, line, spacing, size, font size, weight and opacity scales, layout widths) and
+Zobel's own (`--zobel-bubble-own`, `-own-text`, `-other`, `-other-text`,
+`--zobel-bubble-radius`, `--zobel-list-avatar`), over 200 in all; `options.test.ts` checks each
+is used by a stylesheet and named in both languages. Left out are what the system sets (safe
+areas, the keyboard), the order of layers and motion, so that "Reduce motion" keeps working.
+Font sizes are written as `calc(<n>rem * var(--text-scale))`, so the text size of the
+accessibility settings still applies. Variables of one's own and CSS of one's own (`css`, after
+the variables) cover whatever no option reaches. `PALETTES` are starting points of kind and base
+colours. Sections draw their controls only while open.
+The bubble variables are read by `messenger-look.css` and, for Sable's
+look, `sable-fixes.css`, with Sable's colours as fallback. While the editor is open the whole app
+shows the draft through Sable's `previewTheme`; `resolve.ts` reads the values off the page for
+the controls. Covered by `design.test.ts` and `tests/e2e/zobel-design-editor.spec.ts`.

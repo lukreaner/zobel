@@ -31,6 +31,7 @@ import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
 import LockSimpleIcon from 'phosphor-svelte/lib/LockSimpleIcon';
 import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 import MicrophoneIcon from 'phosphor-svelte/lib/MicrophoneIcon';
+import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
 import PlugsIcon from 'phosphor-svelte/lib/PlugsIcon';
 import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
@@ -206,6 +207,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'chats',
     icon: EyeIcon,
     links: [{ setting: 'keepDeletedMessages' }],
+  },
+  {
+    id: 'designEditor',
+    since: '0.25.0',
+    group: 'look',
+    icon: PaletteIcon,
+    links: [{ setting: 'zobel-design-editor' }],
   },
   {
     id: 'chatListStatus',

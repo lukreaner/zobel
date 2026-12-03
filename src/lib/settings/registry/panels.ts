@@ -37,6 +37,12 @@ const settingsSync = () => preferences.settingsSync;
 // Chat link labels use this module too; keep UI imports out.
 export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
   appearance: [
+    // Zobel: designs of one's own, made in the app (src/lib/zobel/designer).
+    {
+      id: 'zobel-design-editor',
+      section: 'themes',
+      targets: targets([['zobel-design-editor', 'zobel.designer.title', 'zobel.designer.hint']]),
+    },
     {
       id: 'custom-themes',
       section: 'themes',

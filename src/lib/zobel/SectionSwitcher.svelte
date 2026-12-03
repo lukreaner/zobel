@@ -28,6 +28,10 @@
   import Avatar from '#lib/ui/primitives/Avatar.svelte';
   import UnreadBadge from '#lib/ui/primitives/UnreadBadge.svelte';
 
+  import { applyDrop } from '#lib/spaces/sidebar-layout.js';
+  import type { LayoutRef } from '#src/generated/protocol';
+
+  import { holdToReorder, type Place } from './hold-reorder.js';
   import { railEntries } from './rail-entries.svelte.js';
 
   /**
@@ -165,6 +169,27 @@
     { href: resolve('explore'), label: 'nav.explore', icon: CompassIcon },
   ] as const;
 
+  /** `space|<folder or nothing>|<room>` or `folder|<id>`, as the entries below carry it. */
+  function refOf(key: string): LayoutRef | null {
+    const [kind, first, second] = key.split('|');
+    if (kind === 'folder' && first) return { kind: 'folder', folder_id: first };
+    if (kind === 'space' && second)
+      return { kind: 'space', room_id: second, folder_id: first || null };
+    return null;
+  }
+
+  // Holding a space or a folder in the menu and dragging it changes the order, as dragging does
+  // in Sable's bar of spaces (`SidebarNav.svelte`), and in the same stored layout.
+  $effect(() =>
+    holdToReorder({
+      onDrop: (source: string, target: string, place: Place) => {
+        const from = refOf(source);
+        const to = refOf(target);
+        if (from && to) sidebar.write(applyDrop(rail.entries, from, to, place));
+      },
+    })
+  );
+
   function navigate(href: string): void {
     if (onNavigate) onNavigate(href);
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- every href here is built with resolve()
@@ -172,7 +197,8 @@
   }
 </script>
 
-{#snippet entryItem(entry: Entry, inFolder = false)}
+{#snippet entryItem(entry: Entry, folderId: string | null = null)}
+  {@const inFolder = folderId !== null}
   <ActionMenuItem
     class={['zobel-section-item', { 'zobel-in-folder': inFolder }]}
     checked={entry === current}
@@ -193,6 +219,13 @@
     {/if}
     <span class="zobel-section-label"><bdi>{entry.label}</bdi></span>
     <UnreadBadge counts={entry.unread} dm={entry.dm} />
+    {#if entry.space}
+      <span
+        hidden
+        data-zobel-reorder={`space|${folderId ?? ''}|${entry.space.room_id}`}
+        data-zobel-reorder-scope={folderId ?? 'top'}
+      ></span>
+    {/if}
   </ActionMenuItem>
 {/snippet}
 
@@ -257,10 +290,12 @@
             {#if !open}
               <UnreadBadge counts={folderUnread(group.entries)} />
             {/if}
+            <span hidden data-zobel-reorder={`folder|${folderId}`} data-zobel-reorder-scope="top"
+            ></span>
           </ActionMenuItem>
           {#if open}
             {#each group.entries as entry (entry.href)}
-              {@render entryItem(entry, true)}
+              {@render entryItem(entry, folderId)}
             {/each}
           {/if}
         {:else}
@@ -305,6 +340,20 @@
 {/if}
 
 <style>
+  /* An entry held to be moved (hold-reorder.ts) lifts off the menu; the others make room. */
+  :global(.menu-item[data-zobel-lifted]) {
+    background: var(--surface-container-active);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 18px var(--shadow-color);
+    position: relative;
+    scale: 1.03;
+    z-index: 2;
+  }
+
+  :global(.menu-item[data-zobel-making]) {
+    transition: translate var(--motion-normal, 150ms) ease-out;
+  }
+
   .zobel-section-switcher {
     align-items: center;
     background: transparent;

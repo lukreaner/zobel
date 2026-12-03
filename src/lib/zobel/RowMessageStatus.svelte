@@ -53,11 +53,17 @@
     vertical-align: -0.125em;
   }
 
+  /* Colours from `sable-fixes.css`, which a design of the design editor may change. */
+  .zobel-message-status[data-status='sent'] {
+    color: var(--zobel-tick-sent);
+  }
+
   .zobel-message-status[data-status='read'] {
-    color: var(--primary-main);
+    color: var(--zobel-tick-read);
   }
 
   .zobel-message-status[data-status='sending'] {
+    color: var(--zobel-tick-sending);
     opacity: var(--opacity-p300, 0.6);
   }
 </style>
