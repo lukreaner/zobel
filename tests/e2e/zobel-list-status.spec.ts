@@ -71,6 +71,20 @@ test('your last message shows a tick once sent', async ({ page, homeserver, fres
     timeout: COLD_BOOT_TIMEOUT,
   });
   await expect(row('Jonas').getByRole('img', { name: /^(Sent|Sending)$/ })).toHaveCount(0);
+  const textColour = await page.evaluate(() =>
+    getComputedStyle(document.body).getPropertyValue('--bg-on-container').trim()
+  );
+  const sent = await row('Mara')
+    .getByRole('img', { name: 'Sent' })
+    .evaluate((tick, colour) => {
+      const probe = document.createElement('span');
+      probe.style.color = colour;
+      document.body.append(probe);
+      const wanted = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(tick).color === wanted;
+    }, textColour);
+  expect(sent).toBe(true);
   await shot(page, 'list-sent');
 });
 
@@ -116,6 +130,11 @@ test('your last message shows a double tick once someone else has read it', asyn
   // While the list is open, Jonas reads: the row changes without anything else happening.
   await readUpTo(jonas.account, jonas.roomId, toJonas);
   await expect(row('Jonas').getByRole('img', { name: 'Read' })).toBeVisible({ timeout: 30_000 });
+  // Read in blue; sent in the colour of text (white on a dark background).
+  await expect(row('Jonas').getByRole('img', { name: 'Read' })).toHaveCSS(
+    'color',
+    'rgb(49, 151, 245)'
+  );
   await shot(page, 'list-read');
 });
 

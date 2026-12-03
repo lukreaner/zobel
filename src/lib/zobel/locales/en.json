@@ -403,7 +403,7 @@
       "startOver": "Start over from Sable",
       "section": {
         "chat": "Chat and bubbles",
-        "chatHint": "The bubbles of your messages and of others, their roundness, the pictures in the list",
+        "chatHint": "The bubbles of your messages and of others, their roundness, the ticks in the chat list, links and name colours",
         "backgrounds": "Backgrounds and surfaces",
         "backgroundsHint": "Each shade of the app’s backgrounds, with hover, pressed and line",
         "accents": "Accent and secondary colour",
@@ -512,7 +512,10 @@
         "page-max-width": "Widest page",
         "room-column-min-width": "Narrowest chat column",
         "side-panel-min-width": "Narrowest side panel",
-        "resize-handle": "Resize handle"
+        "resize-handle": "Resize handle",
+        "zobel-tick-sending": "Tick while sending",
+        "zobel-tick-sent": "Tick when sent",
+        "zobel-tick-read": "Ticks when read"
       },
       "font": {
         "system": "App default",

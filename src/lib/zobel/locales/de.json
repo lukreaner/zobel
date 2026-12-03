@@ -403,7 +403,7 @@
       "startOver": "Neu von Sable aus beginnen",
       "section": {
         "chat": "Chat und Blasen",
-        "chatHint": "Die Blasen deiner Nachrichten und der anderen, ihre Rundung, die Bilder in der Liste",
+        "chatHint": "Die Blasen deiner Nachrichten und der anderen, ihre Rundung, die Haken in der Chatliste, Links und Namensfarben",
         "backgrounds": "Hintergründe und Flächen",
         "backgroundsHint": "Jede Stufe der Hintergründe der App, mit Hover, gedrückt und Linie",
         "accents": "Akzent und Zweitfarbe",
@@ -512,7 +512,10 @@
         "page-max-width": "Breiteste Seite",
         "room-column-min-width": "Schmalste Chatspalte",
         "side-panel-min-width": "Schmalster Seitenbereich",
-        "resize-handle": "Griff zum Ändern der Breite"
+        "resize-handle": "Griff zum Ändern der Breite",
+        "zobel-tick-sending": "Haken beim Senden",
+        "zobel-tick-sent": "Haken für gesendet",
+        "zobel-tick-read": "Haken für gelesen"
       },
       "font": {
         "system": "Standard der App",

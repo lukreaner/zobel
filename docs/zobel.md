@@ -212,7 +212,12 @@ in the table above.
   stand six pixels apart, where Sable's bubble layout leaves two. With the setting
   `chatLookMenu` on `bottom`, that menu floats at the bottom of the list instead, next to a button for message search,
   which then leaves the list
-  (`data-zobel-list-menu` on `<html>`).
+  (`data-zobel-list-menu` on `<html>`). In the menu a space or a folder held still for a moment
+  lifts and can be dragged to another place (`src/lib/zobel/hold-reorder.ts`); the order is
+  stored with Sable's `applyDrop`, as dragging in Sable's bar of spaces stores it, and a space
+  in a folder moves within its folder. The ticks before your last message in the chat list
+  (`RowMessageStatus.svelte`) take `--zobel-tick-sent` (the colour of text) and
+  `--zobel-tick-read` (blue) from `sable-fixes.css`, which the design editor can change.
 
   The note that there are new messages further up, which Sable draws as a bar in the accent
   colour across the top of the chat, is a pill floating over the messages here, of the same

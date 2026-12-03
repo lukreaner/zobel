@@ -57,3 +57,14 @@ html:not([data-zobel-look='messenger'])
   background: var(--zobel-bubble-own, var(--primary-container));
   color: var(--zobel-bubble-own-text, var(--primary-on-container));
 }
+
+/*
+ * The ticks before the last message in the chat list (`RowMessageStatus.svelte`): sent is one
+ * tick in the colour of text (white on a dark background), read two ticks in blue, as in
+ * messengers. A design of the design editor may set its own.
+ */
+:root {
+  --zobel-tick-sending: currentcolor;
+  --zobel-tick-sent: var(--bg-on-container);
+  --zobel-tick-read: #3197f5;
+}
