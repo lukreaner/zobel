@@ -1116,6 +1116,11 @@
           "type": "boolean",
           "default": true
         },
+        "compactEmbeds": {
+          "title": "Compact embeds",
+          "type": "boolean",
+          "default": false
+        },
         "badgeDefaultDirect": {
           "enum": [
             "all",
@@ -2189,6 +2194,11 @@
           "title": "Show install cards for theme files",
           "type": "boolean",
           "default": true
+        },
+        "compactEmbeds": {
+          "title": "Compact embeds",
+          "type": "boolean",
+          "default": false
         },
         "badgeDefaultDirect": {
           "enum": [

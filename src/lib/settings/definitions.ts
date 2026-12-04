@@ -102,9 +102,11 @@ export const WEBRTC_IP_POLICIES = [
   'default_public_interface_only',
   'disable_non_proxied_udp',
 ] as const;
+export const INPUT_MODES = ['auto', 'touch', 'mouse'] as const;
 export const PUSH_INACTIVE_TIMEOUTS = ['off', '1', '5', '10', '15', '30'] as const;
 export type PushInactiveTimeout = (typeof PUSH_INACTIVE_TIMEOUTS)[number];
 export type WebRtcIpPolicy = (typeof WEBRTC_IP_POLICIES)[number];
+export type InputMode = (typeof INPUT_MODES)[number];
 export type CallScreenFramerate = (typeof CALL_SCREEN_FRAMERATES)[number];
 export type CallVideoResolution = (typeof CALL_VIDEO_RESOLUTIONS)[number];
 export type CallVideoBitrate = (typeof CALL_VIDEO_BITRATES)[number];
@@ -502,6 +504,7 @@ const SETTINGS = {
   reuploadGifs: toggle(false, { account: true }),
   urlPreviews: toggle(false, { account: true, perAccount: true }),
   themeFileCards: toggle(true, { account: true }),
+  compactEmbeds: toggle(false, { account: true }),
   encryptedUrlPreviews: toggle(false, { perAccount: true }),
   clientEmbeds: toggle(false),
   encryptedClientEmbeds: toggle(false),
@@ -596,6 +599,7 @@ const SETTINGS = {
   hardwareVideoDecode: toggle(true, { device: true }),
   smoothScrolling: toggle(true, { device: true }),
   webRtcIpPolicy: choice(WEBRTC_IP_POLICIES, 'default', { device: true }),
+  inputMode: choice(INPUT_MODES, 'auto', { device: true }),
   launchAtLogin: toggle(false, { device: true }),
   startMinimized: toggle(false, { device: true }),
 

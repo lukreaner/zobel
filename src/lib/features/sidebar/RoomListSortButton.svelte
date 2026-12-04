@@ -3,18 +3,20 @@
 
   import { i18n } from '#lib/i18n.js';
   import { ROOM_SORTS, ROOM_SORT_LABELS, SPACE_SORTS } from '#lib/rooms/room-sort.js';
-  import { preferences, setPreference } from '#lib/settings/preferences.svelte.js';
+  import { currentSort, type SortKey } from '#lib/rooms/space-sorts.svelte.js';
   import ActionMenu from '#lib/ui/primitives/ActionMenu.svelte';
-  import ActionMenuCheckItem from '#lib/ui/primitives/ActionMenuCheckItem.svelte';
   import PanelHeaderButton from '#lib/ui/primitives/PanelHeaderButton.svelte';
 
+  import RoomSortItems from './RoomSortItems.svelte';
+
   interface Props {
-    sortKey: 'directSort' | 'roomSort' | 'spaceSort';
+    sortKey: SortKey;
+    spaceId: string | null;
   }
 
-  let { sortKey }: Props = $props();
+  let { sortKey, spaceId }: Props = $props();
 
-  let sort = $derived(preferences[sortKey]);
+  let sort = $derived(currentSort(sortKey, spaceId));
   let options = $derived(sortKey === 'spaceSort' ? SPACE_SORTS : ROOM_SORTS);
 </script>
 
@@ -29,15 +31,7 @@
       <ArrowsDownUpIcon />
     </PanelHeaderButton>
   {/snippet}
-  {#each options as option (option)}
-    <ActionMenuCheckItem
-      checked={sort === option}
-      label={i18n.t(ROOM_SORT_LABELS[option])}
-      onSelect={() => {
-        setPreference(sortKey, option);
-      }}
-    />
-  {/each}
+  <RoomSortItems {sortKey} {spaceId} />
 </ActionMenu>
 
 <style>

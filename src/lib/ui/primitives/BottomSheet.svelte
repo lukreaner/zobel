@@ -358,6 +358,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-bottom: var(--sheet-inset-bottom);
+    position: relative;
   }
 
   .content-inset {

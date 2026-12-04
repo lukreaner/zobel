@@ -1,5 +1,6 @@
 import {
   app,
+  autoUpdater,
   BrowserWindow,
   desktopCapturer,
   dialog,
@@ -63,7 +64,7 @@ import * as screenAudio from './screen-audio';
 import { available as screenAudioAvailable } from './audiofox';
 import { screenShareStreams } from './screen-share';
 import { initSentry, setTelemetryConsent } from './sentry';
-import { readSettings, sanitize } from './settings';
+import { inputModeBlinkSettings, readSettings, sanitize } from './settings';
 import { captureCorePanic, ignoreBrokenPipes } from './stdio';
 import { importTauriConfig } from './tauri-import';
 import { relaunchOptions } from './relaunch';
@@ -171,6 +172,8 @@ setFeatures(enabledFeatures, [
   ...(isFreedesktop ? ['WaylandWpColorManagerV1'] : []),
 ]);
 if (!settings.smoothScrolling) app.commandLine.appendSwitch('disable-smooth-scrolling');
+const blinkSettings = inputModeBlinkSettings(settings.inputMode);
+if (blinkSettings) app.commandLine.appendSwitch('blink-settings', blinkSettings);
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (process.platform === 'win32') app.commandLine.appendSwitch('force-color-profile', 'srgb');
 
@@ -972,15 +975,22 @@ if (!app.requestSingleInstanceLock()) {
     showMainWindow();
   });
 
+  const beginQuit = () => {
+    if (quitting) return;
+    quitting = true;
+    callShortcuts.stop();
+    screenAudio.stop();
+    if (mainWindow && !mainWindow.isDestroyed()) rememberWindowState(mainWindow);
+    persistWindowState();
+    desktopTray.destroy();
+  };
+
+  // quitAndInstall closes the windows before `before-quit`, and the macOS close
+  // handler would otherwise hide the app instead of letting the update restart it.
+  if (process.platform === 'darwin') autoUpdater.on('before-quit-for-update', beginQuit);
+
   app.on('before-quit', (event) => {
-    if (!quitting) {
-      quitting = true;
-      callShortcuts.stop();
-      screenAudio.stop();
-      if (mainWindow && !mainWindow.isDestroyed()) rememberWindowState(mainWindow);
-      persistWindowState();
-      desktopTray.destroy();
-    }
+    beginQuit();
     flushWritesBeforeQuit(event, () => {
       app.quit();
     });

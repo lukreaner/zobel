@@ -25,8 +25,8 @@ mod sfu;
 pub(crate) mod sticky;
 
 use crate::api::calls::DeclineParams;
-use crate::api::calls::SetScreenSharingParams;
 use crate::api::calls::SupportParams;
+use crate::api::calls::{SetDeafenedParams, SetScreenSharingParams};
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -87,7 +87,7 @@ mod transport_discovery {
     }
 }
 
-async fn stable_transports(client: &Client) -> Vec<String> {
+pub(crate) async fn endpoint_transports(client: &Client) -> Vec<RtcTransport> {
     let Ok(response) = client.send(transport_discovery::Request {}).await else {
         return Vec::new();
     };
@@ -96,6 +96,13 @@ async fn stable_transports(client: &Client) -> Vec<String> {
         .iter()
         .chain(&response.rtc_transports)
         .filter_map(|raw| crate::lenient::parse_or_skip(raw, "RTC transport"))
+        .collect()
+}
+
+async fn stable_transports(client: &Client) -> Vec<String> {
+    endpoint_transports(client)
+        .await
+        .into_iter()
         .filter_map(|transport| {
             (transport.transport_type() == "m.livekit")
                 .then(|| {
@@ -176,23 +183,7 @@ fn livekit_foci(transports: Vec<RtcTransport>) -> Vec<String> {
 }
 
 async fn discovered_foci(client: &Client) -> Vec<String> {
-    let mut foci = client
-        .discover_rtc_transports()
-        .await
-        .ok()
-        .flatten()
-        .map(livekit_foci)
-        .unwrap_or_default();
-    if foci.iter().all(|focus| membership::is_sfu_url(focus)) {
-        foci.extend(
-            client
-                .well_known_rtc_transports()
-                .await
-                .map(livekit_foci)
-                .unwrap_or_default(),
-        );
-    }
-    foci
+    livekit_foci(endpoint_transports(client).await)
 }
 
 const SLOT_TYPES: [&str; 2] = [crate::view::RTC_SLOT_TYPE, "m.rtc.slot"];
@@ -559,6 +550,7 @@ fn member_views(
             backend_id: None,
             joined_ts: member.joined_ts,
             screen_sharing: member.screen_sharing,
+            deafened: member.deafened,
             unverified_device: member.device_id.as_ref().is_some_and(|device| {
                 unverified.contains(&(member.user_id.clone(), device.clone()))
             }),
@@ -615,24 +607,10 @@ impl SignedIn {
             .unstable_features()
             .await
             .or_failed(self.core(), "call_compatibility")?;
-        let endpoint = (features.contains(&"org.matrix.msc4143.stable".into())
-            && !stable_transports(client).await.is_empty())
-            || client
-                .discover_rtc_transports()
-                .await
-                .ok()
-                .flatten()
-                .is_some_and(|transports| !livekit_foci(transports).is_empty());
-        let rtc_transports = if endpoint {
-            RtcTransportSource::Endpoint
-        } else if client
-            .well_known_rtc_transports()
-            .await
-            .is_ok_and(|transports| !livekit_foci(transports).is_empty())
-        {
-            RtcTransportSource::WellKnown
-        } else {
+        let rtc_transports = if endpoint_transports(client).await.is_empty() {
             RtcTransportSource::None
+        } else {
+            RtcTransportSource::Endpoint
         };
         Ok(CallCompatibilityView {
             sticky_events: features.contains(&"org.matrix.msc4354".into()),
@@ -718,19 +696,6 @@ impl SignedIn {
             .partition(|focus| membership::is_sfu_url(focus));
         // Older clients can only follow a JWT service, so an SFU URL is the last resort.
         pick_focus(&[], &services, configured).or_else(|| sfu_urls.into_iter().next())
-    }
-
-    /// The well-known fallback in `discovered_foci` retries a server name that may serve
-    /// nothing, so it is fetched here rather than on the first room header.
-    pub(crate) fn prefetch_call_well_known(&self) {
-        let client = self.client();
-        let client = client.clone();
-        self.track_session_task(
-            spawn(async move {
-                let _ = client.well_known_rtc_transports().await;
-            })
-            .abort_on_drop(),
-        );
     }
 
     async fn retract_membership(
@@ -875,9 +840,7 @@ impl SignedIn {
                     && event["content"]["slot_id"] == own.wire.slot()
                     && matches!(
                         event["type"].as_str(),
-                        Some(
-                            "m.rtc.invite" | "m.rtc.notification" | notify::NOTIFICATION_EVENT_TYPE
-                        )
+                        Some("m.rtc.invite" | notify::NOTIFICATION_EVENT_TYPE)
                     )
             })
             .map(|event| {
@@ -999,6 +962,35 @@ impl SignedIn {
         &self,
         SetScreenSharingParams { session, active }: SetScreenSharingParams,
     ) -> Result<(), RpcError> {
+        self.set_call_flag(
+            session,
+            |own| &mut own.screen_sharing,
+            active,
+            "set_call_screen_sharing",
+        )
+        .await
+    }
+
+    pub(crate) async fn set_call_deafened(
+        &self,
+        SetDeafenedParams { session, deafened }: SetDeafenedParams,
+    ) -> Result<(), RpcError> {
+        self.set_call_flag(
+            session,
+            |own| &mut own.deafened,
+            deafened,
+            "set_call_deafened",
+        )
+        .await
+    }
+
+    async fn set_call_flag(
+        &self,
+        session: CallSessionId,
+        flag: membership::MemberFlag,
+        active: bool,
+        operation: &'static str,
+    ) -> Result<(), RpcError> {
         let (room_id, state, delay) = {
             let calls = self.state().calls.lock().await;
             let call = calls.get(&session).ok_or(RpcCode::UnknownCall)?;
@@ -1009,9 +1001,9 @@ impl SignedIn {
             )
         };
         let room = self.room(&room_id)?;
-        runtime::set_screen_sharing(&room, &state, &delay, active)
+        runtime::set_own_flag(&room, &state, &delay, flag, active)
             .await
-            .or_failed(self.core(), "set_call_screen_sharing")?;
+            .or_failed(self.core(), operation)?;
         Ok(())
     }
 
@@ -1535,6 +1527,7 @@ mod tests {
                 expires_at_ms: None,
                 foci: Vec::new(),
                 screen_sharing: false,
+                deafened: false,
                 wire: super::membership::RtcWire::Deployed,
                 focus_servers: std::collections::HashMap::default(),
             }],

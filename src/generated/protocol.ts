@@ -181,6 +181,7 @@ export type CallMemberView = {
 	backend_id: string | null,
 	joined_ts: number,
 	screen_sharing: boolean,
+	deafened: boolean,
 	unverified_device: boolean,
 };
 
@@ -782,6 +783,14 @@ export type NDay = {
 	nth: number | null,
 };
 
+export type NetworkProxyView = {
+	saved: SavedProxyView | null,
+	/**  A saved proxy this device can no longer open, so every connection is blocked. */
+	unreadable: boolean,
+	/**  Changed while signed in: the signed-in account keeps the old proxy until the app restarts. */
+	restart_needed: boolean,
+};
+
 export type NotificationModeView = "all" | "mentions" | "mute";
 
 export type NotificationSettingsView = {
@@ -1189,6 +1198,17 @@ export type PronounView = {
 	language: string | null,
 };
 
+/**  `password` left out keeps the saved one. */
+export type ProxyInput = {
+	kind: ProxyKind,
+	host: string,
+	port: number,
+	username: string,
+	password: string | null,
+};
+
+export type ProxyKind = "http" | "socks5";
+
 export type PublicRoomView = {
 	room_id: string,
 	canonical_alias: string | null,
@@ -1469,6 +1489,8 @@ export type RoomListOptionsView = {
 	room_sort: RoomSortView,
 	direct_sort: RoomSortView,
 	space_sort: SpaceSortView,
+	/**  Replaces `space_sort` in the spaces it names. */
+	space_sorts: { [key in string]: SpaceSortView },
 	ungrouped_favourites: string[],
 	subspace_depth: number,
 	badge_default_direct: BadgeModeView,
@@ -1728,7 +1750,15 @@ export type RtcPurpose = "search_sharing";
 
 export type RtcSignal = { kind: "open" } | { kind: "negotiate"; description: Description } | { kind: "candidate"; candidate: IceCandidate } | { kind: "close" };
 
-export type RtcTransportSource = "endpoint" | "well_known" | "none";
+export type RtcTransportSource = "endpoint" | "none";
+
+export type SavedProxyView = {
+	kind: ProxyKind,
+	host: string,
+	port: number,
+	username: string,
+	has_password: boolean,
+};
 
 export type ScalarSchema = { schema_type: "primitive"; type: PrimitiveType } | { schema_type: "literal"; value: LiteralValue };
 
@@ -2203,7 +2233,12 @@ body: string;
 /**  Sanitised display HTML, safe to inject as-is. */
 html: string; items: GalleryItemView[] } |
 /**  MSC3381, with the responses and the end event already folded in. */
-{ kind: "poll"; poll: PollView } | { kind: "redacted"; reason: string | null; redacted_by: string | null } | { kind: "unable_to_decrypt"; reason: UtdCauseView; session_id: string | null } | { kind: "membership"; user_id: string; change: MembershipChangeView;
+{ kind: "poll"; poll: PollView } | { kind: "redacted"; reason: string | null; redacted_by: string | null;
+/**
+ *  Stripped by a server with no redaction event behind it, as servers
+ *  do with history the room hides from before you joined.
+ */
+pruned: boolean } | { kind: "unable_to_decrypt"; reason: UtdCauseView; session_id: string | null } | { kind: "membership"; user_id: string; change: MembershipChangeView;
 /**
  *  The member's name at the time, so the copy does not have to fall
  *  back to a raw user id.
@@ -2777,6 +2812,10 @@ export type Rpc = {
     setScreenSharing: (params: {
 	session: CallSessionId,
 	active: boolean,
+}) => Promise<null>;
+    setDeafened: (params: {
+	session: CallSessionId,
+	deafened: boolean,
 }) => Promise<null>;
     decline: (params: {
 	room_id: string,
@@ -3792,6 +3831,10 @@ export type Rpc = {
 	urls: string[],
 }) => Promise<null>;
     knownRooms: (params?: Record<string, never>) => Promise<string[]>;
+    networkProxy: (params?: Record<string, never>) => Promise<NetworkProxyView>;
+    setNetworkProxy: (params: {
+	proxy: ProxyInput | null,
+}) => Promise<null>;
   };
   spaces: {
     add: (params: {
@@ -4097,6 +4140,7 @@ export type RpcMethods = {
   'calls.support': Rpc['calls']['support'];
   'calls.leave': Rpc['calls']['leave'];
   'calls.set_screen_sharing': Rpc['calls']['setScreenSharing'];
+  'calls.set_deafened': Rpc['calls']['setDeafened'];
   'calls.decline': Rpc['calls']['decline'];
   'encryption.status': Rpc['encryption']['status'];
   'encryption.key_backup_status': Rpc['encryption']['keyBackupStatus'];
@@ -4329,6 +4373,8 @@ export type RpcMethods = {
   'session.integration_manager_terms': Rpc['session']['integrationManagerTerms'];
   'session.accept_integration_manager_terms': Rpc['session']['acceptIntegrationManagerTerms'];
   'session.known_rooms': Rpc['session']['knownRooms'];
+  'session.network_proxy': Rpc['session']['networkProxy'];
+  'session.set_network_proxy': Rpc['session']['setNetworkProxy'];
   'spaces.add': Rpc['spaces']['add'];
   'spaces.set_child_order': Rpc['spaces']['setChildOrder'];
   'spaces.set_child_suggested': Rpc['spaces']['setChildSuggested'];
@@ -4462,6 +4508,7 @@ export function createRpc(call: RpcCall): Rpc {
       support: (params) => call('calls.support', params) as ReturnType<Rpc['calls']['support']>,
       leave: (params) => call('calls.leave', params) as ReturnType<Rpc['calls']['leave']>,
       setScreenSharing: (params) => call('calls.set_screen_sharing', params) as ReturnType<Rpc['calls']['setScreenSharing']>,
+      setDeafened: (params) => call('calls.set_deafened', params) as ReturnType<Rpc['calls']['setDeafened']>,
       decline: (params) => call('calls.decline', params) as ReturnType<Rpc['calls']['decline']>,
     },
     encryption: {
@@ -4718,6 +4765,8 @@ export function createRpc(call: RpcCall): Rpc {
       integrationManagerTerms: (params = {}) => call('session.integration_manager_terms', params) as ReturnType<Rpc['session']['integrationManagerTerms']>,
       acceptIntegrationManagerTerms: (params) => call('session.accept_integration_manager_terms', params) as ReturnType<Rpc['session']['acceptIntegrationManagerTerms']>,
       knownRooms: (params = {}) => call('session.known_rooms', params) as ReturnType<Rpc['session']['knownRooms']>,
+      networkProxy: (params = {}) => call('session.network_proxy', params) as ReturnType<Rpc['session']['networkProxy']>,
+      setNetworkProxy: (params) => call('session.set_network_proxy', params) as ReturnType<Rpc['session']['setNetworkProxy']>,
     },
     spaces: {
       add: (params) => call('spaces.add', params) as ReturnType<Rpc['spaces']['add']>,

@@ -318,6 +318,7 @@ async fn a_message_the_server_redacted_on_ban_reads_as_deleted_by_the_moderator(
         crate::protocol::TimelineItemContentView::Redacted {
             reason: Some(ref reason),
             redacted_by: Some(ref by),
+            pruned: false,
         } if reason == "flooding" && by == "@mod:example.org"
     ));
 }
@@ -5870,7 +5871,7 @@ async fn notification_replies_resolve_room_and_account_profiles() {
         let client = server.client_builder().build().await;
         let room_id = room_id!("!profile:example.org");
         server.sync_joined_room(&client, room_id).await;
-        for (event_type, content) in [
+        let documents = [
             (
                 "fyi.cisnt.permessageprofile.roomassociation",
                 json!({"associations": {room_id.as_str(): association}}),
@@ -5886,7 +5887,18 @@ async fn notification_replies_resolve_room_and_account_profiles() {
                     {"id": "account", "displayname": "Account profile"},
                 ]}),
             ),
-        ] {
+        ];
+        server
+            .mock_sync()
+            .ok_and_run(&client, |builder| {
+                for (event_type, content) in &documents {
+                    builder.add_custom_global_account_data(
+                        json!({"type": event_type, "content": content}),
+                    );
+                }
+            })
+            .await;
+        for (event_type, content) in documents {
             Mock::given(method("GET"))
                 .and(path_regex(format!(
                     "/account_data/{}$",
@@ -5899,12 +5911,17 @@ async fn notification_replies_resolve_room_and_account_profiles() {
         let (_, profile) = crate::personas::notification_reply(&client, room_id, "hi")
             .await
             .unwrap();
-        assert_eq!(
-            profile
-                .as_ref()
-                .and_then(|profile| profile.display_name.as_deref()),
-            expected
-        );
+        let stored = crate::personas::stored_reply_profile(&client, room_id)
+            .await
+            .unwrap();
+        for profile in [profile, stored] {
+            assert_eq!(
+                profile
+                    .as_ref()
+                    .and_then(|profile| profile.display_name.as_deref()),
+                expected
+            );
+        }
     }
 }
 

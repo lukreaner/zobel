@@ -1404,7 +1404,7 @@ class PushNotifierTest {
         return JSONObject().put("notification", notification).toString()
     }
 
-    private fun mediaRequests(room: String): List<JSONObject?> {
+    private fun mediaRequests(room: String, replyAs: String? = null): List<JSONObject?> {
         PushPolicy(context).accounts = mapOf("@alice:example.org" to "ALICE")
         val contents = mutableListOf<JSONObject?>()
         mockkObject(PushPayloadDecryptor)
@@ -1412,6 +1412,7 @@ class PushNotifierTest {
             every { PushPayloadDecryptor.media(any(), any(), any(), any(), any(), any(), any(), any()) } answers {
                 contents.add(arg(7))
                 JSONObject().put("own_name", "Alice").put("own_avatar", JSONObject.NULL)
+                    .put("reply_as", replyAs ?: JSONObject.NULL)
             }
             PushNotifier.showFromPush(context, imagePush(room))
         } finally {
@@ -1434,6 +1435,16 @@ class PushNotifierTest {
         assertEquals("@bob:example.org", style.messages.last().person?.key)
         assertEquals("@alice:example.org", style.user.key)
         assertEquals("Alice", style.user.name)
+    }
+
+    @Test
+    fun theReplyFieldNamesTheProfileTheReplyGoesOutAs() {
+        mediaRequests("!image:example.org", replyAs = "Kris")
+
+        val posted = shadowNotificationManager().getNotification(null, canonicalId("!image:example.org"))!!
+        val reply = posted.actions.single { it.remoteInputs != null }
+        assertEquals("Reply", reply.title)
+        assertEquals("Reply as Kris", reply.remoteInputs.single().label)
     }
 
     @Test

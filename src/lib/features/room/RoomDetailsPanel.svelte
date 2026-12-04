@@ -15,6 +15,7 @@
   import { roomIconComponent } from '#lib/ui/primitives/room-icon.ts';
   import StatusBadge from '#lib/ui/primitives/StatusBadge.svelte';
   import { scrollHint } from '#lib/ui/scroll-hint.ts';
+  import { isComposingKey } from '#lib/ui/shortcuts/binding.js';
   import { topicToHtml } from '#lib/model/model.ts';
   import FormattedBody from './messages/FormattedBody.svelte';
   import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -156,14 +157,18 @@
 {/snippet}
 
 {#snippet notifications()}
-  <RoomNotificationsControls bind:filter={notificationFilter} bind:query={notificationQuery} />
-  <RoomNotifications
-    roomId={room.room_id}
-    members={drawerMembers}
-    {onJump}
-    filter={notificationFilter}
-    query={notificationQuery}
-  />
+  <div class="notifications">
+    <div class="controls">
+      <RoomNotificationsControls bind:filter={notificationFilter} bind:query={notificationQuery} />
+    </div>
+    <RoomNotifications
+      roomId={room.room_id}
+      members={drawerMembers}
+      {onJump}
+      filter={notificationFilter}
+      query={notificationQuery}
+    />
+  </div>
 {/snippet}
 
 {#snippet media()}
@@ -203,7 +208,7 @@
   {/if}
 {/snippet}
 
-<DialogFrame bind:open variant="drawer">
+<DialogFrame bind:open variant="drawer" label={room.display_name}>
   <aside class="details">
     <PanelHeader>
       {#snippet prefix()}
@@ -244,11 +249,13 @@
               name={room.display_name}
               size="medium"
             >
-              {const Icon = roomIconComponent({
-                roomKind: room.room_kind,
-                joinRule: room.join_rule,
-                hasParent: false,
-              })}
+              {const Icon = $derived(
+                roomIconComponent({
+                  roomKind: room.room_kind,
+                  joinRule: room.join_rule,
+                  hasParent: false,
+                })
+              )}
               <Icon />
             </Avatar>
           </div>
@@ -275,17 +282,25 @@
           </div>
         </div>
         {#if room.topic}
-          <button
-            type="button"
+          <div
             class="topic-container preview"
-            onclick={() => {
+            role="button"
+            tabindex="0"
+            onclick={(event) => {
+              if (event.target instanceof Element && event.target.closest('a')) return;
+              topicExpanded = true;
+            }}
+            onkeydown={(event) => {
+              if (isComposingKey(event) || event.target !== event.currentTarget) return;
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
               topicExpanded = true;
             }}
           >
             <div class="topic" {@attach scrollHint}>
               <FormattedBody html={room.topic_html ?? topicToHtml(room.topic)} {onMatrixLink} />
             </div>
-          </button>
+          </div>
           <BottomSheet
             contentInset={false}
             bind:open={topicExpanded}
@@ -305,47 +320,47 @@
           bind:value={tab}
           tabs={[
             rules && {
-              label: 'Rules',
+              label: i18n.t('room.rulesTitle'),
               value: 'rules',
               body: rulesView,
             },
             {
-              label: 'Members',
+              label: i18n.t('room.detailsMembersTitle'),
               value: 'members',
               body: members,
             },
             {
-              label: 'Pins',
+              label: i18n.t('room.detailsPinsTitle'),
               value: 'pins',
               body: pins,
             },
             {
-              label: 'Threads',
+              label: i18n.t('timeline.threadsTitle'),
               value: 'threads',
               body: threads,
             },
             {
-              label: 'Mentions',
+              label: i18n.t('room.detailsNotificationsTitle'),
               value: 'notifications',
               body: notifications,
             },
             {
-              label: 'Media',
+              label: i18n.t('room.detailsMediaTitle'),
               value: 'media',
               body: media,
             },
             {
-              label: 'Files',
+              label: i18n.t('room.detailsFilesTitle'),
               value: 'files',
               body: files,
             },
             {
-              label: 'Links',
+              label: i18n.t('room.detailsLinksTitle'),
               value: 'links',
               body: links,
             },
             {
-              label: 'Widgets',
+              label: i18n.t('room.detailsWidgetsTitle'),
               value: 'widgets',
               body: widgets,
             },
@@ -479,14 +494,25 @@
     flex-direction: column;
     height: 100%;
 
+    .members {
+      overflow-y: auto;
+    }
+  }
+
+  .member-list,
+  .notifications {
     .controls {
       background-color: var(--bg-container);
       border-bottom: var(--border-width) solid var(--bg-container-line);
       padding: var(--space-400);
     }
+  }
 
-    .members {
-      overflow-y: auto;
+  .notifications {
+    .controls {
+      display: flex;
+      flex-direction: column;
+      row-gap: var(--space-300);
     }
   }
 

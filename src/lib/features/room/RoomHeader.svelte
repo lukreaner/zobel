@@ -218,16 +218,15 @@
         <BugIcon weight={preferences.showHiddenEvents ? 'fill' : 'regular'} />
       </PanelHeaderButton>
     {/if}
-    {#if phone || showMobileActions}
-      <PanelHeaderButton
-        class="search-button"
-        label={i18n.t('common.searchMessages')}
-        aria-pressed={searchOpen}
-        onclick={onSearch}
-      >
-        <MagnifyingGlassIcon weight={searchOpen ? 'fill' : 'regular'} />
-      </PanelHeaderButton>
-    {:else}
+    <PanelHeaderButton
+      class="search-button"
+      label={i18n.t('common.searchMessages')}
+      aria-pressed={searchOpen}
+      onclick={onSearch}
+    >
+      <MagnifyingGlassIcon weight={searchOpen ? 'fill' : 'regular'} />
+    </PanelHeaderButton>
+    {#if !phone && !showMobileActions}
       {@render pins?.()}
       {@render actions?.()}
       <PanelHeaderButton
@@ -240,6 +239,8 @@
         {#if joinRequests}<span class="request-dot"></span>{/if}
       </PanelHeaderButton>
       {@render menu?.()}
+    {:else if showMobileActions}
+      {@render actions?.()}
     {/if}
   {/snippet}
 </PanelHeader>
@@ -258,7 +259,8 @@
     min-width: 0;
   }
 
-  .room-title :global(svg) {
+  .room-title > :global(svg),
+  .encryption-state :global(svg) {
     height: var(--size-x50);
     width: var(--size-x50);
   }
