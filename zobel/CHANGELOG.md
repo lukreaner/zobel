@@ -1,5 +1,15 @@
 # Zobel Changelog
 
+## 0.29.0 (2026-12-04)
+
+### Features
+
+* "Transcribe automatically" (Settings → AI): voice messages turn into text by themselves as soon as they appear, other people's only or all of them, your own included.
+* Bot management (Settings → Bots): the bots of the bridges your account uses, each with a page of buttons for what its commands do – logging in (its QR code or questions show there and are answered there) and out, choosing for each Discord server whether and how much of it is bridged, and every other command of its `help` as a small form.
+* The phone's bottom bar can be set up: Settings → Sidebar → "Bottom bar" chooses which pages it offers – jump to room, inbox, bookmarks, bots – and in which order.
+
+Based on Sable 26.12.1.
+
 ## 0.28.0 (2026-12-04)
 
 ### Features
