@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.30.0 (2026-12-04)
+
+### Features
+
+* What "Hide what bridges write themselves" leaves out can still be read: when a bridge's bot writes something new, such as a warning that a message could not be delivered, a small note above the message field opens to show it.
+
+### Fixes
+
+* The design editor has a clear "Discard" button with a back arrow, Escape leaves it too, and leaving always returns to the settings – in the desktop app it could stay open until the app was restarted.
+* Holding a message that mentions you no longer dims its golden ring: the lit area around the message reaches past its bubble.
+* The reactions come to where you pressed: holding a long message puts them just above your finger instead of above its beginning, and a right-click near the bottom of the window shows them just above the pointer instead of at the far end of the menu.
+
+Based on Sable 26.12.2, with the changes of Sable 26.12.2 ([Sable's changelog](../CHANGELOG.md)).
+
 ## 0.29.0 (2026-12-04)
 
 ### Features
