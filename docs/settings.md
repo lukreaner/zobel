@@ -36,6 +36,7 @@ accepts the same settings except those marked deployment only.
 - `openRoomsAtUnread` (Open rooms at the first unread message): `true` or `false`. Default `true`.
 - `jumpToLatestOnSend` (Jump to your message when you send): `true` or `false`. Default `false`.
 - `hideReadReceipts` (Hide read receipts): `true` or `false`. Default `false`.
+- `hideBridgeReceipts` (Hide when a bridge's bot has read): `true` or `false`. Default `true`.
 - `readReceiptPlacement` (Receipt position): One of `message`, `room`. Default `message`.
 - `replyPreviewStyle` (Reply preview): One of `connected`, `compact`, `expanded`. Default `connected`.
 - `captionPosition` (Caption placement): One of `above`, `below`, `inline`, `hidden`. Default `below`.
@@ -66,6 +67,7 @@ accepts the same settings except those marked deployment only.
 - `voiceBubble` (Voice messages in a bubble): `true` or `false`. Default `false`.
 - `emojiBubble` (Bubbles behind emoji): `true` or `false`. Default `true`.
 - `fileBubble` (Bubbles around files): `true` or `false`. Default `true`.
+- `fileCaptionBubble` (Bubbles around a file's text): `true` or `false`. Default `true`.
 - `zobelMotion` (Motion and touch feedback like an app): `true` or `false`. Default `true`.
 - `keyboardMotion` (Move with the keyboard): `true` or `false`. Default `true`.
 - `messagePhysics` (Messages swing when scrolling): One of `off`, `light`, `medium`, `strong`. Default `medium`.
@@ -115,6 +117,7 @@ accepts the same settings except those marked deployment only.
 - `showEasterEggs` (Show :3 instead of 1k+ on huge counts): `true` or `false`. Default `true`.
 - `showPingCounts` (Show counts on mentions): `true` or `false`. Default `true`.
 - `showUnreadDots` (Show dots on rooms with unread messages but no mention): `true` or `false`. Default `true`.
+- `quietLowPriority` (No dot for chats of low priority): `true` or `false`. Default `true`.
 - `uniformIcons` (Fill transparent room icons): `true` or `false`. Default `false`.
 - `tintRoomIcons` (Theme vector room icons): `true` or `false`. Default `false`.
 - `showBridgeBadges` (Show the bridged network on room icons): `true` or `false`. Default `true`.

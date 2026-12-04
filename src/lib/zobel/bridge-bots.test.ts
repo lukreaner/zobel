@@ -7,7 +7,7 @@ vi.mock('#lib/rooms/room-list.svelte.js', () => ({
   useRoomList: vi.fn(),
 }));
 
-import { bridgeBotsOf, fromBridgeBot } from './bridge-bots.svelte';
+import { bridgeBotsOf, fromBridgeBot, withoutBridgeReaders } from './bridge-bots.svelte';
 
 test('the bots of a room are the accounts its bridge state names', () => {
   const events = [
@@ -31,4 +31,9 @@ test('bridge state that names no bot, or nonsense, yields none', () => {
 test('nothing is hidden before a bridged chat has been opened with the setting on', () => {
   expect(fromBridgeBot({ sender: '@signalbot:example.org' })).toBe(false);
   expect(fromBridgeBot({ sender: null })).toBe(false);
+});
+
+test('read receipts stay as they are while no bridged chat is open', () => {
+  const item = { read_by: ['@signalbot:example.org', '@anna:example.org'], read_timestamps: {} };
+  expect(withoutBridgeReaders(item)).toBe(item);
 });

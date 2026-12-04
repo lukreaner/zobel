@@ -43,6 +43,7 @@
   import AlertDrawer from './AlertDrawer.svelte';
   import { listMenuAtBottom, spaceBarShown } from '#lib/zobel/chat-look.svelte.js';
   import SectionSwitcher from '#lib/zobel/SectionSwitcher.svelte';
+  import { quietInSidebar, sidebarBadge, sidebarUnread } from '#lib/zobel/chat-inbox.svelte.js';
 
   interface Props {
     mobile?: boolean;
@@ -114,8 +115,8 @@
   let spaceUnread = $derived(
     new Map(
       spaces.flatMap((space) => {
-        const unread = roomList.section(space.room_id)?.unread;
-        return unread && hasUnread(unread) ? [[space.room_id, unread] as const] : [];
+        const unread = sidebarUnread(roomList.section(space.room_id), roomList);
+        return hasUnread(unread) ? [[space.room_id, unread] as const] : [];
       })
     )
   );
@@ -138,12 +139,12 @@
     )
   );
   let entries = $derived(mergeSpaces(spaceSidebar.items, orderedSpaceIds));
-  let homeUnread = $derived(roomList.section('home')?.unread ?? NO_UNREAD);
-  let unspacedUnread = $derived(roomList.section('unspaced')?.unread ?? NO_UNREAD);
+  let homeUnread = $derived(sidebarUnread(roomList.section('home'), roomList));
+  let unspacedUnread = $derived(sidebarUnread(roomList.section('unspaced'), roomList));
   let openRoomId = $derived(findRoomByPathId(roomList.rooms, roomId)?.room_id);
   let unreadDirectRooms = $derived(
     (roomList.section('direct')?.unread_rooms ?? []).flatMap((id) =>
-      id === openRoomId ? [] : (roomList.byId(id) ?? [])
+      id === openRoomId || quietInSidebar(id) ? [] : (roomList.byId(id) ?? [])
     )
   );
   let directRooms = $derived(unreadDirectRooms.slice(0, 3));
@@ -152,6 +153,9 @@
       .slice(3)
       .reduce((total, room) => addUnread(total, roomList.badgeUnreadFor(room)), NO_UNREAD)
   );
+
+  // Zobel: chats of low priority leave the sidebar without a dot (chat-inbox.svelte.ts).
+  const railUnreadFor = sidebarBadge(roomList);
 
   function sectionRooms(roomIds: readonly string[]): RoomListItemView[] {
     return roomIds.flatMap((id) => roomList.byId(id) ?? []);
@@ -304,7 +308,7 @@
             {unspacedUnread}
             {directRooms}
             {directUnread}
-            unreadFor={roomList.badgeUnreadFor}
+            unreadFor={railUnreadFor}
             mobile
             {onNavigate}
             {...railProps}
@@ -343,7 +347,7 @@
             {unspacedUnread}
             {directRooms}
             {directUnread}
-            unreadFor={roomList.badgeUnreadFor}
+            unreadFor={railUnreadFor}
             compact={collapsed}
             {...railProps}
           />

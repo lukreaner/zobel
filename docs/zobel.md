@@ -173,6 +173,12 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/routes/(app)/+layout.svelte`                                                      | Syncs the archive and low priority (`chatInboxDocument`)                                                                                                                                   |
 | `src/lib/features/room/settings/RoomGeneralSettings.svelte`                            | A space's settings get the rows for read receipts by hand and link previews, for all its chats (`space`)                                                                                   |
 | `.github/workflows/zobel-release.yml`                                                  | Before the web app and Android are built, `scripts/zobel/check-update-notes.mjs` checks that the app's changelog starts with this release                                                  |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/timeline.ts`             | Add the setting `hideBridgeReceipts` and list it under Timeline → read receipts                                                                                                            |
+| `src/lib/features/room/timeline/timeline-format.ts`                                    | `visibleTimelineItems` takes the read receipts of bridge bots off each item first (`withoutBridgeReaders`)                                                                                 |
+| `src/lib/features/room/RoomView.svelte`                                                | Readers at the foot of the chat leave out bridge bots too (`bridgeBotReader`)                                                                                                              |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the setting `fileCaptionBubble` and list it under Appearance → Look, after `fileBubble`                                                                                                |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/sidebar.ts`              | Add the setting `quietLowPriority` and list it under Sidebar → unread badges                                                                                                               |
+| `src/lib/features/sidebar/SidebarNav.svelte`                                           | Leaves chats of low priority out of what the bar of spaces shows unread (`sidebarUnread`, `sidebarBadge`, `quietInSidebar`)                                                                |
 
 ## Interface text
 
@@ -428,6 +434,20 @@ in the table above.
   delivery errors. The preview in the list of chats comes from the core and still shows the
   bot's last message. Tests: `src/lib/zobel/bridge-bots.test.ts` and
   `tests/e2e/zobel-bridge-messages.spec.ts`.
+- **Read receipts of bridge bots.** Many bridges have their bot send a read receipt once a
+  message has reached the other network, which put the bot's face under nearly every message.
+  With `hideBridgeReceipts` (Timeline → read receipts, on by default) the same list of bots as
+  above is taken off `read_by` in Sable's `visibleTimelineItems` (`withoutBridgeReaders`), so
+  the faces under messages, their dialog and the readers at the foot of the chat all leave the
+  bot out. The core's double tick in the list of chats already ignored bridge bots
+  (`zobel_read.rs`). Test: `tests/e2e/zobel-bridge-messages.spec.ts`.
+- **No dot for chats of low priority.** With `quietLowPriority` (Sidebar → unread badges, on by
+  default) a chat of low priority (`chat-inbox.svelte.ts`) adds nothing to what the bar of spaces
+  and the list menu show unread. The core adds up each list's unread chats into one total and
+  names them (`unread_rooms`); where one of them is quiet, `sidebarUnread` adds the badges of
+  the others again, as the core does, so nothing in the core changes. The list of chats itself
+  still marks the chat. Tests: `src/lib/zobel/chat-inbox.svelte.test.ts` and
+  `tests/e2e/zobel-chat-inbox.spec.ts`.
 - **A notification opens its chat in the list you read in.** Sable opens a chat from a
   notification in the chat's own list, a chat with one person under "Direct messages", which
   then stayed the list on the screen for someone who reads everything under "Home".

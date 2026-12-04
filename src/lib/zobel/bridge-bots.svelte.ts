@@ -12,8 +12,11 @@ const BRIDGE_EVENTS = ['m.bridge', 'uk.half-shot.bridge'] as const;
 
 const NONE: readonly string[] = [];
 
-/** The accounts whose messages the open chat leaves out. */
-let hidden = $state.raw(NONE);
+/**
+ * The bridge bots of the open chat, while "Hide what bridges write themselves" or "Hide when a
+ * bridge's bot has read" is on.
+ */
+let bots = $state.raw(NONE);
 
 /**
  * The accounts the bridges of a room speak through: `bridgebot` in each of its bridge state
@@ -32,19 +35,43 @@ export function bridgeBotsOf(events: readonly unknown[]): string[] {
 
 /** Whether the open chat hides this message because a bridge's bot wrote it. */
 export function fromBridgeBot(item: Pick<TimelineItemView, 'sender'>): boolean {
-  return item.sender !== null && hidden.includes(item.sender);
+  return preferences.hideBridgeMessages && item.sender !== null && bots.includes(item.sender);
 }
 
 /**
- * Keeps track of whose messages the open chat hides while "Hide what bridges write themselves"
- * (Settings → Timeline) is on: the bots of a chat that is bridged from another network. Call it
- * while a component inside the signed-in app starts.
+ * Whether "Hide when a bridge's bot has read" (Settings → Timeline) leaves out this reader: many
+ * bridges have their bot read a message once it has reached the other network, which put the
+ * bot's face under nearly every message. The people on the other side read with accounts of
+ * their own and stay.
+ */
+export function bridgeBotReader(userId: string): boolean {
+  return preferences.hideBridgeReceipts && bots.includes(userId);
+}
+
+/** The item without the read receipts of the open chat's bridge bots, the same item if none. */
+export function withoutBridgeReaders<
+  Item extends Pick<TimelineItemView, 'read_by' | 'read_timestamps'>,
+>(item: Item): Item {
+  if (!item.read_by.some(bridgeBotReader)) return item;
+  return {
+    ...item,
+    read_by: item.read_by.filter((reader) => !bridgeBotReader(reader)),
+    read_timestamps: Object.fromEntries(
+      Object.entries(item.read_timestamps).filter(([reader]) => !bridgeBotReader(reader))
+    ),
+  };
+}
+
+/**
+ * Keeps track of the bots of the open chat while it is bridged from another network and
+ * "Hide what bridges write themselves" or "Hide when a bridge's bot has read" (Settings →
+ * Timeline) is on. Call it while a component inside the signed-in app starts.
  */
 export function trackBridgeBots(): void {
   const core = useCoreClient();
   const roomList = useRoomList();
   const bridged = $derived.by(() => {
-    if (!preferences.hideBridgeMessages) return null;
+    if (!preferences.hideBridgeMessages && !preferences.hideBridgeReceipts) return null;
     const room = findRoomByPathId(roomList.rooms, page.params.roomId);
     return room?.bridge ? room.room_id : null;
   });
@@ -52,7 +79,7 @@ export function trackBridgeBots(): void {
   $effect(() => {
     const room_id = bridged;
     if (room_id === null) {
-      hidden = NONE;
+      bots = NONE;
       return;
     }
     // What the last chat hid stays until this one's bots are known: it is mostly the same bot,
@@ -64,11 +91,11 @@ export function trackBridgeBots(): void {
       )
     ).then(
       (events) => {
-        if (current) hidden = bridgeBotsOf(events.flat());
+        if (current) bots = bridgeBotsOf(events.flat());
       },
       (error: unknown) => {
         console.debug('[zobel] the bridges of the chat are unknown', error);
-        if (current) hidden = NONE;
+        if (current) bots = NONE;
       }
     );
     return () => {

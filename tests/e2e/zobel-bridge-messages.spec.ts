@@ -73,3 +73,66 @@ test('the bot of a bridge can be hidden, the people it relays stay', async ({
   await expect(feed.getByText('Successfully plumbed this room')).toHaveCount(0);
   await expect(feed.getByText('Signal private chat')).toHaveCount(0);
 });
+
+/**
+ * "Hide when a bridge's bot has read" (Settings → Timeline, on by default): many bridges have
+ * their bot read each message once it has reached the other network. Its face is left out of
+ * who has read a message; the people on the other side stay.
+ */
+test("a bridge bot's read receipt is left out, the people's stay", async ({
+  page,
+  homeserver,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const stamp = String(Date.now());
+  const account = async (name: string): Promise<MatrixAdmin> => {
+    const registered = await registerUser(
+      homeserver.baseUrl,
+      `${name.toLowerCase().replaceAll(' ', '-')}-${stamp}`,
+      LOGIN_PASSWORD
+    );
+    const user = new MatrixAdmin(homeserver.baseUrl, registered.accessToken, registered.userId);
+    await user.setDisplayName(name);
+    return user;
+  };
+  const bot = await account('Signal bridge bot');
+  const paul = await account('Paul');
+  const roomId = await bot.createRoom({ name: `Paul ${stamp}`, invite: [me.userId, paul.userId] });
+  await me.join(roomId);
+  await paul.join(roomId);
+  await bot.sendStateEvent(roomId, 'm.bridge', `signal-${stamp}`, {
+    bridgebot: bot.userId,
+    creator: bot.userId,
+    protocol: { id: 'signal', displayname: 'Signal' },
+    channel: { id: stamp, displayname: 'Paul' },
+  });
+  await paul.sendMessage(roomId, 'Hallo von Paul');
+  const mine = await me.sendMessage(roomId, 'Hallo zurück');
+  for (const reader of [bot, paul]) {
+    await reader.request(
+      'POST',
+      `client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(mine)}`,
+      {}
+    );
+  }
+
+  const room = `/rooms/${encodeURIComponent(roomId)}`;
+  await page.goto(room);
+  const message = page.locator('.message').filter({ hasText: 'Hallo zurück' });
+  await expect(message).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  const faces = message.locator('.face-slot');
+  await expect(faces).toHaveCount(1, { timeout: 30_000 });
+  await expect(faces.getByRole('button', { name: /Paul/ })).toBeVisible();
+
+  await page.goto('/settings/timeline');
+  const hide = page.getByRole('switch', { name: "Hide when a bridge's bot has read" });
+  await expect(hide).toBeChecked({ timeout: COLD_BOOT_TIMEOUT });
+  await hide.click();
+  await expect(hide).not.toBeChecked();
+
+  await page.goto(room);
+  await expect(message).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(faces).toHaveCount(2, { timeout: 30_000 });
+  await expect(faces.getByRole('button', { name: /Signal bridge bot/ })).toBeVisible();
+});

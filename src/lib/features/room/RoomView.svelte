@@ -107,6 +107,7 @@
   import { mediaViewerState } from '#lib/ui/media/media-viewer-state.svelte.js';
   import RoomDetailsPanel from './RoomDetailsPanel.svelte';
   import { soleFace } from '#lib/zobel/chat-faces.js';
+  import { bridgeBotReader } from '#lib/zobel/bridge-bots.svelte.js';
 
   interface Props {
     roomId: string;
@@ -397,7 +398,9 @@
     return null;
   });
   let latestReadBy = $derived(
-    latestReceiptItem?.read_by.filter((readerId) => readerId !== core.session?.user_id) ?? []
+    latestReceiptItem?.read_by.filter(
+      (readerId) => readerId !== core.session?.user_id && !bridgeBotReader(readerId)
+    ) ?? []
   );
   let receiptMembers = $derived(
     memberLoader.members.filter((member) => latestReadBy.includes(member.user_id))

@@ -5,7 +5,7 @@ import type {
 } from '#src/generated/protocol';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import type { ReplyPreviewStyle, TimelinePreferences } from '#lib/settings/definitions.js';
-import { fromBridgeBot } from '#lib/zobel/bridge-bots.svelte.js';
+import { fromBridgeBot, withoutBridgeReaders } from '#lib/zobel/bridge-bots.svelte.js';
 import { dayKey } from '#lib/ui/date-time.js';
 
 export { senderColor } from '#lib/ui/primitives/identity-color.js';
@@ -159,7 +159,8 @@ export function visibleTimelineItems(
       read_timestamps: { ...holder.read_timestamps, ...item.read_timestamps },
     };
   };
-  for (const item of items) {
+  for (const listed of items) {
+    const item = withoutBridgeReaders(listed);
     if (item.content.kind === 'date_divider') continue;
     if (item.event_id) {
       if (shown.has(item.event_id)) continue;

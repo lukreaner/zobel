@@ -368,6 +368,11 @@
           "type": "boolean",
           "default": true
         },
+        "fileCaptionBubble": {
+          "title": "Bubbles around a file's text",
+          "type": "boolean",
+          "default": true
+        },
         "zobelMotion": {
           "title": "Motion and touch feedback like an app",
           "type": "boolean",
@@ -770,6 +775,11 @@
           "type": "boolean",
           "default": true
         },
+        "quietLowPriority": {
+          "title": "No dot for chats of low priority",
+          "type": "boolean",
+          "default": true
+        },
         "uniformIcons": {
           "title": "Fill transparent room icons",
           "type": "boolean",
@@ -899,6 +909,11 @@
           "title": "Hide read receipts",
           "type": "boolean",
           "default": false
+        },
+        "hideBridgeReceipts": {
+          "title": "Hide when a bridge's bot has read",
+          "type": "boolean",
+          "default": true
         },
         "readReceiptPlacement": {
           "title": "Receipt position",
@@ -2088,6 +2103,11 @@
           "type": "boolean",
           "default": true
         },
+        "fileCaptionBubble": {
+          "title": "Bubbles around a file's text",
+          "type": "boolean",
+          "default": true
+        },
         "zobelMotion": {
           "title": "Motion and touch feedback like an app",
           "type": "boolean",
@@ -2490,6 +2510,11 @@
           "type": "boolean",
           "default": true
         },
+        "quietLowPriority": {
+          "title": "No dot for chats of low priority",
+          "type": "boolean",
+          "default": true
+        },
         "uniformIcons": {
           "title": "Fill transparent room icons",
           "type": "boolean",
@@ -2619,6 +2644,11 @@
           "title": "Hide read receipts",
           "type": "boolean",
           "default": false
+        },
+        "hideBridgeReceipts": {
+          "title": "Hide when a bridge's bot has read",
+          "type": "boolean",
+          "default": true
         },
         "readReceiptPlacement": {
           "title": "Receipt position",

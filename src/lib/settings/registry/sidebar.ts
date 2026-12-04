@@ -1,3 +1,4 @@
+import ArrowLineDownIcon from 'phosphor-svelte/lib/ArrowLineDownIcon';
 import BridgeIcon from 'phosphor-svelte/lib/BridgeIcon';
 import CalendarBlankIcon from 'phosphor-svelte/lib/CalendarBlankIcon';
 import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
@@ -205,6 +206,15 @@ export const sidebarCategory: SettingsCategory = {
       section: 'unread-badges',
       icon: DotIcon,
       name: 'settings.showUnreadDots',
+      type: 'boolean',
+    },
+    {
+      key: 'quietLowPriority',
+      section: 'unread-badges',
+      icon: ArrowLineDownIcon,
+      name: 'zobel.quietLowPriority',
+      description: 'zobel.quietLowPriorityHint',
+      terms: ['zobel.quietLowPriorityTerms'],
       type: 'boolean',
     },
   ],

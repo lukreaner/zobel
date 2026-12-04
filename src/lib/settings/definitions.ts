@@ -267,6 +267,7 @@ const SETTINGS = {
   voiceBubble: toggle(false, { account: true, device: true }),
   emojiBubble: toggle(true, { account: true, device: true }),
   fileBubble: toggle(true, { account: true, device: true }),
+  fileCaptionBubble: toggle(true, { account: true, device: true }),
   zobelMotion: toggle(true, { account: true, device: true }),
   keyboardMotion: toggle(true, { account: true, device: true }),
   messagePhysics: choice(['off', 'light', 'medium', 'strong'], 'medium', {
@@ -348,6 +349,7 @@ const SETTINGS = {
   showEasterEggs: toggle(true, { account: true }),
   showPingCounts: toggle(true, { account: true }),
   showUnreadDots: toggle(true, { account: true }),
+  quietLowPriority: toggle(true, { account: true }),
   uniformIcons: toggle(false, { account: true }),
   tintRoomIcons: toggle(false, { account: true }),
   showBridgeBadges: toggle(true, { account: true }),
@@ -377,6 +379,7 @@ const SETTINGS = {
   openRoomsAtUnread: toggle(true, { account: true }),
   jumpToLatestOnSend: toggle(false, { account: true }),
   hideReadReceipts: toggle(false, { account: true }),
+  hideBridgeReceipts: toggle(true, { account: true }),
   readReceiptPlacement: choice<ReadReceiptPlacement>(['message', 'room'], 'message', {
     account: true,
   }),

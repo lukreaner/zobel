@@ -131,7 +131,11 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     since: '0.27.0',
     group: 'look',
     icon: SmileyIcon,
-    links: [{ setting: 'emojiBubble' }, { setting: 'fileBubble' }],
+    links: [
+      { setting: 'emojiBubble' },
+      { setting: 'fileBubble' },
+      { setting: 'fileCaptionBubble' },
+    ],
   },
   {
     id: 'voiceBubble',
@@ -213,6 +217,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'hideBridgeMessages' }],
   },
   {
+    id: 'hideBridgeReceipts',
+    since: '0.28.0',
+    group: 'chats',
+    icon: PlugsIcon,
+    links: [{ setting: 'hideBridgeReceipts' }],
+  },
+  {
     id: 'bridgeBadgeSize',
     since: '0.23.0',
     group: 'chats',
@@ -227,6 +238,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [],
   },
   { id: 'chatInbox', since: '0.26.0', group: 'chats', icon: ArchiveIcon, links: [] },
+  {
+    id: 'quietLowPriority',
+    since: '0.28.0',
+    group: 'chats',
+    icon: ArchiveIcon,
+    links: [{ setting: 'quietLowPriority' }],
+  },
   { id: 'spaceChoices', since: '0.26.0', group: 'chats', icon: FolderSimpleIcon, links: [] },
   {
     id: 'voiceKeepsPlaying',

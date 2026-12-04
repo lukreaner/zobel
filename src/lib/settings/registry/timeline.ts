@@ -298,6 +298,15 @@ export const timelineCategory: SettingsCategory = {
       ],
     },
     {
+      key: 'hideBridgeReceipts',
+      section: 'receipts-typing',
+      icon: RobotIcon,
+      name: 'zobel.hideBridgeReceipts',
+      description: 'zobel.hideBridgeReceiptsHint',
+      terms: ['zobel.hideBridgeReceiptsTerms'],
+      type: 'boolean',
+    },
+    {
       key: 'hideTypingIndicators',
       section: 'receipts-typing',
       icon: DotsThreeIcon,

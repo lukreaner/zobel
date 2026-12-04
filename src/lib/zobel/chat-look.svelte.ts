@@ -99,9 +99,12 @@ export function trackChatLook(): void {
     // Speech bubbles with a tail, and voice messages in a bubble (messenger-look.css).
     document.documentElement.dataset.zobelTails = preferences.bubbleTails;
     document.documentElement.dataset.zobelVoiceBubble = preferences.voiceBubble ? 'on' : 'off';
-    // Bubbles behind emoji alone and around files (messenger-look.css).
+    // Bubbles behind emoji alone, around files and around their text (messenger-look.css).
     document.documentElement.dataset.zobelEmojiBubble = preferences.emojiBubble ? 'on' : 'off';
     document.documentElement.dataset.zobelFileBubble = preferences.fileBubble ? 'on' : 'off';
+    document.documentElement.dataset.zobelFileCaptionBubble = preferences.fileCaptionBubble
+      ? 'on'
+      : 'off';
   });
   $effect(() => {
     // Switched off: the copies of deleted messages go with it (kept-messages.svelte.ts).

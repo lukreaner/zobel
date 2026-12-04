@@ -8,9 +8,12 @@
  */
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
-import type { RoomListItemView } from '#src/generated/protocol';
+import type { RoomListItemView, RoomSectionView } from '#src/generated/protocol';
 import { readJson, writeJson } from '#lib/platform/local-json.js';
+import { addUnread } from '#lib/rooms/spaces.js';
+import { NO_UNREAD, type RoomUnread, type UnreadCount } from '#lib/rooms/unread.js';
 import type { SyncedDocument } from '#lib/settings/account-sync.svelte.js';
+import { preferences } from '#lib/settings/preferences.svelte.js';
 
 const STORAGE_KEY = 'zobel-chat-inbox';
 const DOCUMENT_VERSION = 1;
@@ -84,6 +87,42 @@ export function setLowPriority(roomId: string, on: boolean): void {
   if (on) lowPriority.add(roomId);
   else lowPriority.delete(roomId);
   persist();
+}
+
+/**
+ * Whether the sidebar (the bar of spaces and the list menu) leaves out this chat's unread
+ * messages: it has low priority, and "No dot for chats of low priority" (Settings → Sidebar) is on.
+ */
+export function quietInSidebar(roomId: string): boolean {
+  return preferences.quietLowPriority && lowPriority.has(roomId);
+}
+
+/** Where the badge of each chat comes from: the room list. */
+interface Badges {
+  byId(roomId: string): RoomListItemView | undefined;
+  readonly badgeUnreadFor: RoomUnread;
+}
+
+/** The badge of a chat in the sidebar: none for one it leaves out (`quietInSidebar`). */
+export function sidebarBadge(list: Badges): RoomUnread {
+  return (room) => (quietInSidebar(room.room_id) ? NO_UNREAD : list.badgeUnreadFor(room));
+}
+
+/**
+ * What a list (Home, Direct messages, a space) shows unread in the sidebar: the core's total,
+ * or, where chats of low priority count towards it and the sidebar leaves them out, the badges
+ * of its other unread chats added up as the core adds them.
+ */
+export function sidebarUnread(
+  section: Pick<RoomSectionView, 'unread' | 'unread_rooms'> | undefined,
+  list: Badges
+): UnreadCount {
+  if (!section) return NO_UNREAD;
+  if (!section.unread_rooms.some(quietInSidebar)) return section.unread;
+  return section.unread_rooms.reduce((total, roomId) => {
+    const room = quietInSidebar(roomId) ? undefined : list.byId(roomId);
+    return room ? addUnread(total, list.badgeUnreadFor(room)) : total;
+  }, NO_UNREAD);
 }
 
 /** The rows of a list, sorted into the list itself, low priority and the archive. */

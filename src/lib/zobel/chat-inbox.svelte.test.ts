@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest';
 
 import type { RoomListItemView } from '#src/generated/protocol';
+import { NO_UNREAD, type UnreadCount } from '#lib/rooms/unread.js';
+import { preferences } from '#lib/settings/preferences.svelte.js';
 
 import {
   chatInboxDocument,
@@ -10,6 +12,8 @@ import {
   parseInbox,
   setArchived,
   setLowPriority,
+  sidebarBadge,
+  sidebarUnread,
   sortIntoInbox,
 } from './chat-inbox.svelte.js';
 
@@ -22,6 +26,7 @@ const NEWS = room('!news:example.org', 1_000);
 const PAUL = room('!paul:example.org', 1_000);
 
 afterEach(() => {
+  preferences.quietLowPriority = true;
   for (const chat of [ANNA, NEWS, PAUL]) {
     setArchived(chat, false);
     setLowPriority(chat.room_id, false);
@@ -68,5 +73,41 @@ describe('archive and low priority', () => {
       lowPriority: ['c'],
     });
     expect(parseInbox(null)).toEqual({ archived: {}, lowPriority: [] });
+  });
+});
+
+describe('the sidebar', () => {
+  const badges: Record<string, UnreadCount> = {
+    [ANNA.room_id]: { unread: 2, highlight: 1, marked: false, notifying: 2 },
+    [NEWS.room_id]: { unread: 30, highlight: 0, marked: true, notifying: 30 },
+  };
+  const list = {
+    byId: (roomId: string) => [ANNA, NEWS, PAUL].find((chat) => chat.room_id === roomId),
+    badgeUnreadFor: (chat: RoomListItemView) => badges[chat.room_id] ?? NO_UNREAD,
+  };
+  const section = {
+    unread: { unread: 32, highlight: 1, marked: true, notifying: 32 },
+    unread_rooms: [ANNA.room_id, NEWS.room_id],
+  };
+
+  test("takes the core's total while no chat of low priority is unread", () => {
+    expect(sidebarUnread(section, list)).toBe(section.unread);
+    expect(sidebarUnread(undefined, list)).toBe(NO_UNREAD);
+  });
+
+  test('leaves out chats of low priority', () => {
+    setLowPriority(NEWS.room_id, true);
+
+    expect(sidebarUnread(section, list)).toEqual(badges[ANNA.room_id]);
+    expect(sidebarBadge(list)(NEWS)).toBe(NO_UNREAD);
+    expect(sidebarBadge(list)(ANNA)).toBe(badges[ANNA.room_id]);
+  });
+
+  test('counts them again when the setting is off', () => {
+    setLowPriority(NEWS.room_id, true);
+    preferences.quietLowPriority = false;
+
+    expect(sidebarUnread(section, list)).toBe(section.unread);
+    expect(sidebarBadge(list)(NEWS)).toBe(badges[NEWS.room_id]);
   });
 });

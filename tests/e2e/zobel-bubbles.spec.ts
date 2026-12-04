@@ -85,6 +85,64 @@ test('tails point to the writer; emoji and files can go without a bubble', async
   );
 });
 
+test('a file and its text each have a switch for their bubble', async ({ page, freshLogin }) => {
+  const me = await freshLogin();
+  const roomId = await me.createRoom({ name: 'Dateien' });
+  const bytes = await readFile('static/icons/logo-192x192.png');
+  const url = await me.uploadMedia(new Uint8Array(bytes), 'application/pdf', 'Rechnung.pdf');
+  await me.sendEvent(roomId, 'm.room.message', {
+    msgtype: 'm.file',
+    body: 'Hier ist die Rechnung',
+    filename: 'Rechnung.pdf',
+    url,
+    info: { mimetype: 'application/pdf', size: bytes.byteLength },
+  });
+
+  const toggle = async (setting: string): Promise<void> => {
+    await page.goto('/settings/appearance');
+    await page.getByRole('switch', { name: setting, exact: true }).click({
+      timeout: COLD_BOOT_TIMEOUT,
+    });
+  };
+  const message = page.locator('.message').filter({ hasText: 'Hier ist die Rechnung' });
+  const bubble = message.locator('.content-bubble');
+  const card = message.locator('.media-frame-file');
+  const caption = message.locator('.captioned > .formatted-body');
+  const open = async (): Promise<void> => {
+    await page.goto(`/rooms/${encodeURIComponent(roomId)}`);
+    await expect(caption).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  };
+  const clear = 'rgba(0, 0, 0, 0)';
+  const ownText = async (): Promise<string> =>
+    message.evaluate((row) => getComputedStyle(row).color);
+
+  // Both on: one bubble holds the card and its text.
+  await open();
+  await expect(bubble).not.toHaveCSS('background-color', clear);
+
+  // The file without a bubble, its text in one of its own.
+  await toggle('Bubbles around files');
+  await open();
+  await expect(bubble).toHaveCSS('background-color', clear);
+  await expect(card).toHaveCSS('background-color', clear);
+  await expect(caption).not.toHaveCSS('background-color', clear);
+
+  // Neither: the text stands plain, in the chat's colour, so it stays readable.
+  await toggle("Bubbles around a file's text");
+  await open();
+  await expect(caption).toHaveCSS('background-color', clear);
+  await expect(caption).toHaveCSS('color', await ownText());
+
+  // The file in a bubble, its text plain beside it.
+  await toggle('Bubbles around files');
+  await open();
+  await expect(bubble).toHaveCSS('background-color', clear);
+  await expect(card).not.toHaveCSS('border-top-color', clear);
+  await expect(card).not.toHaveCSS('border-top-width', '0px');
+  await expect(caption).toHaveCSS('background-color', clear);
+  await expect(caption).toHaveCSS('color', await ownText());
+});
+
 test('the faces of who has read a message sit at its bubble', async ({
   page,
   homeserver,

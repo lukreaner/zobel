@@ -27,6 +27,7 @@
   import ActionMenuSeparator from '#lib/ui/primitives/ActionMenuSeparator.svelte';
   import Avatar from '#lib/ui/primitives/Avatar.svelte';
   import UnreadBadge from '#lib/ui/primitives/UnreadBadge.svelte';
+  import { sidebarUnread } from './chat-inbox.svelte.js';
 
   import { applyDrop } from '#lib/spaces/sidebar-layout.js';
   import type { LayoutRef } from '#src/generated/protocol';
@@ -62,7 +63,7 @@
   }
 
   function unreadOf(key: string): UnreadCount {
-    return roomList.section(key)?.unread ?? NO_UNREAD;
+    return sidebarUnread(roomList.section(key), roomList);
   }
 
   let sections = $derived<Entry[]>([

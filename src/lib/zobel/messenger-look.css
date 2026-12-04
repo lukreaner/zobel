@@ -201,9 +201,16 @@ html[data-zobel-look='messenger']
   padding: 0;
 }
 
-/* Doubled classes: Sable's rule that takes the bubble off text inside a bubble is scoped. */
+/* Doubled classes: Sable's rule that takes the bubble off text inside a bubble is scoped. A
+   file's text is a bubble of its own while the file has none (see "Files" below). */
 html[data-zobel-look='messenger']
   .content-bubble:has(.image, .sticker, .media-frame-video, .media-frame-audio)
+  > .captioned.captioned.captioned
+  > :is(.body, .formatted-body),
+html[data-zobel-look='messenger'][data-zobel-file-bubble='off']:not(
+    [data-zobel-file-caption-bubble='off']
+  )
+  .content-bubble:has(.media-frame-file)
   > .captioned.captioned.captioned
   > :is(.body, .formatted-body) {
   align-self: var(--zobel-caption-side, flex-start);
@@ -239,15 +246,66 @@ html[data-zobel-look='messenger'][data-zobel-emoji-bubble='off']
   padding-inline: 0;
 }
 
-/* "Bubbles around files" off: the file's card stands on its own, as a picture does. */
+/*
+ * Files: "Bubbles around files" and "Bubbles around a file's text" (Appearance → Look) are two
+ * switches of their own. With both on, one bubble holds the file's card and its text, as Sable
+ * draws it. Otherwise that bubble goes, and each part follows its own switch: the file gets a
+ * bubble around its card or stands as an outlined card (filled, it read as a bubble still), the
+ * text a bubble of its own like a picture's caption or stands as plain text on the file's side.
+ */
 html[data-zobel-look='messenger'][data-zobel-file-bubble='off']
   .message.layout-bubble
-  .content-bubble:has(.media-frame-file) {
+  .content-bubble:has(.media-frame-file),
+html[data-zobel-look='messenger'][data-zobel-file-caption-bubble='off']
+  .message.layout-bubble
+  .content-bubble:has(.media-frame-file ~ :is(.body, .formatted-body)) {
   backdrop-filter: none;
   background: none;
   border-color: transparent;
   box-shadow: none;
+  color: inherit;
   padding: 0;
+}
+
+html[data-zobel-look='messenger'][data-zobel-file-bubble='off']
+  .message.layout-bubble
+  .content-bubble
+  .media-frame-file {
+  background: none;
+  box-shadow: inset 0 0 0 var(--border-width, 1px) var(--surface-container-line);
+  color: inherit;
+}
+
+/* The file's bubble without its text: the bubble's colour as a rim round the card. */
+html[data-zobel-look='messenger']:not(
+    [data-zobel-file-bubble='off']
+  )[data-zobel-file-caption-bubble='off']
+  .message.layout-bubble
+  .media-frame-file:has(~ :is(.body, .formatted-body)) {
+  background-clip: padding-box;
+  border: var(--space-200) solid var(--zobel-bubble-other, var(--bg-container-active));
+  border-inline-width: var(--space-300);
+  border-radius: var(--zobel-bubble-radius);
+}
+
+html[data-zobel-look='messenger']:not(
+    [data-zobel-file-bubble='off']
+  )[data-zobel-file-caption-bubble='off']
+  .message.layout-bubble.own
+  .media-frame-file:has(~ :is(.body, .formatted-body)) {
+  border-color: var(--zobel-bubble-own, var(--primary-main));
+}
+
+/* The text without a bubble, under (or above) the file on its side. */
+html[data-zobel-look='messenger'][data-zobel-file-caption-bubble='off']
+  .content-bubble:has(.media-frame-file)
+  > .captioned.captioned.captioned
+  > :is(.body, .formatted-body) {
+  align-self: var(--zobel-caption-side, flex-start);
+  color: inherit;
+  max-width: 100%;
+  padding-inline: var(--space-100);
+  width: fit-content;
 }
 
 /* Bubbles leave room on the other side, so it stays clear who wrote what. */
@@ -645,7 +703,9 @@ html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
   :is(
     .content-bubble:not(
       :has(.image, .sticker, .media-frame-video, .media-frame-audio),
-      [data-zobel-file-bubble='off'] .content-bubble:has(.media-frame-file)
+      [data-zobel-file-bubble='off'] .content-bubble:has(.media-frame-file),
+      [data-zobel-file-caption-bubble='off']
+        .content-bubble:has(.media-frame-file ~ :is(.body, .formatted-body))
     ),
     .formatted-body:not(.content-bubble *, [data-zobel-emoji-bubble='off'] .jumbo > *),
     [data-zobel-voice-bubble='on'] .media-frame-audio
@@ -661,7 +721,9 @@ html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
   :is(
     .content-bubble:not(
       :has(.image, .sticker, .media-frame-video, .media-frame-audio),
-      [data-zobel-file-bubble='off'] .content-bubble:has(.media-frame-file)
+      [data-zobel-file-bubble='off'] .content-bubble:has(.media-frame-file),
+      [data-zobel-file-caption-bubble='off']
+        .content-bubble:has(.media-frame-file ~ :is(.body, .formatted-body))
     ),
     .formatted-body:not(.content-bubble *, [data-zobel-emoji-bubble='off'] .jumbo > *),
     [data-zobel-voice-bubble='on'] .media-frame-audio

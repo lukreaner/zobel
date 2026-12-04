@@ -11,6 +11,7 @@ import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
 import PaintBrushIcon from 'phosphor-svelte/lib/PaintBrushIcon';
 import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
+import SubtitlesIcon from 'phosphor-svelte/lib/SubtitlesIcon';
 import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
 import { hasDeploymentTheme } from '#lib/deployment/theme.svelte.js';
 import { chooseChatLook } from '#lib/zobel/chat-look.svelte.js';
@@ -111,6 +112,16 @@ export const appearanceCategory: SettingsCategory = {
       name: 'zobel.fileBubble',
       description: 'zobel.fileBubbleHint',
       terms: ['zobel.fileBubbleTerms'],
+      type: 'boolean',
+      shownWhen: { key: 'chatLook', value: 'messenger' },
+    },
+    {
+      key: 'fileCaptionBubble',
+      section: 'look',
+      icon: SubtitlesIcon,
+      name: 'zobel.fileCaptionBubble',
+      description: 'zobel.fileCaptionBubbleHint',
+      terms: ['zobel.fileCaptionBubbleTerms'],
       type: 'boolean',
       shownWhen: { key: 'chatLook', value: 'messenger' },
     },
