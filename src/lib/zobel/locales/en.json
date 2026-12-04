@@ -90,7 +90,7 @@
     "bridgeBadgeSizeHint": "How large the small icon of a bridged network (WhatsApp, Telegram, Signal …) is on the picture of a chat in the list.",
     "bridgeBadgeSizeTerms": "bridge, network, badge, icon, WhatsApp, Telegram, Signal, size, larger",
     "hideBridgeMessages": "Hide what bridges write themselves",
-    "hideBridgeMessagesHint": "In a chat bridged from another network such as Signal or WhatsApp, hides everything the bridge’s own bot posts: its notices and its changes to the chat’s name, topic and picture. The people on the other side are not affected. Its warnings that a message could not be delivered are hidden too.",
+    "hideBridgeMessagesHint": "In chats bridged from another network such as Signal or WhatsApp, everything the bridge's bot writes itself is left out: its notices and its changes to the chat's name, topic and picture. The people on the other side are not affected. When the bot writes something new, such as a warning that a message could not be delivered, a small note above the message field shows it.",
     "hideBridgeMessagesTerms": "bridge, bot, mautrix, Signal, WhatsApp, Telegram, notice, plumbed, portal, hide",
     "hideBridgeReceipts": "Hide when a bridge's bot has read",
     "hideBridgeReceiptsHint": "Many bridges to Signal, WhatsApp or Telegram have their bot read each message once it has reached the other network, which put the bot's face under nearly every message. When on, only the people who read it are shown. People on the other side read with accounts of their own and stay.",
@@ -471,6 +471,7 @@
       "newTitle": "New design",
       "editTitle": "Edit design",
       "cancel": "Cancel",
+      "discard": "Discard",
       "save": "Save",
       "saved": "Design saved and in use",
       "exportFailed": "The design could not be exported",
@@ -790,6 +791,12 @@
       "always": "Always",
       "up": "Move {{name}} up",
       "down": "Move {{name}} down"
+    },
+    "bridgeNotes": {
+      "count_one": "{{count}} hidden message from the bridge",
+      "count_other": "{{count}} hidden messages from the bridge",
+      "done": "OK",
+      "other": "(a message the chat cannot show)"
     }
   }
 }

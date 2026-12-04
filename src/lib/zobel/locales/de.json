@@ -90,7 +90,7 @@
     "bridgeBadgeSizeHint": "Wie groß das kleine Symbol eines überbrückten Netzwerks (WhatsApp, Telegram, Signal …) am Bild eines Chats in der Liste ist.",
     "bridgeBadgeSizeTerms": "Brücke, Bridge, Netzwerk, Symbol, Abzeichen, WhatsApp, Telegram, Signal, Größe, größer",
     "hideBridgeMessages": "Eigene Nachrichten von Bridges ausblenden",
-    "hideBridgeMessagesHint": "Blendet in Chats, die aus einem anderen Netzwerk wie Signal oder WhatsApp gebridgt sind, alles aus, was der Bot der Bridge selbst schreibt: seine Hinweise und seine Änderungen an Name, Thema und Bild des Chats. Die Personen auf der anderen Seite sind nicht betroffen. Auch seine Warnungen, dass eine Nachricht nicht zugestellt werden konnte, werden ausgeblendet.",
+    "hideBridgeMessagesHint": "Blendet in Chats, die aus einem anderen Netzwerk wie Signal oder WhatsApp gebridgt sind, alles aus, was der Bot der Bridge selbst schreibt: seine Hinweise und seine Änderungen an Name, Thema und Bild des Chats. Die Personen auf der anderen Seite sind nicht betroffen. Schreibt der Bot etwas Neues, etwa dass eine Nachricht nicht zugestellt werden konnte, zeigt es ein kleiner Hinweis über dem Eingabefeld.",
     "hideBridgeMessagesTerms": "Bridge, Brücke, Bot, mautrix, Signal, WhatsApp, Telegram, Hinweis, plumbed, Portal, ausblenden",
     "hideBridgeReceipts": "Lesebestätigungen von Bridge-Bots ausblenden",
     "hideBridgeReceiptsHint": "Viele Bridges zu Signal, WhatsApp oder Telegram lassen ihren Bot jede Nachricht lesen, sobald sie im anderen Netzwerk angekommen ist – dann stand sein Bild unter fast jeder Nachricht. Ist das an, siehst du nur die Personen, die gelesen haben. Die Leute auf der anderen Seite lesen mit eigenen Konten und bleiben sichtbar.",
@@ -471,6 +471,7 @@
       "newTitle": "Neues Design",
       "editTitle": "Design bearbeiten",
       "cancel": "Abbrechen",
+      "discard": "Verwerfen",
       "save": "Speichern",
       "saved": "Design gespeichert und in Verwendung",
       "exportFailed": "Das Design ließ sich nicht exportieren",
@@ -790,6 +791,12 @@
       "always": "Immer",
       "up": "{{name}} nach oben",
       "down": "{{name}} nach unten"
+    },
+    "bridgeNotes": {
+      "count_one": "{{count}} ausgeblendete Nachricht der Bridge",
+      "count_other": "{{count}} ausgeblendete Nachrichten der Bridge",
+      "done": "OK",
+      "other": "(eine Nachricht, die der Chat nicht anzeigen kann)"
     }
   }
 }

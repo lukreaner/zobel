@@ -21,6 +21,7 @@
   import { scrollHint } from '#lib/ui/scroll-hint.js';
 
   import { placeFocus, type FocusPlace } from '#lib/zobel/motion/message-focus.js';
+  import { recentPressPoint } from '#lib/zobel/motion/press-point.js';
   import { springCurve, SPRINGS } from '#lib/zobel/motion/spring.js';
 
   import MessageQuickReactions from './MessageQuickReactions.svelte';
@@ -45,6 +46,20 @@
   let lifted = 0;
   let frame = 0;
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Where the finger pressed when the menu opened; the reactions go by it. */
+  const press = recentPressPoint();
+
+  /** The press, if it was on the message; a menu opened otherwise has no finger to follow. */
+  function pressedOn(box: DOMRect): { x: number; y: number } | null {
+    if (!press) return null;
+    const on =
+      press.x >= box.left - 8 &&
+      press.x <= box.right + 8 &&
+      press.y >= box.top - 8 &&
+      press.y <= box.bottom + 8;
+    return on ? { x: press.x, y: press.y } : null;
+  }
 
   /** The message on the page. The timeline may build its row anew while the menu is open. */
   let message = untrack(() => source);
@@ -136,6 +151,7 @@
       safeBottom: insetOf('bottom'),
       menu: { width: menu?.offsetWidth ?? 0, height: menuHeight() },
       strip: { width: strip?.offsetWidth ?? 0, height: strip?.offsetHeight ?? 0 },
+      press: pressedOn(rest),
     });
     if (
       place &&
@@ -347,11 +363,17 @@
     position: absolute;
   }
 
-  /* Nothing but its shadow, which is the whole screen but the message. */
+  /*
+   * Nothing but its shadow, which is the whole screen but the message. It reaches a little past
+   * the bubble, so the ring around a message that mentions you (messenger-look.css) stays lit.
+   */
   .zobel-focus-hole {
-    border-radius: var(--zobel-bubble-radius, var(--radius));
+    border-radius: calc(var(--zobel-bubble-radius, var(--radius)) + var(--zobel-focus-ring, 2px));
     box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--media-scrim-solid) 45%, transparent);
+    box-sizing: content-box;
+    margin: calc(-1 * var(--zobel-focus-ring, 2px));
     opacity: 0;
+    padding: var(--zobel-focus-ring, 2px);
     pointer-events: none;
     position: absolute;
     transition:

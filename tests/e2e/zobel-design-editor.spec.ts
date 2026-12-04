@@ -74,7 +74,7 @@ test('a design made in the editor shows live, is saved as a theme and stays', as
     .click({ timeout: COLD_BOOT_TIMEOUT });
   await expect(page.getByRole('region', { name: 'Design editor' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('editor-desktop.png') });
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
   expect(await accent(page)).toBe('#ff8800');
   // Back in the settings, which have not been pushed aside.
   await expect(page.getByRole('button', { name: 'New design' })).toBeVisible();

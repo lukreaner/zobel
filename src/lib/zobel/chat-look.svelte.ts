@@ -9,6 +9,7 @@ import './glass-look.css';
 import './sable-fixes.css';
 import { trackBridgeBots } from './bridge-bots.svelte.js';
 import { trackLastList } from './last-list.svelte.js';
+import { watchMessageMenus } from './reactions-near.js';
 import { trackMotion } from './motion.svelte.js';
 import { provideRoomSpaces } from './space-choices.svelte.js';
 import { forgetKeptMessages } from './kept-messages.svelte.js';
@@ -91,6 +92,7 @@ export function trackChatLook(): void {
   trackMotion();
   trackBridgeBots();
   trackLastList();
+  $effect(() => watchMessageMenus());
   $effect(() => {
     document.documentElement.dataset.zobelLook = preferences.chatLook;
     document.documentElement.dataset.zobelListMenu = listMenuPlace();

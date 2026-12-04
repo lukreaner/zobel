@@ -1,7 +1,7 @@
 <!--
   The design editor as a page of its own (`/design`, `/design?id=<theme>` to edit one), over the
   whole window: in Sable's settings it had to share their narrow column and scroll with them.
-  Closing goes back to where it was opened from, the settings.
+  Closing goes back to the settings it is opened from.
 -->
 <script lang="ts">
   import { goto } from '$app/navigation';
@@ -27,9 +27,14 @@
 
   const design = stored?.design ?? fresh();
 
+  /**
+   * Back to the settings it is opened from. Not `history.back()`: in the desktop app the entry
+   * before may be one the app skips or rewrites when it starts, and the page stayed open.
+   */
   function close(): void {
-    if (history.length > 1) history.back();
-    else void goto(resolve('/(app)/settings/[section]', { section: 'appearance' }));
+    void goto(resolve('/(app)/settings/[section]', { section: 'appearance' }), {
+      replaceState: true,
+    });
   }
 </script>
 

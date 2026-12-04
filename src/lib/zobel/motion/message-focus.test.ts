@@ -73,4 +73,22 @@ describe('placeFocus', () => {
     });
     expect(place.shift).toBe(0);
   });
+
+  it('puts the reactions by the finger, pressed low on a tall message', () => {
+    const message = { left: 60, top: 100, width: 300, height: 300 };
+    const above = placeFocus({ ...base, message });
+    const pressed = placeFocus({ ...base, message, press: { x: 300, y: 350 } });
+    expect(pressed.shift).toBe(above.shift);
+    // Above the finger, with room for it, and centred on it as far as the screen lets it be.
+    expect(pressed.strip.top).toBe(350 + pressed.shift - 36 - base.strip.height);
+    expect(pressed.strip.top).toBeGreaterThan(above.strip.top);
+    expect(pressed.strip.left).toBe(
+      Math.min(300 - base.strip.width / 2, 412 - 12 - base.strip.width)
+    );
+  });
+
+  it('keeps the reactions above the message when it was pressed near its top', () => {
+    const place = placeFocus({ ...base, press: { x: 100, y: base.message.top + 5 } });
+    expect(place.strip.top).toBe(placeFocus(base).strip.top);
+  });
 });

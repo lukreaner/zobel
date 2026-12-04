@@ -19,6 +19,8 @@ export interface FocusInput {
   /** The menu and the strip of reactions as they would be with all the room they like. */
   menu: { width: number; height: number };
   strip: { width: number; height: number };
+  /** Where the finger (or the pointer) pressed, if it pressed on the message. */
+  press?: { x: number; y: number } | null;
 }
 
 export interface FocusPlace {
@@ -34,6 +36,8 @@ export interface FocusPlace {
 
 const GAP = 8;
 const MARGIN = 12;
+/** Room between the reactions and the point pressed, so the finger does not cover them. */
+const FINGER = 36;
 /** A menu longer than this share of the screen scrolls, so the message keeps its place in sight. */
 const MENU_SHARE = 0.55;
 const MENU_LEAST = 132;
@@ -68,18 +72,30 @@ export function placeFocus(input: FocusInput): FocusPlace {
       Math.max(MARGIN, viewport.width - MARGIN - width)
     );
 
+  const menuTop = Math.min(messageBottom + shift + GAP, bottom - menuHeight);
+
+  // The reactions go above the message, or, pressed lower down a tall one, just above the
+  // finger, and across from it: where the hand already is.
+  let stripTop = Math.max(top, message.top + shift - stripRoom);
+  let stripLeft = edge(input.strip.width);
+  if (input.press && input.strip.height > 0) {
+    const byFinger = Math.min(
+      input.press.y + shift - FINGER - input.strip.height,
+      menuTop - GAP - input.strip.height
+    );
+    if (byFinger > stripTop) stripTop = byFinger;
+    stripLeft = between(
+      input.press.x - input.strip.width / 2,
+      MARGIN,
+      Math.max(MARGIN, viewport.width - MARGIN - input.strip.width)
+    );
+  }
+
   return {
     right,
     shift,
     hole: { left: message.left, top: message.top, width: message.width, height: message.height },
-    strip: {
-      left: edge(input.strip.width),
-      top: Math.max(top, message.top + shift - stripRoom),
-    },
-    menu: {
-      left: edge(input.menu.width),
-      top: Math.min(messageBottom + shift + GAP, bottom - menuHeight),
-      maxHeight: menuHeight,
-    },
+    strip: { left: stripLeft, top: stripTop },
+    menu: { left: edge(input.menu.width), top: menuTop, maxHeight: menuHeight },
   };
 }

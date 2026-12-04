@@ -68,3 +68,30 @@ html:not([data-zobel-look='messenger'])
   --zobel-tick-sent: var(--bg-on-container);
   --zobel-tick-read: #3197f5;
 }
+
+/*
+ * A message's right-click menu opens at the pointer, with the reactions at its top. Pushed up
+ * near the bottom of the window, that put them far from the pointer: then they float just above
+ * it, still inside the menu (`reactions-near.ts`).
+ */
+.menu-surface.message-menu[data-zobel-reactions='float'] {
+  overflow: visible;
+  position: relative;
+}
+
+.menu-surface.message-menu[data-zobel-reactions='float'] .menu-scroll-content > .quick-line {
+  display: none;
+}
+
+.menu-surface.message-menu[data-zobel-reactions='float'] .menu-scroll-content > .quick-strip {
+  background: var(--surface-container);
+  border: var(--border-width) solid var(--surface-container-line);
+  border-radius: var(--radii-pill);
+  box-shadow: var(--shadow-dialog);
+  inset-block-start: var(--zobel-strip-y, 0);
+  inset-inline-start: var(--zobel-strip-x, 0);
+  padding: var(--space-100);
+  position: absolute;
+  width: max-content;
+  z-index: 1;
+}

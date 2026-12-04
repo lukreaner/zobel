@@ -88,6 +88,7 @@
     usesManualReadReceipts,
   } from '#lib/zobel/manual-read-receipts.svelte.js';
   import SeenBar from '#lib/zobel/SeenBar.svelte';
+  import HiddenBridgeNotes from '#lib/features/zobel/HiddenBridgeNotes.svelte';
   import { rememberMessages } from '#lib/zobel/kept-messages.svelte.js';
   import HoldVisibleReceipt from '#lib/zobel/HoldVisibleReceipt.svelte';
   import { timelineMotion } from '#lib/zobel/list-motion.js';
@@ -1647,6 +1648,9 @@
   items={timeline.items}
   onSeen={markRead}
 />
+{#if threadRootId === null && roomId}
+  <HiddenBridgeNotes {roomId} items={timeline.items} />
+{/if}
 
 <style>
   .thread-original {

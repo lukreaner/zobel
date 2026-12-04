@@ -72,6 +72,16 @@ test('the bot of a bridge can be hidden, the people it relays stay', async ({
   await expect(feed.getByText('Hallo zurück', { exact: true })).toBeVisible();
   await expect(feed.getByText('Successfully plumbed this room')).toHaveCount(0);
   await expect(feed.getByText('Signal private chat')).toHaveCount(0);
+
+  // What the bot wrote stays readable from a note under the timeline, until it is read.
+  const note = page.getByRole('button', { name: '1 hidden message from the bridge' });
+  await note.click();
+  await expect(page.locator('.bridge-notes-panel')).toContainText('Successfully plumbed this room');
+  await page.locator('.bridge-notes-panel').getByRole('button', { name: 'OK' }).click();
+  await expect(note).toHaveCount(0);
+  await page.reload();
+  await expect(feed.getByText('Bis später')).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(note).toHaveCount(0);
 });
 
 /**

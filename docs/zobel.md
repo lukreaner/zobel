@@ -185,6 +185,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/room-navigation.ts`, `src/lib/ui/tab-transition.ts`             | `/bookmarks` and `/bots` are pages of the bottom bar like the inbox                                                                                                                        |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/panels.ts`               | Add the setting `bottomBarTabs` and its panel `zobel-bottom-bar` under Sidebar                                                                                                             |
 | `src/lib/features/settings/category-panels.ts`                                         | Maps that panel to `src/lib/zobel/BottomBarSettings.svelte`                                                                                                                                |
+| `src/lib/features/room/timeline/TimelineList.svelte`                                   | Under the "Seen" button, the note of what a bridge's bot wrote and the chat hides (`src/lib/features/zobel/HiddenBridgeNotes.svelte`)                                                      |
 
 ## Interface text
 
@@ -438,8 +439,11 @@ in the table above.
   The people on the other network have accounts of their own and are untouched; a bridge that
   speaks for them through its bot (relay mode) loses those messages too, and so do the bot's
   delivery errors. The preview in the list of chats comes from the core and still shows the
-  bot's last message. Tests: `src/lib/zobel/bridge-bots.test.ts` and
-  `tests/e2e/zobel-bridge-messages.spec.ts`.
+  bot's last message. What it leaves out stays readable: `HiddenBridgeNotes.svelte`
+  (`src/lib/features/zobel`, under the "Seen" button in `TimelineList.svelte`) shows a note while
+  the bot has written something newer than the reader's last "OK" in that chat, or of the last
+  day where they never said it (`bridge-notes.svelte.ts`, on this device), and opens to show it.
+  Tests: `src/lib/zobel/bridge-bots.test.ts` and `tests/e2e/zobel-bridge-messages.spec.ts`.
 - **Read receipts of bridge bots.** Many bridges have their bot send a read receipt once a
   message has reached the other network, which put the bot's face under nearly every message.
   With `hideBridgeReceipts` (Timeline → read receipts, on by default) the same list of bots as
@@ -551,7 +555,12 @@ in the table above.
     is on. The dimming is one element with a hole, and the message is moved by what is inside
     its row, so nothing is copied and the timeline's measurements stay right;
     `motion/message-focus.ts` works out the places. `timeline-row.svelte.ts` hands over the
-    message that was pressed (`source`). Everywhere else Sable's sheet is used.
+    message that was pressed (`source`). Pressed low on a tall message, the reactions go just
+    above the finger instead (`motion/press-point.ts` remembers where the last press was), and
+    the hole reaches 2 px past the bubble so the ring of a mention stays lit. Everywhere else
+    Sable's sheet is used. A right-click opens Sable's context menu at the pointer; pushed up near
+    the window's bottom, its reactions float just above the pointer (`reactions-near.ts`,
+    `sable-fixes.css`).
   - Pages that cover another (`motion/push-motion.ts`): a thread over its chat, a page of the
     settings over their list, the settings over the app. Sable's `SwipeBack` and `panelIn`/
     `panelOut` (`src/lib/ui/swipe-back.svelte.ts`, `src/lib/ui/motion.ts`) call into it: the

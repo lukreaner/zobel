@@ -16,6 +16,7 @@ import { tabArrived } from './motion/tab-switch.js';
 import { motionTracking } from './motion/tracking.svelte.js';
 import { watchViewer } from './motion/viewer-motion.js';
 import { springProperties } from './motion/spring.js';
+import { watchPressPoint } from './motion/press-point.js';
 import { endChatLeave, listenForTaps } from './tap-feedback.js';
 
 /** The pages behind the phone's bottom bar, apart from the chats themselves. */
@@ -31,6 +32,7 @@ export function isTabPage(pathname: string): boolean {
  */
 export function trackMotion(): void {
   motionTracking.start();
+  $effect(() => watchPressPoint());
   $effect(() => {
     document.documentElement.dataset.zobelMotion = preferences.zobelMotion ? 'on' : 'off';
   });

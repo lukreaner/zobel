@@ -8,6 +8,7 @@
   theme preview), which once changed the whole page while it was being edited.
 -->
 <script lang="ts">
+  import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
   import { onDestroy } from 'svelte';
   import ArrowCounterClockwiseIcon from 'phosphor-svelte/lib/ArrowCounterClockwiseIcon';
   import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
@@ -271,10 +272,24 @@
   }
 </script>
 
+<svelte:window
+  onkeydown={(event) => {
+    // Escape leaves without saving, like the button; not while a dialog, menu or list is open.
+    // (The app's own shortcuts mark Escape as handled even here, so that is not asked.)
+    if (event.key !== 'Escape') return;
+    const popup = '[data-state="open"]:is([role="dialog"], [role="menu"], [role="listbox"])';
+    if (document.querySelector(popup)) return;
+    onclose(null);
+  }}
+/>
+
 <section class="zobel-designer" aria-label={t('title')}>
   <div class="pinned">
     <header class="head">
-      <Button size="small" variant="ghost" onclick={() => onclose(null)}>{t('cancel')}</Button>
+      <Button size="small" variant="secondary" onclick={() => onclose(null)}>
+        <ArrowLeftIcon class="mirror-rtl" aria-hidden="true" />
+        {t('discard')}
+      </Button>
       <h3>{id ? t('editTitle') : t('newTitle')}</h3>
       <Button size="small" variant="primary" loading={saving} onclick={() => void save()}>
         {t('save')}
