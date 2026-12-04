@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.28.0",
+    "date": "2026-12-04",
+    "sable": {
+      "version": "26.12.1",
+      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "The bot of a bridge to Signal, WhatsApp, Telegram and so on no longer shows up as having read nearly every message: \"Hide when a bridge's bot has read\" (Settings → Timeline, on by default) leaves its face out, while the people on the other side stay.",
+          "A file and its text each have a bubble switch of their own (Appearance → Look: \"Bubbles around files\" and \"Bubbles around a file's text\"). With the file's bubble off, its text keeps a bubble of its own instead of losing it, and the file stands as an outlined card that no longer looks like a bubble; the text of your own files without a bubble is readable again instead of dark on dark.",
+          "Chats of low priority no longer put a dot or number on the bar of spaces or the list menu when something new comes in (\"No dot for chats of low priority\", Settings → Sidebar, on by default). The list of chats still marks them."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.27.0",
     "date": "2026-12-03",
     "sable": {
@@ -244,37 +263,6 @@
         "items": [
           "A space's banner no longer slides up behind the status bar when it scrolls away, and the list's title stays readable while it goes.",
           "In a chat with a background, \"Seen\" stands above the message field instead of behind it."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.18.0",
-    "date": "2026-12-02",
-    "sable": {
-      "version": "26.12.1",
-      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "A space's banner scrolls away with the list of its rooms, so the list gets the whole height; the title stays at the top. Part of \"Motion and touch feedback like an app\".",
-          "The menu of lists (messenger look) shows the spaces as Sable's bar of spaces does: in the order you arranged them there, with the folders you made, each under its name. Spaces pinned to the bar are in it too.",
-          "In the messenger look pictures, videos and stickers stand without a bubble behind them. A caption gets a bubble of its own under the picture, instead of one large bubble around both that left a wide empty bubble beside a small picture.",
-          "Zobel starts in the list of chats you had open last, such as direct messages, instead of always in Home. \"Reopen the last list\" (Settings → Sidebar) switches it off.",
-          "On Android the start screen shows the app icon you chose under Appearance → App icon instead of always Zobel's."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "Double-tapping a word while editing a message selects it without opening the message's menu.",
-          "\"(edited)\" next to a long message of your own no longer gets squeezed into a narrow column beside the bubble; once it does not fit beside it, it goes under the bubble.",
-          "The online dot next to a person's name at the top of a chat no longer covers the arrow beside it.",
-          "On Android, opening the keyboard no longer pushes the whole page up too far and lets it drop back: newer Android WebViews (from version 139) moved the page for the keyboard themselves, on top of Zobel moving the message field with it.",
-          "\"Reply preview\" (Settings → Timeline) works in the messenger look again: \"Expanded\" is the quote card above the bubble, \"Compact\" a card in one line, and \"Connected\" Sable's line. The messenger look picks \"Expanded\"."
         ]
       }
     ],

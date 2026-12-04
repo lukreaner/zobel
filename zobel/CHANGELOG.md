@@ -1,5 +1,15 @@
 # Zobel Changelog
 
+## 0.28.0 (2026-12-04)
+
+### Features
+
+* The bot of a bridge to Signal, WhatsApp, Telegram and so on no longer shows up as having read nearly every message: "Hide when a bridge's bot has read" (Settings → Timeline, on by default) leaves its face out, while the people on the other side stay.
+* A file and its text each have a bubble switch of their own (Appearance → Look: "Bubbles around files" and "Bubbles around a file's text"). With the file's bubble off, its text keeps a bubble of its own instead of losing it, and the file stands as an outlined card that no longer looks like a bubble; the text of your own files without a bubble is readable again instead of dark on dark.
+* Chats of low priority no longer put a dot or number on the bar of spaces or the list menu when something new comes in ("No dot for chats of low priority", Settings → Sidebar, on by default). The list of chats still marks them.
+
+Based on Sable 26.12.1.
+
 ## 0.27.0 (2026-12-03)
 
 ### Features
