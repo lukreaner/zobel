@@ -320,6 +320,27 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ page: 'ai', name: 'zobel.ai.title' }],
   },
   {
+    id: 'autoTranscribe',
+    since: '0.29.0',
+    group: 'ai',
+    icon: MicrophoneIcon,
+    links: [{ page: 'ai', name: 'zobel.ai.title' }],
+  },
+  {
+    id: 'bots',
+    since: '0.29.0',
+    group: 'chats',
+    icon: PlugsIcon,
+    links: [{ page: 'bots', name: 'zobel.bots.title' }],
+  },
+  {
+    id: 'bottomBar',
+    since: '0.29.0',
+    group: 'phone',
+    icon: DeviceMobileIcon,
+    links: [{ setting: 'zobel-bottom-bar' }],
+  },
+  {
     id: 'reopenLastList',
     since: '0.18.0',
     group: 'phone',

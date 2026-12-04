@@ -6,6 +6,7 @@ import LockKeyIcon from 'phosphor-svelte/lib/LockKeyIcon';
 import UserCircleIcon from 'phosphor-svelte/lib/UserCircleIcon';
 import SparkleIcon from 'phosphor-svelte/lib/SparkleIcon';
 import ConfettiIcon from 'phosphor-svelte/lib/ConfettiIcon';
+import RobotIcon from 'phosphor-svelte/lib/RobotIcon';
 
 import {
   SETTINGS_ACCOUNT_SECTION,
@@ -20,6 +21,7 @@ import DevicesSettings from './DevicesSettings.svelte';
 import EmoteSettings from '#lib/features/emotes/EmoteSettings.svelte';
 import KeyboardSettings from './KeyboardSettings.svelte';
 import AiSettings from '#lib/zobel/ai/AiSettings.svelte';
+import BotManager from '#lib/features/zobel/bots/BotManager.svelte';
 import ZobelFeatures from '#lib/zobel/ZobelFeatures.svelte';
 
 export interface StandaloneSection {
@@ -62,7 +64,7 @@ export const settingsNavGroups: SettingsNavGroup[] = [
   {
     id: 'behavior',
     label: 'settings.navGroups.behavior',
-    sections: ['notifications', 'calls', 'search', 'ai', 'developer'],
+    sections: ['notifications', 'calls', 'search', 'ai', 'bots', 'developer'],
   },
   { id: 'about', sections: ['about'] },
 ];
@@ -104,6 +106,13 @@ const standaloneSections: StandaloneSection[] = [
     label: 'zobel.ai.title',
     icon: SparkleIcon,
     component: AiSettings,
+  },
+  // Zobel: managing bridge bots (docs/zobel.md, "Bot management").
+  {
+    id: 'bots',
+    label: 'zobel.bots.title',
+    icon: RobotIcon,
+    component: BotManager,
   },
   {
     id: 'about',

@@ -350,6 +350,7 @@ const SETTINGS = {
   showPingCounts: toggle(true, { account: true }),
   showUnreadDots: toggle(true, { account: true }),
   quietLowPriority: toggle(true, { account: true }),
+  bottomBarTabs: text('navigate,inbox', { account: true, device: true }),
   uniformIcons: toggle(false, { account: true }),
   tintRoomIcons: toggle(false, { account: true }),
   showBridgeBadges: toggle(true, { account: true }),

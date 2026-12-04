@@ -19,7 +19,7 @@ import { springProperties } from './motion/spring.js';
 import { endChatLeave, listenForTaps } from './tap-feedback.js';
 
 /** The pages behind the phone's bottom bar, apart from the chats themselves. */
-const TAB_PAGES = ['/navigate', '/inbox', '/bookmarks', '/profile', '/alerts'];
+const TAB_PAGES = ['/navigate', '/inbox', '/bookmarks', '/profile', '/alerts', '/bots'];
 
 export function isTabPage(pathname: string): boolean {
   return TAB_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`));

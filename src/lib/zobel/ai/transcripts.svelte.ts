@@ -239,3 +239,17 @@ export function transcribe(fetcher: MediaFetcher, voice: Voice): Promise<void> {
 export function cancelTranscription(eventId: string): void {
   jobs.get(eventId)?.cancel();
 }
+
+/** The voice messages "Transcribe automatically" has already started in this session. */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a record, nothing draws from it
+const automatic = new Set<string>();
+
+/**
+ * Whether "Transcribe automatically" may start this voice message: only the first time it is
+ * drawn in a session, so cancelling it or a failure is not undone by the next scroll past it.
+ */
+export function claimAutomatic(eventId: string): boolean {
+  if (automatic.has(eventId)) return false;
+  automatic.add(eventId);
+  return true;
+}

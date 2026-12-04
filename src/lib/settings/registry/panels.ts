@@ -82,6 +82,14 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
       ]),
     },
   ],
+  // Zobel: which pages the phone's bottom bar offers (src/lib/zobel/bottom-bar.ts).
+  sidebar: [
+    {
+      id: 'zobel-bottom-bar',
+      section: 'sidebar',
+      targets: targets([['zobel-bottom-bar', 'zobel.bottomBar.title', 'zobel.bottomBar.hint']]),
+    },
+  ],
   composer: [
     { id: 'composer-enter', section: 'writing', start: true },
     {

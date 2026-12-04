@@ -119,3 +119,73 @@ test('a voice message can be transcribed, and the transcript folds away', async 
   await feed.getByRole('button', { name: 'Transcript' }).click();
   await expect(feed.locator('.transcript-text')).toBeVisible();
 });
+
+test("“Transcribe automatically” takes other people's voice messages, or all", async ({
+  page,
+  homeserver,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const stamp = String(Date.now());
+  const registered = await registerUser(homeserver.baseUrl, `lena-${stamp}`, LOGIN_PASSWORD);
+  const lena = new MatrixAdmin(homeserver.baseUrl, registered.accessToken, registered.userId);
+  await lena.setDisplayName('Lena');
+  const roomId = await lena.createRoom({ name: `Lena ${stamp}`, invite: [me.userId] });
+  await me.join(roomId);
+
+  const voice = new Uint8Array(readFileSync(voicePath));
+  const sendVoice = async (sender: MatrixAdmin, body: string): Promise<void> => {
+    const url = await sender.uploadMedia(voice, 'audio/ogg', 'voice.ogg');
+    await sender.sendEvent(roomId, 'm.room.message', {
+      msgtype: 'm.audio',
+      body,
+      url,
+      info: { mimetype: 'audio/ogg', size: voice.length, duration: 1500 },
+      'org.matrix.msc3245.voice': {},
+    });
+  };
+  await sendVoice(lena, 'Voice message');
+  await sendVoice(me, 'Voice message');
+  await lena.sendMessage(roomId, 'Und?');
+
+  let calls = 0;
+  await page.route('http://stt.zobel.test/v1/audio/transcriptions', async (route) => {
+    calls += 1;
+    await route.fulfill({
+      json: { text: `Transkript ${String(calls)}` },
+      headers: { 'access-control-allow-origin': '*' },
+    });
+  });
+
+  await page.goto('/settings/ai');
+  const engines = page.getByRole('radiogroup', { name: 'Voice messages to text' });
+  await engines
+    .getByRole('radio', { name: /Provider's API/ })
+    .click({ timeout: COLD_BOOT_TIMEOUT });
+  await page.getByRole('combobox', { name: 'Provider' }).click();
+  await page.getByRole('option', { name: 'Your own (OpenAI-compatible)' }).click();
+  await page.getByRole('textbox', { name: 'Address of the API' }).fill('http://stt.zobel.test/v1');
+  const auto = page.getByRole('radiogroup', { name: 'Transcribe automatically' });
+  await auto.getByRole('radio', { name: "Other people's" }).click();
+
+  const room = `/rooms/${encodeURIComponent(roomId)}`;
+  await page.goto(room);
+  const feed = page.getByRole('feed');
+  await expect(feed.getByText('Und?')).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  const lenas = feed
+    .locator('.message:not(.own)')
+    .filter({ has: page.locator('.media-frame-audio') });
+  const mine = feed.locator('.message.own').filter({ has: page.locator('.media-frame-audio') });
+  // Lena's is transcribed by itself; your own waits for a tap.
+  await expect(lenas.locator('.transcript-text')).toHaveText('Transkript 1', { timeout: 60_000 });
+  await expect(mine.getByRole('button', { name: 'Transcribe' })).toBeVisible();
+  expect(calls).toBe(1);
+
+  await page.goto('/settings/ai');
+  await auto.getByRole('radio', { name: 'All, my own too' }).click({ timeout: COLD_BOOT_TIMEOUT });
+  await page.goto(room);
+  await expect(mine.locator('.transcript-text')).toHaveText('Transkript 2', {
+    timeout: COLD_BOOT_TIMEOUT,
+  });
+  expect(calls).toBe(2);
+});

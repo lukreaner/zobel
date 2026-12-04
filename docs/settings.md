@@ -292,6 +292,7 @@ accepts the same settings except those marked deployment only.
 - `fontFamilyMono`: Text. Default empty.
 - `codeLigatures`: `true` or `false`. Default `true`.
 - `roomBannerHeight`: Number from 56 to 500. Default `190`.
+- `bottomBarTabs`: Text. Default `navigate,inbox`.
 - `hour24Clock`: `true` or `false`. Default `false`. Read by older versions; use `clockFormat`.
 - `weekStart`: One of `sunday`, `monday`, `saturday`. Default `sunday`. Read by older versions; use `weekStartDay`.
 - `doubleTapReaction`: Text. Default `❤️`.

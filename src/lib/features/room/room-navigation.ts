@@ -81,7 +81,15 @@ const ROOM_PATH =
 
 const LIST_PATH = /^\/(?:home|rooms|direct|space\/[^/]+)$/;
 
-export const MOBILE_TAB_PATHS = new Set(['/navigate', '/inbox', '/profile', '/alerts']);
+// Zobel: bookmarks and bots can be pages of the bottom bar too (src/lib/zobel/bottom-bar.ts).
+export const MOBILE_TAB_PATHS = new Set([
+  '/navigate',
+  '/inbox',
+  '/profile',
+  '/alerts',
+  '/bookmarks',
+  '/bots',
+]);
 
 const COMPOSER_REGION = '[data-focus-region="composer"]';
 const HEADING_ATTEMPTS = 10;

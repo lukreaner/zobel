@@ -502,6 +502,10 @@
           "type": "boolean",
           "default": true
         },
+        "bottomBarTabs": {
+          "type": "string",
+          "default": "navigate,inbox"
+        },
         "uniformIcons": {
           "title": "Fill transparent room icons",
           "type": "boolean",
@@ -1571,6 +1575,10 @@
           "title": "No dot for chats of low priority",
           "type": "boolean",
           "default": true
+        },
+        "bottomBarTabs": {
+          "type": "string",
+          "default": "navigate,inbox"
         },
         "uniformIcons": {
           "title": "Fill transparent room icons",

@@ -21,9 +21,11 @@
   import { LANGUAGES, languageName } from './languages.js';
   import {
     aiSettings,
+    AUTO_TRANSCRIBE,
     engineAvailable,
     ENGINES,
     updateAiSettings,
+    type AutoTranscribe,
     type Engine,
   } from './settings.svelte.js';
   import SystemSettings from './SystemSettings.svelte';
@@ -81,6 +83,21 @@
               ...LANGUAGES.map((code) => ({ value: code, label: languageName(code) })),
             ]}
             onValueChange={(value) => updateAiSettings({ language: value })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          id="zobel-ai-auto"
+          title={i18n.t('zobel.ai.autoTranscribe')}
+          description={i18n.t('zobel.ai.autoTranscribeHint')}
+        >
+          <Select
+            value={aiSettings.autoTranscribe}
+            aria-label={i18n.t('zobel.ai.autoTranscribe')}
+            items={AUTO_TRANSCRIBE.map((value) => ({
+              value,
+              label: i18n.t(`zobel.ai.auto.${value}`),
+            }))}
+            onValueChange={(value) => updateAiSettings({ autoTranscribe: value as AutoTranscribe })}
           />
         </SettingsRow>
       {/if}

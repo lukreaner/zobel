@@ -9,6 +9,7 @@ const TABS: readonly (readonly string[])[] = [
   ['/navigate'],
   ['/inbox', '/bookmarks'],
   ['/profile'],
+  ['/bots'],
 ];
 
 export function tabOf(pathname: string): number {

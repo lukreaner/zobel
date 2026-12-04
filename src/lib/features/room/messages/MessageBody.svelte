@@ -258,6 +258,7 @@
         eventId={item.event_id}
         source={item.content.source}
         mime={item.content.mime}
+        own={item.is_own}
       />
     {/if}
     {#if showCaption && item.content.html}

@@ -46,6 +46,7 @@ import PresenceSharingSettings from '#lib/features/settings/PresenceSharingSetti
 import SoundVolumeSettings from '../call/SoundVolumeSettings.svelte';
 import MotionRecorder from '#lib/zobel/motion-recorder/MotionRecorder.svelte';
 import CustomLogoSettings from '#lib/zobel/CustomLogoSettings.svelte';
+import BottomBarSettings from '#lib/zobel/BottomBarSettings.svelte';
 import DesignerSettings from '#lib/zobel/designer/DesignerSettings.svelte';
 
 export interface CategoryPanel extends SettingsPanelDefinition {
@@ -93,6 +94,7 @@ export const panelComponents: Partial<Record<string, Component>> = {
   'state-event': StateEventTool,
   'zobel-motion-recorder': MotionRecorder,
   'zobel-custom-logo': CustomLogoSettings,
+  'zobel-bottom-bar': BottomBarSettings,
   'zobel-design-editor': DesignerSettings,
 };
 

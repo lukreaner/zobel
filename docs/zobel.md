@@ -39,7 +39,7 @@ The sync script keeps Zobel's version of these and drops Sable's changes to them
 - `.github/workflows`. Sable's GitHub workflows build and publish Sable's releases, so Zobel
   removed them.
 
-Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `scripts/zobel`), the
+Everything under a `zobel` directory (`zobel`, `src/lib/zobel`, `src/lib/features/zobel`, `scripts/zobel`), the route `src/routes/(app)/bots`, the
 end-to-end tests named `tests/e2e/zobel-*`, the core's `crates/sable-core/src/view/zobel_faces.rs` and `zobel_read.rs`, `crates/sable-core/src/zobel_forward.rs`,
 the plugin `plugins/tauri-plugin-zobel-ai`, `electron/src/zobel-desktop-entry.ts` with its test, the capability `src-tauri/capabilities/zobel-ai.json`
 and this page exist only in Zobel, so they never conflict.
@@ -179,6 +179,12 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/appearance.ts`           | Add the setting `fileCaptionBubble` and list it under Appearance → Look, after `fileBubble`                                                                                                |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/sidebar.ts`              | Add the setting `quietLowPriority` and list it under Sidebar → unread badges                                                                                                               |
 | `src/lib/features/sidebar/SidebarNav.svelte`                                           | Leaves chats of low priority out of what the bar of spaces shows unread (`sidebarUnread`, `sidebarBadge`, `quietInSidebar`)                                                                |
+| `src/lib/features/room/messages/MessageBody.svelte`                                    | Tells `VoiceTranscript` whether a voice message is the reader's own, for "Transcribe automatically"                                                                                        |
+| `src/lib/features/settings/sections.ts`                                                | Adds the page "Bots" (`src/lib/features/zobel/bots/BotManager.svelte`) after AI                                                                                                            |
+| `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The phone's bottom bar takes its pages from `bottomBarTools()` (`src/lib/zobel/bottom-bar.ts`)                                                                                             |
+| `src/lib/features/room/room-navigation.ts`, `src/lib/ui/tab-transition.ts`             | `/bookmarks` and `/bots` are pages of the bottom bar like the inbox                                                                                                                        |
+| `src/lib/settings/definitions.ts`, `src/lib/settings/registry/panels.ts`               | Add the setting `bottomBarTabs` and its panel `zobel-bottom-bar` under Sidebar                                                                                                             |
+| `src/lib/features/settings/category-panels.ts`                                         | Maps that panel to `src/lib/zobel/BottomBarSettings.svelte`                                                                                                                                |
 
 ## Interface text
 
@@ -768,6 +774,12 @@ in the table above.
     Kotlin 2.4, which Sable's Android build (Kotlin 2.2) cannot read, and the version before
     only takes audio in real time.
 
+  "Transcribe automatically" (`autoTranscribe` in the same settings: off, other people's, all)
+  starts a voice message's transcription once it is drawn (`transcribesByItself`), once per
+  message and session (`claimAutomatic`), so a cancelled or failed one waits for a tap; whether
+  it is the reader's own comes from `MessageBody.svelte`. It goes through the same queue as a
+  tap, one at a time.
+
   Tests: `src/lib/zobel/ai/*.test.ts`, `src/lib/zobel/ai/audio.browser.test.ts`, the Rust unit
   tests of the plugin and `tests/e2e/zobel-voice-transcript.spec.ts`. With
   `ZOBEL_E2E_STT_URL` pointing at a real OpenAI-compatible server and `ZOBEL_E2E_VOICE` at a
@@ -775,6 +787,38 @@ in the table above.
   builds for the host where Tauri does (GTK on Linux); its Android build can be checked with
   `cargo clippy -p tauri-plugin-zobel-ai --target aarch64-linux-android` and the environment of
   `scripts/zobel/android-build.sh`.
+
+- **Bot management.** Settings → Bots, and the page `/bots` (which the phone's bottom bar can
+  offer), list the bridge bots of the account and give each a page that does by buttons what
+  its commands do. Bridges publish no structured commands (mautrix's bridges do not send MSC4391
+  descriptions), so everything goes through their text commands and replies:
+  - `src/lib/zobel/bots/discovery.ts` finds the bots: `bridgebot` in the `m.bridge` state of a
+    few bridged chats of each network, the other side of direct chats with a known bridge's bot
+    (`catalog.ts`: mautrix's bridges by network and default bot name, with their kind and default
+    prefix), and bots added by hand (`bots.svelte.ts`, on this device).
+  - `conversation.svelte.ts` talks to one: the direct chat with it (made unencrypted when there
+    is none, as many self-hosted bridges cannot read encrypted messages), Sable's `RoomTimeline`
+    for its replies, commands one after another, each resolved with the bot's next message.
+    mautrix takes commands without a prefix only in the "management room"; opening a bot asks
+    `help` without and then with the bridge's default prefix and keeps what was answered.
+  - `replies.ts` reads the replies: `help` (sections, commands, arguments lines such as
+    `<_login ID_> [--flag]` turned into form fields), `list-logins` of the `bridgev2` bridges,
+    `ping` of mautrix-discord and the older ones, login flows and mautrix-discord's
+    `guilds status`, and builds the commands, among them `guildModeCommands` from one bridging
+    mode of a Discord server to another.
+  - The pages are in `src/lib/features/zobel/bots/` (they use Sable's `FormattedBody` and
+    `MediaImage`, which `src/lib/zobel` may not import): the account (log in, where QR codes and
+    the bot's questions appear in the conversation and are answered there, log out), Discord's
+    servers with a mode each, every command of `help` as a form, and the conversation.
+
+  Tests: `src/lib/zobel/bots/replies.test.ts` and `tests/e2e/zobel-bots.spec.ts`, which answers
+  as mautrix-discord does from a test account.
+
+- **The bottom bar.** Settings → Sidebar → "Bottom bar" (`BottomBarSettings.svelte`) chooses the
+  pages of the phone's bottom bar between the chats and the account, and their order: jump to
+  room, inbox, bookmarks, bots. Kept in `bottomBarTabs` as a comma-separated list, as Sable's
+  list settings only hold the composer's buttons; without it the bar is Sable's. Test:
+  `tests/e2e/zobel-bots.spec.ts`.
 
 ## End-to-end tests without Docker
 

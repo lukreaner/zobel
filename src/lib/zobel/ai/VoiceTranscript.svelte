@@ -3,6 +3,7 @@
   which folds away. Shows nothing while speech to text is off (Settings → AI).
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import ArrowClockwiseIcon from 'phosphor-svelte/lib/ArrowClockwiseIcon';
   import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
   import SubtitlesIcon from 'phosphor-svelte/lib/SubtitlesIcon';
@@ -14,9 +15,10 @@
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
 
   import { errorMessage } from './messages.js';
-  import { activeEngine } from './settings.svelte.js';
+  import { activeEngine, transcribesByItself } from './settings.svelte.js';
   import {
     cancelTranscription,
+    claimAutomatic,
     failureOf,
     jobOf,
     setCollapsed,
@@ -28,9 +30,11 @@
     eventId: string;
     source: string;
     mime: string | null;
+    /** Recorded by the reader, for "Transcribe automatically". */
+    own?: boolean;
   }
 
-  let { eventId, source, mime }: Props = $props();
+  let { eventId, source, mime, own = false }: Props = $props();
   const core = useCoreClient();
 
   let transcript = $derived(transcriptOf(eventId));
@@ -43,6 +47,14 @@
   function start(): void {
     void transcribe(core, { eventId, source, mime });
   }
+
+  // "Transcribe automatically" (Settings → AI): once a voice message is drawn, it is queued by
+  // itself, once per message and session, so a cancelled or failed one waits for a tap.
+  $effect(() => {
+    if (!transcribesByItself(own) || transcript || job || failure) return;
+    if (!claimAutomatic(eventId)) return;
+    untrack(start);
+  });
 </script>
 
 {#if transcript}

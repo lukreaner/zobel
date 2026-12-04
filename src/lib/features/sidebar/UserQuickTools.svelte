@@ -15,7 +15,6 @@
   import Tooltip from '#lib/ui/primitives/Tooltip.svelte';
   import UnreadBadge from '#lib/ui/primitives/UnreadBadge.svelte';
   import BellIcon from 'phosphor-svelte/lib/BellIcon';
-  import ChatsIcon from 'phosphor-svelte/lib/ChatsIcon';
   import GearIcon from 'phosphor-svelte/lib/GearIcon';
   import ListMagnifyingGlassIcon from 'phosphor-svelte/lib/ListMagnifyingGlassIcon';
   import AccountSwitcher from './AccountSwitcher.svelte';
@@ -23,6 +22,7 @@
   import './sidebar-tools.css';
   import { useAlertProviders } from './alerts.js';
   import AlertListButton from './AlertListButton.svelte';
+  import { bottomBarTools } from '#lib/zobel/bottom-bar.js';
 
   interface Props {
     mobile?: boolean;
@@ -51,15 +51,8 @@
   let hasAlerts = $derived(alertProviders.some((provider) => provider.priority !== null));
 
   const messagesHref = $derived(resolve(preferences.showHome ? '/(app)/home' : '/(app)/direct'));
-  const mobileTools = $derived([
-    { href: messagesHref, icon: ChatsIcon, label: 'nav.messages' },
-    {
-      href: resolve('/(app)/navigate'),
-      icon: ListMagnifyingGlassIcon,
-      label: 'shortcuts.paletteTitle',
-    },
-    { href: resolve('/(app)/inbox'), icon: BellIcon, label: 'nav.inbox' },
-  ] as const);
+  // Zobel: the reader chooses the bar's pages (src/lib/zobel/bottom-bar.ts).
+  const mobileTools = $derived(bottomBarTools(messagesHref));
   const mobileSlotCount = $derived(mobileTools.length + 1 + (hasAlerts ? 1 : 0));
   const roomListPaths = $derived([messagesHref, '/home', '/rooms', '/direct', '/space/']);
   const desktopTools = [

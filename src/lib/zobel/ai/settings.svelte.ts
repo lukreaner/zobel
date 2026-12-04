@@ -13,8 +13,13 @@ import { PROVIDERS, type ProviderId } from './providers.js';
 export const ENGINES = ['off', 'system', 'whisper', 'api'] as const;
 export type Engine = (typeof ENGINES)[number];
 
+export const AUTO_TRANSCRIBE = ['off', 'others', 'all'] as const;
+/** Which voice messages are transcribed without a tap: none, other people's, or all. */
+export type AutoTranscribe = (typeof AUTO_TRANSCRIBE)[number];
+
 export type AiSettings = {
   engine: Engine;
+  autoTranscribe: AutoTranscribe;
   /** `auto`, or an ISO 639-1 code. */
   language: string;
   whisperModel: string;
@@ -30,6 +35,7 @@ const STORAGE_KEY = 'zobel.ai';
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   engine: 'off',
+  autoTranscribe: 'off',
   language: 'auto',
   whisperModel: 'base',
   provider: 'openai',
@@ -68,6 +74,9 @@ export function parseAiSettings(text: string | null): AiSettings {
   }
   return {
     engine: isEngine(stored.engine) ? stored.engine : DEFAULT_AI_SETTINGS.engine,
+    autoTranscribe: (AUTO_TRANSCRIBE as readonly unknown[]).includes(stored.autoTranscribe)
+      ? (stored.autoTranscribe as AutoTranscribe)
+      : DEFAULT_AI_SETTINGS.autoTranscribe,
     language: typeof stored.language === 'string' ? stored.language : 'auto',
     whisperModel:
       typeof stored.whisperModel === 'string'
@@ -124,4 +133,10 @@ export function engineAvailable(engine: Engine): boolean {
 /** The engine in use, or `off` when the chosen one does not exist here. */
 export function activeEngine(): Engine {
   return engineAvailable(aiSettings.engine) ? aiSettings.engine : 'off';
+}
+
+/** Whether a voice message is transcribed by itself, by "Transcribe automatically". */
+export function transcribesByItself(own: boolean): boolean {
+  if (activeEngine() === 'off') return false;
+  return aiSettings.autoTranscribe === 'all' || (aiSettings.autoTranscribe === 'others' && !own);
 }
