@@ -257,6 +257,44 @@ test('a menu opens where it was asked for, and Sable’s motion is one switch aw
   expect(await listOffset(page)).toBe(0);
 });
 
+test.describe('on a short phone screen', () => {
+  test.use({ viewport: { width: 412, height: 560 } });
+
+  test('a chat’s menu stays clear of the status bar and the navigation bar', async ({
+    page,
+    freshLogin,
+  }) => {
+    const me = await freshLogin();
+    const roomId = await chat(me, 'Oben');
+    await page.goto('/rooms');
+    await expect(row(page, roomId)).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+    // The bars as Android's edge-to-edge plugin hands them to the page.
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--safe-area-inset-top', '48px');
+      document.documentElement.style.setProperty('--safe-area-inset-bottom', '32px');
+    });
+    await settled(page);
+
+    const box = await row(page, roomId).boundingBox();
+    if (!box) throw new Error('the chat is not on screen');
+    const cdp = await page.context().newCDPSession(page);
+    const point = { x: Math.round(box.x + 60), y: Math.round(box.y + box.height / 2) };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    const menu = page.locator('.menu-surface.menu-floats');
+    await expect(menu).toBeVisible({ timeout: 10_000 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await settled(page);
+
+    // Taller than the room on either side of the chat, the menu is pushed to an edge of the
+    // screen: there it stops short of the bars, so each of its rows can be tapped.
+    const surface = await menu.boundingBox();
+    if (!surface) throw new Error('the menu is not on screen');
+    expect(surface.y).toBeGreaterThanOrEqual(48 + 8 - 0.5);
+    expect(surface.y + surface.height).toBeLessThanOrEqual(560 - 32 - 8 + 0.5);
+    await menu.getByRole('menuitem').first().tap();
+  });
+});
+
 /** Opens a chat in the look with bubbles, which the menu of a message needs. */
 async function bubbleChat(page: Page, me: MatrixAdmin, name: string): Promise<void> {
   const roomId = await chat(me, name);

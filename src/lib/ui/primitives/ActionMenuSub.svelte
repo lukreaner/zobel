@@ -7,6 +7,7 @@
   import { i18n } from '#lib/i18n.js';
   import { overlayLayer } from '#lib/ui/overlay-layer.js';
   import { collisionPadding } from '#lib/ui/titlebar-inset.svelte.js';
+  import { floatPadding } from '#lib/zobel/motion/float-menu.js';
 
   import BottomSheet from './BottomSheet.svelte';
   import { setActionMenuSurface, useActionMenuSurface } from './action-menu.js';
@@ -71,7 +72,7 @@
         class={['menu-surface', surfaceClass, parent.held && 'menu-floats']}
         {...overlayLayer()}
         sideOffset={4}
-        collisionPadding={collisionPadding(8)}
+        collisionPadding={floatPadding(collisionPadding(8), parent.held)}
       >
         <div class="menu-scroll-content" {@attach scrollHint}>
           {@render children()}

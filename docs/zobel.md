@@ -540,7 +540,9 @@ in the table above.
     as a sheet from the bottom edge. `ActionMenu.svelte` asks `menusFloat()` and then uses its
     floating menu there too, marked `menu-floats` (also next to the chat list where the pointer
     is a finger, as on an unfolded foldable): `motion.css` gives it rows a finger can hit and
-    lets it grow out of the corner nearest to what was touched. `menusFloat()` is only true once
+    lets it grow out of the corner nearest to what was touched. It keeps clear of the system's bars
+    (`floatPadding`), which Sable's `collisionPadding` does not know of: a menu pushed to the top
+    of the screen would otherwise sit under Android's status bar. `menusFloat()` is only true once
     `trackMotion()` has run (`motion/tracking.svelte.ts`), so Sable's component tests, which show
     a menu on its own, still see Sable's sheet. A layer behind it
     (`zobel-menu-catch`) takes the tap that closes it, so that tap does nothing else, and the

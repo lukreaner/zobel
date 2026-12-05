@@ -15,7 +15,7 @@
   import './menu.css';
   import { scrollHint } from '#lib/ui/scroll-hint.js';
   import { holdOverlayBack } from '#lib/platform/overlay-back.svelte.js';
-  import { menusFloat } from '#lib/zobel/motion/float-menu.js';
+  import { floatPadding, menusFloat } from '#lib/zobel/motion/float-menu.js';
 
   interface Props {
     open?: boolean;
@@ -118,7 +118,7 @@
         side={inlineSide(side)}
         {align}
         {sideOffset}
-        collisionPadding={collisionPadding(8)}
+        collisionPadding={floatPadding(collisionPadding(8), floats)}
         preventScroll={false}
       >
         <div class="menu-scroll-content" {@attach scrollHint}>
