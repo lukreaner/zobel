@@ -39,6 +39,21 @@ test('the welcome sets up what Zobel adds, once', async ({ page, freshLogin }) =
   );
   await welcome.getByRole('radio', { name: /^At the top/ }).click();
   await expect(root).toHaveAttribute('data-zobel-list-menu', 'top');
+  // The menu's three choices each keep their words inside their card on a phone, in a line or
+  // two, not squeezed into a narrow column of one word a line (as with three side by side).
+  const squeezed = await welcome.locator('.option-card').evaluateAll((cards) =>
+    cards.flatMap((card) => {
+      const box = card.getBoundingClientRect();
+      return [...card.querySelectorAll<HTMLElement>('.option-card-label, .option-card-hint')]
+        .filter((part) => {
+          const text = part.getBoundingClientRect();
+          const lines = text.height / Number.parseFloat(getComputedStyle(part).lineHeight);
+          return text.right > box.right + 0.5 || lines > 2.5;
+        })
+        .map((part) => part.textContent);
+    })
+  );
+  expect(squeezed).toEqual([]);
   await looks.getByRole('radio', { name: /^Sable/ }).click();
   await expect(root).toHaveAttribute('data-zobel-look', 'sable');
   await expect(welcome.getByRole('radio', { name: /^At the top/ })).toBeHidden();

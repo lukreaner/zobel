@@ -313,8 +313,14 @@
     padding: 0;
   }
 
+  /* The list menu's choices, one below the other: each has an icon and a sentence, which three
+     side by side on a phone squeezed past the edges of their cards. */
   .body :global(.option-cards) {
-    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .body :global(.option-card-text) {
+    overflow-wrap: anywhere;
   }
 
   .physics {
