@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.30.3",
+    "date": "2026-12-05",
+    "sable": {
+      "version": "26.12.2",
+      "commit": "5e9db798a08b3f311f6e3c09aa7883e23a4b4680"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "In the welcome, the three choices for the list menu sit one below the other, so their names and\ndescriptions are readable on a phone instead of being squeezed and cut off."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.30.2",
     "date": "2026-12-05",
     "sable": {
@@ -346,31 +363,6 @@
           "A message deleted after this device showed it can be read again with \"View content\" below it, from a copy kept only on this device for 30 days (Privacy → Keep deleted messages readable).",
           "A chat can have its link previews switched off in its settings (General), for example a room where newsletters arrive, while other chats keep them.",
           "A new setting under Timeline shows who is typing below the \"Seen\" button instead of above it."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.23.0",
-    "date": "2026-12-02",
-    "sable": {
-      "version": "26.12.1",
-      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "Accessibility has a new setting for the size of the bridge icons next to chats, up to two and a half times as large.",
-          "On a phone, a gear at the top right of the chat list opens the settings."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "\"Message spacing\" now also sets the room between messages of one sender in the messenger look.",
-          "Dragging a chat aside to the chat list runs smoothly again on phones: the list behind it is no longer painted anew for every frame."
         ]
       }
     ],
