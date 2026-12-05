@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import type { TransitionConfig } from 'svelte/transition';
 
 import { motionOn } from './on.js';
 import { restTime, springAt, springPlan, SPRINGS, type Plan } from './spring.js';
@@ -153,6 +154,20 @@ export function popFlight(): { duration: number; easing: (t: number) => number }
   return {
     duration: Math.round(seconds * 1000),
     easing: (t) => (t >= 1 ? 1 : springAt(SPRINGS.pop, t * seconds).value),
+  };
+}
+
+/**
+ * Gives a Svelte transition the pop spring of `popFlight` while Zobel's motion is on, so a badge
+ * keeps Sable's own transition (which reads no layout) and only its timing changes.
+ */
+export function withPopSpring<P>(
+  transition: (node: Element, params: P) => TransitionConfig
+): (node: Element, params: P) => TransitionConfig {
+  return (node, params) => {
+    const config = transition(node, params);
+    const flight = popFlight();
+    return flight === undefined ? config : { ...config, ...flight };
   };
 }
 

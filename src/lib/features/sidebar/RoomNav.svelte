@@ -8,7 +8,7 @@
   import { roomSectionPath } from '#lib/rooms/permalink.js';
   import { HOME_SECTION } from '#lib/rooms/last-room.js';
   import type { SortKey } from '#lib/rooms/space-sorts.svelte.js';
-  import { voiceChat } from '#lib/features/room/voice-chat.svelte.js';
+  import { voiceChat, voiceJoin } from '#lib/features/room/voice-chat.svelte.js';
   import {
     findRoomByPathId,
     roomPathParam,
@@ -660,6 +660,11 @@
           data-sveltekit-replacestate={replacesOpenChat() ? 'true' : undefined}
           style:--room-depth={collapsed ? 0 : item.depth}
           onclick={() => onNavigate?.(href)}
+          ondblclick={room?.room_kind === 'voice'
+            ? () => {
+                voiceJoin.roomId = room.room_id;
+              }
+            : undefined}
           aria-label={collapsed
             ? countLabel
               ? `${roomLabel}, ${countLabel}`
@@ -1313,6 +1318,16 @@
       )
       .room-row {
       padding-inline-end: calc(var(--space-100) + 2 * var(--space-600));
+    }
+
+    .room-list:not(.collapsed)
+      .room-row-wrap:has(.room-options-slot > :global(:nth-child(2))):is(
+        :hover,
+        :focus-within,
+        :has(:global(.room-options-trigger[data-state='open']))
+      )
+      :is(:global(.room-status), :global(.voice-live)) {
+      display: none;
     }
 
     .room-options-slot {

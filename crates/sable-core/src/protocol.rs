@@ -422,6 +422,11 @@ pub enum CoreEvent {
         room_id: OwnedRoomId,
     },
 
+    PowerLevelsChanged {
+        #[cfg_attr(feature = "typegen", specta(type = String))]
+        room_id: OwnedRoomId,
+    },
+
     NicknamesChanged {
         #[cfg_attr(feature = "typegen", specta(type = Vec<String>))]
         user_ids: Vec<OwnedUserId>,
@@ -1968,9 +1973,24 @@ pub struct CallCompatibilityView {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "typegen", derive(specta::Type))]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "wire type mirroring the protocol"
+)]
+pub struct ServerSupportView {
+    pub sliding_sync: bool,
+    pub delayed_events: bool,
+    pub sticky_events: bool,
+    pub profile_propagation: bool,
+    pub unredacted_events: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "typegen", derive(specta::Type))]
 #[serde(rename_all = "snake_case")]
 pub enum RtcTransportSource {
     Endpoint,
+    WellKnown,
     None,
 }
 

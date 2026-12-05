@@ -10,7 +10,7 @@
   import { page } from '$app/state';
 
   import { countNotificationsElsewhere } from '#lib/features/inbox/inbox.js';
-  import { voiceChat } from '#lib/features/room/voice-chat.svelte.js';
+  import { voiceChat, voiceJoin } from '#lib/features/room/voice-chat.svelte.js';
 
   import { useCoreClient } from '#lib/core/context.js';
   import { ancestorSpaceIds } from '#lib/rooms/spaces.js';
@@ -91,6 +91,7 @@
   import { splitVia } from '#lib/rooms/join-address.js';
   import type { MatrixLink } from '#lib/rooms/matrix-link.js';
   import { RoomSession } from './room-session.svelte.js';
+  import { roomPermissionsFor } from '#lib/rooms/room-permissions.svelte.js';
   import { RoomPins, provideRoomPins } from './room-pins.svelte.js';
   import { useEventItems } from './messages/event-items.svelte.js';
   import { RoomReadActions } from './room-read-actions.svelte.js';
@@ -176,7 +177,7 @@
   let pinRevision = $derived(latestPinChange(timeline.items));
 
   const pinnedEvents = new PinnedEvents(core.rpc.timeline);
-  const roomSession = new RoomSession(core.rpc, pinnedEvents);
+  const roomSession = new RoomSession(core.rpc, pinnedEvents, roomPermissionsFor(core));
   providePinnedEvents(pinnedEvents);
   providePanelStage(() => panels.swapped);
   onDestroy(() => roomSession.dispose());
@@ -226,12 +227,15 @@
   $effect(() => {
     const target = resolvedRoomId;
     const roots = threads.items;
+    if (threads.activeRoomId !== target) return;
+    untrack(() => threadSidebar?.remember(target, roots));
+  });
+
+  $effect(() => {
+    const target = resolvedRoomId;
     const activity = threads.activity;
     if (threads.activeRoomId !== target) return;
-    untrack(() => {
-      threadSidebar?.remember(target, roots);
-      threadSidebar?.publishUnread(target, activity);
-    });
+    untrack(() => threadSidebar?.publishUnread(target, activity));
   });
 
   let threadEventId = $state<string | null>(null);
@@ -416,7 +420,7 @@
   });
   let callParticipants = $derived(resolvedRoom?.call_participants ?? []);
   let callable = $derived(
-    !call.active &&
+    !(call.active && call.roomId === resolvedRoomId) &&
       !rules.blocking &&
       callSupport.current !== null &&
       callSupport.current.can_join &&
@@ -492,7 +496,25 @@
   });
 
   $effect(() => {
+    const target = resolvedRoomId;
+    if (!target) return;
+    return core.subscribeEvents((event) => {
+      if (event.type !== 'power_levels_changed' || event.room_id !== target) return;
+      roomSession.details.refreshPowerLevels().catch((error: unknown) => {
+        console.debug('[sable room] power levels unavailable', error);
+      });
+      callSupport.refresh();
+    });
+  });
+
+  $effect(() => {
     if (online) rules.retry();
+  });
+
+  $effect(() => {
+    if (voiceJoin.roomId !== resolvedRoomId || callSupport.current === null) return;
+    voiceJoin.roomId = null;
+    if (callable) untrack(joinCall);
   });
   const mediaPreviews = new RoomMediaPreviews(() => resolvedRoom?.join_rule ?? null);
   provideRoomMediaPreviews(mediaPreviews);

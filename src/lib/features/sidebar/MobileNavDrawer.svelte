@@ -1,6 +1,7 @@
 <script lang="ts">
   import { clamp } from '#lib/clamp.js';
   import { untrack, type Snippet } from 'svelte';
+  import { on } from 'svelte/events';
   import { page } from '$app/state';
   import { i18n } from '#lib/i18n.js';
   import { isPlainClick } from '#lib/ui/plain-click.js';
@@ -13,6 +14,8 @@
   import { providePageMeta } from '#lib/core/page-meta.js';
   import { HorizontalSwipe } from '#lib/ui/horizontal-swipe.svelte.js';
   import { inlineSign } from '#lib/language.svelte.js';
+  import { EDGE } from '#lib/platform/edge-navigation.js';
+  import { hasIosUserAgent } from '#lib/platform/os.js';
   import { AppLayout } from '#lib/ui/app-layout.svelte.js';
   import {
     backToRoomList,
@@ -162,6 +165,11 @@
 
     const width = target.clientWidth;
     if (width === 0 || pinnedClosed) return;
+    if (!open && hasIosUserAgent()) {
+      const { left, right } = target.getBoundingClientRect();
+      const x = event.touches[0].clientX;
+      if ((sign > 0 ? x - left : right - x) > EDGE) return;
+    }
 
     // Zobel: a finger that stopped the slide to the list drags it on from there (drawer-motion.ts).
     if (swipe.start(event, heldOffset(track) ?? (open ? 0 : -width * sign))) swipeWidth = width;
@@ -169,7 +177,9 @@
 
   function handleTouchMove(event: TouchEvent) {
     const next = swipe.move(event, (x) => sign * clamp(sign * x, -swipeWidth, 0));
-    if (next !== undefined) position = next;
+    if (next === undefined) return;
+    position = next;
+    if (event.cancelable) event.preventDefault();
   }
 
   function finishGesture(cancelled: boolean) {
@@ -230,7 +240,7 @@
   role="group"
   aria-label={i18n.t('nav.primary')}
   ontouchstart={handleTouchStart}
-  ontouchmove={handleTouchMove}
+  {@attach (node) => on(node, 'touchmove', handleTouchMove, { passive: false })}
   ontouchend={() => {
     finishGesture(false);
   }}

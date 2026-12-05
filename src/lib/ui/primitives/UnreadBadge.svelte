@@ -1,12 +1,9 @@
 <script lang="ts">
-  import { popFlight } from '#lib/zobel/motion/push-motion.js';
+  import { withPopSpring } from '#lib/zobel/motion/push-motion.js';
   import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 
-  import { cubicOut } from 'svelte/easing';
-  import { scale } from 'svelte/transition';
-
   import { preferences } from '#lib/settings/preferences.svelte.js';
-  import { MOTION_MS, motionMs } from '#lib/ui/motion.js';
+  import { MOTION_MS, motionMs, pop } from '#lib/ui/motion.js';
 
   import {
     formatUnreadCount,
@@ -14,6 +11,9 @@
     resolveUnreadBadge,
     type UnreadBadgeCounts,
   } from './unread-badge.js';
+
+  // Zobel: the badge pops in with the spring of Zobel's motion.
+  const springPop = withPopSpring(pop);
 
   type Props = Omit<HTMLAttributes<HTMLSpanElement>, 'class' | 'children'> & {
     counts: UnreadBadgeCounts | undefined;
@@ -37,12 +37,7 @@
 {#if badge}
   <span
     {...rest}
-    in:scale={{
-      start: 0.6,
-      duration: motionMs(MOTION_MS.quick),
-      easing: cubicOut,
-      ...popFlight(),
-    }}
+    in:springPop={{ start: 0.6, duration: motionMs(MOTION_MS.quick) }}
     class={[
       'unread-badge',
       `unread-badge-${badge?.mode}`,

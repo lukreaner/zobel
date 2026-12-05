@@ -34,7 +34,9 @@ import {
   clearDraft,
   clearDrafts,
   readDraft,
+  readEdit,
   writeDraft,
+  writeEdit,
 } from '#lib/composer/composer-drafts.svelte.js';
 import { ComposerEditor } from './editor/composer-editor';
 import { composerSchema } from './editor/schema';
@@ -171,7 +173,8 @@ interface ComposerProps {
     body: string,
     formatted: string | null,
     mentions: { user_ids: string[]; room: boolean }
-  ) => Promise<void>;
+  ) => Promise<unknown>;
+  onSendGif?: () => Promise<void>;
   onSendBotCommand?: (
     roomId: string,
     bot: string,
@@ -1374,6 +1377,41 @@ test('switching rooms saves the active draft under its original room', async () 
   await flushed();
 
   expect(editorText()).toBe('half a thought');
+});
+
+test('leaving a room mid-edit keeps the edit apart from the draft and brings it back (#2407)', async () => {
+  const edit: ComposerContext = { kind: 'edit', eventId: '$one:example.org', body: 'original' };
+  let setContext: ((next: ComposerContext | null) => void) | undefined;
+  let switchRoom: ((roomId: string) => void) | undefined;
+  setup({
+    roomId: '!first:example.org',
+    context: edit,
+    registerContext: (set) => {
+      setContext = set;
+    },
+    registerRoom: (set) => {
+      switchRoom = set;
+    },
+  });
+  await flushed();
+
+  setContext?.(null);
+  switchRoom?.('!second:example.org');
+  await flushed();
+
+  expect(readDraft('!first:example.org')).toBeUndefined();
+  expect(readEdit('!first:example.org')?.context.eventId).toBe('$one:example.org');
+  expect(editorText()).toBe('');
+
+  const changed = composerSchema.node('doc', null, [
+    composerSchema.node('paragraph', null, [composerSchema.text('changed')]),
+  ]);
+  writeEdit('!first:example.org', { context: edit, doc: changed.toJSON() });
+  setContext?.(edit);
+  switchRoom?.('!first:example.org');
+  await flushed();
+
+  expect(editorText()).toBe('changed');
 });
 
 test('an unmount keeps the typed draft for the next mount', async () => {
@@ -3004,6 +3042,65 @@ test('!admin is sent as a message when bot commands are turned off', async () =>
     expect(onSend).toHaveBeenCalled();
   });
   expect(onSendBotCommand).not.toHaveBeenCalled();
+});
+
+test.each([true, false])(
+  '!admin suggestions open only when bot commands are on (%s)',
+  async (on) => {
+    setPreference('botCommands', on);
+    draftText('!adm');
+    const client = core();
+    Object.defineProperty(client, 'session', { value: { user_id: '@me:example.org' } });
+    setup({ roomId: '!room:example.org', onSendBotCommand: vi.fn(async () => {}) }, client, [
+      { room_id: '!room:example.org', canonical_alias: '#admins:example.org' } as RoomListItemView,
+    ]);
+    await flushed();
+    if (on) expect(await screen.findByRole('listbox')).toBeTruthy();
+    else expect(screen.queryByRole('listbox')).toBeNull();
+  }
+);
+
+test('turning bot commands off mid-draft closes the !admin suggestions', async () => {
+  draftText('!adm');
+  const client = core();
+  Object.defineProperty(client, 'session', { value: { user_id: '@me:example.org' } });
+  setup({ roomId: '!room:example.org', onSendBotCommand: vi.fn(async () => {}) }, client, [
+    { room_id: '!room:example.org', canonical_alias: '#admins:example.org' } as RoomListItemView,
+  ]);
+  expect(await screen.findByRole('listbox')).toBeTruthy();
+  setPreference('botCommands', false);
+  await vi.waitFor(() => {
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
+
+test.each([false, true])('the command list stays closed while editing (%s)', async (editing) => {
+  if (!editing) draftText('/me');
+  setup({
+    roomId: '!room:example.org',
+    ...(editing && { context: { kind: 'edit', eventId: '$one:example.org', body: '/me' } }),
+  });
+  await flushed();
+  if (editing) expect(screen.queryByRole('listbox')).toBeNull();
+  else expect(await screen.findByRole('listbox')).toBeTruthy();
+});
+
+test('the GIF shortcut does nothing when GIF search is unavailable', async () => {
+  setup({ roomId: '!room:example.org', onSendGif: vi.fn(async () => {}) });
+  await flushed();
+  pressInEditor({ key: 'g', ctrlKey: true });
+  await flushed();
+  expect(screen.queryByPlaceholderText('Search GIFs')).toBeNull();
+});
+
+test('/gif reports that GIF search is unavailable', async () => {
+  const onSend = vi.fn(() => Promise.resolve({ kind: 'gifSearch' as const, query: 'cats' }));
+  draftText('/gif cats');
+  setup({ roomId: '!room:example.org', onSend, onSendGif: vi.fn(async () => {}) });
+  await flushed();
+  submit();
+  expect(await screen.findByText('GIF search is not available.')).toBeInTheDocument();
+  expect(screen.queryByPlaceholderText('Search GIFs')).toBeNull();
 });
 
 test('a bot command is sent as a message when bot commands are turned off', async () => {

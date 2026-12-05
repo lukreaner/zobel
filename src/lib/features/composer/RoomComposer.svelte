@@ -55,7 +55,8 @@
   import ComposerOffer, { type OfferChoice } from './ComposerOffer.svelte';
   import { OFFER_RULES } from './editor/offer-rules';
   import type { ComposerOffer as Offer } from './editor/offers';
-  import type { GifResult } from '#lib/gif/providers.js';
+  import { gifSearchAvailable, type GifResult } from '#lib/gif/providers.js';
+  import { runtimeConfig, type RuntimeConfig } from '#lib/config/runtime-config.js';
   import ComposerBoard from './ComposerBoard.svelte';
   import ComposerContextBanner from './ComposerContextBanner.svelte';
   import ComposerLinkPreviews from './ComposerLinkPreviews.svelte';
@@ -75,11 +76,12 @@
   import ComposerSpoilerDialog from './ComposerSpoilerDialog.svelte';
   import LocationComposer from './LocationComposer.svelte';
   import ScheduleComposer from './ScheduleComposer.svelte';
-  import type { AutocompleteQuery, Suggestion } from './autocomplete';
+  import type { AutocompleteQuery, AutocompleteSigil, Suggestion } from './autocomplete';
   import { formattedForEditing, type ComposerContext } from '#lib/composer/composer-context.js';
   import {
     readBotCommand,
     readDraft,
+    readEdit,
     writeBotCommand,
     writeDraft,
     type BotCommandDraft,
@@ -272,6 +274,7 @@
   const draftKey = (): string => (threadRoot === null ? roomId : `${roomId}/${threadRoot}`);
 
   let prefilledFor: string | null = null;
+  let editing: ComposerContext | null = null;
   let nextStagedId = 0;
   let prefilledDoc: ProseMirrorNode | undefined;
   const sources = new ComposerSources(core, {
@@ -303,6 +306,23 @@
       typeof value.query === 'string'
     );
   }
+
+  let gifConfig = $state.raw<RuntimeConfig | null>(null);
+  $effect(() => {
+    let cancelled = false;
+    void runtimeConfig().then((loaded) => {
+      if (!cancelled) gifConfig = loaded;
+    });
+    return () => {
+      cancelled = true;
+    };
+  });
+  let canSearchGifs = $derived(
+    onSendGif !== undefined &&
+      gifConfig !== null &&
+      gifConfig.embeds.serviceUrl !== null &&
+      gifSearchAvailable(gifConfig.gifs, preferences.gifProvider, preferences.reuploadGifs)
+  );
 
   let staged = $state.raw<StagedFile[]>([]);
   let inFlight = $state(0);
@@ -396,9 +416,21 @@
       context?.kind !== 'edit' &&
       !editingScheduled
   );
-  let panelOpen = $derived(
-    query !== null && dismissedAt !== query.start && (query.sigil !== '+:' || quickReactEnabled)
+  let adminRoom = $derived(
+    preferences.botCommands ? adminScope(roomId, roomList.rooms, core.session?.user_id) : null
   );
+  let admin = $derived(sources.continuwuity ? adminRoom : null);
+  let sigils = $derived(
+    new Set<AutocompleteSigil>([
+      '@',
+      '#',
+      ':',
+      ...(quickReactEnabled ? (['+:'] as const) : []),
+      ...(admin !== null ? (['!'] as const) : []),
+      ...(context?.kind !== 'edit' && !editingScheduled ? (['/'] as const) : []),
+    ])
+  );
+  let panelOpen = $derived(query !== null && dismissedAt !== query.start);
   const offerKeyOf = (current: Offer) =>
     `${current.rule.id}:${String(current.from)}:${current.text}`;
   let offerOpen = $derived(
@@ -424,10 +456,6 @@
         ]
       : []
   );
-  let adminRoom = $derived(
-    preferences.botCommands ? adminScope(roomId, roomList.rooms, core.session?.user_id) : null
-  );
-  let admin = $derived(sources.continuwuity ? adminRoom : null);
   let botCommandsEnabled = $derived(
     onSendBotCommand !== undefined &&
       preferences.botCommands &&
@@ -559,6 +587,7 @@
         void sources.loadBotCommands();
       }
     },
+    sigils: () => sigils,
     onNavigate: navigate,
     onFiles: stage,
     onLinkRequest: () => {
@@ -570,6 +599,10 @@
     onSourceToggle: (source: boolean) => {
       sourceMode = source;
     },
+  });
+
+  $effect(() => {
+    editor.syncSigils();
   });
 
   $effect(() => {
@@ -620,6 +653,7 @@
   const draft = new DraftSync({
     editor,
     files: () => ({ staged, nextStagedId }),
+    editing: () => editing,
     setFiles: (files) => {
       staged = files.staged;
       nextStagedId = files.nextStagedId;
@@ -656,6 +690,7 @@
   });
 
   $effect(() => {
+    editing = context?.kind === 'edit' || context?.kind === 'schedule' ? context : null;
     if (
       (context?.kind === 'edit' || context?.kind === 'schedule') &&
       prefilledFor !== context.eventId
@@ -667,9 +702,14 @@
       else if (richText) editor.setHtml(formatted);
       else editor.setDoc(plainEditDoc(context.body, formatted));
       prefilledDoc = editor.doc();
+      const saved = untrack(() => readEdit(draftKey(), core.session?.account_id ?? ''));
+      if (saved?.doc && saved.context.eventId === context.eventId) {
+        editor.setDoc(composerSchema.nodeFromJSON(saved.doc));
+      }
     } else if (context === null) {
       const wasEditing = prefilledFor !== null;
       prefilledFor = null;
+      editing = null;
       prefilledDoc = undefined;
       if (draft.preEdit) {
         editor.setDoc(draft.preEdit);
@@ -1029,7 +1069,9 @@
               message.imageSourcePacks
             )
           : await onSend(target, message.body, message.formatted, message.mentions);
-        if (isGifSearchAction(action)) {
+        if (isGifSearchAction(action) && !canSearchGifs) {
+          error = i18n.t('composer.gifSearchUnavailable');
+        } else if (isGifSearchAction(action)) {
           boardTab = 'gif';
           boardQuery = action.query;
           boardOpen = true;
@@ -1356,7 +1398,7 @@
     for (const [id, tab] of boardShortcuts) {
       const binding = bindingFor(id);
       if (!binding || !matchesBinding(binding, event, isMacPlatform())) continue;
-      if (tab === 'gif' && !onSendGif) return false;
+      if (tab === 'gif' && !canSearchGifs) return false;
 
       event.preventDefault();
       if (boardOpen && boardTab === tab) boardOpen = false;

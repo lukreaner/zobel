@@ -41,8 +41,11 @@ accepts the same settings except those marked deployment only.
 - `replyPreviewStyle` (Reply preview): One of `connected`, `compact`, `expanded`. Default `connected`.
 - `captionPosition` (Caption placement): One of `above`, `below`, `inline`, `hidden`. Default `below`.
 - `usernameClick` (Name click action): One of `mention`, `profile`. Default `mention`.
-- `doubleTapReact` (Double tap to react): `true` or `false`. Default `true`.
-- `messageSwipeAction` (Swipe left on a message to): One of `reply`, `members`. Default `reply`.
+- `doubleTapAction` (Double tap a message to): One of `none`, `react`, `reply`, `thread`, `edit`, `copy`, `matrix-link`, `link`, `pin`, `bookmark`, `forward`, `download`, `select`, `mark-unread`, `reactions`, `receipts`, `edit-history`, `source`, `report`, `delete`. Default `react`.
+- `messageSwipeAction` (Swipe left on a message to): One of `none`, `react`, `reply`, `thread`, `edit`, `copy`, `matrix-link`, `link`, `pin`, `bookmark`, `forward`, `download`, `select`, `mark-unread`, `reactions`, `receipts`, `edit-history`, `source`, `report`, `delete`, `members`. Default `reply`.
+- `messageLongSwipeAction` (Long swipe left on a message to): One of `none`, `react`, `reply`, `thread`, `edit`, `copy`, `matrix-link`, `link`, `pin`, `bookmark`, `forward`, `download`, `select`, `mark-unread`, `reactions`, `receipts`, `edit-history`, `source`, `report`, `delete`, `members`. Default `edit`.
+- `messageSwipeEndAction` (Swipe right on a message to): One of `none`, `react`, `reply`, `thread`, `edit`, `copy`, `matrix-link`, `link`, `pin`, `bookmark`, `forward`, `download`, `select`, `mark-unread`, `reactions`, `receipts`, `edit-history`, `source`, `report`, `delete`, `members`. Default `none`.
+- `messageLongSwipeEndAction` (Long swipe right on a message to): One of `none`, `react`, `reply`, `thread`, `edit`, `copy`, `matrix-link`, `link`, `pin`, `bookmark`, `forward`, `download`, `select`, `mark-unread`, `reactions`, `receipts`, `edit-history`, `source`, `report`, `delete`, `members`. Default `none`.
 - `showSingleReactionCount` (Show the count on single reactions): `true` or `false`. Default `true`.
 - `showAllTimestamps` (Show the time on every message): `true` or `false`. Default `false`.
 - `showRoleTooltip` (Show role name on hover): `true` or `false`. Default `false`.
@@ -243,6 +246,7 @@ accepts the same settings except those marked deployment only.
 
 - `ringForGroupCalls` (Show call screen for groups and voice channels): `true` or `false`. Default `false`.
 - `alwaysShowCallButton` (Show call button in rooms with more than 10 members): `true` or `false`. Default `false`.
+- `confirmCallSwitch` (Ask before leaving a call to join another): `true` or `false`. Default `true`.
 - `callScreenPreview` (Show a shared screen outside the call): `true` or `false`. Default `true`.
 - `callMode` (Call mode): One of `auto`, `legacy`, `compatibility`, `matrix_2`. Default `auto`. Deployment only.
 - `incomingCallSound` (In-app incoming call sound): `true` or `false`. Default `true`.
