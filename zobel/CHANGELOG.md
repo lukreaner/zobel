@@ -1,5 +1,9 @@
 # Zobel Changelog
 
+## 0.30.1 (2026-12-05)
+
+Based on Sable 26.12.2.
+
 ## 0.30.0 (2026-12-04)
 
 ### Features
