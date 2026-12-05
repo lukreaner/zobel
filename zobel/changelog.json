@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.30.2",
+    "date": "2026-12-05",
+    "sable": {
+      "version": "26.12.2",
+      "commit": "5e9db798a08b3f311f6e3c09aa7883e23a4b4680"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "A menu opened by holding a chat high up the list no longer slides under Android's status bar,\nso all of its entries can be tapped. Menus also keep clear of the navigation bar at the bottom."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.30.1",
     "date": "2026-12-05",
     "sable": {
@@ -354,24 +371,6 @@
         "items": [
           "\"Message spacing\" now also sets the room between messages of one sender in the messenger look.",
           "Dragging a chat aside to the chat list runs smoothly again on phones: the list behind it is no longer painted anew for every frame."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.22.0",
-    "date": "2026-12-02",
-    "sable": {
-      "version": "26.12.1",
-      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "Whisper now turns voice messages into text in the desktop app too, on Linux, Windows and macOS (not yet on Windows for ARM), with the same models as on Android (Settings → AI). Processors without AVX2 (PCs from before about 2013) are told that Whisper does not run on them.",
-          "The Mac app now tells you when a new Zobel is out, in the sidebar and under Settings → About, with a button that downloads the right disk image for your Mac. It still cannot install it by itself."
         ]
       }
     ],

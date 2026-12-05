@@ -1,5 +1,14 @@
 # Zobel Changelog
 
+## 0.30.2 (2026-12-05)
+
+### Fixes
+
+* A menu opened by holding a chat high up the list no longer slides under Android's status bar,
+  so all of its entries can be tapped. Menus also keep clear of the navigation bar at the bottom.
+
+Based on Sable 26.12.2.
+
 ## 0.30.1 (2026-12-05)
 
 Based on Sable 26.12.2.
