@@ -64,6 +64,7 @@ export const timelineCategory: SettingsCategory = {
   sections: [
     { id: 'message-layout', name: 'settings.groups.messageLayout' },
     { id: 'messages', name: 'settings.groups.messages' },
+    { id: 'gestures', name: 'settings.groups.gestures' },
     { id: 'room-events', name: 'settings.groups.roomEvents' },
     { id: 'receipts-typing', name: 'settings.groups.receiptsTyping' },
     { id: 'members-pronouns', name: 'settings.groups.membersPronouns' },
@@ -239,7 +240,7 @@ export const timelineCategory: SettingsCategory = {
     },
     {
       key: 'messageSwipeAction',
-      section: 'messages',
+      section: 'gestures',
       icon: HandSwipeLeftIcon,
       name: 'settings.messageSwipeAction',
       type: 'select',
@@ -248,7 +249,7 @@ export const timelineCategory: SettingsCategory = {
     },
     {
       key: 'messageLongSwipeAction',
-      section: 'messages',
+      section: 'gestures',
       icon: HandSwipeLeftIcon,
       name: 'settings.messageLongSwipeAction',
       type: 'select',
@@ -257,7 +258,7 @@ export const timelineCategory: SettingsCategory = {
     },
     {
       key: 'messageSwipeEndAction',
-      section: 'messages',
+      section: 'gestures',
       icon: HandSwipeRightIcon,
       name: 'settings.messageSwipeEndAction',
       type: 'select',
@@ -266,7 +267,7 @@ export const timelineCategory: SettingsCategory = {
     },
     {
       key: 'messageLongSwipeEndAction',
-      section: 'messages',
+      section: 'gestures',
       icon: HandSwipeRightIcon,
       name: 'settings.messageLongSwipeEndAction',
       type: 'select',
@@ -275,7 +276,7 @@ export const timelineCategory: SettingsCategory = {
     },
     {
       key: 'doubleTapAction',
-      section: 'messages',
+      section: 'gestures',
       icon: HandTapIcon,
       name: 'settings.doubleTapAction',
       type: 'select',
