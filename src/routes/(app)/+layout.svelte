@@ -46,6 +46,7 @@
     backToRoomList,
     contextSearchPath,
     createRoomPath,
+    openNotifiedRoom,
     trackRouteFocus,
   } from '#lib/features/room/room-navigation.js';
   import { MESSAGE_SEARCH_FIELD_ID } from '#lib/features/search/message-search.svelte.js';
@@ -1125,10 +1126,8 @@
     const path = notifiedRoomPath(roomList.rooms, roomId, listed, preferences.showHome, (key) =>
       roomList.section(key)
     );
-    // eslint-disable-next-line svelte/no-navigation-without-resolve -- notifiedRoomPath() resolves the route itself
-    await goto(path, {
-      state: eventId === null ? {} : { notified: eventId },
-    });
+    // Zobel: on a phone over the list, so that back goes there (room-navigation.ts).
+    await openNotifiedRoom(path, eventId);
   }
 
   $effect(() => {

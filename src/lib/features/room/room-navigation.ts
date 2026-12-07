@@ -2,6 +2,7 @@ import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 import { afterOverlayPops } from '#lib/platform/overlay-back.svelte.js';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
+import { tick } from 'svelte';
 
 import type { RoomListItemView } from '#src/generated/protocol';
 
@@ -254,6 +255,57 @@ export function goToPage(href: string): void {
   }
   // eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href
   void goto(href, { replace: false, state: {}, persistState: true });
+}
+
+/** How long a back step may take before the chat from a notification opens anyway. */
+const WENT_BACK_MS = 1000;
+
+function wentBack(): Promise<void> {
+  return new Promise((done) => {
+    const finish = (): void => {
+      clearTimeout(timer);
+      window.removeEventListener('popstate', finish);
+      void tick().then(done);
+    };
+    const timer = setTimeout(finish, WENT_BACK_MS);
+    window.addEventListener('popstate', finish, { once: true });
+    history.back();
+  });
+}
+
+/**
+ * Zobel: opens the chat of a tapped notification. On a phone it opens over the list, as a chat
+ * tapped in the list does, so that back goes to the list. Laid on top of whatever was open, as
+ * before, back led to that instead: to the chat that was open before, or to this chat again.
+ */
+export async function openNotifiedRoom(href: string, notified: string | null): Promise<void> {
+  const notice = notified === null ? {} : { notified };
+  if (matchesAppLayout()) {
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href
+    await goto(href, { state: notice });
+    return;
+  }
+  // A chat over the list makes way first, so that the new one takes its place over the list.
+  if (page.state.mobileDrawerBack && page.state.mobileDrawer !== 'open') await wentBack();
+  const target = new URL(href, page.url.href).pathname;
+  if (page.url.pathname !== target || page.state.mobileDrawer !== 'open') {
+    // The list entry holds the chat, as in goToPage; one in place of the chat it held before.
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href
+    await goto(href, {
+      replace: ROOM_PATH.test(page.url.pathname),
+      state: { mobileDrawer: 'open' },
+      persistState: true,
+    });
+    if (page.url.pathname !== target) return;
+    await chatDrawn();
+    if (page.url.pathname !== target) return;
+  }
+  // eslint-disable-next-line svelte/no-navigation-without-resolve -- shallow state on the current URL
+  await goto('', {
+    shallow: true,
+    state: { ...page.state, mobileDrawer: 'closed', mobileDrawerBack: true, ...notice },
+    persistState: true,
+  });
 }
 
 export function scopedSearchQuery(

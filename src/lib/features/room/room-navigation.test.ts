@@ -26,6 +26,7 @@ import {
   createRoomPath,
   goToPage,
   leaveRoomView,
+  openNotifiedRoom,
   scopedSearchPath,
   searchInRoom,
   trackRoomEntry,
@@ -354,4 +355,86 @@ test('a room is created inside the open space only where you may add its childre
   expect(createRoomPath([space], space, true)).toBe('/space/param:!space:example.org/create-room');
   expect(createRoomPath([space], space, false)).toBe('create-room');
   expect(createRoomPath([space], null, true)).toBe('create-room');
+});
+
+function landsIn(roomId: string): void {
+  goto.mockImplementationOnce((path, options) => {
+    visit(path, { roomId });
+    Object.assign(page.state, options?.state);
+    return Promise.resolve();
+  });
+}
+
+test('a notification opens its room over the list on a phone', async () => {
+  visit('/rooms');
+  landsIn('room');
+
+  await openNotifiedRoom('/rooms/room', '$event');
+
+  expect(mocks.back).not.toHaveBeenCalled();
+  expect(goto).toHaveBeenNthCalledWith(1, '/rooms/room', {
+    replace: false,
+    state: { mobileDrawer: 'open' },
+    persistState: true,
+  });
+  expect(goto).toHaveBeenNthCalledWith(2, '', {
+    shallow: true,
+    state: { mobileDrawer: 'closed', mobileDrawerBack: true, notified: '$event' },
+    persistState: true,
+  });
+});
+
+test('a notification from another room over the list takes that room’s place', async () => {
+  visit('/rooms/previous', { roomId: 'previous' });
+  Object.assign(page.state, { mobileDrawer: 'closed', mobileDrawerBack: true });
+  const listeners: (() => void)[] = [];
+  vi.stubGlobal('window', {
+    matchMedia: () => ({ matches: false }),
+    addEventListener: (_type: string, listener: () => void) => listeners.push(listener),
+    removeEventListener: vi.fn(),
+  });
+  mocks.back.mockImplementationOnce(() => {
+    page.state.mobileDrawer = 'open';
+    page.state.mobileDrawerBack = undefined;
+    for (const listener of listeners) listener();
+  });
+  landsIn('room');
+
+  await openNotifiedRoom('/rooms/room', null);
+
+  expect(mocks.back).toHaveBeenCalledOnce();
+  expect(goto).toHaveBeenNthCalledWith(1, '/rooms/room', {
+    replace: true,
+    state: { mobileDrawer: 'open' },
+    persistState: true,
+  });
+  expect(goto).toHaveBeenLastCalledWith('', {
+    shallow: true,
+    state: { mobileDrawer: 'closed', mobileDrawerBack: true },
+    persistState: true,
+  });
+});
+
+test('a notification for the room under the list only reveals it', async () => {
+  visit('/rooms/room', { roomId: 'room' });
+  page.state.mobileDrawer = 'open';
+
+  await openNotifiedRoom('/rooms/room', '$event');
+
+  expect(goto).toHaveBeenCalledExactlyOnceWith('', {
+    shallow: true,
+    state: { mobileDrawer: 'closed', mobileDrawerBack: true, notified: '$event' },
+    persistState: true,
+  });
+});
+
+test('a notification on a wide screen opens its room as before', async () => {
+  vi.stubGlobal('window', {
+    matchMedia: (query: string) => ({ matches: query === BREAKPOINTS.wide }),
+  });
+
+  await openNotifiedRoom('/rooms/other', '$event');
+
+  expect(goto).toHaveBeenCalledExactlyOnceWith('/rooms/other', { state: { notified: '$event' } });
+  expect(mocks.back).not.toHaveBeenCalled();
 });
