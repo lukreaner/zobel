@@ -345,7 +345,7 @@
       "reopenLastList": "Back to the last list",
       "reopenLastListHint": "Zobel starts in the list of chats you had open last, such as direct messages, instead of always in Home.",
       "discordServersAsSpaces": "Discord servers as spaces",
-      "discordServersAsSpacesHint": "Each Discord server you bridge is a space of its own in the list menu and the bar of spaces.",
+      "discordServersAsSpacesHint": "Each Discord server you bridge is a space of its own in the list menu and the bar of spaces, and its channels show the server's picture.",
       "splashIcon": "Your icon at the start",
       "splashIconHint": "The start screen shows the app icon you chose.",
       "bridgeBadgeSize": "Larger bridge icons",

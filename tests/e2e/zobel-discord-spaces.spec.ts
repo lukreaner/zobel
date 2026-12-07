@@ -28,3 +28,21 @@ for (const on of [true, false]) {
     await expect(nav.getByRole('treeitem', { name: 'Beta', exact: true })).toHaveCount(on ? 1 : 0);
   });
 }
+
+test("a server's channel without a picture of its own shows the server's", async ({
+  page,
+  installRoomCore,
+}) => {
+  await installRoomCore('discord_spaces');
+  await page.goto('/rooms');
+  const random = page.getByRole('treeitem', { name: /^Random/ });
+  await expect(random).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  const pictured = (item: typeof random) =>
+    item.evaluate((element) => {
+      const avatar = element.querySelector('.avatar-fallback')?.parentElement;
+      return avatar?.querySelector('img, .media-image-placeholder, .media-image-content') !== null;
+    });
+  await expect.poll(() => pictured(random)).toBe(true);
+  // A room of Matrix without a picture keeps its letter.
+  expect(await pictured(page.getByRole('treeitem', { name: /^General/ }))).toBe(false);
+});

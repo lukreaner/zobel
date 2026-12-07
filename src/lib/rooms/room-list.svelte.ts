@@ -20,6 +20,7 @@ import { shallowEqual, syncKeyedMap } from '#lib/keyed-map.js';
 import { roomSpaces as spacesOfRooms } from '#lib/model/model.js';
 import type { CoreClient } from '#lib/core/client.svelte.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
+import { withServerPictures } from '#lib/zobel/discord-spaces.js';
 
 import { ungroupedFavourites } from './favourite-grouping.svelte.js';
 import { quietRooms, shownRooms } from './quiet-rooms.svelte.js';
@@ -479,7 +480,9 @@ export class RoomList {
     );
   }
 
-  private setRooms(rooms: RoomListItemView[]): void {
+  private setRooms(listed: RoomListItemView[]): void {
+    // Zobel: a Discord server's channels show the server's picture (discord-spaces.ts).
+    const rooms = withServerPictures(listed);
     this.roomsReady = true;
     this.stopTypingForNewMessages(rooms);
     this.#setSource(rooms);

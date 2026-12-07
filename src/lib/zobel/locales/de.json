@@ -345,7 +345,7 @@
       "reopenLastList": "Zurück zur letzten Liste",
       "reopenLastListHint": "Zobel startet in der Liste, die zuletzt offen war, etwa den Direktnachrichten, statt immer in „Start“.",
       "discordServersAsSpaces": "Discord-Server als Spaces",
-      "discordServersAsSpacesHint": "Jeder Discord-Server, den du per Brücke verbindest, ist ein eigener Space im Listenmenü und in der Space-Leiste.",
+      "discordServersAsSpacesHint": "Jeder Discord-Server, den du per Brücke verbindest, ist ein eigener Space im Listenmenü und in der Space-Leiste, und seine Kanäle zeigen das Serverbild.",
       "splashIcon": "Dein Symbol beim Start",
       "splashIconHint": "Der Startbildschirm zeigt das App-Symbol, das du gewählt hast.",
       "bridgeBadgeSize": "Größere Brücken-Symbole",

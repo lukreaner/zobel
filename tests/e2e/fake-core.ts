@@ -49,7 +49,8 @@ export type RoomCoreMode =
   | 'empty_room'
   | 'delayed_layout_diff'
   | 'spaces'
-  /** Zobel: Beta is a Discord server's space inside Alpha, Gamma a plain one (zobel-discord-spaces). */
+  /** Zobel: Beta is a Discord server's space inside Alpha, with a picture and the channel Random;
+      Gamma a plain space inside Alpha (zobel-discord-spaces). */
   | 'discord_spaces'
   | 'tombstoned'
   | 'voice'
@@ -307,7 +308,8 @@ export async function installFakeCore(page: Page, mode: WorkerMode): Promise<voi
           : workerMode === 'discord_spaces'
             ? [
                 room,
-                secondRoom,
+                // A channel of the server Beta, without a picture of its own.
+                summary({ ...secondRoom, bridge: { network: 'Discord', avatar_url: null } }),
                 invitedRoom,
                 summary({
                   ...alphaSpace,
@@ -320,7 +322,21 @@ export async function installFakeCore(page: Page, mode: WorkerMode): Promise<voi
                     private: false,
                   })),
                 }),
-                summary({ ...betaSpace, bridge: { network: 'Discord', avatar_url: null } }),
+                summary({
+                  ...betaSpace,
+                  avatar_url: 'mxc://example.test/discord-server',
+                  bridge: { network: 'Discord', avatar_url: null },
+                  space_children: [
+                    {
+                      room_id: '!second:example.test',
+                      via: [],
+                      order: null,
+                      origin_server_ts: 0,
+                      suggested: false,
+                      private: false,
+                    },
+                  ],
+                }),
                 gammaSpace,
               ]
             : workerMode === 'tombstoned'
