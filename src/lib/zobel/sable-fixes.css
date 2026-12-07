@@ -95,3 +95,13 @@ html:not([data-zobel-look='messenger'])
   width: max-content;
   z-index: 1;
 }
+
+/*
+ * "What would you like to do?" on the start page: Sable sets three cards side by side whatever
+ * room there is, so beside the list on an unfolded phone, and with large text, each card was a
+ * few words wide and its title was cut off. The cards now go two or one to a row when three do
+ * not fit. Doubled class: Sable's rule is scoped, and so a class heavier.
+ */
+.home-page .start-grid.start-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}

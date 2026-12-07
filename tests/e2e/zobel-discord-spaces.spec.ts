@@ -3,9 +3,10 @@ import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
  * "Discord servers as spaces" (Sidebar): mautrix-discord files each Discord server's space under
- * the one it makes for your account, and the bar of spaces shows only spaces in no other one.
- * In the fake core's `discord_spaces`, Beta is such a server inside Alpha, Gamma a plain space
- * inside Alpha.
+ * the one it makes for your account, and the bar of spaces shows only spaces in no other one. It
+ * also makes a space for each category of a server, inside the server's. In the fake core's
+ * `discord_spaces`, Alpha is the account's space, Beta a server, Gamma one of its categories and
+ * Random a channel in that category.
  */
 test.use({ storageState: SIGNED_OUT });
 
@@ -23,7 +24,7 @@ for (const on of [true, false]) {
     await expect(nav.getByRole('treeitem', { name: 'Alpha', exact: true })).toBeVisible({
       timeout: COLD_BOOT_TIMEOUT,
     });
-    // A plain space inside another one stays inside it, as in Sable.
+    // A category stays inside its server.
     await expect(nav.getByRole('treeitem', { name: 'Gamma', exact: true })).toHaveCount(0);
     await expect(nav.getByRole('treeitem', { name: 'Beta', exact: true })).toHaveCount(on ? 1 : 0);
   });

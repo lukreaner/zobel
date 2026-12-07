@@ -9,7 +9,7 @@ import {
 } from '#lib/spaces/sidebar-layout.js';
 import { useSpaceSidebar } from '#lib/spaces/sidebar-layout.svelte.js';
 
-import { standsAsSpace } from './discord-spaces.js';
+import { standingServers } from './discord-spaces.js';
 
 export interface RailEntries {
   /** Spaces and folders of spaces, in the order Sable's bar of spaces shows them. */
@@ -39,7 +39,10 @@ export function railEntries(): RailEntries {
     const children = new Set(
       joined.flatMap((space) => space.space_children.map((child) => child.room_id))
     );
-    const orphans = joined.filter((space) => !children.has(space.room_id) || standsAsSpace(space));
+    const servers = standingServers(joined);
+    const orphans = joined.filter(
+      (space) => !children.has(space.room_id) || servers.has(space.room_id)
+    );
     const stored = new Set(layoutSpaceIds(sidebar.items));
     const orphanIds = new Set(orphans.map((space) => space.room_id));
     const pinned = joined.filter(

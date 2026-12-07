@@ -43,7 +43,7 @@
   import AlertDrawer from './AlertDrawer.svelte';
   import { listMenuAtBottom, spaceBarShown } from '#lib/zobel/chat-look.svelte.js';
   import SectionSwitcher from '#lib/zobel/SectionSwitcher.svelte';
-  import { standsAsSpace } from '#lib/zobel/discord-spaces.js';
+  import { standingServers } from '#lib/zobel/discord-spaces.js';
   import { quietInSidebar, sidebarBadge, sidebarUnread } from '#lib/zobel/chat-inbox.svelte.js';
 
   interface Props {
@@ -90,8 +90,9 @@
     );
 
     // Zobel: a bridged Discord server stands as a space too (discord-spaces.ts).
+    const servers = standingServers(joinedSpaces);
     return joinedSpaces.filter(
-      (space) => !childSpaceIds.has(space.room_id) || standsAsSpace(space)
+      (space) => !childSpaceIds.has(space.room_id) || servers.has(space.room_id)
     );
   });
   let pinnedSpaceIds = $derived.by(() => {

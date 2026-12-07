@@ -49,8 +49,8 @@ export type RoomCoreMode =
   | 'empty_room'
   | 'delayed_layout_diff'
   | 'spaces'
-  /** Zobel: Beta is a Discord server's space inside Alpha, with a picture and the channel Random;
-      Gamma a plain space inside Alpha (zobel-discord-spaces). */
+  /** Zobel, as mautrix-discord lays it out: Alpha is the account's space, Beta a server in it with
+      an icon, Gamma a category of Beta and Random a channel in Gamma (zobel-discord-spaces). */
   | 'discord_spaces'
   | 'tombstoned'
   | 'voice'
@@ -300,6 +300,15 @@ export async function installFakeCore(page: Page, mode: WorkerMode): Promise<voi
       notifying: 0,
       highlight: 0,
     });
+    const discord = { network: 'Discord', avatar_url: null };
+    const childOf = (roomId: string): SpaceChildEdge => ({
+      room_id: roomId,
+      via: [],
+      order: null,
+      origin_server_ts: 0,
+      suggested: false,
+      private: false,
+    });
     const joinedRooms: RoomListItemView[] =
       workerMode === 'voice'
         ? [room, secondRoom, invitedRoom, voiceRoom]
@@ -308,36 +317,24 @@ export async function installFakeCore(page: Page, mode: WorkerMode): Promise<voi
           : workerMode === 'discord_spaces'
             ? [
                 room,
-                // A channel of the server Beta, without a picture of its own.
-                summary({ ...secondRoom, bridge: { network: 'Discord', avatar_url: null } }),
+                // A channel in the category Gamma, without a picture of its own.
+                summary({ ...secondRoom, bridge: discord }),
                 invitedRoom,
-                summary({
-                  ...alphaSpace,
-                  space_children: ['!beta:example.test', '!gamma:example.test'].map((id) => ({
-                    room_id: id,
-                    via: [],
-                    order: null,
-                    origin_server_ts: 0,
-                    suggested: false,
-                    private: false,
-                  })),
-                }),
+                // The space mautrix-discord makes for the account: no m.bridge state.
+                summary({ ...alphaSpace, space_children: [childOf('!beta:example.test')] }),
+                // A server, with its icon.
                 summary({
                   ...betaSpace,
                   avatar_url: 'mxc://example.test/discord-server',
-                  bridge: { network: 'Discord', avatar_url: null },
-                  space_children: [
-                    {
-                      room_id: '!second:example.test',
-                      via: [],
-                      order: null,
-                      origin_server_ts: 0,
-                      suggested: false,
-                      private: false,
-                    },
-                  ],
+                  bridge: discord,
+                  space_children: [childOf('!gamma:example.test')],
                 }),
-                gammaSpace,
+                // One of the server's categories.
+                summary({
+                  ...gammaSpace,
+                  bridge: discord,
+                  space_children: [childOf('!second:example.test')],
+                }),
               ]
             : workerMode === 'tombstoned'
               ? [room, secondRoom, invitedRoom, tombstonedRoom, successorRoom]
