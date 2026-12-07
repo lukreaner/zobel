@@ -262,6 +262,9 @@ function backLeadsToList(): boolean {
 }
 
 function leaveUnannounced(back: () => void): boolean {
+  // An open menu, dialog or picture is what back closes (overlay-back.svelte.ts), at once and
+  // nothing below it: the chat slid away under a pressed message's menu, which stayed on the list.
+  if (document.querySelector(ON_TOP)) return false;
   // A "back" without a gesture from a chat over the list: the list slides in first.
   if (backLeadsToList() && leaveChatSliding(back)) return true;
   if (!motionOn() || typeof Touch !== 'function' || typeof TouchEvent !== 'function') return false;

@@ -361,12 +361,40 @@ test('a long press lights the message and grows its menu out of it', async ({
   expect(shown?.y ?? 0).toBeGreaterThanOrEqual(placed.holeTop - 1);
   expect((shown?.y ?? 0) + (shown?.height ?? 0)).toBeLessThanOrEqual(placed.holeBottom + 1);
 
+  // Only for the ring of a mention does the hole reach past the bubble: otherwise what lies
+  // round the message showed through it, undimmed, as a light rim.
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.querySelector('.zobel-focus-hole') ?? document.body).padding
+    )
+  ).toBe('0px');
+
   // A tap beside it lets everything go back, the message included.
   await page.touchscreen.tap(12, 80);
   await expect(page.locator('.zobel-focus')).toHaveCount(0);
   await settled(page);
   const back = await bubble.boundingBox();
   expect(back?.y).toBeCloseTo(box.y, 0);
+
+  // The system's back closes the menu, and only the menu: the chat stays, it does not slide
+  // away to the list under it.
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await expect(focus).toBeVisible({ timeout: 10_000 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const slid = await page.evaluate(() => {
+    const gesture = (window as unknown as { __zobelBack?: { end: (back: () => void) => boolean } })
+      .__zobelBack;
+    const slides = gesture?.end(() => {
+      history.back();
+    });
+    // What `android-back.ts` does when the gesture takes nothing over.
+    if (!slides) history.back();
+    return slides;
+  });
+  expect(slid).toBe(false);
+  await expect(page.locator('.zobel-focus')).toHaveCount(0, { timeout: 1_000 });
+  await expect(page.locator('.drawer-track.open')).toHaveCount(0);
+  await expect(bubble).toBeVisible();
 });
 
 test('what sits above the keyboard moves with it', async ({ page, freshLogin }) => {
