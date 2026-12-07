@@ -1,5 +1,18 @@
 # Zobel Changelog
 
+## 0.31.0 (2026-12-07)
+
+### Features
+
+* The channels of a bridged Discord server that have no picture of their own show the server's picture, as in Discord.
+* New setting "Discord servers as spaces" (Sidebar, on by default): each Discord server that mautrix-discord bridges is a space of its own in the list menu and the bar of spaces, not only inside the space "Discord" the bridge makes for your account.
+
+### Fixes
+
+* Pressing a message: for a moment the chat underneath was drawn over its menu. Everything that moves when the menu opens now stays on its own layer until the menu is gone.
+
+Based on Sable 26.12.3.
+
 ## 0.30.4 (2026-12-07)
 
 ### Fixes

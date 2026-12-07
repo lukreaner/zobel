@@ -1,5 +1,42 @@
 [
   {
+    "version": "0.31.0",
+    "date": "2026-12-07",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "d6a8da77b86688349013096a548314d7f2e351e7"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "The channels of a bridged Discord server that have no picture of their own show the server's picture, as in Discord.",
+          "New setting \"Discord servers as spaces\" (Sidebar, on by default): each Discord server that mautrix-discord bridges is a space of its own in the list menu and the bar of spaces, not only inside the space \"Discord\" the bridge makes for your account."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "Pressing a message: for a moment the chat underneath was drawn over its menu. Everything that moves when the menu opens now stays on its own layer until the menu is gone."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Fixes",
+            "items": [
+              "Bumped message grouping time limit to 5 minutes."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.30.4",
     "date": "2026-12-07",
     "sable": {
@@ -395,23 +432,6 @@
         "title": "Fixes",
         "items": [
           "Swiping a chat aside to the list anywhere on the screen no longer stops halfway on slow phones: the list slides in first, and the app goes back once it has arrived."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.24.1",
-    "date": "2026-12-03",
-    "sable": {
-      "version": "26.12.1",
-      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
-    },
-    "zobel": [
-      {
-        "title": "Fixes",
-        "items": [
-          "Leaving a chat on a phone no longer stops halfway: the list slides in first, and only then does the app take the chat down. This holds for the back arrow, the back gesture and a back the phone reports without a gesture."
         ]
       }
     ],
