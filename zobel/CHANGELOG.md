@@ -1,5 +1,14 @@
 # Zobel Changelog
 
+## 0.30.4 (2026-12-07)
+
+### Fixes
+
+* A chat opened from a notification on a phone now lies over the chat list, so back goes to the list instead of into the chat that was open before, or into the same chat again.
+* The menu of a pressed message: back closes the menu and leaves the chat where it is, the message has no light rim round it any more, and the dimming no longer flashes off for a moment. The ring round a message that mentions you now goes round its speech bubble tail too.
+
+Based on Sable 26.12.3, with the changes of Sable 26.12.3 ([Sable's changelog](../CHANGELOG.md)).
+
 ## 0.30.3 (2026-12-05)
 
 ### Fixes

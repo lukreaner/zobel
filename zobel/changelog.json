@@ -1,5 +1,74 @@
 [
   {
+    "version": "0.30.4",
+    "date": "2026-12-07",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "70aaeff99145ef2bdc503e08fcc919a0c7d02b91"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "A chat opened from a notification on a phone now lies over the chat list, so back goes to the list instead of into the chat that was open before, or into the same chat again.",
+          "The menu of a pressed message: back closes the menu and leaves the chat where it is, the message has no light rim round it any more, and the dimming no longer flashes off for a moment. The ring round a message that mentions you now goes round its speech bubble tail too."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": "26.12.3",
+        "date": "2026-12-05",
+        "groups": [
+          {
+            "title": "Features",
+            "items": [
+              "Swipes and double tap on a message can be set to any message action.",
+              "Remove the reason from a deleted message.",
+              "Joining a call while in another offers to leave the current one."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Add missing padding to the room mentions controls.",
+              "The composer only suggests admin commands, developer commands and GIFs when they are available and enabled.",
+              "An unsent edit is kept when you switch rooms.",
+              "Developer settings detect delayed events from the stable homeserver flag.",
+              "Invites in the room list show the inviter's Matrix ID under their name.",
+              "On iOS the room list opens from the screen edge only, so scrolling a room no longer drags it open.",
+              "Room permission settings show the right level for joining calls.",
+              "Links typed in the composer keep their parentheses.",
+              "On macOS the System clock format follows the 24-hour setting.",
+              "Permission changes apply to an open room without reopening it.",
+              "Mutual rooms on a profile and the room settings header show the right avatar.",
+              "The View button on a rules update stays on one line.",
+              "Calls fall back to the `.well-known` call server when the homeserver lists no MatrixRTC transports.",
+              "Timeline images are sharper on high density screens.",
+              "On the web, tabs left open across an update reload in the background.",
+              "Sync no longer stalls after the app is backgrounded while the server is slow.",
+              "Thread mentions stay in the inbox after the main timeline is read and show under their room in the sidebar.",
+              "Widgets fill the widgets panel again."
+            ]
+          }
+        ]
+      },
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Fixes",
+            "items": [
+              "Location map controls and footer are displayed correctly on Safari",
+              "On touch screens, interacting with the location map no longer triggers message swipe actions."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.30.3",
     "date": "2026-12-05",
     "sable": {
@@ -343,26 +412,6 @@
         "title": "Fixes",
         "items": [
           "Leaving a chat on a phone no longer stops halfway: the list slides in first, and only then does the app take the chat down. This holds for the back arrow, the back gesture and a back the phone reports without a gesture."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.24.0",
-    "date": "2026-12-03",
-    "sable": {
-      "version": "26.12.1",
-      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "\"New chat\" asks whether a new conversation is encrypted.",
-          "A message deleted after this device showed it can be read again with \"View content\" below it, from a copy kept only on this device for 30 days (Privacy → Keep deleted messages readable).",
-          "A chat can have its link previews switched off in its settings (General), for example a room where newsletters arrive, while other chats keep them.",
-          "A new setting under Timeline shows who is typing below the \"Seen\" button instead of above it."
         ]
       }
     ],
