@@ -360,6 +360,44 @@ html[data-zobel-look='messenger']:not([data-zobel-chat='one-to-one'])
   box-shadow: 0 0 0 1.5px var(--sec-container-line);
 }
 
+/*
+ * With speech bubble tails the ring goes round the tail too. A box shadow stops at the bubble's
+ * edge, and the tail stood outside the ring, as if broken off. Four hard drop shadows outline all
+ * that is painted, the tail (::after) included. Only on a solid bubble: through frosted glass the
+ * shadows would show under the whole bubble, so there the ring stays a box shadow.
+ */
+/* stylelint-disable selector-max-combinators -- which look, which message, its bubble */
+html[data-zobel-look='messenger']:not(
+    [data-zobel-chat='one-to-one'],
+    [data-zobel-tails='off'],
+    [data-zobel-glass='all']
+  )
+  .message.layout-bubble:is(.mention-loud, .mention-silent)
+  :is(.content-bubble, .formatted-body:not(.content-bubble *)):not(
+    :has(.image, .sticker, .media-frame-video, .media-frame-audio)
+  ) {
+  --zobel-ring-width: 1.5px;
+
+  box-shadow: none;
+  filter: drop-shadow(var(--zobel-ring-width) 0 0 var(--zobel-ring))
+    drop-shadow(calc(-1 * var(--zobel-ring-width)) 0 0 var(--zobel-ring))
+    drop-shadow(0 var(--zobel-ring-width) 0 var(--zobel-ring))
+    drop-shadow(0 calc(-1 * var(--zobel-ring-width)) 0 var(--zobel-ring));
+}
+
+html[data-zobel-look='messenger']
+  .message.layout-bubble.mention-loud
+  :is(.content-bubble, .formatted-body:not(.content-bubble *)) {
+  --zobel-ring: var(--warn-container-line);
+}
+
+html[data-zobel-look='messenger']
+  .message.layout-bubble.mention-silent
+  :is(.content-bubble, .formatted-body:not(.content-bubble *)) {
+  --zobel-ring: var(--sec-container-line);
+}
+/* stylelint-enable selector-max-combinators */
+
 /* A picture, video or voice message stands without a bubble, so the ring goes round the picture
    or the player itself, not round the empty bubble and what lies under the player (the button
    and progress of a transcript, a caption). */

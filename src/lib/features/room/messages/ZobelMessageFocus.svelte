@@ -40,6 +40,10 @@
 
   let leaving = $state(false);
   let place = $state.raw<FocusPlace | null>(null);
+  /** The corners of the hole: the bubble's own, where the message is one bubble. */
+  let corners = $state<string | null>(null);
+  /** Whether the message has a ring round its bubble (it mentions you), which stays lit. */
+  let ringed = $state(false);
   let menu = $state<HTMLElement | null>(null);
   let strip = $state<HTMLElement | null>(null);
   let lift: Animation | undefined;
@@ -165,6 +169,45 @@
       return;
     place = next;
     moveTo(next.shift);
+    shapeHole(rect);
+  }
+
+  /** What `messenger-look.css` rings: a message that mentions you, but not in a chat for two. */
+  const RINGED =
+    'html:not([data-zobel-chat="one-to-one"]) .message:is(.mention-loud, .mention-silent)';
+
+  /**
+   * The hole takes the corners of the bubble, so that one cornered for a speech bubble tail is not
+   * cut round; and it reaches past the bubble only for the ring a mention has. Reaching past it
+   * always, it showed whatever lay round the message, undimmed: a light rim.
+   */
+  function shapeHole(rect: DOMRect): void {
+    ringed = message.matches(RINGED);
+    const bubble = message.querySelector<HTMLElement>(
+      '.message-main :is(.content-bubble, .formatted-body:not(.content-bubble *))'
+    );
+    const box = bubble?.getBoundingClientRect();
+    const alone =
+      bubble &&
+      box &&
+      Math.abs(box.left - rect.left) < 1 &&
+      Math.abs(box.top - rect.top) < 1 &&
+      Math.abs(box.right - rect.right) < 1 &&
+      Math.abs(box.bottom - rect.bottom) < 1;
+    if (!alone) {
+      corners = null;
+      return;
+    }
+    const styles = getComputedStyle(bubble);
+    const radii = [
+      styles.borderTopLeftRadius,
+      styles.borderTopRightRadius,
+      styles.borderBottomRightRadius,
+      styles.borderBottomLeftRadius,
+    ];
+    corners = radii.every((radius) => radius.endsWith('px'))
+      ? radii.map((radius) => `calc(${radius} + var(--zobel-focus-ring))`).join(' ')
+      : null;
   }
 
   /** The menu with all its rows: what is in it, since the menu itself is held to the room it gets. */
@@ -276,7 +319,8 @@
       }}
     >
       <div
-        class="zobel-focus-hole"
+        class={['zobel-focus-hole', { ringed }]}
+        style:border-radius={corners}
         style:left="{place?.hole.left ?? 0}px"
         style:top="{place?.hole.top ?? 0}px"
         style:width="{place?.hole.width ?? 0}px"
@@ -364,21 +408,35 @@
   }
 
   /*
-   * Nothing but its shadow, which is the whole screen but the message. It reaches a little past
-   * the bubble, so the ring around a message that mentions you (messenger-look.css) stays lit.
+   * Nothing but its shadow, which is the whole screen but the message. For a message that
+   * mentions you it reaches a little past the bubble, so the ring round it (messenger-look.css)
+   * stays lit.
    */
   .zobel-focus-hole {
-    border-radius: calc(var(--zobel-bubble-radius, var(--radius)) + var(--zobel-focus-ring, 2px));
+    --zobel-focus-ring: 0px;
+
+    border-radius: calc(var(--zobel-bubble-radius, var(--radius)) + var(--zobel-focus-ring));
     box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--media-scrim-solid) 45%, transparent);
     box-sizing: content-box;
-    margin: calc(-1 * var(--zobel-focus-ring, 2px));
+    margin: calc(-1 * var(--zobel-focus-ring));
     opacity: 0;
-    padding: var(--zobel-focus-ring, 2px);
+    padding: var(--zobel-focus-ring);
     pointer-events: none;
     position: absolute;
     transition:
       opacity 200ms ease-out,
       translate var(--zobel-spring-surface-ms) var(--zobel-spring-surface);
+
+    /*
+     * A layer of its own for as long as it is there. The shadow reaches far past the screen, and
+     * a phone that took it off its layer when the move had ended drew one frame without it: the
+     * whole chat flashed undimmed.
+     */
+    will-change: opacity, translate;
+  }
+
+  .zobel-focus-hole.ringed {
+    --zobel-focus-ring: 2px;
   }
 
   :global(.zobel-focus.placed) .zobel-focus-hole {
