@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.31.1",
+    "date": "2026-12-07",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "d6a8da77b86688349013096a548314d7f2e351e7"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "\"Discord servers as spaces\" showed a server's categories as spaces too; now only the servers stand as spaces. Channels inside a category show their server's picture as well. On the start page, the cards under \"What would you like to do?\" go two or one to a row where three do not fit, instead of being squeezed."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.31.0",
     "date": "2026-12-07",
     "sable": {
@@ -415,23 +432,6 @@
         "title": "Fixes",
         "items": [
           "In the chat list, a sent message shows one tick in the colour of the text and a read one two blue ticks; the design editor can change both colours."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.24.2",
-    "date": "2026-12-03",
-    "sable": {
-      "version": "26.12.1",
-      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
-    },
-    "zobel": [
-      {
-        "title": "Fixes",
-        "items": [
-          "Swiping a chat aside to the list anywhere on the screen no longer stops halfway on slow phones: the list slides in first, and the app goes back once it has arrived."
         ]
       }
     ],

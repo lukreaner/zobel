@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.31.1 (2026-12-07)
+
+### Fixes
+
+* "Discord servers as spaces" showed a server's categories as spaces too; now only the servers stand as spaces. Channels inside a category show their server's picture as well. On the start page, the cards under "What would you like to do?" go two or one to a row where three do not fit, instead of being squeezed.
+
+Based on Sable 26.12.3.
+
 ## 0.31.0 (2026-12-07)
 
 ### Features
