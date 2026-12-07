@@ -124,8 +124,29 @@
     return new DOMRect(left, top, right - left, bottom - top);
   }
 
+  /** The message whose layer is held, and what its `will-change` was before. */
+  let held: { element: HTMLElement; before: string } | null = null;
+
+  /**
+   * Holds the moved message on a layer of its own until the menu is gone. When the move ended, a
+   * phone took it off its layer, and for two frames drew the chat under it over the menu.
+   */
+  function holdLayer(element: HTMLElement): void {
+    if (held?.element === element) return;
+    releaseLayer();
+    held = { element, before: element.style.willChange };
+    element.style.willChange = 'translate';
+  }
+
+  function releaseLayer(): void {
+    if (!held) return;
+    held.element.style.willChange = held.before;
+    held = null;
+  }
+
   function moveTo(offset: number): void {
     if (Math.abs(offset - lifted) < 0.5) return;
+    holdLayer(content());
     const from = lifted;
     lifted = offset;
     const previous = lift;
@@ -259,6 +280,7 @@
     lift?.cancel();
     lift = undefined;
     lifted = 0;
+    releaseLayer();
     probe?.remove();
     probe = null;
     open = false;
@@ -297,6 +319,7 @@
     clearTimeout(leaveTimer);
     cancelAnimationFrame(frame);
     lift?.cancel();
+    releaseLayer();
     probe?.remove();
   });
 </script>
@@ -430,7 +453,9 @@
     /*
      * A layer of its own for as long as it is there. The shadow reaches far past the screen, and
      * a phone that took it off its layer when the move had ended drew one frame without it: the
-     * whole chat flashed undimmed.
+     * whole chat flashed undimmed. Whatever else moves when the menu opens is held on its layer
+     * as well (the menu, the reactions, the message itself): each one let go when its move ended
+     * was a frame drawn wrong on that phone.
      */
     will-change: opacity, translate;
   }
@@ -448,6 +473,12 @@
     opacity: 0;
     position: absolute;
     scale: 0.6;
+    /* Layers of their own while open, as the hole's: see there. */
+    will-change: opacity, scale;
+  }
+
+  .zobel-focus-strip :global(.quick-reaction) {
+    will-change: opacity, scale;
   }
 
   .zobel-focus-strip {
