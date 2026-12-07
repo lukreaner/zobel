@@ -12,6 +12,7 @@ import type { Component } from 'svelte';
 import AppWindowIcon from 'phosphor-svelte/lib/AppWindowIcon';
 import ArchiveIcon from 'phosphor-svelte/lib/ArchiveIcon';
 import ArrowsOutLineVerticalIcon from 'phosphor-svelte/lib/ArrowsOutLineVerticalIcon';
+import DiscordLogoIcon from 'phosphor-svelte/lib/DiscordLogoIcon';
 import BellIcon from 'phosphor-svelte/lib/BellIcon';
 import ChatCircleIcon from 'phosphor-svelte/lib/ChatCircleIcon';
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
@@ -339,6 +340,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'phone',
     icon: DeviceMobileIcon,
     links: [{ setting: 'zobel-bottom-bar' }],
+  },
+  {
+    id: 'discordServersAsSpaces',
+    since: '0.31.0',
+    group: 'chats',
+    icon: DiscordLogoIcon,
+    links: [{ setting: 'discordServersAsSpaces' }],
   },
   {
     id: 'reopenLastList',

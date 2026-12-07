@@ -49,6 +49,8 @@ export type RoomCoreMode =
   | 'empty_room'
   | 'delayed_layout_diff'
   | 'spaces'
+  /** Zobel: Beta is a Discord server's space inside Alpha, Gamma a plain one (zobel-discord-spaces). */
+  | 'discord_spaces'
   | 'tombstoned'
   | 'voice'
   | 'calendar'
@@ -302,9 +304,28 @@ export async function installFakeCore(page: Page, mode: WorkerMode): Promise<voi
         ? [room, secondRoom, invitedRoom, voiceRoom]
         : workerMode === 'spaces' || workerMode === 'thread_discovery'
           ? [room, secondRoom, invitedRoom, alphaSpace, betaSpace, gammaSpace]
-          : workerMode === 'tombstoned'
-            ? [room, secondRoom, invitedRoom, tombstonedRoom, successorRoom]
-            : [room, secondRoom, invitedRoom];
+          : workerMode === 'discord_spaces'
+            ? [
+                room,
+                secondRoom,
+                invitedRoom,
+                summary({
+                  ...alphaSpace,
+                  space_children: ['!beta:example.test', '!gamma:example.test'].map((id) => ({
+                    room_id: id,
+                    via: [],
+                    order: null,
+                    origin_server_ts: 0,
+                    suggested: false,
+                    private: false,
+                  })),
+                }),
+                summary({ ...betaSpace, bridge: { network: 'Discord', avatar_url: null } }),
+                gammaSpace,
+              ]
+            : workerMode === 'tombstoned'
+              ? [room, secondRoom, invitedRoom, tombstonedRoom, successorRoom]
+              : [room, secondRoom, invitedRoom];
 
     const hierarchyRoom = (
       roomId: string,

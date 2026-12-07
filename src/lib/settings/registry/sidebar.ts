@@ -2,6 +2,7 @@ import ArrowLineDownIcon from 'phosphor-svelte/lib/ArrowLineDownIcon';
 import BridgeIcon from 'phosphor-svelte/lib/BridgeIcon';
 import CalendarBlankIcon from 'phosphor-svelte/lib/CalendarBlankIcon';
 import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
+import DiscordLogoIcon from 'phosphor-svelte/lib/DiscordLogoIcon';
 import ChatTextIcon from 'phosphor-svelte/lib/ChatTextIcon';
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
@@ -61,6 +62,15 @@ export const sidebarCategory: SettingsCategory = {
       name: 'settings.subspaceHierarchyLimit',
       type: 'select',
       options: SUBSPACE_DEPTHS.map((depth) => ({ value: depth, label: depth, literal: true })),
+    },
+    {
+      key: 'discordServersAsSpaces',
+      section: 'sidebar',
+      icon: DiscordLogoIcon,
+      name: 'zobel.discordServersAsSpaces',
+      description: 'zobel.discordServersAsSpacesHint',
+      terms: ['zobel.discordServersAsSpacesTerms'],
+      type: 'boolean',
     },
     {
       key: 'messagePreviews',

@@ -467,6 +467,11 @@
           "type": "boolean",
           "default": true
         },
+        "discordServersAsSpaces": {
+          "title": "Discord servers as spaces",
+          "type": "boolean",
+          "default": true
+        },
         "showSearch": {
           "title": "Show search in the sidebar",
           "type": "boolean",
@@ -1669,6 +1674,11 @@
         },
         "reopenLastList": {
           "title": "Reopen the last list",
+          "type": "boolean",
+          "default": true
+        },
+        "discordServersAsSpaces": {
+          "title": "Discord servers as spaces",
           "type": "boolean",
           "default": true
         },
