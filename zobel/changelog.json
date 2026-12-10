@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.33.1",
+    "date": "2026-12-10",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "Liquid glass: the tab bar floats in the same place on every tab, and the other tabs run on under it as the chat list does."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.33.0",
     "date": "2026-12-10",
     "sable": {
@@ -411,33 +428,6 @@
           "The bot of a bridge to Signal, WhatsApp, Telegram and so on no longer shows up as having read nearly every message: \"Hide when a bridge's bot has read\" (Settings → Timeline, on by default) leaves its face out, while the people on the other side stay.",
           "A file and its text each have a bubble switch of their own (Appearance → Look: \"Bubbles around files\" and \"Bubbles around a file's text\"). With the file's bubble off, its text keeps a bubble of its own instead of losing it, and the file stands as an outlined card that no longer looks like a bubble; the text of your own files without a bubble is readable again instead of dark on dark.",
           "Chats of low priority no longer put a dot or number on the bar of spaces or the list menu when something new comes in (\"No dot for chats of low priority\", Settings → Sidebar, on by default). The list of chats still marks them."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.27.0",
-    "date": "2026-12-03",
-    "sable": {
-      "version": "26.12.1",
-      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "\"Bubbles behind emoji\" and \"Bubbles around files\" (Appearance → Look) let messages of emoji alone and files stand without a bubble. A file's card now has the colours of a voice message's card instead of black, with its name readable."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "Voice messages on Android: a transcript by Android's own speech recognition no longer stops in the middle of a message – where the recognizer ends at a pause, it goes on from where it stopped reading – and a voice message started while one is being transcribed can be paused again, where Android had held the player back so that it showed as stopped and then played on.",
-          "The design editor's page no longer runs under Android's status bar, its \"Show it on the whole app\" is a switch, and its palettes wrap instead of running off the screen; the card of a voice message playing on in another chat also keeps clear of the status bar.",
-          "Frosted glass \"Everywhere\" no longer makes scrolling stutter: bubbles are translucent without a blur of their own, which cost every bubble a pass of its own on every frame (in a measurement the median frame went from 50 ms back to 17 ms). The header, message field and menus keep their blur.",
-          "In the messenger look the faces of who has read a message sit right under its bubble, also beside other people's bubbles, instead of at the far edge of the chat; beside reactions they follow them.",
-          "Speech bubble tails are drawn anew: larger, curving out from a square corner as in iMessage, on the right side for your own messages, and without a lighter patch or seam on frosted glass."
         ]
       }
     ],

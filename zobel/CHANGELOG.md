@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.33.1 (2026-12-10)
+
+### Fixes
+
+* Liquid glass: the tab bar floats in the same place on every tab, and the other tabs run on under it as the chat list does.
+
+Based on Sable 26.12.3.
+
 ## 0.33.0 (2026-12-10)
 
 ### Features
