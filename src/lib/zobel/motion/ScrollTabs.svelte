@@ -14,7 +14,7 @@
 
   import { inlineSign } from '#lib/language.svelte.js';
   import SableTabs from '#lib/ui/Tabs.svelte';
-  import { scrollHintX } from '#lib/ui/scroll-hint';
+  import { scrollHintX } from '#lib/ui/scroll-hint.js';
 
   import { scrollSheetsActive } from './scroll-sheet.svelte.js';
   import { SPRINGS, springPlan } from './spring.js';
