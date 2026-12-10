@@ -195,7 +195,13 @@ function revealMobileRoom(href: string, hasThread: boolean): void {
   void goto(href, {
     replace: false,
     reset: false,
-    state: { ...page.state, mobileDrawer: 'closed', mobileDrawerBack: true },
+    state: {
+      ...page.state,
+      mobileDrawer: 'closed',
+      mobileDrawerBack: true,
+      // Zobel: tapped in the list, the thread goes back to it (thread-over-list.ts).
+      zobelThreadOverList: page.state.mobileDrawer === 'open',
+    },
     persistState: true,
   });
 }

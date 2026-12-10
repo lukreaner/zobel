@@ -106,6 +106,32 @@ test('frosted glass lets the messages show through the bars and bubbles', async 
   });
   await shot(page, 'glass-bars-dark-scrolled');
 
+  // The bar of selected messages stands below the glass header, not behind it.
+  const cdp = await page.context().newCDPSession(page);
+  const pressed = await last.boundingBox();
+  if (!pressed) throw new Error('the message is not on screen');
+  const point = {
+    x: Math.round(pressed.x + pressed.width / 2),
+    y: Math.round(pressed.y + pressed.height / 2),
+  };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  const select = page.getByRole('menuitem', { name: 'Select', exact: true });
+  await expect(select).toBeVisible({ timeout: 10_000 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await select.click();
+  const selectionBar = page.locator('.selection-bar');
+  await expect(selectionBar).toBeVisible();
+  await expect
+    .poll(async () => {
+      const bar = await selectionBar.boundingBox();
+      const top = await header.boundingBox();
+      return bar !== null && top !== null && bar.y >= top.y + top.height - 1;
+    })
+    .toBe(true);
+  await shot(page, 'glass-bars-selection');
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(selectionBar).toHaveCount(0);
+
   await chooseGlass(page, 'Everywhere');
   await page.goto(`/direct/${encodeURIComponent(roomId)}`);
   await expect(last).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });

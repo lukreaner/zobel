@@ -19,6 +19,8 @@ declare global {
       tabBack?: boolean;
       /** Event a notification tap lands the live timeline on, once. */
       notified?: string;
+      /** Zobel: a thread opened from the phone's chat list, which back returns to at once. */
+      zobelThreadOverList?: boolean;
     }
   }
 

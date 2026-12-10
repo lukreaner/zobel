@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import type { MatrixAdmin } from './fixtures/matrix';
 import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { quietFor } from './fixtures/settle';
+import { timelineItem } from './fixtures/timeline-items';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
@@ -838,4 +839,108 @@ test('hover styles need a pointer that can hover', async ({ page, freshLogin }) 
   });
   expect(guarded.length).toBeGreaterThan(0);
   expect(guarded.every(Boolean)).toBe(true);
+});
+
+test('the back gesture takes a thread from the list back to the list, with its chat', async ({
+  page,
+  installRoomCore,
+}) => {
+  await installRoomCore('thread_discovery');
+  await page.goto('/space/!alpha%3Aexample.test');
+  const sidebarThread = page
+    .locator('.navigation-panel')
+    .getByRole('treeitem', { name: /Release follow-up/ });
+  const panel = page.getByRole('region', { name: 'Thread', exact: true });
+  const drawer = page.locator('#drawer-toggle');
+  await expect(sidebarThread).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await sidebarThread.click();
+  await expect(panel).toBeVisible();
+  await expect(drawer).toHaveAttribute('aria-pressed', 'false');
+  await settled(page);
+
+  // The strip follows the finger, with the thread on the chat: not the thread alone.
+  await backGesture(page, 'start', [0, 4, 400, 0]);
+  for (let x = 20; x <= 164; x += 16) await backGesture(page, 'move', [0, x, 400, 0.3]);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const chat = document.querySelector('.drawer-track > .content-panel');
+        return chat ? chat.getBoundingClientRect().left : 0;
+      })
+    )
+    .toBeGreaterThan(120);
+  expect(
+    await page.evaluate(() => {
+      const thread = document.querySelector('.thread-view');
+      const chat = document.querySelector('.drawer-track > .content-panel');
+      if (!thread || !chat) return NaN;
+      return thread.getBoundingClientRect().left - chat.getBoundingClientRect().left;
+    })
+  ).toBe(0);
+
+  await page.evaluate(() => {
+    const gesture = (window as unknown as { __zobelBack?: { end: (back: () => void) => boolean } })
+      .__zobelBack;
+    gesture?.end(() => {
+      history.back();
+    });
+  });
+  // One gesture, one step: the list, and the thread closed beneath it.
+  await expect(drawer).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/\/space\/!alpha%3Aexample\.test\/!room%3Aexample\.test$/);
+  await settled(page);
+  expect(await listOffset(page)).toBe(0);
+});
+
+test('a "back" without a gesture closes a thread opened in the chat, and the chat stays', async ({
+  app,
+  page,
+  core,
+  installRoomCore,
+}) => {
+  await installRoomCore('ready');
+  await app.openRooms();
+  await page.locator('a.room-row[href="/rooms/!room%3Aexample.test"]').click();
+  await expect(page.locator('.timeline-viewport:not(.initial)')).toBeVisible();
+  const subscription = await core.subscription();
+  await core.emitTimelineDiff(subscription, [
+    {
+      op: 'reset',
+      values: [
+        {
+          ...timelineItem('thread-root', 'Root message'),
+          thread_summary: {
+            num_replies: 3,
+            latest_body: 'a reply',
+            latest_sender: '@bob:example.test',
+            latest_emotes: [],
+          },
+        },
+      ],
+    },
+  ]);
+  await page.locator('.thread-summary').first().click();
+  const panel = page.getByRole('region', { name: 'Thread', exact: true });
+  await expect(panel).toBeVisible();
+  await settled(page);
+
+  // Three-button navigation: Android says "back" with no gesture before it.
+  await page.evaluate(() => {
+    const gesture = (window as unknown as { __zobelBack?: { end: (back: () => void) => boolean } })
+      .__zobelBack;
+    const went = gesture?.end(() => {
+      history.back();
+    });
+    if (went !== true) history.back();
+  });
+  await expect(panel).toBeHidden();
+  await settled(page);
+  await expect(page.locator('#drawer-toggle')).toHaveAttribute('aria-pressed', 'false');
+  expect(
+    await page.evaluate(() => {
+      const chat = document.querySelector('.drawer-track > .content-panel');
+      return chat ? chat.getBoundingClientRect().left : NaN;
+    })
+  ).toBe(0);
 });

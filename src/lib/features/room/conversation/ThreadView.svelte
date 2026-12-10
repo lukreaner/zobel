@@ -32,6 +32,7 @@
   import ThreadSidebarActions from './ThreadSidebarActions.svelte';
   import ThreadLinkPreviewButton from '#lib/zobel/ThreadLinkPreviewButton.svelte';
   import { provideLinkPreviewThread } from '#lib/zobel/room-link-previews.svelte.js';
+  import { threadOverList } from '#lib/zobel/thread-over-list.js';
   import type { TimelineCallbacks } from '../timeline/timeline-row.svelte.js';
   import {
     clampThreadPanelWidth,
@@ -96,6 +97,8 @@
   const swipe = new SwipeBack({
     width: () => panel?.clientWidth ?? 0,
     onDismiss: () => onClose(),
+    // Zobel: a thread from the phone's list leaves with its chat, for the list (thread-over-list.ts).
+    passes: threadOverList,
   });
 
   const core = useCoreClient();

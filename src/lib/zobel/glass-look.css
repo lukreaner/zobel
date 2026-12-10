@@ -128,6 +128,15 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   translate: 0 var(--zobel-header-space, 0);
 }
 
+/* Sable's bar for selected messages stands above the timeline, which here begins under the
+   header: it would stand behind it. It lies over the messages below the header instead. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .chat-column .selection-bar {
+  inset-block-start: var(--zobel-header-space, 0);
+  inset-inline: 0;
+  position: absolute;
+  z-index: 3;
+}
+
 /* ── Menus, sheets and what floats ──────────────────────────────────────────────────────── */
 
 /* Menus, the menu of a held message and sheets from below. A little more of their colour stays,

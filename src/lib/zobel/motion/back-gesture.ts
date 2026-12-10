@@ -3,7 +3,8 @@ import { tick } from 'svelte';
 
 import { afterNextPaint } from '#lib/ui/after-paint.js';
 
-import { leaveChatSliding, slideToList } from '../drawer-motion.js';
+import { leaveChatSliding, slideToList, whenOpen } from '../drawer-motion.js';
+import { threadOverList } from '../thread-over-list.js';
 
 import { motionOn } from './on.js';
 import { hasLeft } from './push-motion.js';
@@ -103,6 +104,8 @@ function swipeable(): HTMLElement | null {
   for (const selector of SWIPED) {
     const element = document.querySelector<HTMLElement>(selector);
     if (!element || element.getClientRects().length === 0) continue;
+    // A thread from the list goes back to it with its chat, which the strip carries.
+    if (selector === '.thread-view:not(.side-panel)' && threadOverList()) continue;
     if (selector === '.drawer-viewport') {
       // Only a chat on top of the list goes back to it this way.
       const track = element.querySelector(':scope > .drawer-track');
@@ -257,6 +260,8 @@ const FLICK = { px: 12, ms: 24 };
 function backLeadsToList(): boolean {
   if (typeof document === 'undefined') return false;
   if (!document.querySelector('.drawer-viewport > .drawer-track:not(.open)')) return false;
+  // A thread opened in the chat is what back closes, and the chat stays.
+  if (document.querySelector('.thread-view:not(.side-panel)') && !threadOverList()) return false;
   const state = page.state as { mobileDrawer?: string; mobileDrawerBack?: boolean };
   return state.mobileDrawerBack === true && state.mobileDrawer !== 'open';
 }
@@ -359,7 +364,9 @@ export function endBackGesture(back: () => void): boolean {
     }
     // Where nothing slides, the frame that ends the gesture is drawn first.
     if (!slid) afterNextPaint(back);
-    void settled(LIST_SHOWN_MS).then(() => {
+    // From a thread over the list, the app goes back twice: the thread, then the chat.
+    const shown = track ? whenOpen(track, LIST_SHOWN_MS) : settled(LIST_SHOWN_MS);
+    void shown.then(() => {
       send('touchcancel', current);
     });
     return true;

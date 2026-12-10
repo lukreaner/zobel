@@ -200,7 +200,9 @@ test.describe('on mobile', () => {
     await expect(page).toHaveURL(/\/rooms\/!room%3Aexample\.test$/);
   });
 
-  test('swiping right leaves a sidebar thread and then opens the sidebar', async ({
+  // Zobel: a thread tapped in the list goes back to it in one step, its chat along with it
+  // (src/lib/zobel/thread-over-list.ts). Sable first closes the thread, then the chat.
+  test('swiping right leaves a sidebar thread for the sidebar at once', async ({
     page,
     installRoomCore,
     browserName,
@@ -219,11 +221,14 @@ test.describe('on mobile', () => {
     await expect(panel).toBeVisible();
 
     await swipe(page, 40, 320);
-    await expect(panel).toBeHidden();
-    await expect(drawer).toHaveAttribute('aria-pressed', 'false');
+    await expect(drawer).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/\/space\/!alpha%3Aexample\.test\/!room%3Aexample\.test$/);
+    await expect(panel).toBeHidden();
 
-    await swipe(page, 40, 320);
+    // The back key, too, goes from the thread to the list at once.
+    await sidebarThread.click();
+    await expect(panel).toBeVisible();
+    await page.goBack();
     await expect(drawer).toHaveAttribute('aria-pressed', 'true');
     await expect(panel).toBeHidden();
   });

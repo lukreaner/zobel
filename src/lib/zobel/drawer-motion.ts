@@ -406,7 +406,7 @@ function resumeAfterTap(track: HTMLElement): void {
 }
 
 /** Resolves once Sable shows the list (`.open`), or after `waitMs` at the latest. */
-function whenOpen(track: HTMLElement, waitMs: number): Promise<void> {
+export function whenOpen(track: HTMLElement, waitMs: number): Promise<void> {
   return new Promise((resolve) => {
     if (track.classList.contains('open')) {
       resolve();

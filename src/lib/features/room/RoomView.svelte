@@ -43,7 +43,12 @@
     jumpRoomPath,
     roomSectionPath,
   } from '#lib/rooms/permalink.js';
-  import { backToRoomList, searchInRoom, trackRoomEntry } from './room-navigation.js';
+  import {
+    backToRoomList,
+    searchInRoom,
+    setMobileDrawerOpen,
+    trackRoomEntry,
+  } from './room-navigation.js';
   import { isPublicRoom } from '#lib/rooms/public-room.js';
   import { findRoomByPathId, useRoomList } from '#lib/rooms/room-list.svelte.js';
   import { useJoinRequests } from '#lib/rooms/join-requests.svelte.js';
@@ -109,6 +114,7 @@
   import RoomDetailsPanel from './RoomDetailsPanel.svelte';
   import { soleFace } from '#lib/zobel/chat-faces.js';
   import { bridgeBotReader } from '#lib/zobel/bridge-bots.svelte.js';
+  import { threadOverList } from '#lib/zobel/thread-over-list.js';
 
   interface Props {
     roomId: string;
@@ -263,7 +269,15 @@
     };
   }
 
-  holdOverlayBack(() => panels.threadRootId !== null, closeThread);
+  // Zobel: back from a thread tapped in the phone's list goes on to the list; the thread closes
+  // once the list is shown (thread-over-list.ts).
+  holdOverlayBack(
+    () => panels.threadRootId !== null,
+    () => {
+      if (threadOverList()) setMobileDrawerOpen(true);
+      else closeThread();
+    }
+  );
 
   $effect(() => {
     void resolvedRoomId;

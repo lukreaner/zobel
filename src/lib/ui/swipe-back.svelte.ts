@@ -15,6 +15,8 @@ interface SwipeBackOptions {
   onDismiss: () => void;
   ignore?: string;
   slideOut?: boolean;
+  /** Zobel: while true the page lets a swipe pass to what lies under it. */
+  passes?: () => boolean;
 }
 
 /** Pages leave toward the inline end, and `offset` is the drag distance that way. */
@@ -49,9 +51,11 @@ export class SwipeBack {
     this.settling = false;
     const target = event.target instanceof Element ? event.target : null;
     if (event.currentTarget instanceof Element) this.#page = event.currentTarget;
-    const { ignore } = this.#options;
+    const { ignore, passes } = this.#options;
     this.#gesture =
-      ignore !== undefined && target?.closest(ignore) ? undefined : startSwipeGesture(event, 0);
+      (ignore !== undefined && target?.closest(ignore)) || passes?.()
+        ? undefined
+        : startSwipeGesture(event, 0);
   };
 
   move = (event: TouchEvent): void => {
