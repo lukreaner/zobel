@@ -220,22 +220,35 @@ test('the setting is marked as experimental', async ({ page, freshLogin }) => {
   }
 });
 
-/** Places the strip passes through from now on, as fractions of a page. */
+/**
+ * Where the chat is drawn, frame by frame from now on, as fractions of a page from the left: the
+ * glide moves the drawing, not the scroll, which goes to its goal at once.
+ */
 async function watchPlaces(page: Page): Promise<() => Promise<{ places: number[]; ms: number }>> {
   await page.evaluate(() => {
-    const viewport = document.querySelector<HTMLElement>('.drawer-viewport');
+    const chat = document.querySelector('.drawer-track > .content-panel');
     const record = window as unknown as {
       zobelPlaces: number[];
       zobelStart: number;
       zobelEnd: number;
+      zobelWatching: boolean;
     };
     record.zobelPlaces = [];
     record.zobelStart = performance.now();
     record.zobelEnd = record.zobelStart;
-    viewport?.addEventListener('scroll', () => {
-      record.zobelPlaces.push(Math.round((viewport.scrollLeft / viewport.clientWidth) * 100) / 100);
-      record.zobelEnd = performance.now();
-    });
+    record.zobelWatching = true;
+    let last = NaN;
+    const frame = (): void => {
+      if (!record.zobelWatching || !chat) return;
+      const place = Math.round((chat.getBoundingClientRect().left / window.innerWidth) * 100) / 100;
+      if (place !== last) {
+        record.zobelPlaces.push(place);
+        record.zobelEnd = performance.now();
+        last = place;
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   });
   return () =>
     page.evaluate(() => {
@@ -243,6 +256,7 @@ async function watchPlaces(page: Page): Promise<() => Promise<{ places: number[]
         zobelPlaces: number[];
         zobelStart: number;
         zobelEnd: number;
+        zobelWatching: boolean;
       };
       return { places: record.zobelPlaces, ms: record.zobelEnd - record.zobelStart };
     });
@@ -257,13 +271,25 @@ test('a chat glides in on the spring, and the back gesture glides out quickly', 
   await page.goBack();
   await expect.poll(() => shown(page)).toBe(0);
 
-  // Opening a chat glides there: the strip passes through places between list and chat. Sable's
-  // focus on the chat once made the browser jump there in one step.
+  // Opening a chat glides there: the chat is drawn at places between the list's edge and its own.
+  // Sable's focus on the chat once made the browser jump there in one step.
   let places = await watchPlaces(page);
   await row(page, roomId).tap();
   await expect.poll(() => shown(page)).toBe(1);
+  // The glide is played in time; the list's place behind follows the scroll all along.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.getAnimations().filter((animation) => animation.timeline === document.timeline)
+            .length
+      )
+    )
+    .toBe(0);
   const opened = await places();
   expect(opened.places.filter((place) => place > 0.1 && place < 0.9).length).toBeGreaterThan(4);
+  // No script moves it on the way: the compositor plays the spring.
+  expect(opened.places.at(-1)).toBe(0);
 
   // The back gesture, let go of, goes on to the list at twice the spring's pace.
   await page.evaluate(() => {
@@ -284,6 +310,7 @@ test('a chat glides in on the spring, and the back gesture glides out quickly', 
     });
   });
   await expect.poll(() => shown(page)).toBe(0);
+  await expect.poll(async () => (await places()).places.at(-1)).toBe(1);
   const left = await places();
   expect(left.ms).toBeLessThan(350);
   await expect(drawer(page)).toHaveAttribute('aria-pressed', 'true');

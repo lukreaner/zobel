@@ -4,7 +4,7 @@ import type { Attachment } from 'svelte/attachments';
 import { inlineSign } from '#lib/language.svelte.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 
-import { restTime, SPRINGS, springAt } from './spring.js';
+import { SPRINGS, springPlan } from './spring.js';
 
 import './scroll-drawer.css';
 
@@ -57,8 +57,8 @@ class ScrollDrawer {
   /** The system's back gesture moves the scroll itself, and snapping would fight it. */
   #following = false;
   #restTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The glide under way, which a finger stops. */
-  #glide: number | undefined;
+  /** The glide under way, as the compositor's animations of the strip, the list and its shade. */
+  #glide: Animation[] | undefined;
   readonly #stop: (() => void)[] = [];
 
   constructor(viewport: HTMLElement, options: ScrollDrawerOptions) {
@@ -75,8 +75,8 @@ class ScrollDrawer {
     };
     listen('touchstart', () => {
       this.#touching = true;
-      // A finger on a gliding page holds it where it is, and the scroll carries on from there.
-      this.#stopGlide();
+      // The scroll is where the glide was going already; the finger carries on from there.
+      this.#finishGlide();
     });
     const lift = (event: TouchEvent): void => {
       if (event.touches.length === 0) this.#touching = false;
@@ -98,7 +98,7 @@ class ScrollDrawer {
   }
 
   stop(): void {
-    this.#stopGlide();
+    this.#finishGlide();
     clearTimeout(this.#restTimer);
     for (const off of this.#stop) off();
     this.#viewport.style.removeProperty('scroll-snap-type');
@@ -129,45 +129,73 @@ class ScrollDrawer {
   }
 
   /**
-   * Glides the scroll to `left` on Zobel's spring: from the speed it is given (pixels a
-   * millisecond, toward `left`), and `pace` times as fast as the spring itself. The browser's own
-   * smooth scroll set off slowly and took half a second, which felt sluggish next to the finger.
-   * Snapping is off on the way, as it would pull every place set here to a page.
+   * Glides to `left` on Zobel's spring: from the speed it is given (pixels a millisecond, toward
+   * `left`), and `pace` times as fast as the spring itself.
+   *
+   * Without a script on the way: the scroll goes to `left` at once, and the strip is drawn back
+   * where it was and slides there in the browser's compositor, as a finger's scroll does. The
+   * list's place behind the chat and its shade, which follow the scroll in the stylesheet, slide
+   * along with the same curve. The browser's own smooth scroll set off slowly and took half a
+   * second; a script that set the scroll frame by frame stood still whenever the app was busy.
    */
   #glideTo(left: number, velocity = 0, pace = 1): void {
-    this.#stopGlide();
+    this.#finishGlide();
     const viewport = this.#viewport;
     const from = viewport.scrollLeft;
     const distance = left - from;
-    if (Math.abs(distance) < NEAR) {
-      viewport.scrollLeft = left;
+    const track = viewport.querySelector<HTMLElement>(':scope > .drawer-track');
+    const list = track?.querySelector<HTMLElement>(':scope > .navigation-panel');
+    const still = document.documentElement.dataset.reducedMotion === 'on';
+    viewport.scrollLeft = left;
+    if (Math.abs(distance) < NEAR || !track || !list || still) {
       this.#atRest();
       return;
     }
+    // Chrome snaps to where an element is drawn, and the strip that carries a snap point is drawn
+    // moving: snapping waits until the glide is over, at a page.
     viewport.style.scrollSnapType = 'none';
-    const spring = SPRINGS.surface;
-    const startVelocity = (velocity * 1000) / Math.abs(distance);
-    const seconds = restTime(spring, startVelocity, 0.002);
-    const started = performance.now();
-    const step = (now: number): void => {
-      const elapsed = ((now - started) / 1000) * pace;
-      if (elapsed >= seconds) {
-        this.#glide = undefined;
-        viewport.scrollLeft = left;
-        this.#atRest();
-        return;
-      }
-      viewport.scrollLeft = from + distance * springAt(spring, elapsed, startVelocity).value;
-      this.#glide = requestAnimationFrame(step);
+    const plan = springPlan(SPRINGS.surface, Math.abs(distance), velocity);
+    const timing: KeyframeAnimationOptions = {
+      duration: Math.max(plan.durationMs / pace, 1),
+      easing: plan.easing,
     };
-    this.#glide = requestAnimationFrame(step);
+    const width = Math.max(viewport.clientWidth, 1);
+    const root = getComputedStyle(document.documentElement);
+    const shift = Number.parseFloat(root.getPropertyValue('--zobel-behind-shift')) / 100 || 0.3;
+    const dim = Number.parseFloat(root.getPropertyValue('--zobel-behind-dim')) || 0.2;
+    // Where the list stands behind the chat, and how dark, at a place of the scroll.
+    const behind = (place: number): string =>
+      `${String(Math.abs(place) * (1 - shift) * inlineSign())}px 0px`;
+    const shade = (place: number): number => (Math.abs(place) / width) * dim;
+    const animations = [
+      track.animate(
+        [{ transform: `translateX(${String(distance)}px)` }, { transform: 'translateX(0px)' }],
+        timing
+      ),
+      list.animate([{ translate: behind(from) }, { translate: behind(left) }], timing),
+      list.animate([{ opacity: shade(from) }, { opacity: shade(left) }], {
+        ...timing,
+        pseudoElement: '::after',
+      }),
+    ];
+    this.#glide = animations;
+    void animations[0].finished.then(
+      () => {
+        if (this.#glide !== animations) return;
+        this.#glide = undefined;
+        this.#atRest();
+      },
+      () => undefined
+    );
   }
 
-  #stopGlide(): void {
-    if (this.#glide === undefined) return;
-    cancelAnimationFrame(this.#glide);
+  /** A finger lands on the gliding strip: it is where it was going at once. */
+  #finishGlide(): void {
+    const glide = this.#glide;
+    if (glide === undefined) return;
     this.#glide = undefined;
-    this.#viewport.style.removeProperty('scroll-snap-type');
+    for (const animation of glide) animation.cancel();
+    if (!this.#following) this.#viewport.style.removeProperty('scroll-snap-type');
   }
 
   /** The scroll came to rest: the app follows to where it is. */
