@@ -1,5 +1,20 @@
 # Zobel Changelog
 
+## 0.34.0 (2026-12-10)
+
+### Features
+
+* "Measure motion" can record all the time in the background (the last five minutes, measured only while something happens), and a recording can be saved as a file on the phone.
+* Native animations now also carry sheets from below, the picture viewer, the preview of files to send, the tabs of a chat's details and of its media, banners swiped away and the steps of sign-in and setup: the browser follows the finger itself, and what moves without a finger glides in the compositor.
+* Native animations now also carry a page of the settings over their list: the browser follows the swipe back, and the back arrow and back gesture glide in the compositor.
+* Native animations now also carry a thread over its chat: the browser follows the swipe back to the chat, and opening, the back arrow and the back gesture glide in the compositor on Zobel's spring.
+
+### Fixes
+
+* Native animations: turning or folding the phone in a chat no longer goes back to the chat list.
+
+Based on Sable 26.12.3.
+
 ## 0.33.1 (2026-12-10)
 
 ### Fixes
