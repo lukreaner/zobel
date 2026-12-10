@@ -8,10 +8,12 @@ import { threadOverList } from '../thread-over-list.js';
 
 import { motionOn } from './on.js';
 import { scrollDrawer } from './scroll-drawer.svelte.js';
+import { scrollPages } from './scroll-pages.svelte.js';
 import { hasLeft } from './push-motion.js';
 import { springPlan, SPRINGS } from './spring.js';
 
 type ScrollFollower = NonNullable<ReturnType<typeof scrollDrawer>>;
+type PagesFollower = NonNullable<ReturnType<typeof scrollPages>>;
 
 /**
  * What is on top follows the finger of Android's back gesture (the other half is
@@ -36,6 +38,8 @@ interface Gesture {
   target: HTMLElement;
   /** The strip is a scroll, which the gesture moves itself (`scroll-drawer.svelte.ts`). */
   scrolled?: ScrollFollower;
+  /** A page over another as a scroll, as a thread over its chat (`scroll-pages.svelte.ts`). */
+  pages?: PagesFollower;
   /** Where the made-up finger went down, and the system's first place. */
   startX: number;
   startY: number;
@@ -200,6 +204,22 @@ export function followBackGesture(): () => void {
       seen.last = 'followed';
       seen.followed += 1;
       cutOffFinger();
+      const pages = target.matches('.thread-view') ? scrollPages() : null;
+      if (pages?.covers) {
+        pages.beginFollow();
+        gesture = {
+          target,
+          pages,
+          startX: x,
+          startY: y,
+          firstX: x,
+          x,
+          sign: 1,
+          velocity: 0,
+          movedAt: performance.now(),
+        };
+        return;
+      }
       const scrolled = target.matches('.drawer-viewport') ? scrollDrawer() : null;
       if (scrolled) {
         scrolled.beginFollow();
@@ -243,6 +263,7 @@ export function followBackGesture(): () => void {
       }
       gesture.x = next;
       if (gesture.scrolled) gesture.scrolled.follow(Math.abs(x - gesture.firstX));
+      else if (gesture.pages) gesture.pages.follow(Math.abs(x - gesture.firstX));
       else send('touchmove', gesture);
     },
     cancel: () => {
@@ -251,6 +272,7 @@ export function followBackGesture(): () => void {
       const current = gesture;
       gesture = undefined;
       if (current.scrolled) current.scrolled.cancelFollow();
+      else if (current.pages) current.pages.cancelFollow();
       else send('touchcancel', current);
     },
     end: endBackGesture,
@@ -293,6 +315,12 @@ function leaveUnannounced(back: () => void): boolean {
   // An open menu, dialog or picture is what back closes (overlay-back.svelte.ts), at once and
   // nothing below it: the chat slid away under a pressed message's menu, which stayed on the list.
   if (document.querySelector(ON_TOP)) return false;
+  // A page over another as a scroll glides back first.
+  const pages = scrollPages();
+  if (pages?.covers) {
+    pages.back(back);
+    return true;
+  }
   // A "back" without a gesture from a chat over the list: the list slides in first.
   if (backLeadsToList() && leaveChatSliding(back)) return true;
   if (!motionOn() || typeof Touch !== 'function' || typeof TouchEvent !== 'function') return false;
@@ -368,6 +396,12 @@ export function endBackGesture(back: () => void): boolean {
   told('end');
   if (!current) return leaveUnannounced(back);
   // The strip as a scroll goes on to the list, and the app goes back once it is there.
+  // A page over another as a scroll glides back, and the app goes back once it is there.
+  if (current.pages) {
+    current.pages.back(back, Math.max(current.velocity, 0), BACK_PACE);
+    told('slide');
+    return true;
+  }
   if (current.scrolled) {
     current.scrolled.toList(back, Math.max(current.velocity, 0), BACK_PACE);
     told('slide');

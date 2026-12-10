@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 
 import type { MatrixAdmin } from './fixtures/matrix';
 import { expect, test, SIGNED_OUT } from './fixtures/test';
+import type { FakeCoreDriver } from './pages/FakeCoreDriver';
+import { timelineItem } from './fixtures/timeline-items';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
@@ -333,4 +335,105 @@ test('turning the phone keeps the chat open', async ({ page, freshLogin }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await expect.poll(() => shown(page)).toBe(1);
   await expect(drawer(page)).toHaveAttribute('aria-pressed', 'false');
+});
+
+test.describe('a thread over its chat', () => {
+  async function openThread(
+    page: Page,
+    app: { openRooms: () => Promise<void> },
+    core: FakeCoreDriver
+  ) {
+    await page.addInitScript(() => {
+      const stored = JSON.parse(localStorage.getItem('sable-preferences') ?? '{}') as object;
+      localStorage.setItem('sable-preferences', JSON.stringify({ ...stored, scrollSwipe: true }));
+    });
+    await app.openRooms();
+    await page.locator('a.room-row[href="/rooms/!room%3Aexample.test"]').click();
+    await expect(page.locator('.timeline-viewport:not(.initial)')).toBeVisible();
+    const subscription = await core.subscription();
+    await core.emitTimelineDiff(subscription, [
+      {
+        op: 'reset',
+        values: [
+          {
+            ...timelineItem('thread-root', 'Root message'),
+            thread_summary: {
+              num_replies: 3,
+              latest_body: 'a reply',
+              latest_sender: '@bob:example.test',
+              latest_emotes: [],
+            },
+          },
+        ],
+      },
+    ]);
+    await page.locator('.thread-summary').first().click();
+    const panel = page.getByRole('region', { name: 'Thread', exact: true });
+    await expect(panel).toBeVisible();
+    return panel;
+  }
+
+  function threadShown(page: Page): Promise<number> {
+    return page.evaluate(() => {
+      const room = document.querySelector<HTMLElement>('.room-view[data-zobel-pages]');
+      return room ? Math.round((room.scrollLeft / room.clientWidth) * 100) / 100 : NaN;
+    });
+  }
+
+  test('is a page of a scroll: a swipe goes back to the chat, and the thread closes', async ({
+    page,
+    app,
+    core,
+    installRoomCore,
+  }) => {
+    await installRoomCore('ready');
+    const panel = await openThread(page, app, core);
+    await expect.poll(() => threadShown(page)).toBe(1);
+
+    await drag(page, [60, 500], [380, 505]);
+    await expect(panel).toBeHidden();
+    await expect(drawer(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page).toHaveURL(/\/rooms\/!room%3Aexample\.test$/);
+  });
+
+  test('the back arrow and the back gesture glide back to the chat first', async ({
+    page,
+    app,
+    core,
+    installRoomCore,
+  }) => {
+    await installRoomCore('ready');
+    let panel = await openThread(page, app, core);
+    await expect.poll(() => threadShown(page)).toBe(1);
+    await panel.getByRole('button', { name: 'Back to conversation' }).click();
+    await expect(panel).toBeHidden();
+    await expect(drawer(page)).toHaveAttribute('aria-pressed', 'false');
+
+    await page.locator('.thread-summary').first().click();
+    panel = page.getByRole('region', { name: 'Thread', exact: true });
+    await expect(panel).toBeVisible();
+    await expect.poll(() => threadShown(page)).toBe(1);
+    await page.evaluate(() => {
+      const gesture = (
+        window as unknown as {
+          __zobelBack: { start: (...at: number[]) => void; move: (...at: number[]) => void };
+        }
+      ).__zobelBack;
+      gesture.start(0, 4, 400, 0);
+      for (let x = 20; x <= 164; x += 16) gesture.move(0, x, 400, 0.3);
+    });
+    const followed = await threadShown(page);
+    expect(followed).toBeGreaterThan(0.5);
+    expect(followed).toBeLessThan(0.75);
+    await page.evaluate(() => {
+      const gesture = (window as unknown as { __zobelBack: { end: (back: () => void) => boolean } })
+        .__zobelBack;
+      gesture.end(() => {
+        history.back();
+      });
+    });
+    await expect(panel).toBeHidden();
+    await expect(drawer(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page).toHaveURL(/\/rooms\/!room%3Aexample\.test$/);
+  });
 });

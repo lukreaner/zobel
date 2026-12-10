@@ -91,8 +91,11 @@ class ScrollDrawer {
     // Turned or folded, the page is as wide as the screen anew, and the scroll still at the old
     // width: the browser snapped it to the nearest page, the list as often as not, and that was
     // taken for a swipe back to the list. It goes where the app is, at once.
+    // A ResizeObserver reports once as it starts, for a size that did not change.
+    let measured = false;
     const watch = new ResizeObserver(() => {
-      this.#resized();
+      if (measured) this.#resized();
+      measured = true;
     });
     watch.observe(viewport);
     // The window hears of it first, before the browser has snapped the scroll anew.
