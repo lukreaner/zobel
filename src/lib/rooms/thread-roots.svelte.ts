@@ -3,11 +3,17 @@ import { SvelteMap } from 'svelte/reactivity';
 import type { CoreClient } from '#lib/core/client.svelte.js';
 import type { TimelineItemView } from '#src/generated/protocol';
 import { loadThreadReplies, threadReplyRevision } from './thread-replies.js';
+import { noteThreadRead, threadReadUntil } from '#lib/zobel/thread-reads.svelte.js';
 
 export const THREAD_ACTIVITY_WINDOW = 7 * 24 * 60 * 60 * 1000;
 const HEADER_REFRESH_INTERVAL = 5000;
 const MAX_COUNTED_THREADS = 12;
 const COUNT_CONCURRENCY = 4;
+
+function zobelRead(roomId: string | null, rootId: string): LocalRead | undefined {
+  const timestamp = threadReadUntil(roomId, rootId);
+  return timestamp > 0 ? { eventId: '', timestamp } : undefined;
+}
 
 export function threadActivity(root: TimelineItemView, latest?: TimelineItemView): number {
   return root.thread_summary?.latest_timestamp ?? latest?.timestamp ?? root.timestamp;
@@ -106,7 +112,8 @@ export class ThreadRoots {
         root,
         latest,
         receipt,
-        this.locallyRead.get(rootId),
+        // Zobel: read threads kept by Zobel too, for servers that keep one receipt (thread-reads).
+        this.locallyRead.get(rootId) ?? zobelRead(this.roomId, rootId),
         counted,
         context
       );
@@ -203,6 +210,7 @@ export class ThreadRoots {
     if (!previous || timestamp >= previous.timestamp) {
       this.locallyRead.set(rootId, { eventId, timestamp });
     }
+    if (this.roomId !== null) noteThreadRead(this.roomId, rootId, timestamp);
   }
 
   markRootRead(rootId: string): void {

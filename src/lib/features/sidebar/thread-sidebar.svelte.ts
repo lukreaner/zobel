@@ -15,6 +15,7 @@ import {
   THREAD_ACTIVITY_WINDOW,
   type ThreadUnread,
 } from '#lib/rooms/thread-roots.svelte.js';
+import { threadReadSince } from '#lib/zobel/thread-reads.svelte.js';
 
 const SIDEBAR_EVENT = 'moe.sable.next.thread_sidebar';
 const MAX_REQUESTS = 3;
@@ -288,7 +289,9 @@ export class ThreadSidebar {
     return (
       mention !== undefined &&
       mention.unread &&
-      mention.timestamp > (this.publishedAt.get(roomId) ?? 0)
+      mention.timestamp > (this.publishedAt.get(roomId) ?? 0) &&
+      // Zobel: a thread read here stays read on a server that keeps one receipt (thread-reads).
+      !threadReadSince(roomId, rootId, mention.timestamp)
     );
   }
 

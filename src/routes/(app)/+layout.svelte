@@ -111,6 +111,7 @@
     workspaceDocument,
   } from '#lib/settings/sync-documents.js';
   import { manualReadReceiptsDocument } from '#lib/zobel/manual-read-receipts.svelte.js';
+  import { threadReadsDocument } from '#lib/zobel/thread-reads.svelte.js';
   import { roomLinkPreviewsDocument } from '#lib/zobel/room-link-previews.svelte.js';
   import { chatInboxDocument } from '#lib/zobel/chat-inbox.svelte.js';
   import { trackChatLook } from '#lib/zobel/chat-look.svelte.js';
@@ -447,6 +448,7 @@
     workspaceDocument(spaceSidebar, stickerHistory),
     draftsDocumentFor(core.session?.account_id ?? ''),
     manualReadReceiptsDocument,
+    threadReadsDocument,
     roomLinkPreviewsDocument,
     chatInboxDocument,
   ]);
