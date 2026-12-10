@@ -1,5 +1,20 @@
 # Zobel Changelog
 
+## 0.32.0 (2026-12-10)
+
+### Features
+
+* Frosted glass becomes liquid glass, after Apple's: clear glass with a fine edge of light for the bars, the tab bar (now a capsule floating over the end of the page, with the chat list running on under it), the message field, menus, sheets, dialogs, tooltips and toasts; the messages fade into the header of a chat. What you read stays calm. "Everywhere" also turns choices, switches, buttons and fields to glass and sets the settings in groups, as on iOS.
+* Experimental setting under Appearance: "Native animations", so far for the swipe between the chat list and a chat. The chat then follows your finger as a scroll does, without waiting for the app, even while it is busy loading, and snaps into place at the list or the chat. Off by default.
+
+### Fixes
+
+* With frosted glass, the bar for selected messages shows below the chat's header instead of hiding behind it.
+* A thread tapped in the chat list goes back to the list in one step, by the back gesture, the back key or a swipe, instead of stopping at its chat first.
+* Threads you have read no longer come back with an unread dot in the chat list after the app starts again, on homeservers that keep only one read receipt per chat (such as Continuwuity).
+
+Based on Sable 26.12.3.
+
 ## 0.31.1 (2026-12-07)
 
 ### Fixes
