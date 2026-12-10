@@ -1,5 +1,6 @@
 /*
- * Frosted glass (Appearance → Look → Frosted glass). Sable frosts the message field, the hover
+ * Liquid glass (Appearance → Look → Liquid glass), its frosting; the material and the glass for
+ * the rest of the app are in `liquid-glass.css`. Sable frosts the message field, the hover
  * of a message and the bars over the timeline only in a chat with a background picture
  * (`ChatBackground.svelte`), through its variables `--composer-container`, `--composer-backdrop`
  * and the like. Here the same holds in every chat, with the messages scrolling on under the
@@ -62,27 +63,8 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .composer {
 }
 
 /* Something for the glass to frost in a chat without a picture: soft light in the theme's own
-   colours, as Telegram puts behind its chats. */
-html[data-zobel-glass='all'] .chat-column:not(:has(> .chat-background)) {
-  background: var(
-    --zobel-glass-backdrop,
-    radial-gradient(
-      60% 45% at 12% 18%,
-      color-mix(in srgb, var(--primary-container) 75%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      55% 50% at 88% 62%,
-      color-mix(in srgb, var(--sec-container) 65%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      50% 40% at 30% 95%,
-      color-mix(in srgb, var(--primary-main) 16%, transparent),
-      transparent
-    )
-  );
-}
+   colours, as Telegram puts behind its chats. "Everywhere" lays it behind every page
+   (`liquid-glass.css`), the chat's among them. */
 
 /* The header of a chat on a phone is glass, with the messages scrolling on beneath it. On the
    desktop Sable's header spans the side panels as well and keeps its place, as it does above a
@@ -152,22 +134,8 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   border-color: var(--zobel-glass-edge);
 }
 
-/* The list menu floating over the end of the list, and the buttons that float over the timeline. */
-html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
-  :is(
-    .zobel-section-switcher.floating,
-    .zobel-floating-search,
-    .unread-float .unread-bar,
-    .timeline-jumps .icon-button
-  ) {
-  backdrop-filter: var(--zobel-glass-filter);
-  background-color: color-mix(
-    in srgb,
-    var(--surface-container) calc(var(--zobel-glass-menu-tint) * 1%),
-    transparent
-  );
-  border-color: var(--zobel-glass-edge);
-}
+/* The list menu floating over the end of the list and the buttons that float over the timeline
+   are glass as well, with what else floats (`liquid-glass.css`). */
 
 /* ── Bubbles ────────────────────────────────────────────────────────────────────────────── */
 

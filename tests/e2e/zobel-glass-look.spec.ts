@@ -8,7 +8,7 @@ import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
- * Frosted glass (Appearance → Look → Frosted glass), on a phone in the messenger look: the
+ * Liquid glass (Appearance → Look → Liquid glass), on a phone in the messenger look: the
  * message field and the header turn to glass with the messages scrolling on beneath them, and
  * "Everywhere" makes the bubbles translucent too. With `ZOBEL_SHOTS=<directory>` it saves screenshots.
  */
@@ -29,7 +29,7 @@ async function shot(page: Page, name: string): Promise<void> {
 async function chooseGlass(page: Page, option: string, theme = 'Dark'): Promise<void> {
   await page.goto('/settings/appearance');
   const radio = page
-    .getByRole('radiogroup', { name: 'Frosted glass' })
+    .getByRole('radiogroup', { name: 'Liquid glass' })
     .getByRole('radio', { name: option });
   await radio.click({ timeout: COLD_BOOT_TIMEOUT });
   await expect(radio).toBeChecked();
@@ -54,7 +54,7 @@ const LINES = [
   'Bis später!',
 ];
 
-test('frosted glass lets the messages show through the bars and bubbles', async ({
+test('liquid glass lets the messages show through the bars and bubbles', async ({
   page,
   homeserver,
   freshLogin,
@@ -148,6 +148,43 @@ test('frosted glass lets the messages show through the bars and bubbles', async 
     feed.scrollBy(0, -260);
   });
   await shot(page, 'glass-all-dark-scrolled');
+
+  // Every page lies on the soft light, and what sits on it is tinted glass: here the settings,
+  // which stand in groups of glass, as on iOS.
+  await page.goto('/settings/appearance');
+  const group = page.locator('.settings-content .settings-rows').first();
+  await expect(group).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(page.locator('.dialog-content-settings')).toHaveCSS(
+    'background-image',
+    /radial-gradient/
+  );
+  await expect(group).toHaveCSS('background-color', /rgba?\(.*, 0\.\d+\)|color\(.* \/ 0\.\d+\)/);
+  await expect(group).toHaveCSS('backdrop-filter', 'none');
+  await expect(group).not.toHaveCSS('border-radius', '0px');
+
+  // The chat list runs on under the tab bar, which is frosted; its last row stays clear of it.
+  await page.goto('/home');
+  const tabBar = page.locator('.mobile-navigation .mobile-tools');
+  await expect(tabBar).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(tabBar).toHaveCSS('backdrop-filter', /blur/);
+  const list = page.locator('.mobile-navigation .room-nav-content');
+  await list.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  const reach = await page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+    const rows = [...document.querySelectorAll('.mobile-navigation .room-row')];
+    return {
+      listEnd: box('.mobile-navigation .room-nav-content')?.bottom ?? 0,
+      bar: box('.mobile-navigation .mobile-tools')?.top ?? 0,
+      floating: box('.mobile-navigation .zobel-floating-bar')?.top ?? Infinity,
+      lastRow: Math.max(...rows.map((row) => row.getBoundingClientRect().bottom)),
+      height: window.innerHeight,
+    };
+  });
+  expect(reach.listEnd).toBeGreaterThan(reach.bar);
+  expect(reach.lastRow).toBeLessThanOrEqual(Math.min(reach.bar, reach.floating));
+  await shot(page, 'glass-all-list');
 
   await chooseGlass(page, 'Everywhere', 'Light');
   await page.goto(`/direct/${encodeURIComponent(roomId)}`);

@@ -336,7 +336,7 @@
           "default": "top"
         },
         "glassLook": {
-          "title": "Frosted glass",
+          "title": "Liquid glass",
           "enum": [
             "off",
             "bars",
@@ -2220,7 +2220,7 @@
           "default": "top"
         },
         "glassLook": {
-          "title": "Frosted glass",
+          "title": "Liquid glass",
           "enum": [
             "off",
             "bars",
