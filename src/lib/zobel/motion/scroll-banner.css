@@ -1,0 +1,68 @@
+/*
+ * A banner swiped away as a scroll across (`scroll-banner.ts`): an empty page on either side of
+ * the banner, as wide as the screen, so that it leaves the screen under the finger rather than
+ * the edge of the stack.
+ */
+
+.zobel-banner-across:not(.native) {
+  display: contents;
+}
+
+.zobel-banner-across:not(.native) > .zobel-banner-gap {
+  display: none;
+}
+
+.banners:not(.expanded) > .zobel-banner-across:not(.native) > .banner {
+  grid-area: 1 / 1;
+}
+
+.zobel-banner-across.native {
+  --zobel-banner-edge: var(--space-300);
+
+  direction: ltr;
+  display: flex;
+  margin-inline: calc(-1 * var(--zobel-banner-edge));
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+
+  /* Room for the banner's shadow, which the scroll would cut off. */
+  padding-block: var(--space-300);
+  margin-block: calc(-1 * var(--space-300));
+  pointer-events: none;
+
+  /* The banner's place is read in the scroll (`offsetLeft`). */
+  position: relative;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.zobel-banner-across.native::-webkit-scrollbar {
+  display: none;
+}
+
+.zobel-banner-across.native > .zobel-banner-gap {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+}
+
+.zobel-banner-across.native > .banner {
+  direction: initial;
+  flex: 0 0 calc(100% - 2 * var(--zobel-banner-edge));
+  margin-inline: var(--zobel-banner-edge);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  touch-action: pan-x;
+}
+
+.banners.expanded > .zobel-banner-across.native > .banner {
+  touch-action: pan-x pan-y;
+}
+
+/* A banner behind the one in front is no scroll: it peeks out below, unclipped. */
+.zobel-banner-across.native.still {
+  overflow: visible;
+}
+
+.zobel-banner-across.native.still > .zobel-banner-gap {
+  display: none;
+}
