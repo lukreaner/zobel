@@ -25,6 +25,7 @@
   import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
   import AlertList, { alertListState } from './AlertList.svelte';
   import { heldOffset } from '#lib/zobel/drawer-motion.js';
+  import { scrollSwipe, scrollSwipeActive } from '#lib/zobel/motion/scroll-drawer.svelte.js';
 
   interface Props {
     children: Snippet;
@@ -76,6 +77,8 @@
           (page.state.mobileDrawer === undefined ? defaultOpen : page.state.mobileDrawer === 'open')
   );
   let panelsOpen = $derived(inertOpen ?? open);
+  // Zobel: the browser carries the swipe as a scroll (motion/scroll-drawer.svelte.ts).
+  let scrolled = $derived(scrollSwipeActive(appLayout.current));
 
   function settleInert() {
     clearTimeout(inertTimer);
@@ -157,7 +160,7 @@
 
   function handleTouchStart(event: TouchEvent) {
     cancelSettling();
-    if (appLayout.current) return;
+    if (appLayout.current || scrolled) return;
     const target = event.currentTarget;
     if (!(target instanceof HTMLDivElement)) return;
 
@@ -233,7 +236,15 @@
   role="group"
   aria-label={i18n.t('nav.primary')}
   ontouchstart={handleTouchStart}
-  {@attach (node) => on(node, 'touchmove', handleTouchMove, { passive: false })}
+  {@attach (node) =>
+    scrolled ? undefined : on(node, 'touchmove', handleTouchMove, { passive: false })}
+  {@attach scrolled &&
+    scrollSwipe({
+      open: () => open,
+      instant: () => routeChanging,
+      pinned: () => pinnedClosed || pinnedOpen,
+      setOpen,
+    })}
   ontouchend={() => {
     finishGesture(false);
   }}

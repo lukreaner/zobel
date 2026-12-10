@@ -297,6 +297,7 @@ const SETTINGS = {
   fileCaptionBubble: toggle(true, { account: true, device: true }),
   zobelMotion: toggle(true, { account: true, device: true }),
   keyboardMotion: toggle(true, { account: true, device: true }),
+  scrollSwipe: toggle(false, { device: true }),
   messagePhysics: choice(['off', 'light', 'medium', 'strong'], 'medium', {
     account: true,
     device: true,

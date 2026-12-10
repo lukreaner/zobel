@@ -7,8 +7,11 @@ import { leaveChatSliding, slideToList, whenOpen } from '../drawer-motion.js';
 import { threadOverList } from '../thread-over-list.js';
 
 import { motionOn } from './on.js';
+import { scrollDrawer } from './scroll-drawer.svelte.js';
 import { hasLeft } from './push-motion.js';
 import { springPlan, SPRINGS } from './spring.js';
+
+type ScrollFollower = NonNullable<ReturnType<typeof scrollDrawer>>;
 
 /**
  * What is on top follows the finger of Android's back gesture (the other half is
@@ -31,6 +34,8 @@ import { springPlan, SPRINGS } from './spring.js';
 
 interface Gesture {
   target: HTMLElement;
+  /** The strip is a scroll, which the gesture moves itself (`scroll-drawer.svelte.ts`). */
+  scrolled?: ScrollFollower;
   /** Where the made-up finger went down, and the system's first place. */
   startX: number;
   startY: number;
@@ -195,6 +200,22 @@ export function followBackGesture(): () => void {
       seen.last = 'followed';
       seen.followed += 1;
       cutOffFinger();
+      const scrolled = target.matches('.drawer-viewport') ? scrollDrawer() : null;
+      if (scrolled) {
+        scrolled.beginFollow();
+        gesture = {
+          target,
+          scrolled,
+          startX: x,
+          startY: y,
+          firstX: x,
+          x,
+          sign: 1,
+          velocity: 0,
+          movedAt: performance.now(),
+        };
+        return;
+      }
       const sign = getComputedStyle(target).direction === 'rtl' ? -1 : 1;
       const rect = target.getBoundingClientRect();
       const startX = sign > 0 ? rect.left + 24 : rect.right - 24;
@@ -221,14 +242,16 @@ export function followBackGesture(): () => void {
         gesture.movedAt = now;
       }
       gesture.x = next;
-      send('touchmove', gesture);
+      if (gesture.scrolled) gesture.scrolled.follow(Math.abs(x - gesture.firstX));
+      else send('touchmove', gesture);
     },
     cancel: () => {
       told('cancel');
       if (!gesture) return;
       const current = gesture;
       gesture = undefined;
-      send('touchcancel', current);
+      if (current.scrolled) current.scrolled.cancelFollow();
+      else send('touchcancel', current);
     },
     end: endBackGesture,
   };
@@ -344,6 +367,12 @@ export function endBackGesture(back: () => void): boolean {
   seen.ended += 1;
   told('end');
   if (!current) return leaveUnannounced(back);
+  // The strip as a scroll goes on to the list, and the app goes back once it is there.
+  if (current.scrolled) {
+    current.scrolled.toList(back);
+    told('slide');
+    return true;
+  }
   if (current.target.matches('.drawer-viewport')) {
     let slid: Promise<boolean> | null = null;
     const track = current.target.querySelector<HTMLElement>(':scope > .drawer-track');

@@ -255,21 +255,33 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
 }
 
 @media (--compact-layout) and (prefers-reduced-motion: no-preference) {
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
+  html[data-zobel-motion='on']:not(
+      [data-reduced-motion='on'],
+      [data-zobel-jump],
+      [data-zobel-scroll-swipe]
+    )
     .drawer-viewport
     > .drawer-track:not(.dragging, .route-changing) {
     transition: transform var(--zobel-slide-ms, var(--zobel-spring-surface-ms))
       var(--zobel-slide-ease, var(--zobel-spring-surface));
   }
 
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
+  html[data-zobel-motion='on']:not(
+      [data-reduced-motion='on'],
+      [data-zobel-jump],
+      [data-zobel-scroll-swipe]
+    )
     .drawer-track:not(.dragging, .route-changing, [style*='translate3d'])
     > .navigation-panel {
     transition: transform var(--zobel-slide-ms, var(--zobel-spring-surface-ms))
       var(--zobel-slide-ease, var(--zobel-spring-surface));
   }
 
-  html[data-zobel-motion='on']:not([data-reduced-motion='on'], [data-zobel-jump])
+  html[data-zobel-motion='on']:not(
+      [data-reduced-motion='on'],
+      [data-zobel-jump],
+      [data-zobel-scroll-swipe]
+    )
     .drawer-track:not(.dragging, .route-changing, [style*='translate3d'])
     > .navigation-panel::after {
     transition: opacity var(--zobel-slide-ms, var(--zobel-spring-surface-ms))

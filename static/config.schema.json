@@ -383,6 +383,11 @@
           "type": "boolean",
           "default": true
         },
+        "scrollSwipe": {
+          "title": "Let the system carry the swipe between list and chat (test)",
+          "type": "boolean",
+          "default": false
+        },
         "messagePhysics": {
           "title": "Messages swing when scrolling",
           "enum": [
@@ -2266,6 +2271,11 @@
           "title": "Move with the keyboard",
           "type": "boolean",
           "default": true
+        },
+        "scrollSwipe": {
+          "title": "Let the system carry the swipe between list and chat (test)",
+          "type": "boolean",
+          "default": false
         },
         "messagePhysics": {
           "title": "Messages swing when scrolling",

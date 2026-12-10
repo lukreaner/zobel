@@ -3,6 +3,7 @@ import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import FileIcon from 'phosphor-svelte/lib/FileIcon';
 import DropHalfIcon from 'phosphor-svelte/lib/DropHalfIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
+import HandSwipeRightIcon from 'phosphor-svelte/lib/HandSwipeRightIcon';
 import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
 import ListIcon from 'phosphor-svelte/lib/ListIcon';
 import LockSimpleIcon from 'phosphor-svelte/lib/LockSimpleIcon';
@@ -141,6 +142,16 @@ export const appearanceCategory: SettingsCategory = {
       name: 'zobel.keyboardMotion',
       description: 'zobel.keyboardMotionHint',
       terms: ['zobel.keyboardMotionTerms'],
+      type: 'boolean',
+      shownWhen: { key: 'zobelMotion', value: true },
+    },
+    {
+      key: 'scrollSwipe',
+      section: 'look',
+      icon: HandSwipeRightIcon,
+      name: 'zobel.scrollSwipe',
+      description: 'zobel.scrollSwipeHint',
+      terms: ['zobel.scrollSwipeTerms'],
       type: 'boolean',
       shownWhen: { key: 'zobelMotion', value: true },
     },

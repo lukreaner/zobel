@@ -273,6 +273,7 @@
   in:panelIn|global={{ cover: !sidePanel, stage }}
   out:panelOut|global={{ cover: !sidePanel, stage }}
   class={['thread-view', { 'side-panel': sidePanel, swiping: swipe.swiping }]}
+  data-zobel-passes={threadOverList() ? '' : undefined}
   style:width={sidePanel ? `${width}rem` : undefined}
   style:transform={swipe.transform}
   aria-label={i18n.t('timeline.thread')}
