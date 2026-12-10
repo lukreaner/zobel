@@ -23,7 +23,12 @@ test('back from a page of the settings, the list is where it was', async ({ page
   const before = await list.evaluate((element) => element.scrollTop);
   expect(before).toBeGreaterThan(300);
 
-  await page.locator('.settings-nav-item').filter({ hasText: 'Timeline' }).first().click();
+  // Dispatched, so that nothing scrolls the entry into view on the way.
+  await page
+    .locator('.settings-nav-item')
+    .filter({ hasText: 'Timeline' })
+    .first()
+    .dispatchEvent('click');
   await expect(page.locator('.settings-content')).toBeVisible();
   await page.locator('.settings-content .section-bar button').first().click();
   await expect(list).toBeVisible();

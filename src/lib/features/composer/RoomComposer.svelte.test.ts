@@ -1878,7 +1878,7 @@ test('a send tap sends immediately', async () => {
       { user_ids: [], room: false },
     ]);
     await vi.advanceTimersByTimeAsync(SCHEDULE_PRESS_MS);
-    expect(document.body.textContent).not.toContain('Schedule this message');
+    expect(document.body.textContent).not.toContain('Pick date and time');
   } finally {
     instance.unmount();
     stopGuard();
@@ -1904,11 +1904,11 @@ test('a send hold schedules after 800ms', async () => {
   if (!(button instanceof HTMLButtonElement)) throw new Error('send button not found');
   await fireEvent.pointerDown(button, { pointerType: 'touch', isPrimary: true });
   await vi.advanceTimersByTimeAsync(SCHEDULE_PRESS_MS - 1);
-  expect(document.body.textContent).not.toContain('Schedule this message');
+  expect(document.body.textContent).not.toContain('Pick date and time');
   await vi.advanceTimersByTimeAsync(1);
   await flushed();
 
-  expect(document.body.textContent).toContain('Schedule this message');
+  expect(document.body.textContent).toContain('Pick date and time');
   expect(send).not.toHaveBeenCalled();
 
   await fireEvent.pointerUp(button, { pointerType: 'touch', isPrimary: true });
@@ -1936,7 +1936,7 @@ test('a touch contextmenu leaves the schedule dialog to the long press', async (
   await flushed();
 
   expect(menu.defaultPrevented).toBe(true);
-  expect(document.body.textContent).not.toContain('Schedule this message');
+  expect(document.body.textContent).not.toContain('Pick date and time');
 });
 
 for (const [pointerType, afterReleaseMs] of [
@@ -1969,9 +1969,9 @@ for (const [pointerType, afterReleaseMs] of [
       await flushed();
 
       expect(menu.defaultPrevented).toBe(true);
-      expect(document.body.textContent).not.toContain('Schedule this message');
+      expect(document.body.textContent).not.toContain('Pick date and time');
       await vi.advanceTimersByTimeAsync(SCHEDULE_PRESS_MS);
-      expect(document.body.textContent).not.toContain('Schedule this message');
+      expect(document.body.textContent).not.toContain('Pick date and time');
     } finally {
       instance.unmount();
       stopGuard();
@@ -2003,7 +2003,7 @@ test.each([false, true])(
       await fireEvent.pointerDown(button, { pointerType: 'mouse', button: 2, isPrimary: true });
     }
     expect(await fireEvent.contextMenu(button)).toBe(false);
-    expect(document.body).toHaveTextContent('Schedule this message');
+    expect(document.body).toHaveTextContent('Pick date and time');
     expect(send).not.toHaveBeenCalled();
   }
 );
@@ -2022,7 +2022,7 @@ test.each(['ContextMenu', 'F10'])('the %s key opens scheduling after a touch', a
   await fireEvent.keyDown(button, { key, shiftKey: key === 'F10' });
   await fireEvent.contextMenu(button);
 
-  expect(document.body).toHaveTextContent('Schedule this message');
+  expect(document.body).toHaveTextContent('Pick date and time');
 });
 
 function sendButton(): HTMLButtonElement {
@@ -2033,11 +2033,17 @@ function sendButton(): HTMLButtonElement {
 
 test('an attachment is scheduled in an unencrypted room', async () => {
   scheduleAttachment.mockClear();
-  setup({ roomId: '!room:example.org', onSchedule: async () => {}, encrypted: false });
+  setup({
+    roomId: '!room:example.org',
+    onSchedule: async () => {},
+    encrypted: false,
+    // Zobel: files wait on the server, which can schedule here.
+    scheduleServer: true,
+  });
   await pick(new File(['image'], 'later.png', { type: 'image/png' }));
 
   await fireEvent.contextMenu(sendButton());
-  await press(screen.getByRole('button', { name: 'In an hour' }));
+  await press(screen.getByRole('button', { name: /In an hour/ }));
   await flushed();
 
   expect(scheduleAttachment).toHaveBeenCalledOnce();
@@ -2068,15 +2074,16 @@ test('an edited scheduled message loads its text and saves through its own time'
   await flushed();
 
   expect(send).not.toHaveBeenCalled();
-  const segment = (part: string) =>
-    document.querySelector(`.schedule [data-segment="${part}"]`)?.textContent;
-  expect([segment('hour'), segment('minute'), segment('dayPeriod')]).toEqual(['02', '30', 'PM']);
+  // Zobel's sheet offers the message's own time first (ZobelScheduleSheet.svelte).
+  await press(await screen.findByRole('button', { name: /At its scheduled time/ }));
 
-  const scheduleForm = document.querySelector('.schedule')?.closest('form');
-  if (!scheduleForm) throw new Error('schedule form not found');
-  await fireEvent.submit(scheduleForm);
-
-  expect(schedule).toHaveBeenCalledWith('!room:example.org', 'see you tomorrow', null, dueTs);
+  expect(schedule).toHaveBeenCalledWith(
+    '!room:example.org',
+    'see you tomorrow',
+    null,
+    dueTs,
+    expect.objectContaining({ cancelOnNew: false })
+  );
 });
 
 test('a press beside the text focuses the editor, and one on a button does not', async () => {
@@ -2194,7 +2201,7 @@ test('the insert menu offers scheduling once there is something to send', async 
   await press(screen.getByRole('button', { name: 'Insert' }));
   await press(await screen.findByRole('menuitem', { name: 'Schedule message' }));
 
-  expect(await screen.findByText('Schedule this message')).toBeInTheDocument();
+  expect(await screen.findByText('Pick date and time')).toBeInTheDocument();
 });
 
 test('the placeholder names the room', async () => {

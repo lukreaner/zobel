@@ -3,6 +3,7 @@
 
   import { useCoreClient } from '#lib/core/context.js';
   import ScheduledMessages from '#lib/features/composer/ScheduledMessages.svelte';
+  import { scheduleChoice } from '#lib/zobel/scheduled/choices.svelte.js';
 
   import ConversationComposer from './conversation/ConversationComposer.svelte';
   import type { Conversation } from './conversation/conversation.svelte.js';
@@ -99,9 +100,16 @@
       {conversation}
       {roomId}
       roomMembers={members}
-      onSchedule={schedulingSupported && room?.encrypted === false
-        ? conversation.schedule
-        : undefined}
+      onSchedule={(target, body, formatted, dueTs, choice) =>
+        conversation.zobelSchedule(
+          target,
+          body,
+          formatted,
+          dueTs,
+          choice ?? { ...scheduleChoice },
+          schedulingSupported && room?.encrypted === false
+        )}
+      scheduleServer={schedulingSupported && room?.encrypted === false}
       {canReact}
       {roomName}
       readOnly={!canPost}

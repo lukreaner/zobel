@@ -808,6 +808,30 @@
       "count_other": "{{count}} ausgeblendete Nachrichten der Bridge",
       "done": "OK",
       "other": "(eine Nachricht, die der Chat nicht anzeigen kann)"
+    },
+    "schedule": {
+      "title": "Nachricht planen",
+      "keepTime": "Zur geplanten Zeit",
+      "hour": "In einer Stunde",
+      "twoHours": "In zwei Stunden",
+      "evening": "Heute Abend",
+      "tomorrow": "Morgen",
+      "weekend": "Am Wochenende",
+      "nextWeek": "Nächste Woche",
+      "pick": "Datum und Uhrzeit wählen",
+      "cancelOnNew": "Bei neuer Nachricht abbrechen",
+      "cancelOnNewHint": "Schreibt jemand anderes vorher in den Chat, wird die Nachricht nicht gesendet.",
+      "keeper": "Senden über",
+      "keeperServer": "Server",
+      "keeperDevice": "Dieses Gerät",
+      "keeperServerHint": "Der Server sendet die Nachricht, auch wenn Zobel geschlossen ist.",
+      "keeperDeviceHint": "Zobel sendet die Nachricht, wenn sie fällig ist und Zobel offen ist – sonst sobald du Zobel wieder öffnest. Funktioniert mit jedem Server und auch verschlüsselt.",
+      "keeperServerMissing": "Der Server kann hier nichts planen (dafür braucht er verzögerte Ereignisse, MSC4140, und der Chat darf nicht verschlüsselt sein). Zobel sendet die Nachricht von diesem Gerät.",
+      "filesNeedServer": "Dateien kann nur der Server später senden. Entferne die Anhänge oder plane über den Server.",
+      "onDevice": "von diesem Gerät",
+      "cancelsOnNew": "bricht bei neuer Nachricht ab",
+      "sentLate": "Eine geplante Nachricht an {{name}} wurde verspätet gesendet, weil Zobel geschlossen war.",
+      "cancelled": "Eine geplante Nachricht an {{name}} wurde nicht gesendet: Es kam vorher eine neue Nachricht."
     }
   }
 }

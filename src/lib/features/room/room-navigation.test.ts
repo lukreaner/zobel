@@ -79,7 +79,8 @@ test('opening a thread in the current room keeps it off the list entry', () => {
   expect(goto).toHaveBeenCalledExactlyOnceWith(href, {
     replace: false,
     reset: false,
-    state: { mobileDrawer: 'closed', mobileDrawerBack: true },
+    // Zobel: opened in the chat, back closes the thread to the chat (thread-over-list.ts).
+    state: { mobileDrawer: 'closed', mobileDrawerBack: true, zobelThreadOverList: false },
     persistState: true,
   });
 });
@@ -106,7 +107,8 @@ test('opening a thread from a list keeps it off the list entry', async () => {
   expect(goto).toHaveBeenNthCalledWith(2, href, {
     replace: false,
     reset: false,
-    state: { mobileDrawer: 'closed', mobileDrawerBack: true },
+    // Zobel: opened from the list, back goes to the list at once (thread-over-list.ts).
+    state: { mobileDrawer: 'closed', mobileDrawerBack: true, zobelThreadOverList: true },
     persistState: true,
   });
 });

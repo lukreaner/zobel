@@ -16,6 +16,14 @@
   import Alert from '#lib/ui/primitives/Alert.svelte';
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
   import { toasts } from '#lib/ui/toasts.svelte.js';
+  import { sendMessage } from '#lib/core/api/messages.svelte.js';
+  import {
+    cancelOnDevice,
+    deviceScheduledIn,
+    forgetServerScheduled,
+    serverScheduledCancelsOnNew,
+    type DeviceScheduled,
+  } from '#lib/zobel/scheduled/device-scheduled.svelte.js';
 
   import type { ScheduledTarget } from '#lib/composer/composer-context.js';
   import { scheduledTimeLabel } from './schedule-time.js';
@@ -38,7 +46,13 @@
   let remote = $derived(
     fetched.filter((message) => message.delay_id !== editing && !pending.includes(message.delay_id))
   );
-  let total = $derived(remote.length);
+  // Zobel: messages that wait on this device (zobel/scheduled/), listed with the server's.
+  let local = $derived(
+    deviceScheduledIn(roomId).filter(
+      (message) => message.id !== editing && !pending.includes(message.id)
+    )
+  );
+  let total = $derived(remote.length + local.length);
 
   $effect(() => {
     const room = roomId;
@@ -61,9 +75,50 @@
 
   const PREVIEW_LABEL_LENGTH = 40;
 
-  function when(ts: number | null): string {
+  function when(ts: number | null, notes: string[] = []): string {
     if (ts === null) return i18n.t('composer.scheduledPending');
-    return i18n.t('composer.scheduledFor', { when: scheduledTimeLabel(ts, Date.now()) });
+    return [
+      i18n.t('composer.scheduledFor', { when: scheduledTimeLabel(ts, Date.now()) }),
+      ...notes,
+    ].join(' · ');
+  }
+
+  /** Zobel: who sends it, and whether someone else writing first drops it. */
+  function notesOf(device: boolean, cancelsOnNew: boolean): string[] {
+    return [
+      ...(device ? [i18n.t('zobel.schedule.onDevice')] : []),
+      ...(cancelsOnNew ? [i18n.t('zobel.schedule.cancelsOnNew')] : []),
+    ];
+  }
+
+  function deleteLocal(message: DeviceScheduled): void {
+    hold(message.id);
+    toasts.undoable(i18n.t('composer.scheduledDeleted'), {
+      label: i18n.t('common.undo'),
+      onUndo: () => {
+        settle(message.id);
+      },
+      onClose: () => {
+        cancelOnDevice(message.id);
+        settle(message.id);
+      },
+    });
+  }
+
+  async function sendLocal(message: DeviceScheduled): Promise<void> {
+    hold(message.id);
+    try {
+      await sendMessage(core.rpc, message.roomId, message.body, {
+        formatted: message.formatted,
+        persona: message.persona,
+      });
+      cancelOnDevice(message.id);
+    } catch (error) {
+      console.warn('[zobel] sending a scheduled message failed', error);
+      failure = i18n.t('composer.scheduledSendFailed');
+    } finally {
+      settle(message.id);
+    }
   }
 
   function actionsLabel(body: string): string {
@@ -84,6 +139,7 @@
   async function cancelRemote(delayId: string): Promise<void> {
     try {
       await core.rpc.messages.cancelScheduled({ delay_id: delayId });
+      forgetServerScheduled(delayId);
       fetched = fetched.filter((message) => message.delay_id !== delayId);
     } catch (error) {
       console.warn('[sable composer] cancelling a scheduled message failed', error);
@@ -110,6 +166,7 @@
     hold(delayId);
     try {
       await core.rpc.messages.sendScheduled({ delay_id: delayId });
+      forgetServerScheduled(delayId);
       fetched = fetched.filter((message) => message.delay_id !== delayId);
     } catch (error) {
       console.warn('[sable composer] sending a scheduled message failed', error);
@@ -186,7 +243,10 @@
         {#each remote as message (message.delay_id)}
           {@render row(
             message.body,
-            when(message.delivery_ts),
+            when(
+              message.delivery_ts,
+              notesOf(false, serverScheduledCancelsOnNew(message.delay_id))
+            ),
             onEdit
               ? () => {
                   onEdit(message.delay_id, message.body, message.formatted, {
@@ -197,6 +257,21 @@
             () => void sendRemote(message.delay_id),
             () => {
               deleteRemote(message.delay_id);
+            }
+          )}
+        {/each}
+        {#each local as message (message.id)}
+          {@render row(
+            message.body,
+            when(message.dueTs, notesOf(true, message.cancelOnNew)),
+            onEdit
+              ? () => {
+                  onEdit(message.id, message.body, message.formatted, { dueTs: message.dueTs });
+                }
+              : null,
+            () => void sendLocal(message),
+            () => {
+              deleteLocal(message);
             }
           )}
         {/each}

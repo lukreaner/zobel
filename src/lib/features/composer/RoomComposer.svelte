@@ -75,7 +75,8 @@
   import ComposerLinkDialog from './ComposerLinkDialog.svelte';
   import ComposerSpoilerDialog from './ComposerSpoilerDialog.svelte';
   import LocationComposer from './LocationComposer.svelte';
-  import ScheduleComposer from './ScheduleComposer.svelte';
+  import ZobelScheduleSheet from '#lib/features/zobel/schedule/ZobelScheduleSheet.svelte';
+  import type { ScheduleChoice } from '#lib/zobel/scheduled/choices.svelte.js';
   import type { AutocompleteQuery, AutocompleteSigil, Suggestion } from './autocomplete';
   import { formattedForEditing, type ComposerContext } from '#lib/composer/composer-context.js';
   import {
@@ -190,8 +191,11 @@
       roomId: string,
       body: string,
       formatted: string | null,
-      dueTs: number
+      dueTs: number,
+      choice?: ScheduleChoice
     ) => Promise<void>;
+    /** Zobel: whether the server can schedule in this chat (zobel/schedule/). */
+    scheduleServer?: boolean;
     onTyping: (roomId: string, typing: boolean) => Promise<void>;
     onQuickReact?: (
       roomId: string,
@@ -231,6 +235,7 @@
     onCreatePoll,
     onSendLocation,
     onSchedule,
+    scheduleServer = false,
     onTyping,
     onQuickReact,
     canReact = true,
@@ -1088,7 +1093,7 @@
     }
   }
 
-  async function scheduleDraft(dueTs: number): Promise<void> {
+  async function scheduleDraft(dueTs: number, choice?: ScheduleChoice): Promise<void> {
     if (!onSchedule || !hasContent || readOnly) return;
 
     const doc = editor.doc();
@@ -1125,7 +1130,7 @@
         );
       }
       if (message.body !== '') {
-        await onSchedule(target, message.body, message.formatted, dueTs);
+        await onSchedule(target, message.body, message.formatted, dueTs, choice);
       }
       editor.clearHistory();
       error = null;
@@ -1872,12 +1877,15 @@
 {/if}
 
 {#if onSchedule}
-  <ScheduleComposer
+  <!-- Zobel: Beeper's choice of times, and whether the server or this device sends it. -->
+  <ZobelScheduleSheet
     bind:open={scheduleOpen}
     empty={!hasContent || readOnly}
+    hasAttachments={staged.length > 0}
+    serverPossible={scheduleServer}
     dueTs={context?.scheduled?.dueTs ?? null}
-    onSchedule={(dueTs: number) => {
-      void scheduleDraft(dueTs);
+    onSchedule={(dueTs: number, choice: ScheduleChoice) => {
+      void scheduleDraft(dueTs, choice);
     }}
   />
 {/if}

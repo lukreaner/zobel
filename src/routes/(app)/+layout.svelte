@@ -112,6 +112,8 @@
   } from '#lib/settings/sync-documents.js';
   import { manualReadReceiptsDocument } from '#lib/zobel/manual-read-receipts.svelte.js';
   import { threadReadsDocument } from '#lib/zobel/thread-reads.svelte.js';
+  import { runScheduler, scheduledChanged } from '#lib/zobel/scheduled/device-scheduled.svelte.js';
+  import { sendMessage } from '#lib/core/api/messages.svelte.js';
   import { roomLinkPreviewsDocument } from '#lib/zobel/room-link-previews.svelte.js';
   import { chatInboxDocument } from '#lib/zobel/chat-inbox.svelte.js';
   import { trackChatLook } from '#lib/zobel/chat-look.svelte.js';
@@ -441,6 +443,34 @@
   $effect(listenForKeyboardImages);
   onMount(() => {
     warnAboutRosetta();
+  });
+
+  // Zobel: sends what is scheduled on this device, and drops what someone answered first.
+  $effect(() => {
+    void scheduledChanged();
+    if (core.status !== 'ready') return;
+    return runScheduler({
+      send: (entry) =>
+        sendMessage(core.rpc, entry.roomId, entry.body, {
+          formatted: entry.formatted,
+          persona: entry.persona,
+        }),
+      cancelServer: async (delayId) => {
+        await core.rpc.messages.cancelScheduled({ delay_id: delayId });
+      },
+      latest: (roomId) => {
+        const latest = roomList.byId(roomId)?.latest_event;
+        return latest ? { own: latest.own, timestamp: latest.timestamp } : null;
+      },
+      notify: (event, entry) => {
+        const name = roomList.byId(entry.roomId)?.display_name ?? '';
+        toasts.info(
+          i18n.t(event === 'late' ? 'zobel.schedule.sentLate' : 'zobel.schedule.cancelled', {
+            name,
+          })
+        );
+      },
+    });
   });
 
   const syncDocuments = $derived([

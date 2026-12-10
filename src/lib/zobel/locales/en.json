@@ -808,6 +808,30 @@
       "count_other": "{{count}} hidden messages from the bridge",
       "done": "OK",
       "other": "(a message the chat cannot show)"
+    },
+    "schedule": {
+      "title": "Schedule message",
+      "keepTime": "At its scheduled time",
+      "hour": "In an hour",
+      "twoHours": "In two hours",
+      "evening": "This evening",
+      "tomorrow": "Tomorrow",
+      "weekend": "This weekend",
+      "nextWeek": "Next week",
+      "pick": "Pick date and time",
+      "cancelOnNew": "Cancel on new message",
+      "cancelOnNewHint": "If someone else writes in the chat first, the message is not sent.",
+      "keeper": "Send through",
+      "keeperServer": "Server",
+      "keeperDevice": "This device",
+      "keeperServerHint": "The server sends the message, even while Zobel is closed.",
+      "keeperDeviceHint": "Zobel sends the message when it is due and Zobel is open, otherwise as soon as you open Zobel again. Works with any server, and encrypted too.",
+      "keeperServerMissing": "The server cannot schedule here (it needs delayed events, MSC4140, and the chat must not be encrypted). Zobel sends the message from this device.",
+      "filesNeedServer": "Only the server can send files later. Remove the attachments or schedule through the server.",
+      "onDevice": "from this device",
+      "cancelsOnNew": "cancelled by a new message",
+      "sentLate": "A scheduled message to {{name}} went out late, because Zobel was closed.",
+      "cancelled": "A scheduled message to {{name}} was not sent: a new message came first."
     }
   }
 }

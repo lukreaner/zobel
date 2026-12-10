@@ -67,6 +67,13 @@ import { isMessageRow } from '#lib/features/room/timeline/timeline-format.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { TimeoutError, withTimeout } from '#lib/timeout.js';
 import { toasts } from '#lib/ui/toasts.svelte.js';
+import { keeperFor, type ScheduleChoice } from '#lib/zobel/scheduled/choices.svelte.js';
+import {
+  cancelOnDevice,
+  isDeviceScheduled,
+  scheduleOnDevice,
+  watchServerScheduled,
+} from '#lib/zobel/scheduled/device-scheduled.svelte.js';
 
 const NO_MENTIONS: OutgoingMentions = { user_ids: [], room: false };
 const SEND_PREVIEW_WAIT_MS = 1_500;
@@ -509,27 +516,33 @@ export class Conversation {
     });
   };
 
+  /** Zobel: the delay id of the message, or null if it was not scheduled (scheduled/). */
   readonly schedule = async (
     targetRoomId: string,
     body: string,
     formatted: string | null,
     dueTs: number
-  ): Promise<void> => {
+  ): Promise<string | null> => {
     const delayMs = dueTs - Date.now();
-    if (delayMs <= 0) return;
+    if (delayMs <= 0) return null;
 
     const replacing = this.context?.kind === 'schedule' ? this.context : null;
+    // Zobel: a message waiting on the device is replaced there (zobelSchedule).
+    if (replacing !== null && isDeviceScheduled(replacing.eventId)) {
+      cancelOnDevice(replacing.eventId);
+      this.context = null;
+    }
     const outgoing = this.#personaFor(targetRoomId, body, formatted);
-    await this.#core.rpc.messages.schedule({
+    const delayId = await this.#core.rpc.messages.schedule({
       room_id: targetRoomId,
       body: outgoing.body,
       formatted: outgoing.formatted,
       persona: $state.snapshot(outgoing.persona),
       delay_ms: delayMs,
     });
-    if (replacing === null) {
+    if (replacing === null || isDeviceScheduled(replacing.eventId)) {
       this.scheduledRevision += 1;
-      return;
+      return delayId;
     }
 
     this.context = null;
@@ -540,6 +553,49 @@ export class Conversation {
     } finally {
       this.scheduledRevision += 1;
     }
+    return delayId;
+  };
+
+  /**
+   * Zobel: schedules as the reader chose in Zobel's sheet: through the server where it can
+   * (Sable's `schedule`), otherwise on this device (`src/lib/zobel/scheduled/`).
+   */
+  readonly zobelSchedule = async (
+    targetRoomId: string,
+    body: string,
+    formatted: string | null,
+    dueTs: number,
+    choice: ScheduleChoice,
+    serverPossible: boolean
+  ): Promise<void> => {
+    if (dueTs <= Date.now()) return;
+    if (keeperFor(choice.keeper, serverPossible) === 'server') {
+      const delayId = await this.schedule(targetRoomId, body, formatted, dueTs);
+      if (delayId !== null && choice.cancelOnNew) watchServerScheduled(delayId, targetRoomId);
+      return;
+    }
+    const replacing = this.context?.kind === 'schedule' ? this.context : null;
+    const outgoing = this.#personaFor(targetRoomId, body, formatted);
+    scheduleOnDevice({
+      roomId: targetRoomId,
+      body: outgoing.body,
+      formatted: outgoing.formatted,
+      persona: $state.snapshot(outgoing.persona),
+      dueTs,
+      cancelOnNew: choice.cancelOnNew,
+    });
+    if (replacing !== null) {
+      this.context = null;
+      if (isDeviceScheduled(replacing.eventId)) cancelOnDevice(replacing.eventId);
+      else {
+        try {
+          await this.#core.rpc.messages.cancelScheduled({ delay_id: replacing.eventId });
+        } catch (error) {
+          throw new ScheduledOriginalKept(error);
+        }
+      }
+    }
+    this.scheduledRevision += 1;
   };
 
   readonly editScheduled = (

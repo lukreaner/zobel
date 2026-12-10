@@ -9,8 +9,8 @@ export interface ListPlace {
   top: number;
 }
 
-/** How many frames the list may take to be long enough again. */
-const TRIES = 10;
+/** How many frames the list may take to be long enough again: about half a second. */
+const TRIES = 30;
 
 /** Keeps the place of the list inside `aside` in `place`, and goes back to it when built anew. */
 export function keepListPlace(place: ListPlace): Attachment<HTMLElement> {
@@ -30,10 +30,19 @@ export function keepListPlace(place: ListPlace): Attachment<HTMLElement> {
     const save = (): void => {
       place.top = list.scrollTop;
     };
-    list.addEventListener('scroll', save, { passive: true });
-    return () => {
+    // A finger or the wheel on the list is the reader's own scroll: going back there stops.
+    const own = (): void => {
       if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+    };
+    list.addEventListener('scroll', save, { passive: true });
+    list.addEventListener('touchstart', own, { passive: true });
+    list.addEventListener('wheel', own, { passive: true });
+    return () => {
+      own();
       list.removeEventListener('scroll', save);
+      list.removeEventListener('touchstart', own);
+      list.removeEventListener('wheel', own);
     };
   };
 }
