@@ -105,10 +105,11 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .dialog-backdrop {
   backdrop-filter: blur(6px);
 }
 
-/* The message field and the buttons over the timeline are lit like the rest. */
+/* The message field is lit like the rest. Docked to the bottom, it casts no shadow, which would
+   be drawn anew under every frame of a scroll. */
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .composer {
   background-image: var(--zobel-glass-sheen);
-  box-shadow: var(--zobel-glass-rim), var(--zobel-glass-lift);
+  box-shadow: var(--zobel-glass-rim);
 }
 
 /* ── Bars: frosted, lit along their edge ────────────────────────────────────────────────── */
@@ -187,34 +188,36 @@ html[data-zobel-list-menu='bottom'] {
 /* ── Everywhere: every page on the soft light of a chat ─────────────────────────────────── */
 
 /*
- * The pages that hold everything else paint the light themselves: the list, the page beside it,
- * the settings and a thread over its chat. Over a page that covers another, as a thread or the
- * settings do, a see-through page would show the one beneath, and a blur over all of it would
- * cost the most of all while it slides.
+ * Each page paints the light itself, over its own colour, rather than letting it through from
+ * beneath: a page that moves or scrolls is a layer of its own for the compositor, and a
+ * see-through one makes it draw everything under it again on every frame. That doubled the work
+ * of a scroll in a chat in a measurement and cost frames; an opaque page hides what is under it,
+ * which is then not drawn at all. It also keeps a page that covers another, as a thread or a
+ * page of the settings, from showing the one beneath.
  */
 html[data-zobel-glass='all']
   :is(
+    .app-shell,
     .navigation-panel,
     .content-panel,
-    .dialog-content-settings,
+    .mobile-navigation .room-nav,
+    .room-view,
     .thread-view:not(.side-panel),
-    .app-shell
+    .dialog-content-settings,
+    .settings-nav-paged,
+    .settings-content
   ) {
   background-color: var(--surface-container);
   background-image: var(--zobel-glass-ambient);
 }
 
-html[data-zobel-glass='all']
-  :is(
-    .room-nav,
-    .room-view,
-    .settings-shell,
-    .settings-content,
-    .settings-nav-paged,
-    .app-page-shell,
-    .mobile-back-bar
-  ) {
+html[data-zobel-glass='all'] :is(.settings-shell, .app-page-shell, .mobile-back-bar) {
   background-color: transparent;
+}
+
+/* On a wide screen the list beside the chat lets the light of the window through, as one. */
+html[data-zobel-glass='all'] .desktop-navigation .room-nav {
+  background-color: var(--zobel-glass-tile);
 }
 
 /* Tinted glass for what sits on a page. */
