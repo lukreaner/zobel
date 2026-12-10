@@ -65,6 +65,9 @@
   import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
   import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlashIcon';
   import { MediaViewerView } from './media-viewer-view.svelte.js';
+  import MediaImage from '#lib/ui/MediaImage.svelte';
+  import { scrollSheetsActive } from '#lib/zobel/motion/scroll-sheet.svelte.js';
+  import { scrollViewer, type ScrollViewer } from '#lib/zobel/motion/scroll-viewer.svelte.js';
   import { mediaViewerState } from './media-viewer-state.svelte.js';
 
   const items = $derived(mediaViewerState.items);
@@ -233,6 +236,15 @@
   let maxZoom = $derived(isPdf ? 5 : 500);
   let pdfAnchor = $state.raw<Vector2 | null>(null);
   let pannable = $derived(view.zoom > view.fitRatio * 1.001 || view.rotation % 360 !== 0);
+  // Zobel: with native animations the swipes between pictures and down to close are scrolls
+  // (`zobel/motion/scroll-viewer.svelte.ts`); the picture is laid out in their middle page.
+  let nativeSwipes = $derived(scrollSheetsActive() && isImage && !spoilerHidden);
+  let swipes: ScrollViewer | null = null;
+  $effect(() => {
+    void index;
+    // Gone to another picture by a button or a key: it is in the middle page at once.
+    void tick().then(() => swipes?.align());
+  });
 
   function applyZoom(next: number): void {
     view.zoom = clamp(next, MIN_ZOOM, maxZoom);
@@ -441,7 +453,7 @@
         return;
       }
       if (touches.size > 1) return;
-      if (!pannable) {
+      if (!pannable && !nativeSwipes) {
         swipe = {
           pointerId: event.pointerId,
           startX: event.clientX,
@@ -597,6 +609,109 @@
     imageMenuOpen = true;
   }
 </script>
+
+{#snippet shown()}
+  {#if item}
+    {#if spoilerHidden && !isImage}
+      <Button class="spoiler-reveal" onclick={() => spoilerVisibility.set(spoilerKey, false)}>
+        {spoiler ? `${spoiler} — ` : ''}{i18n.t('timeline.spoilerMedia')}
+      </Button>
+    {:else if url}
+      {#if item.kind === 'video' || item.kind === 'audio'}
+        <MediaViewerPlayer kind={item.kind} {url} label={mediaLabel} {fileName} />
+      {:else if item.kind === 'file'}
+        <PdfViewer
+          src={url}
+          name={fileName}
+          page={view.pdfPage}
+          zoom={view.zoom}
+          anchor={pdfAnchor}
+          onPages={(pages) => {
+            view.pdfPages = pages;
+          }}
+        />
+      {:else}
+        <img
+          bind:this={imageEl}
+          class={{ pixelated: view.pixelated, dragging, instant, spoilered: spoilerHidden }}
+          src={url}
+          alt={spoilerHidden ? '' : mediaLabel || i18n.t('viewer.imageAlt')}
+          aria-hidden={spoilerHidden ? 'true' : undefined}
+          draggable="false"
+          style:opacity={view.imageReady ? undefined : 0}
+          style:transform={`translate(${String(view.pan.x + swipeX)}px, ${String(view.pan.y + swipeY)}px) scale(${String(view.zoom)}) rotate(${String(view.rotation)}deg)`}
+          {@attach mediaEvents({ load: onImageLoad })}
+          oncontextmenu={mouseContextMenu(openImageMenu)}
+        />
+        {#if lens}
+          <div
+            class="lens"
+            aria-hidden="true"
+            style:left={`${String(lens.x - lens.stage.x - lensSettings.size / 2)}px`}
+            style:top={`${String(lens.y - lens.stage.y - lensSettings.size / 2)}px`}
+            style:width={`${String(lensSettings.size)}px`}
+            style:height={`${String(lensSettings.size)}px`}
+          >
+            <img
+              class={{ pixelated: view.pixelated }}
+              src={url}
+              alt=""
+              draggable="false"
+              style:width={`${String(lens.image.width * lensSettings.zoom)}px`}
+              style:height={`${String(lens.image.height * lensSettings.zoom)}px`}
+              style:transform={`translate(${String(lensSettings.size / 2 - (lens.x - lens.image.x) * lensSettings.zoom)}px, ${String(lensSettings.size / 2 - (lens.y - lens.image.y) * lensSettings.zoom)}px)`}
+            />
+          </div>
+        {/if}
+        <ActionMenu
+          bind:open={imageMenuOpen}
+          label={i18n.t('viewer.imageMenu')}
+          anchor={imageMenuAnchor}
+          side="bottom"
+          align="start"
+        >
+          <ActionMenuItem onSelect={() => void mediaActions.copyImage()}>
+            <CopyIcon />
+            {i18n.t('viewer.copyImage')}
+          </ActionMenuItem>
+          <ActionMenuItem onSelect={() => void mediaActions.save()}>
+            <DownloadSimpleIcon />
+            {downloadLabel}
+          </ActionMenuItem>
+        </ActionMenu>
+      {/if}
+    {:else if failed}
+      <div class="error">
+        <strong>{i18n.t('timeline.mediaUnavailable')}</strong>
+        <span>{i18n.t('timeline.mediaUnavailableDetail')}</span>
+      </div>
+    {:else}
+      <MediaViewerPending {preview} percent={loading.percent} />
+    {/if}
+  {/if}
+{/snippet}
+
+<!-- Zobel: the picture before or after, as it waits beside this one in the swipe. -->
+{#snippet neighbour(other: MediaItem)}
+  {#if other.kind === 'image' && other.spoiler === null}
+    <MediaImage
+      class="viewer-preview"
+      style={[
+        other.width ? `--preview-width: ${String(other.width)}px` : '',
+        other.height ? `--preview-height: ${String(other.height)}px` : '',
+      ].join(';')}
+      source={other.source}
+      thumbnail={other.thumbnail}
+      alt=""
+      width={800}
+      height={600}
+      intrinsicWidth={other.width}
+      intrinsicHeight={other.height}
+      mime={other.mime}
+      blurhash={other.blurhash}
+    />
+  {/if}
+{/snippet}
 
 <svelte:window onkeydown={handleKeydown} />
 
@@ -800,6 +915,7 @@
               'has-nav': items.length > 1,
               'chrome-hidden': chromeHidden,
               magnifying: lens !== null,
+              'native-swipes': nativeSwipes && !pannable,
             },
           ]}
           bind:this={stageEl}
@@ -814,81 +930,31 @@
           {#if index > 0}
             <MediaViewerNavButton direction="previous" onclick={previous} />
           {/if}
-          {#if spoilerHidden && !isImage}
-            <Button class="spoiler-reveal" onclick={() => spoilerVisibility.set(spoilerKey, false)}>
-              {spoiler ? `${spoiler} — ` : ''}{i18n.t('timeline.spoilerMedia')}
-            </Button>
-          {:else if url}
-            {#if item.kind === 'video' || item.kind === 'audio'}
-              <MediaViewerPlayer kind={item.kind} {url} label={mediaLabel} {fileName} />
-            {:else if item.kind === 'file'}
-              <PdfViewer
-                src={url}
-                name={fileName}
-                page={view.pdfPage}
-                zoom={view.zoom}
-                anchor={pdfAnchor}
-                onPages={(pages) => {
-                  view.pdfPages = pages;
-                }}
-              />
-            {:else}
-              <img
-                bind:this={imageEl}
-                class={{ pixelated: view.pixelated, dragging, instant, spoilered: spoilerHidden }}
-                src={url}
-                alt={spoilerHidden ? '' : mediaLabel || i18n.t('viewer.imageAlt')}
-                aria-hidden={spoilerHidden ? 'true' : undefined}
-                draggable="false"
-                style:opacity={view.imageReady ? undefined : 0}
-                style:transform={`translate(${String(view.pan.x + swipeX)}px, ${String(view.pan.y + swipeY)}px) scale(${String(view.zoom)}) rotate(${String(view.rotation)}deg)`}
-                {@attach mediaEvents({ load: onImageLoad })}
-                oncontextmenu={mouseContextMenu(openImageMenu)}
-              />
-              {#if lens}
-                <div
-                  class="lens"
-                  aria-hidden="true"
-                  style:left={`${String(lens.x - lens.stage.x - lensSettings.size / 2)}px`}
-                  style:top={`${String(lens.y - lens.stage.y - lensSettings.size / 2)}px`}
-                  style:width={`${String(lensSettings.size)}px`}
-                  style:height={`${String(lensSettings.size)}px`}
-                >
-                  <img
-                    class={{ pixelated: view.pixelated }}
-                    src={url}
-                    alt=""
-                    draggable="false"
-                    style:width={`${String(lens.image.width * lensSettings.zoom)}px`}
-                    style:height={`${String(lens.image.height * lensSettings.zoom)}px`}
-                    style:transform={`translate(${String(lensSettings.size / 2 - (lens.x - lens.image.x) * lensSettings.zoom)}px, ${String(lensSettings.size / 2 - (lens.y - lens.image.y) * lensSettings.zoom)}px)`}
-                  />
-                </div>
-              {/if}
-              <ActionMenu
-                bind:open={imageMenuOpen}
-                label={i18n.t('viewer.imageMenu')}
-                anchor={imageMenuAnchor}
-                side="bottom"
-                align="start"
-              >
-                <ActionMenuItem onSelect={() => void mediaActions.copyImage()}>
-                  <CopyIcon />
-                  {i18n.t('viewer.copyImage')}
-                </ActionMenuItem>
-                <ActionMenuItem onSelect={() => void mediaActions.save()}>
-                  <DownloadSimpleIcon />
-                  {downloadLabel}
-                </ActionMenuItem>
-              </ActionMenu>
-            {/if}
-          {:else if failed}
-            <div class="error">
-              <strong>{i18n.t('timeline.mediaUnavailable')}</strong>
-              <span>{i18n.t('timeline.mediaUnavailableDetail')}</span>
+          {#if nativeSwipes}
+            <div
+              class={['zobel-viewer-down', { held: pannable }]}
+              {@attach scrollViewer({ previous, next, close: onClose }, (viewer) => {
+                swipes = viewer;
+              })}
+            >
+              <div class="zobel-viewer-gap"></div>
+              <div class="zobel-viewer-across">
+                {#if index > 0}
+                  <div class="zobel-viewer-page" aria-hidden="true">
+                    {@render neighbour(items[index - 1])}
+                  </div>
+                {/if}
+                <div class="zobel-viewer-page current">{@render shown()}</div>
+                {#if index < items.length - 1}
+                  <div class="zobel-viewer-page" aria-hidden="true">
+                    {@render neighbour(items[index + 1])}
+                  </div>
+                {/if}
+              </div>
+              <div class="zobel-viewer-gap"></div>
             </div>
           {:else}
-            <MediaViewerPending {preview} percent={loading.percent} />
+            {@render shown()}
           {/if}
           {#if isImage && spoilerHidden}
             <ImageSpoilerControl
@@ -1074,6 +1140,10 @@
     --stage-padding-right: calc(
       max(var(--space-100), var(--safe-right)) + var(--control-height-500) + var(--space-200)
     );
+  }
+
+  .stage.native-swipes {
+    touch-action: pan-x pan-y;
   }
 
   .stage :global(.pdf-viewer) {

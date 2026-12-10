@@ -63,7 +63,11 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     .responsive-popover,
     .tooltip,
     .toast,
-    .dialog-content:not(.dialog-content-settings, .dialog-content-sheet, .dialog-content-native-sheet),
+    .dialog-content:not(
+      .dialog-content-settings,
+      .dialog-content-sheet,
+      .dialog-content-native-sheet
+    ),
     .zobel-section-switcher.floating,
     .zobel-floating-search,
     .unread-float .unread-bar,
@@ -80,7 +84,11 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   :is(
     .menu-surface,
     .responsive-popover,
-    .dialog-content:not(.dialog-content-settings, .dialog-content-sheet, .dialog-content-native-sheet)
+    .dialog-content:not(
+      .dialog-content-settings,
+      .dialog-content-sheet,
+      .dialog-content-native-sheet
+    )
   ) {
   border-radius: var(--zobel-glass-radius);
 }

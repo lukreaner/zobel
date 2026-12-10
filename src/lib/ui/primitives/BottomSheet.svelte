@@ -331,14 +331,7 @@
 {/snippet}
 
 {#if native}
-  <DialogFrame
-    bind:open
-    variant="native-sheet"
-    {ownsBack}
-    {label}
-    {onOpenChange}
-    {onOpenAutoFocus}
-  >
+  <DialogFrame bind:open variant="native-sheet" {ownsBack} {label} {onOpenChange} {onOpenAutoFocus}>
     <div class="zobel-sheet-spacer" role="presentation" onclick={() => dismiss()}></div>
     <div
       class={[

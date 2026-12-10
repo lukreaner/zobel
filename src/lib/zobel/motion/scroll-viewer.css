@@ -1,0 +1,100 @@
+/*
+ * The picture viewer's swipes as scrolls that snap (`scroll-viewer.svelte.ts`): down, an empty
+ * page above and below the pictures; across, the picture before, this one and the one after. Each
+ * page is laid out as the viewer's stage is, so a picture sits where it sat before.
+ */
+
+.zobel-viewer-down {
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  position: absolute;
+  scroll-snap-type: y mandatory;
+  scroll-timeline: --zobel-viewer y;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.zobel-viewer-across {
+  direction: ltr;
+  display: flex;
+  height: 100%;
+  overflow: auto hidden;
+  /* A swipe down starts here and goes on to the scroll down: no containing. */
+  overscroll-behavior: auto;
+  position: relative;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.zobel-viewer-down::-webkit-scrollbar,
+.zobel-viewer-across::-webkit-scrollbar {
+  display: none;
+}
+
+/* An empty page is shorter than the screen: a picture pulled two fifths of the way is let go of
+   nearer to it than to its place, and the viewer closes. */
+.zobel-viewer-gap {
+  flex: none;
+  height: 40%;
+}
+
+.zobel-viewer-gap:first-child {
+  scroll-snap-align: start;
+}
+
+.zobel-viewer-gap:last-child {
+  scroll-snap-align: end;
+}
+
+.zobel-viewer-page {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 100%;
+  height: 100%;
+  justify-content: center;
+  overflow: hidden;
+  padding: var(--stage-padding-block) var(--stage-padding-right) var(--stage-padding-block)
+    var(--stage-padding-left);
+  position: relative;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* A picture zoomed in is moved by the viewer; the scrolls hold still. */
+.zobel-viewer-down.held,
+.zobel-viewer-down.held > .zobel-viewer-across {
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* The viewer fades as its picture is pulled up or down, read from the scroll. The timeline is
+   known above the scroll, at the viewer, which fades as a whole as Sable's swipe fades it. */
+.viewer:has(.zobel-viewer-down) {
+  timeline-scope: --zobel-viewer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion='on']) .viewer:has(.zobel-viewer-down:not(.held)) {
+    animation: zobel-viewer-fade linear both;
+    animation-timeline: --zobel-viewer;
+  }
+}
+
+@keyframes zobel-viewer-fade {
+  0% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.25;
+  }
+}
