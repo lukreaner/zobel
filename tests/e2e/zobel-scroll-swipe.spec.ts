@@ -5,8 +5,8 @@ import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
 /**
- * The swipe between list and chat carried by the browser as a scroll (Appearance → "Let the
- * system carry the swipe between list and chat", `src/lib/zobel/motion/scroll-drawer.svelte.ts`).
+ * The swipe between list and chat carried by the browser as a scroll (Appearance → "Native
+ * animations", experimental, `src/lib/zobel/motion/scroll-drawer.svelte.ts`).
  */
 test.use({
   storageState: SIGNED_OUT,
@@ -210,7 +210,7 @@ test('the setting is marked as experimental', async ({ page, freshLogin }) => {
   await freshLogin();
   await page.goto('/settings/appearance');
   const row = page.locator('.setting-row').filter({
-    hasText: 'Let the system carry the swipe between list and chat',
+    hasText: 'Native animations',
   });
   await expect(row).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
   await expect(row.locator('.status-badge')).toHaveText('Experimental');

@@ -8,7 +8,7 @@ import './scroll-drawer.css';
 
 /**
  * The swipe between the chat list and a chat on a phone, carried by the browser as a scroll
- * (Appearance → "Let the system carry the swipe between list and chat", a test).
+ * (Appearance → "Native animations", experimental).
  *
  * Sable moves the strip that holds list and chat by script: every move of the finger goes
  * through the page's script, which sets the strip's place, before the browser draws it. While

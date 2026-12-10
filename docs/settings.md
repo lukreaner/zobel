@@ -73,7 +73,7 @@ accepts the same settings except those marked deployment only.
 - `fileCaptionBubble` (Bubbles around a file's text): `true` or `false`. Default `true`.
 - `zobelMotion` (Motion and touch feedback like an app): `true` or `false`. Default `true`.
 - `keyboardMotion` (Move with the keyboard): `true` or `false`. Default `true`.
-- `scrollSwipe` (Let the system carry the swipe between list and chat): `true` or `false`. Default `false`. Deployment only.
+- `scrollSwipe` (Native animations): `true` or `false`. Default `false`. Deployment only.
 - `messagePhysics` (Messages swing when scrolling): One of `off`, `light`, `medium`, `strong`. Default `medium`.
 - `theme` (Light or dark): One of `system`, `dark`, `light`. Default `system`.
 - `deploymentTheme` (Use this server’s theme): `true` or `false`. Default `true`.
