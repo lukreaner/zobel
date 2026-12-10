@@ -736,6 +736,50 @@ in the table above.
   `tests/e2e/zobel-motion.spec.ts`. Run the last one after a merge from Sable has touched
   `MobileNavDrawer.svelte`, `DialogFrame.svelte` or the room list.
 
+- **Native animations (experimental).** The setting `scrollSwipe` (Appearance, "Native
+  animations", off by default) makes what follows a finger a scroll that snaps, which the browser
+  carries on its compositor without waiting for the page's script. What only follows the scroll
+  (a page behind staying back and dimming, a shade, the mark under tabs) is a scroll-driven
+  animation (`scroll-timeline`, `timeline-scope`, `ScrollTimeline`). What moves without a finger
+  (a page opening, a back arrow, a tab tapped) sets the scroll to its goal at once and is drawn
+  sliding there by the compositor, on Zobel's spring (`springPlan`, FLIP with WAAPI); snapping is
+  off meanwhile, because Chrome snaps to where an element is drawn, so snap points sit only on
+  elements that do not move. Each part reads the end of a swipe from `scrollend`, and after a
+  turn of the phone (`resize`, 500 ms) realigns instead of taking the browser's re-snap for a
+  swipe; a ResizeObserver's first report is ignored.
+  - `src/lib/zobel/motion/scroll-drawer.svelte.ts` — chat list and chat (`MobileNavDrawer.svelte`).
+  - `src/lib/zobel/motion/scroll-pages.svelte.ts` — a thread over its chat (`RoomView.svelte`) and
+    a settings page over their list (`SettingsShell.svelte`); the back gesture
+    (`back-gesture.ts`) follows them by setting the scroll.
+  - `src/lib/zobel/motion/scroll-sheet.svelte.ts` — sheets from below (`BottomSheet.svelte`): the
+    dialog is a scroll across the screen, an empty page and then the sheet (`variant
+    'native-sheet'` in `DialogFrame.svelte`); a list in the sheet at its top hands the pull on. A
+    sheet closed from elsewhere goes down by a CSS animation the dialog waits for. Only with a
+    coarse pointer, as a wheel would move it too. Pulling up to grow stays Sable's.
+  - `src/lib/zobel/motion/scroll-viewer.svelte.ts` — the picture viewer (`MediaViewer.svelte`) and
+    the preview of files to send (`StagedMediaViewer.svelte`): a scroll down (empty pages above and
+    below) around a scroll across (the picture before, this one, the one after, their thumbnails
+    waiting). A second finger keeps the browser from scrolling (a cancelled `touchstart`), so
+    pinching stays the viewer's; zoomed in, the scrolls hold still (`.held`).
+  - `src/lib/zobel/motion/ScrollTabs.svelte` — the tabs of a chat's details and of its media,
+    files and links, in place of Sable's `Tabs.svelte`, which it shows without native animations.
+  - `src/lib/zobel/motion/scroll-banner.ts` — a banner swiped away across
+    (`InAppBanner.svelte`); a swipe up stays the banner's.
+  - `AuthRail.svelte` — the steps of sign-in and setup, a scroll already, are left to the browser
+    (`touch-action`, mandatory snapping, a smooth `scrollTo` for a step).
+
+  Left to script on purpose: the back gesture's follow (Android hands it to the page in script),
+  the message field riding the keyboard, messages swinging and lists stretching at their ends
+  (they follow a scroll that is native already), dragging to reorder, pinching, cropping and
+  colour pickers (direct manipulation), and swiping a message to reply: as a scroll, every message
+  on screen would be a scroll of its own, which Android composites as a layer each (a hundred
+  messages, a hundred layers of graphics memory) and which would cross the timeline's measuring
+  of its rows.
+
+  Tests: `tests/e2e/zobel-scroll-swipe.spec.ts`, `zobel-native-sheet.spec.ts`,
+  `zobel-native-viewer.spec.ts`, `zobel-native-staged.spec.ts`, `zobel-native-tabs.spec.ts`,
+  `zobel-native-auth-rail.spec.ts`, `src/lib/features/notifications/InAppBanner.zobel.browser.test.ts`.
+
 - **AI: voice messages to text.** Settings → AI (`src/lib/zobel/ai/AiSettings.svelte`) is
   Zobel's page for AI features. The first: with an engine chosen, voice messages get a
   "Transcribe" button (`VoiceTranscript.svelte`, under the player in `MessageBody.svelte`).
