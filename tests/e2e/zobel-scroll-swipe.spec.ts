@@ -315,3 +315,22 @@ test('a chat glides in on the spring, and the back gesture glides out quickly', 
   expect(left.ms).toBeLessThan(350);
   await expect(drawer(page)).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('turning the phone keeps the chat open', async ({ page, freshLogin }) => {
+  const me = await freshLogin();
+  const roomId = await openChat(page, me);
+  await expect(drawer(page)).toHaveAttribute('aria-pressed', 'false');
+
+  // To landscape: the scroll still stood at the portrait width, the browser snapped it to the
+  // list, and that was taken for a swipe back to the list.
+  await page.setViewportSize({ width: 915, height: 412 });
+  await expect.poll(() => shown(page)).toBe(1);
+  await expect(drawer(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page).toHaveURL(
+    new RegExp(encodeURIComponent(roomId).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  );
+
+  await page.setViewportSize({ width: 412, height: 915 });
+  await expect.poll(() => shown(page)).toBe(1);
+  await expect(drawer(page)).toHaveAttribute('aria-pressed', 'false');
+});

@@ -44,6 +44,9 @@ export function scrollSwipeActive(wideLayout: boolean): boolean {
 /** A place the scroll counts as having reached, in pixels. */
 const NEAR = 2;
 
+/** For this long after a change of size, the scroll stays where the app is. */
+const AFTER_RESIZE_MS = 500;
+
 /** Without `scrollend`, the scroll is at rest once it has not moved for this long. */
 const REST_MS = 160;
 
@@ -57,6 +60,8 @@ class ScrollDrawer {
   /** The system's back gesture moves the scroll itself, and snapping would fight it. */
   #following = false;
   #restTimer: ReturnType<typeof setTimeout> | undefined;
+  /** When the strip last changed its size: turning the phone, or folding it. */
+  #resizedAt = -Infinity;
   /** The glide under way, as the compositor's animations of the strip, the list and its shade. */
   #glide: Animation[] | undefined;
   readonly #stop: (() => void)[] = [];
@@ -83,6 +88,22 @@ class ScrollDrawer {
     };
     listen('touchend', lift);
     listen('touchcancel', lift);
+    // Turned or folded, the page is as wide as the screen anew, and the scroll still at the old
+    // width: the browser snapped it to the nearest page, the list as often as not, and that was
+    // taken for a swipe back to the list. It goes where the app is, at once.
+    const watch = new ResizeObserver(() => {
+      this.#resized();
+    });
+    watch.observe(viewport);
+    // The window hears of it first, before the browser has snapped the scroll anew.
+    const turned = (): void => {
+      this.#resizedAt = performance.now();
+    };
+    window.addEventListener('resize', turned);
+    this.#stop.push(() => {
+      watch.disconnect();
+      window.removeEventListener('resize', turned);
+    });
     if ('onscrollend' in window) {
       listen('scrollend', () => {
         this.#atRest();
@@ -198,9 +219,28 @@ class ScrollDrawer {
     if (!this.#following) this.#viewport.style.removeProperty('scroll-snap-type');
   }
 
+  #resized(): void {
+    if (!this.#shown) return;
+    this.#resizedAt = performance.now();
+    if (this.#touching || this.#following) return;
+    this.#finishGlide();
+    this.#viewport.scrollTo({
+      left: this.#options.open() ? 0 : this.#chatLeft,
+      behavior: 'instant',
+    });
+  }
+
   /** The scroll came to rest: the app follows to where it is. */
   #atRest(): void {
     if (this.#touching || this.#following || this.#glide !== undefined) return;
+    // Right after a change of size, a scroll that came to rest is the browser's, not the reader's.
+    if (performance.now() - this.#resizedAt < AFTER_RESIZE_MS) {
+      const left = this.#options.open() ? 0 : this.#chatLeft;
+      if (Math.abs(this.#viewport.scrollLeft - left) >= NEAR) {
+        this.#viewport.scrollTo({ left, behavior: 'instant' });
+      }
+      return;
+    }
     if (this.#showsList) {
       const arrive = this.#arrive;
       this.#arrive = null;
