@@ -188,7 +188,9 @@
               ? i18n.t('settings.needsSetting', { name: i18n.t(gateName(setting)) })
               : unsupported
                 ? i18n.t('settings.needsServerFeature')
-                : undefined}
+                : setting.experimental
+                  ? i18n.t('zobel.experimental')
+                  : undefined}
         wide={setting.type !== 'boolean'}
         control={setting.type === 'boolean' && !disabled ? `${anchor}-switch` : undefined}
         class={setting.gatedBy !== undefined ? 'gated' : undefined}

@@ -84,6 +84,8 @@ interface BaseSetting extends SettingsTargetDefinition {
   gatedBy?: BooleanPreference;
   /** The feature behind this setting does not exist yet; shown disabled. */
   unavailable?: true;
+  /** Zobel: a feature still being tried out, marked "Experimental" beside its name. */
+  experimental?: true;
   /** Rendered disabled unless the homeserver supports this. */
   serverSupport?: keyof ServerSupportView;
   requiresReload?: true;

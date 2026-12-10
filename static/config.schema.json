@@ -384,7 +384,7 @@
           "default": true
         },
         "scrollSwipe": {
-          "title": "Let the system carry the swipe between list and chat (test)",
+          "title": "Let the system carry the swipe between list and chat",
           "type": "boolean",
           "default": false
         },
@@ -2273,7 +2273,7 @@
           "default": true
         },
         "scrollSwipe": {
-          "title": "Let the system carry the swipe between list and chat (test)",
+          "title": "Let the system carry the swipe between list and chat",
           "type": "boolean",
           "default": false
         },

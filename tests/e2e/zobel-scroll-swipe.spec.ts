@@ -205,3 +205,17 @@ test('a thread from the list goes back to it with its chat, by a swipe', async (
   await expect(drawer(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(panel).toBeHidden();
 });
+
+test('the setting is marked as experimental', async ({ page, freshLogin }) => {
+  await freshLogin();
+  await page.goto('/settings/appearance');
+  const row = page.locator('.setting-row').filter({
+    hasText: 'Let the system carry the swipe between list and chat',
+  });
+  await expect(row).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(row.locator('.status-badge')).toHaveText('Experimental');
+  await row.scrollIntoViewIfNeeded();
+  if (process.env.ZOBEL_SHOTS) {
+    await row.screenshot({ path: `${process.env.ZOBEL_SHOTS}/scroll-swipe-setting.png` });
+  }
+});

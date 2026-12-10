@@ -153,6 +153,7 @@ export const appearanceCategory: SettingsCategory = {
       description: 'zobel.scrollSwipeHint',
       terms: ['zobel.scrollSwipeTerms'],
       type: 'boolean',
+      experimental: true,
       shownWhen: { key: 'zobelMotion', value: true },
     },
     {
