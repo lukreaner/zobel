@@ -23,6 +23,7 @@
   import SettingsJumpSheet from './SettingsJumpSheet.svelte';
   import SettingsOutline from './SettingsOutline.svelte';
   import { OutlineTracker } from './settings-outline.svelte.js';
+  import { keepListPlace, type ListPlace } from '#lib/zobel/settings-list-place.js';
 
   interface Props {
     section: string | null;
@@ -63,6 +64,8 @@
   let activeLabel = $derived(pages.openSection ? sectionLabel(pages.openSection) : label);
 
   let content = $state<HTMLElement | null>(null);
+  // Zobel: the list comes back where it was scrolled to (settings-list-place.ts).
+  const listPlace: ListPlace = { top: 0 };
   let list = $state<HTMLElement | null>(null);
   let entering = $state(false);
   let shownSection: string | null = untrack(() => pages.openSection);
@@ -106,6 +109,7 @@
       aria-label={label}
       style:transform={listSwipe.transform}
       bind:this={list}
+      {@attach keepListPlace(listPlace)}
       ontouchstart={listSwipeable ? listSwipe.start : undefined}
       ontouchmove={listSwipeable ? listSwipe.move : undefined}
       ontouchend={listSwipeable ? () => listSwipe.finish(false) : undefined}
