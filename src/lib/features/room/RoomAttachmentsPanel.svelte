@@ -5,7 +5,8 @@
 
   import RoomAttachments from './media/RoomAttachments.svelte';
   import RoomSidePanel from './RoomSidePanel.svelte';
-  import Tabs from '#lib/ui/Tabs.svelte';
+  // Zobel: with native animations the pages are a scroll (zobel/motion/ScrollTabs.svelte).
+  import Tabs from '#lib/zobel/motion/ScrollTabs.svelte';
 
   interface Props {
     roomId: string;
