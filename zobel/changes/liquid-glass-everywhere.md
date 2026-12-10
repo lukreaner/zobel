@@ -2,4 +2,4 @@
 default: minor
 ---
 
-Frosted glass becomes liquid glass: every glass surface catches the light with a lit edge, a sheen and a soft shadow, and it now covers the tab bar, all bars, dialogs, tooltips and toasts too. "Everywhere" lays a soft gradient behind the whole app, turns cards, fields, buttons, groups of settings (as on iOS) and bubbles into tinted glass, and lets the chat list run on under the tab bar.
+Frosted glass becomes liquid glass, after Apple's: clear glass with a fine edge of light for the bars, the tab bar (now a capsule floating over the end of the page, with the chat list running on under it), the message field, menus, sheets, dialogs, tooltips and toasts; the messages fade into the header of a chat. What you read stays calm. "Everywhere" also turns choices, switches, buttons and fields to glass and sets the settings in groups, as on iOS.

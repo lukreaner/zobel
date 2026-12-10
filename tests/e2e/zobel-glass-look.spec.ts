@@ -149,24 +149,26 @@ test('liquid glass lets the messages show through the bars and bubbles', async (
   });
   await shot(page, 'glass-all-dark-scrolled');
 
-  // Every page lies on the soft light, and what sits on it is tinted glass: here the settings,
-  // which stand in groups of glass, as on iOS.
+  // The settings stand in groups, as on iOS, solid so what is read stays calm; the choices on a
+  // page are clear glass without a blur of their own.
   await page.goto('/settings/appearance');
   const group = page.locator('.settings-content .settings-rows').first();
   await expect(group).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
-  await expect(page.locator('.dialog-content-settings')).toHaveCSS(
-    'background-image',
-    /radial-gradient/
-  );
-  await expect(group).toHaveCSS('background-color', /rgba?\(.*, 0\.\d+\)|color\(.* \/ 0\.\d+\)/);
-  await expect(group).toHaveCSS('backdrop-filter', 'none');
   await expect(group).not.toHaveCSS('border-radius', '0px');
+  await expect(group).toHaveCSS('backdrop-filter', 'none');
+  await expect(page.locator('.dialog-content-settings')).toHaveCSS('background-image', 'none');
+  const choice = page.locator('.settings-content .switcher').first();
+  await expect(choice).toHaveCSS('background-color', /rgba?\(.*, 0\.\d+\)|color\(.* \/ 0\.\d+\)/);
+  await expect(choice).toHaveCSS('backdrop-filter', 'none');
 
-  // The chat list runs on under the tab bar, which is frosted; its last row stays clear of it.
+  // The tab bar floats over the end of the chat list as a capsule of glass; the list runs on
+  // under it, and its last row stays clear of it.
   await page.goto('/home');
   const tabBar = page.locator('.mobile-navigation .mobile-tools');
   await expect(tabBar).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
   await expect(tabBar).toHaveCSS('backdrop-filter', /blur/);
+  const capsule = await tabBar.boundingBox();
+  expect(capsule?.x ?? 0).toBeGreaterThan(0);
   const list = page.locator('.mobile-navigation .room-nav-content');
   await list.evaluate((element) => {
     element.scrollTop = element.scrollHeight;

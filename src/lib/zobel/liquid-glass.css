@@ -1,74 +1,64 @@
 /*
- * Liquid glass: the material of Zobel's frosted glass (`glass-look.css`), and glass for the rest of
- * the app. Glass reads as a material when it catches light: a bright edge along its top, a faint
- * one below, a sheen that fades downwards and a soft shadow that lifts it off what lies behind.
+ * Liquid glass, after Apple's (iOS 26 and 27): the material of Zobel's glass (`glass-look.css`)
+ * and where it goes.
  *
- * Two kinds of glass, for what they cost:
- * - Frosted (`backdrop-filter`): what floats over moving content or a page, and the bars that
- *   content scrolls under. A blur is work for the graphics chip on every frame that anything
- *   behind it moves, so it stays with these.
- * - Tinted: the surfaces that sit on a page, its cards, fields, buttons and rows. They let the
- *   page's own light through without a blur, which over the still gradient behind would show
- *   nothing more anyway, and cost nothing as a page scrolls.
+ * Glass is for what you work the app with, which floats over what you read: the bars, the tab
+ * bar, the message field, menus, sheets, dialogs and the buttons that float. What you read stays
+ * calm and solid on a plain page, so the glass has something to stand out from. Glass on every
+ * surface, with a gloss and coloured light behind it all, read as Windows Vista rather than iOS.
  *
- * "Bars and menus" gives the material to everything that floats and to every bar. "Everywhere"
- * also lays the soft light of a chat behind every page of the app, and turns the surfaces on it
- * to tinted glass.
+ * The material is clear rather than milky: little of its own colour, a strong blur that keeps
+ * the colours of what is behind it, and light caught in a fine bright edge, brightest along the
+ * top, instead of a gloss over all of it. What floats casts a soft shadow.
+ *
+ * "Bars and menus" gives the material to that layer. "Everywhere" also turns the controls on a
+ * page to glass (choices, switches, buttons, fields) and sets the settings in groups, as on iOS.
+ * A blur stays with what floats over moving content: it is work for the graphics chip on every
+ * frame that anything behind it moves. Controls on a page lie on a still page, where a blur
+ * shows nothing, so they are clear glass without one.
  */
 
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
+  --zobel-glass-blur: 22px;
+  --zobel-glass-tint: 52;
+  --zobel-glass-menu-tint: 64;
+  --zobel-glass-filter: blur(var(--zobel-glass-blur)) saturate(1.9);
   --zobel-glass-rim:
-    inset 0 1px 0 color-mix(in srgb, white 24%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, white 7%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--bg-on-container) 7%, transparent);
-  --zobel-glass-sheen: linear-gradient(
-    to bottom,
-    color-mix(in srgb, white 10%, transparent),
-    transparent 46%
-  );
-  --zobel-glass-lift: 0 10rem 30rem -12px var(--shadow-color), 0 2px 6px -2px var(--shadow-color);
+    inset 0 1px 0 color-mix(in srgb, white 30%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, white 9%, transparent), 0 0 0 1px var(--zobel-glass-edge);
+  --zobel-glass-lift: 0 10px 28px -10px var(--shadow-color);
   --zobel-glass-surface: color-mix(
     in srgb,
     var(--surface-container) calc(var(--zobel-glass-menu-tint) * 1%),
     transparent
   );
+  --zobel-glass-radius: calc(var(--radii-500) * 1.75);
+
+  /* Clear glass on a page: a breath of light over it, a little more in a light theme. */
+  --zobel-glass-clear: color-mix(in srgb, white 55%, transparent);
+
+  /* A group of settings: solid, a step lighter than the page in a dark theme, white in a light. */
+  --zobel-glass-group: var(--bg-container);
 
   /* How much room the tab bar takes over the end of the chat list, where it does. */
   --zobel-tab-bar-space: 0rem;
-
-  /* Tiles of tinted glass: a light veil over the light behind them, brighter in a light theme. */
-  --zobel-glass-tile: color-mix(in srgb, white 52%, transparent);
-  --zobel-glass-ambient: var(
-    --zobel-glass-backdrop,
-    radial-gradient(
-      60% 45% at 12% 18%,
-      color-mix(in srgb, var(--primary-container) 75%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      55% 50% at 88% 62%,
-      color-mix(in srgb, var(--sec-container) 65%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      50% 40% at 30% 95%,
-      color-mix(in srgb, var(--primary-main) 16%, transparent),
-      transparent
-    )
-  );
+  --zobel-tab-bar-height: 4rem;
+  --zobel-tab-bar-gap: var(--space-300);
 }
 
 @media (prefers-color-scheme: dark) {
   html:not(.light):is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
-    --zobel-glass-tile: color-mix(in srgb, white 7%, transparent);
+    --zobel-glass-clear: color-mix(in srgb, white 8%, transparent);
+    --zobel-glass-group: var(--bg-container-active);
   }
 }
 
 html.dark:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
-  --zobel-glass-tile: color-mix(in srgb, white 7%, transparent);
+  --zobel-glass-clear: color-mix(in srgb, white 8%, transparent);
+  --zobel-glass-group: var(--bg-container-active);
 }
 
-/* ── What floats: frosted, lit and lifted ───────────────────────────────────────────────── */
+/* ── What floats: glass that catches the light ──────────────────────────────────────────── */
 
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   :is(
@@ -84,73 +74,92 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   ) {
   backdrop-filter: var(--zobel-glass-filter);
   background-color: var(--zobel-glass-surface);
-  background-image: var(--zobel-glass-sheen);
-  border-color: var(--zobel-glass-edge);
+  border-color: transparent;
   box-shadow: var(--zobel-glass-rim), var(--zobel-glass-lift);
 }
 
-/* Sheets rise from the bottom edge: lit along their top only. */
-html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .dialog-content-sheet {
-  background-image: var(--zobel-glass-sheen);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
+/* Menus, popovers and dialogs round off as on iOS. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  :is(
+    .menu-surface,
+    .responsive-popover,
+    .dialog-content:not(.dialog-content-settings, .dialog-content-sheet)
+  ) {
+  border-radius: var(--zobel-glass-radius);
 }
 
 /* A tooltip's or toast's text stays legible over anything: a little more of its colour. */
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) :is(.tooltip, .toast) {
-  --zobel-glass-surface: color-mix(in srgb, var(--surface-container) 86%, transparent);
+  --zobel-glass-surface: color-mix(in srgb, var(--surface-container) 84%, transparent);
 }
 
-/* The page behind a dialog blurs away, as behind a sheet on iOS. */
-html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .dialog-backdrop {
-  backdrop-filter: blur(6px);
+/* Sheets rise from the bottom edge: lit along their top. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .dialog-content-sheet {
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 30%, transparent),
+    0 0 0 1px var(--zobel-glass-edge);
 }
 
-/* The message field is lit like the rest. Docked to the bottom, it casts no shadow, which would
-   be drawn anew under every frame of a scroll. */
+/* The message field: lit at its edge, without a shadow, which would be drawn anew under every
+   frame of a scroll. */
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .composer {
-  background-image: var(--zobel-glass-sheen);
+  border-color: transparent;
   box-shadow: var(--zobel-glass-rim);
 }
 
-/* ── Bars: frosted, lit along their edge ────────────────────────────────────────────────── */
+/* ── The header of a chat: the messages fade into it ────────────────────────────────────── */
 
-html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
-  :is(.mobile-tools, .desktop-tools, .panel-header, .settings-nav-header, .app-page-header) {
-  backdrop-filter: var(--zobel-glass-filter);
-  background-color: color-mix(
-    in srgb,
-    var(--surface-container) calc(var(--zobel-glass-tint) * 1%),
-    transparent
-  );
-  border-color: var(--zobel-glass-edge);
-}
-
+/*
+ * As on iOS, the header of a chat on a phone is no bar with an edge: the messages go soft and
+ * fade out as they scroll up under it. Its glass thins out towards its lower edge, where it ends
+ * without a line.
+ */
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   .timeline
   > .room-header:has(+ .chat-column) {
-  background-image: var(--zobel-glass-sheen);
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, white 6%, transparent);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--surface-container) calc(var(--zobel-glass-tint) * 1.4%), transparent)
+      40%,
+    transparent
+  );
+  border-bottom-color: transparent;
+  mask-image: linear-gradient(to bottom, black 62%, transparent);
+  padding-block-end: var(--space-300);
 }
 
-/* The tab bar at the bottom of a phone: lit along its top, the current tab a drop of glass. */
-html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-tools {
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 16%, transparent);
-}
+/* ── The tab bar: a capsule floating over the end of the page ───────────────────────────── */
 
-html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-tools-row::before {
-  background-color: color-mix(in srgb, var(--primary-container) 70%, transparent);
-  background-image: var(--zobel-glass-sheen);
-  box-shadow: var(--zobel-glass-rim);
-}
-
-/*
- * The chat list runs on under the tab bar, as under the header of a chat: the bar lies over the
- * end of the list, and the list keeps room at its end for its last rows and its floating menu.
- */
 @media (--compact-layout) {
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-tools {
+    backdrop-filter: var(--zobel-glass-filter);
+    background-color: color-mix(
+      in srgb,
+      var(--surface-container) calc(var(--zobel-glass-tint) * 1%),
+      transparent
+    );
+    border: 0;
+    border-radius: var(--radius-pill);
+    box-shadow: var(--zobel-glass-rim), var(--zobel-glass-lift);
+    margin: 0 var(--zobel-tab-bar-gap) calc(var(--edge-inset-bottom) + var(--space-200));
+    min-height: var(--zobel-tab-bar-height);
+    padding: var(--space-100);
+    width: auto;
+  }
+
+  /* The current tab: a lens of brighter glass. */
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-tools-row::before {
+    background-color: color-mix(in srgb, var(--primary-container) 62%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
+  }
+
+  /* The chat list runs on under it, and keeps room at its end for its last rows and its menu. */
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     .mobile-navigation:has(> .navigation-main + .mobile-tools) {
-    --zobel-tab-bar-space: calc(4.25rem + var(--edge-inset-bottom, 0rem));
+    --zobel-tab-bar-space: calc(
+      var(--zobel-tab-bar-height) + var(--space-200) + var(--edge-inset-bottom, 0rem)
+    );
   }
 
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .navigation-main + .mobile-tools {
@@ -174,84 +183,43 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-tools-row::
   }
 }
 
-@media (--compact-layout) and (--compact-height) {
-  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
-    .mobile-navigation:has(> .navigation-main + .mobile-tools) {
-    --zobel-tab-bar-space: calc(var(--control-height-large) + var(--edge-inset-bottom, 0rem));
-  }
-}
-
 html[data-zobel-list-menu='bottom'] {
   --zobel-list-menu-space: calc(var(--space-800) + 2 * var(--space-400));
 }
 
-/* ── Everywhere: every page on the soft light of a chat ─────────────────────────────────── */
+/* ── Everywhere: the controls on a page are glass too ───────────────────────────────────── */
 
-/*
- * Each page paints the light itself, over its own colour, rather than letting it through from
- * beneath: a page that moves or scrolls is a layer of its own for the compositor, and a
- * see-through one makes it draw everything under it again on every frame. That doubled the work
- * of a scroll in a chat in a measurement and cost frames; an opaque page hides what is under it,
- * which is then not drawn at all. It also keeps a page that covers another, as a thread or a
- * page of the settings, from showing the one beneath.
- */
+/* Choices, buttons and fields: clear glass with a lit edge. */
 html[data-zobel-glass='all']
-  :is(
-    .app-shell,
-    .navigation-panel,
-    .content-panel,
-    .mobile-navigation .room-nav,
-    .room-view,
-    .thread-view:not(.side-panel),
-    .dialog-content-settings,
-    .settings-nav-paged,
-    .settings-content
-  ) {
-  background-color: var(--surface-container);
-  background-image: var(--zobel-glass-ambient);
+  :is(.switcher, .btn-secondary, .btn-subtle, .form-control, .pill, .option-card) {
+  background-color: var(--zobel-glass-clear);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 16%, transparent),
+    0 0 0 1px var(--zobel-glass-edge);
 }
 
-html[data-zobel-glass='all'] :is(.settings-shell, .app-page-shell, .mobile-back-bar) {
-  background-color: transparent;
+/* The chosen option of a choice and the knob of a switch: a drop of glass that catches the
+   light, lifted off its track. */
+html[data-zobel-glass='all'] :is(.switcher-thumb, .switch-thumb) {
+  box-shadow:
+    var(--zobel-glass-rim),
+    0 2px 8px -2px var(--shadow-color);
 }
 
-/* On a wide screen the list beside the chat lets the light of the window through, as one. */
-html[data-zobel-glass='all'] .desktop-navigation .room-nav {
-  background-color: var(--zobel-glass-tile);
+html[data-zobel-glass='all'] .switcher-thumb {
+  background-color: color-mix(in srgb, white 22%, var(--zobel-glass-clear));
 }
 
-/* Tinted glass for what sits on a page. */
-html[data-zobel-glass='all']
-  :is(
-    .form-control,
-    .btn-secondary,
-    .btn-subtle,
-    .switcher,
-    .option-card,
-    .pill,
-    .account-rows,
-    .profile-card,
-    .settings-rows,
-    .settings-nav-group,
-    .action-card,
-    .thread-summary,
-    .link-preview
-  ) {
-  background-color: var(--zobel-glass-tile);
-  background-image: var(--zobel-glass-sheen);
-  border-color: var(--zobel-glass-edge);
-  box-shadow: var(--zobel-glass-rim);
+/* A field takes a little more colour once it is being written in. */
+html[data-zobel-glass='all'] .form-control:focus-within {
+  background-color: color-mix(in srgb, var(--surface-container) 72%, transparent);
 }
 
-/* Panels beside the chat on a wide screen, as the members and a thread: a veil of glass. */
-html[data-zobel-glass='all'] .side-panel {
-  background-color: var(--zobel-glass-tile);
-  border-color: var(--zobel-glass-edge);
-}
-
-/* The settings stand in groups of glass, as on iOS. */
+/* The settings stand in groups, as on iOS: solid, so what is read stays calm. */
 html[data-zobel-glass='all'] :is(.settings-rows, .settings-nav-group) {
-  border-radius: var(--radius);
+  background-color: var(--zobel-glass-group);
+  border-radius: var(--radii-500);
   overflow: clip;
 }
 
@@ -261,20 +229,4 @@ html[data-zobel-glass='all'] .settings-nav-group {
 
 html[data-zobel-glass='all'] .settings-nav-group + .settings-nav-group {
   border-top: 0;
-}
-
-/* A field takes a little more colour once it is being written in. */
-html[data-zobel-glass='all'] .form-control:focus-within {
-  background-color: color-mix(in srgb, var(--surface-container) 72%, transparent);
-}
-
-/* The thumb of a choice and of a switch: a drop of glass that catches the light. */
-html[data-zobel-glass='all'] :is(.switcher-thumb, .switch-thumb) {
-  background-image: var(--zobel-glass-sheen);
-  box-shadow: var(--zobel-glass-rim), var(--zobel-glass-lift);
-}
-
-/* The row a finger rests on, and the one that is open, are lit glass too. */
-html[data-zobel-glass='all'] .room-row:is(:hover, [aria-current='page'], [data-current='true']) {
-  background-image: var(--zobel-glass-sheen);
 }

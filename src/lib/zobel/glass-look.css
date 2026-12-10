@@ -7,8 +7,8 @@
  * message field, and also for the header, menus, sheets and the buttons that float.
  *
  * `<html data-zobel-glass="off | bars | all">` is set by `trackChatLook()`. "all" also makes the
- * bubbles translucent (without a blur, see below) and lays a soft gradient behind a chat without
- * a picture of its own, so they have something to show through.
+ * bubbles translucent (without a blur, see below). The blur and tints are set in
+ * `liquid-glass.css`, with the rest of the material.
  *
  * A design of the design editor can tune the glass with `--zobel-glass-blur`,
  * `--zobel-glass-tint`, `--zobel-glass-menu-tint` and `--zobel-glass-bubble-tint` (how much of a
@@ -16,11 +16,7 @@
  */
 
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
-  --zobel-glass-blur: 18px;
-  --zobel-glass-tint: 66;
-  --zobel-glass-menu-tint: 78;
   --zobel-glass-bubble-tint: 80;
-  --zobel-glass-filter: blur(var(--zobel-glass-blur)) saturate(1.8);
   --zobel-glass-edge: color-mix(in srgb, var(--bg-on-container) 10%, transparent);
   --zobel-glass-shine: inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
 }
@@ -62,9 +58,11 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .composer {
   box-shadow: var(--zobel-glass-shine);
 }
 
-/* Something for the glass to frost in a chat without a picture: soft light in the theme's own
-   colours, as Telegram puts behind its chats. "Everywhere" lays it behind every page
-   (`liquid-glass.css`), the chat's among them. */
+/* A design of the design editor can lay something behind a chat without a picture of its own
+   for the glass to frost. Without one the chat stays plain, as on iOS (`liquid-glass.css`). */
+html[data-zobel-glass='all'] .chat-column:not(:has(> .chat-background)) {
+  background: var(--zobel-glass-backdrop, none);
+}
 
 /* The header of a chat on a phone is glass, with the messages scrolling on beneath it. On the
    desktop Sable's header spans the side panels as well and keeps its place, as it does above a
