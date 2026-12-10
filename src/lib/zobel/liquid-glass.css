@@ -39,9 +39,6 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
 
   /* A group of settings: solid, a step lighter than the page in a dark theme, white in a light. */
   --zobel-glass-group: var(--bg-container);
-
-  /* How much room the tab bar takes over the end of the chat list, where it does. */
-  --zobel-tab-bar-space: 0rem;
   --zobel-tab-bar-height: 4rem;
   --zobel-tab-bar-gap: var(--space-300);
 }
@@ -131,7 +128,18 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
 
 /* ── The tab bar: a capsule floating over the end of the page ───────────────────────────── */
 
+/*
+ * The chat list and the other tabs each have a bar of their own, which inherited the room for the
+ * system's bar from different places: on a phone the two stood a few pixels apart. Both now
+ * float in the same place, measured from the bottom of the screen with the system's own inset,
+ * and the page runs on under them, the list as the other tabs.
+ */
 @media (--compact-layout) {
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
+    --zobel-tab-bar-bottom: calc(var(--safe-area-inset-bottom, 0rem) + var(--space-200));
+    --zobel-tab-bar-space: calc(var(--zobel-tab-bar-height) + var(--zobel-tab-bar-bottom));
+  }
+
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-tools {
     backdrop-filter: var(--zobel-glass-filter);
     background-color: color-mix(
@@ -142,10 +150,14 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     border: 0;
     border-radius: var(--radius-pill);
     box-shadow: var(--zobel-glass-rim), var(--zobel-glass-lift);
-    margin: 0 var(--zobel-tab-bar-gap) calc(var(--edge-inset-bottom) + var(--space-200));
+    inset-block-end: var(--zobel-tab-bar-bottom);
+    inset-inline: var(--zobel-tab-bar-gap);
+    margin: 0;
     min-height: var(--zobel-tab-bar-height);
     padding: var(--space-100);
+    position: absolute;
     width: auto;
+    z-index: 2;
   }
 
   /* The current tab: a lens of brighter glass. */
@@ -154,18 +166,10 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
   }
 
-  /* The chat list runs on under it, and keeps room at its end for its last rows and its menu. */
-  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
-    .mobile-navigation:has(> .navigation-main + .mobile-tools) {
-    --zobel-tab-bar-space: calc(
-      var(--zobel-tab-bar-height) + var(--space-200) + var(--edge-inset-bottom, 0rem)
-    );
-  }
-
-  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .navigation-main + .mobile-tools {
-    margin-block-start: calc(-1 * var(--zobel-tab-bar-space));
+  /* The chat list: its bar lies over the end of the list, which keeps room for its last rows and
+     its floating menu. */
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-navigation {
     position: relative;
-    z-index: 2;
   }
 
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
@@ -180,6 +184,35 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     .mobile-navigation
     .zobel-floating-bar {
     translate: 0 calc(-1 * var(--zobel-tab-bar-space));
+  }
+
+  /* A call's bar or the voice dock between the list and its tab bar stays above the capsule. */
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+    .mobile-navigation:not(:has(> .navigation-main + .mobile-tools)) {
+    padding-block-end: var(--zobel-tab-bar-space);
+  }
+
+  /* The other tabs: the same bar over the end of their page, which scrolls on under it. */
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .content-panel.with-quick-tools {
+    position: relative;
+  }
+
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+    .content-panel.with-quick-tools
+    .mobile-quick-tools {
+    height: 0;
+  }
+
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+    .content-panel.with-quick-tools
+    .app-page-shell {
+    padding-block-end: calc(var(--page-padding) + var(--zobel-tab-bar-space));
+  }
+
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+    .content-panel.with-quick-tools:not(:has(.app-page-shell))
+    > .content {
+    padding-block-end: var(--zobel-tab-bar-space);
   }
 }
 
