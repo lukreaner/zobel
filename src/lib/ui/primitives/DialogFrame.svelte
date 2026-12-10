@@ -7,7 +7,14 @@
   import { overlayLayer } from '#lib/ui/overlay-layer.js';
   import { leaveUnlessUnsaved } from '#lib/ui/unsaved-guard.js';
 
-  type DialogVariant = 'drawer' | 'settings' | 'verification' | 'sheet' | 'fullscreen';
+  type DialogVariant =
+    | 'drawer'
+    | 'settings'
+    | 'verification'
+    | 'sheet'
+    // Zobel: a sheet carried by a scroll (`zobel/motion/scroll-sheet.svelte.ts`).
+    | 'native-sheet'
+    | 'fullscreen';
 
   interface Props {
     open?: boolean;

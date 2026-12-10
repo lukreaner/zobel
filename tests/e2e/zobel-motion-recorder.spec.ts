@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { quietFor, NEGATIVE_SETTLE_MS } from './fixtures/settle';
 import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
@@ -88,7 +89,7 @@ test('recording in the background keeps going, and what it has is saved as a fil
 
   // Used meanwhile: the measuring wakes for it.
   await page.mouse.wheel(0, 300);
-  await page.waitForTimeout(600);
+  await quietFor(page, NEGATIVE_SETTLE_MS);
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save what is there', exact: true }).click();
