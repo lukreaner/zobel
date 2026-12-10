@@ -74,12 +74,28 @@
 
 /* The viewer fades as its picture is pulled up or down, read from the scroll. The timeline is
    known above the scroll, at the viewer, which fades as a whole as Sable's swipe fades it. */
-.viewer:has(.zobel-viewer-down) {
+:is(.viewer, .staged-viewer):has(.zobel-viewer-down) {
   timeline-scope: --zobel-viewer;
 }
 
+/* The preview of files to send fades in as it opens: its background and its parts fade with the
+   scroll instead, each, so that both can be. */
+.staged-viewer:has(.zobel-viewer-down) {
+  background: none;
+}
+
+.staged-viewer:has(.zobel-viewer-down)::before {
+  background: var(--surface-var-container);
+  content: '';
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduced-motion='on']) .viewer:has(.zobel-viewer-down:not(.held)) {
+  html:not([data-reduced-motion='on']) .viewer:has(.zobel-viewer-down:not(.held)),
+  html:not([data-reduced-motion='on']) .staged-viewer:has(.zobel-viewer-down)::before,
+  html:not([data-reduced-motion='on']) .staged-viewer:has(.zobel-viewer-down) > * {
     animation: zobel-viewer-fade linear both;
     animation-timeline: --zobel-viewer;
   }
