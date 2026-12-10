@@ -826,12 +826,16 @@
       "keeperDevice": "Dieses Gerät",
       "keeperServerHint": "Der Server sendet die Nachricht, auch wenn Zobel geschlossen ist.",
       "keeperDeviceHint": "Zobel sendet die Nachricht, wenn sie fällig ist und Zobel offen ist – sonst sobald du Zobel wieder öffnest. Funktioniert mit jedem Server und auch verschlüsselt.",
-      "keeperServerMissing": "Der Server kann hier nichts planen (dafür braucht er verzögerte Ereignisse, MSC4140, und der Chat darf nicht verschlüsselt sein). Zobel sendet die Nachricht von diesem Gerät.",
+      "keeperServerMissing": "Dein Server kann keine Nachrichten planen (dafür braucht er verzögerte Ereignisse, MSC4140). Zobel sendet die Nachricht von diesem Gerät.",
       "filesNeedServer": "Dateien kann nur der Server später senden. Entferne die Anhänge oder plane über den Server.",
       "onDevice": "von diesem Gerät",
       "cancelsOnNew": "bricht bei neuer Nachricht ab",
       "sentLate": "Eine geplante Nachricht an {{name}} wurde verspätet gesendet, weil Zobel geschlossen war.",
-      "cancelled": "Eine geplante Nachricht an {{name}} wurde nicht gesendet: Es kam vorher eine neue Nachricht."
+      "cancelled": "Eine geplante Nachricht an {{name}} wurde nicht gesendet: Es kam vorher eine neue Nachricht.",
+      "serverEncrypted": "Der Server sendet die Nachricht, auch wenn Zobel geschlossen ist. Sie wird jetzt schon verschlüsselt: Wer dem Chat erst danach beitritt, kann sie nicht lesen.",
+      "serverUnencrypted": "Achtung: Dein Server nimmt geplante Nachrichten nur unverschlüsselt an. Diese Nachricht wird in diesem verschlüsselten Chat unverschlüsselt gesendet – der Server und seine Betreiber können sie lesen, und sie bleibt so gespeichert. Für eine verschlüsselte Nachricht wähle „Dieses Gerät“.",
+      "filesNotHere": "Dateien lassen sich in verschlüsselten Chats nicht planen. Entferne die Anhänge, um den Text zu planen.",
+      "onServerEncrypted": "über den Server, verschlüsselt"
     }
   }
 }

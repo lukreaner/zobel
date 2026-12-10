@@ -135,6 +135,7 @@ impl SignedIn {
         content: RoomMessageEventContent,
         delay_ms: u64,
         persona: Option<&crate::protocol::PerMessageProfileView>,
+        allow_unencrypted: bool,
     ) -> Result<String, RpcError> {
         let mut content =
             serde_json::to_value(content).or_failed(self.core(), "schedule_message")?;
@@ -143,7 +144,14 @@ impl SignedIn {
         }
         let content =
             serde_json::value::to_raw_value(&content).or_failed(self.core(), "schedule_message")?;
-        self.schedule_room_message(room_id, content, delay_ms).await
+        self.schedule_room_message(room_id, content, delay_ms, allow_unencrypted)
+            .await
+    }
+
+    /// Zobel: whether a message scheduled in an encrypted room goes to the server encrypted.
+    /// The SDK encrypts it at once and schedules it through MSC4140's stable endpoint.
+    pub(crate) async fn encrypted_scheduling_supported(&self) -> Result<bool, RpcError> {
+        Ok(self.scheduling_supported().await? && self.delayed_events_support().await?.stable())
     }
 
     async fn schedule_room_message(
@@ -151,6 +159,7 @@ impl SignedIn {
         room_id: &OwnedRoomId,
         content: Box<serde_json::value::RawValue>,
         delay_ms: u64,
+        allow_unencrypted: bool,
     ) -> Result<String, RpcError> {
         if !self.scheduling_supported().await? {
             return Err(RpcCode::DelayedEventsUnsupported.into());
@@ -158,7 +167,21 @@ impl SignedIn {
         let support = self.delayed_events_support().await?;
         let room = self.room(room_id)?;
         if self.core().room_is_encrypted(&room).await? {
-            return Err(RpcCode::EncryptedScheduleUnsupported.into());
+            // Zobel: encrypted now, with the room key of the members of today: whoever joins
+            // before it goes out cannot read it.
+            if support.stable() {
+                let response = room
+                    .send_raw("m.room.message", content)
+                    .into_delayed(Duration::from_millis(delay_ms))
+                    .await
+                    .or_failed(self.core(), "schedule_message")?;
+                return Ok(response.delay_id);
+            }
+            // Zobel: otherwise only where the reader has been warned that the message goes out
+            // unencrypted, readable by the server and stored as it is.
+            if !allow_unencrypted {
+                return Err(RpcCode::EncryptedScheduleUnsupported.into());
+            }
         }
 
         let event = DelayedEvent {
@@ -188,6 +211,11 @@ impl SignedIn {
             persona,
         }: ScheduleAttachmentParams,
     ) -> Result<String, RpcError> {
+        // Zobel: an encrypted room's message is scheduled encrypted where the server can, but a
+        // file's upload is not: files stay for unencrypted rooms.
+        if self.core().room_is_encrypted(&self.room(&room_id)?).await? {
+            return Err(RpcCode::EncryptedScheduleUnsupported.into());
+        }
         let mime: Mime = mime.parse().map_err(|_| RpcCode::InvalidMedia)?;
         let url = OwnedMxcUri::from(url);
         if url.parts().is_err() {
@@ -207,7 +235,7 @@ impl SignedIn {
         }
         let content = serde_json::value::to_raw_value(&content)
             .or_failed(self.core(), "schedule_attachment")?;
-        self.schedule_room_message(&room_id, content, delay_ms)
+        self.schedule_room_message(&room_id, content, delay_ms, false)
             .await
     }
 

@@ -37,6 +37,11 @@ impl DelayedEventsSupport {
         self.stable || self.unstable
     }
 
+    /// Zobel: the stable endpoint, the one the SDK schedules an encrypted event through.
+    pub(crate) const fn stable(self) -> bool {
+        self.stable
+    }
+
     /// Listing has no stable endpoint yet (MSC4486), only the unstable one.
     pub(crate) const fn can_list(self) -> bool {
         self.unstable

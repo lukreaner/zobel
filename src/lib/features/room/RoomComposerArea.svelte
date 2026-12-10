@@ -3,7 +3,7 @@
 
   import { useCoreClient } from '#lib/core/context.js';
   import ScheduledMessages from '#lib/features/composer/ScheduledMessages.svelte';
-  import { scheduleChoice } from '#lib/zobel/scheduled/choices.svelte.js';
+  import { scheduleChoice, serverScheduling } from '#lib/zobel/scheduled/choices.svelte.js';
 
   import ConversationComposer from './conversation/ConversationComposer.svelte';
   import type { Conversation } from './conversation/conversation.svelte.js';
@@ -53,15 +53,24 @@
 
   const core = useCoreClient();
   let schedulingSupported = $state(false);
+  // Zobel: whether the server schedules an encrypted chat's message encrypted (zobel/scheduled/).
+  let encryptedOnServer = $state(false);
+  let serverSchedule = $derived(
+    serverScheduling(schedulingSupported, room?.encrypted !== false, encryptedOnServer)
+  );
 
   $effect(() => {
     void core.accountRevision;
     let alive = true;
     schedulingSupported = false;
+    encryptedOnServer = false;
     core.rpc.session
       .delayedEventsSupported()
-      .then((supported) => {
+      .then(async (supported) => {
         if (alive) schedulingSupported = supported;
+        if (!supported) return;
+        const encrypted = await core.rpc.session.delayedEventsEncrypted();
+        if (alive) encryptedOnServer = encrypted;
       })
       .catch((error: unknown) => {
         console.debug('[sable composer] scheduling support unknown', error);
@@ -107,9 +116,9 @@
           formatted,
           dueTs,
           choice ?? { ...scheduleChoice },
-          schedulingSupported && room?.encrypted === false
+          serverSchedule
         )}
-      scheduleServer={schedulingSupported && room?.encrypted === false}
+      scheduleServer={serverSchedule}
       {canReact}
       {roomName}
       readOnly={!canPost}

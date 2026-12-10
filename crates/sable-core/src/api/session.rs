@@ -29,6 +29,7 @@ domain! {
     server_features,
     server_support,
     delayed_events_supported,
+    delayed_events_encrypted,
     qr_grant_supported,
     set_search_options,
     set_network_conditions,
@@ -370,6 +371,19 @@ impl SessionHandler for DelayedEventsSupportedParams {
 
     async fn run(self, session: &SignedIn) -> Result<bool, RpcError> {
         session.scheduling_supported().await
+    }
+}
+
+/// Zobel: whether an encrypted room's scheduled message goes to the server encrypted.
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "typegen", derive(specta::Type), specta(inline))]
+pub struct DelayedEventsEncryptedParams {}
+
+impl SessionHandler for DelayedEventsEncryptedParams {
+    type Ok = bool;
+
+    async fn run(self, session: &SignedIn) -> Result<bool, RpcError> {
+        session.encrypted_scheduling_supported().await
     }
 }
 

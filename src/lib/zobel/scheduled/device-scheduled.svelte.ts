@@ -27,11 +27,19 @@ export interface DeviceScheduled {
   sendingAt?: number;
 }
 
-/** A message scheduled on the server that is to be cancelled on a new message. */
+/**
+ * What Zobel keeps of a message scheduled on the server: whether it is to be cancelled on a new
+ * message, and, for one that went to the server encrypted, its text and time. The server lists
+ * only unencrypted ones (Sable's `scheduled_messages`), so an encrypted one is listed from here.
+ */
 export interface ServerWatch {
   delayId: string;
   roomId: string;
   createdAt: number;
+  cancelOnNew?: boolean;
+  body?: string;
+  formatted?: string | null;
+  dueTs?: number;
 }
 
 const STORAGE_KEY = 'zobel-scheduled-messages';
@@ -79,7 +87,19 @@ function parseWatch(value: unknown): [string, ServerWatch][] {
         typeof entry.roomId === 'string' &&
         typeof entry.createdAt === 'number'
     )
-    .map((entry) => [entry.delayId, entry]);
+    .map((entry) => [
+      entry.delayId,
+      {
+        delayId: entry.delayId,
+        roomId: entry.roomId,
+        createdAt: entry.createdAt,
+        // Kept from before there was a choice: a watched message is one to cancel.
+        cancelOnNew: (entry as { cancelOnNew?: unknown }).cancelOnNew !== false,
+        ...(typeof entry.body === 'string' ? { body: entry.body } : {}),
+        ...(typeof entry.formatted === 'string' ? { formatted: entry.formatted } : {}),
+        ...(typeof entry.dueTs === 'number' ? { dueTs: entry.dueTs } : {}),
+      },
+    ]);
 }
 
 const scheduled = new SvelteMap<string, DeviceScheduled>(readJson(STORAGE_KEY, parseScheduled, []));
@@ -123,10 +143,31 @@ export function cancelOnDevice(id: string): void {
   if (scheduled.delete(id)) persist();
 }
 
-/** Remembers that a message scheduled on the server is to be cancelled on a new message. */
-export function watchServerScheduled(delayId: string, roomId: string, now = Date.now()): void {
-  watched.set(delayId, { delayId, roomId, createdAt: now });
+/**
+ * Remembers a message scheduled on the server: to cancel it on a new message, and, for one that
+ * went encrypted, its text and time for the list.
+ */
+export function watchServerScheduled(
+  delayId: string,
+  roomId: string,
+  details: { cancelOnNew: boolean; body?: string; formatted?: string | null; dueTs?: number },
+  now = Date.now()
+): void {
+  if (!details.cancelOnNew && details.body === undefined) return;
+  watched.set(delayId, { delayId, roomId, createdAt: now, ...details });
   persistWatch();
+}
+
+/** Encrypted messages on the server for a chat, which only Zobel can list. */
+export function serverEncryptedIn(roomId: string, now = Date.now()): ServerWatch[] {
+  return [...watched.values()]
+    .filter(
+      (watch) =>
+        watch.roomId === roomId &&
+        watch.body !== undefined &&
+        (watch.dueTs === undefined || watch.dueTs > now)
+    )
+    .sort((a, b) => (a.dueTs ?? 0) - (b.dueTs ?? 0));
 }
 
 export function forgetServerScheduled(delayId: string): void {
@@ -134,7 +175,7 @@ export function forgetServerScheduled(delayId: string): void {
 }
 
 export function serverScheduledCancelsOnNew(delayId: string): boolean {
-  return watched.has(delayId);
+  return watched.get(delayId)?.cancelOnNew === true;
 }
 
 /** What the scheduler needs of the app. */
@@ -162,7 +203,12 @@ const LATE_MS = 2 * 60_000;
  */
 export async function checkScheduled(host: SchedulerHost, now = Date.now()): Promise<void> {
   for (const watch of [...watched.values()]) {
-    if (!someoneWrote(host, watch.roomId, watch.createdAt)) continue;
+    // Gone out by now: the server sent it.
+    if (watch.dueTs !== undefined && watch.dueTs <= now) {
+      forgetServerScheduled(watch.delayId);
+      continue;
+    }
+    if (watch.cancelOnNew !== true || !someoneWrote(host, watch.roomId, watch.createdAt)) continue;
     forgetServerScheduled(watch.delayId);
     try {
       await host.cancelServer(watch.delayId);

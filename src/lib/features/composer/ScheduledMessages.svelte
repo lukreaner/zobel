@@ -21,6 +21,7 @@
     cancelOnDevice,
     deviceScheduledIn,
     forgetServerScheduled,
+    serverEncryptedIn,
     serverScheduledCancelsOnNew,
     type DeviceScheduled,
   } from '#lib/zobel/scheduled/device-scheduled.svelte.js';
@@ -52,7 +53,13 @@
       (message) => message.id !== editing && !pending.includes(message.id)
     )
   );
-  let total = $derived(remote.length + local.length);
+  // Zobel: encrypted messages on the server, which it cannot list itself.
+  let sealed = $derived(
+    serverEncryptedIn(roomId).filter(
+      (message) => message.delayId !== editing && !pending.includes(message.delayId)
+    )
+  );
+  let total = $derived(remote.length + local.length + sealed.length);
 
   $effect(() => {
     const room = roomId;
@@ -84,9 +91,10 @@
   }
 
   /** Zobel: who sends it, and whether someone else writing first drops it. */
-  function notesOf(device: boolean, cancelsOnNew: boolean): string[] {
+  function notesOf(device: boolean, cancelsOnNew: boolean, encrypted = false): string[] {
     return [
       ...(device ? [i18n.t('zobel.schedule.onDevice')] : []),
+      ...(encrypted ? [i18n.t('zobel.schedule.onServerEncrypted')] : []),
       ...(cancelsOnNew ? [i18n.t('zobel.schedule.cancelsOnNew')] : []),
     ];
   }
@@ -257,6 +265,17 @@
             () => void sendRemote(message.delay_id),
             () => {
               deleteRemote(message.delay_id);
+            }
+          )}
+        {/each}
+        {#each sealed as message (message.delayId)}
+          {@render row(
+            message.body ?? '',
+            when(message.dueTs ?? null, notesOf(false, message.cancelOnNew === true, true)),
+            null,
+            () => void sendRemote(message.delayId),
+            () => {
+              deleteRemote(message.delayId);
             }
           )}
         {/each}

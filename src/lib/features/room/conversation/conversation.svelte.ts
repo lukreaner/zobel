@@ -67,7 +67,11 @@ import { isMessageRow } from '#lib/features/room/timeline/timeline-format.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { TimeoutError, withTimeout } from '#lib/timeout.js';
 import { toasts } from '#lib/ui/toasts.svelte.js';
-import { keeperFor, type ScheduleChoice } from '#lib/zobel/scheduled/choices.svelte.js';
+import {
+  keeperFor,
+  type ScheduleChoice,
+  type ServerScheduling,
+} from '#lib/zobel/scheduled/choices.svelte.js';
 import {
   cancelOnDevice,
   isDeviceScheduled,
@@ -521,7 +525,9 @@ export class Conversation {
     targetRoomId: string,
     body: string,
     formatted: string | null,
-    dueTs: number
+    dueTs: number,
+    // Zobel: the reader was warned that the server schedules unencrypted in this room.
+    allowUnencrypted = false
   ): Promise<string | null> => {
     const delayMs = dueTs - Date.now();
     if (delayMs <= 0) return null;
@@ -539,6 +545,7 @@ export class Conversation {
       formatted: outgoing.formatted,
       persona: $state.snapshot(outgoing.persona),
       delay_ms: delayMs,
+      allow_unencrypted: allowUnencrypted,
     });
     if (replacing === null || isDeviceScheduled(replacing.eventId)) {
       this.scheduledRevision += 1;
@@ -566,12 +573,24 @@ export class Conversation {
     formatted: string | null,
     dueTs: number,
     choice: ScheduleChoice,
-    serverPossible: boolean
+    server: ServerScheduling
   ): Promise<void> => {
     if (dueTs <= Date.now()) return;
-    if (keeperFor(choice.keeper, serverPossible) === 'server') {
-      const delayId = await this.schedule(targetRoomId, body, formatted, dueTs);
-      if (delayId !== null && choice.cancelOnNew) watchServerScheduled(delayId, targetRoomId);
+    if (keeperFor(choice.keeper, server !== 'none') === 'server') {
+      const delayId = await this.schedule(
+        targetRoomId,
+        body,
+        formatted,
+        dueTs,
+        server === 'unencrypted'
+      );
+      if (delayId !== null) {
+        // The server lists only what it can read: an encrypted message is listed by Zobel.
+        watchServerScheduled(delayId, targetRoomId, {
+          cancelOnNew: choice.cancelOnNew,
+          ...(server === 'encrypted' ? { body, formatted, dueTs } : {}),
+        });
+      }
       return;
     }
     const replacing = this.context?.kind === 'schedule' ? this.context : null;

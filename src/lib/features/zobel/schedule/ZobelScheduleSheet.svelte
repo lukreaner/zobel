@@ -21,6 +21,7 @@
     scheduleChoice,
     type ScheduleChoice,
     type ScheduleKeeper,
+    type ServerScheduling,
   } from '#lib/zobel/scheduled/choices.svelte.js';
   import {
     schedulePresets,
@@ -39,8 +40,8 @@
     open?: boolean;
     empty: boolean;
     hasAttachments: boolean;
-    /** The server takes delayed events and the chat is not encrypted. */
-    serverPossible: boolean;
+    /** What the server can do with a message scheduled in this chat. */
+    server: ServerScheduling;
     /** The time of a scheduled message being edited, which it can keep. */
     dueTs?: number | null;
     onSchedule: (dueTs: number, choice: ScheduleChoice) => void;
@@ -50,7 +51,7 @@
     open = $bindable(false),
     empty,
     hasAttachments,
-    serverPossible,
+    server,
     dueTs = null,
     onSchedule,
   }: Props = $props();
@@ -62,9 +63,12 @@
   let chosenAt = $derived(scheduleAt(moment.slice(0, 10), moment.slice(11, 16), now));
   let cancelOnNew = $state(scheduleChoice.cancelOnNew);
   let keeperValue = $state<string>(scheduleChoice.keeper);
+  let serverPossible = $derived(server !== 'none');
   let keeper = $derived(keeperFor(keeperValue as ScheduleKeeper, serverPossible));
-  // The device keeps text alone: files wait for their time on the server.
-  let blocked = $derived(empty || (hasAttachments && keeper === 'device'));
+  // The device keeps text alone, and files wait on the server only in an unencrypted chat: their
+  // upload is not encrypted.
+  let filesBlocked = $derived(hasAttachments && (keeper === 'device' || server !== 'open'));
+  let blocked = $derived(empty || filesBlocked);
 
   $effect(() => {
     if (!open) return;
@@ -75,7 +79,7 @@
     cancelOnNew = scheduleChoice.cancelOnNew;
     // Files wait on the server alone: where it can, it takes them.
     keeperValue =
-      hasAttachments && serverPossible
+      hasAttachments && server === 'open'
         ? 'server'
         : keeperFor(scheduleChoice.keeper, serverPossible);
   });
@@ -114,8 +118,12 @@
 
     {#if empty}
       <Alert variant="warning">{i18n.t('composer.scheduleEmpty')}</Alert>
-    {:else if hasAttachments && keeper === 'device'}
-      <Alert variant="warning">{i18n.t('zobel.schedule.filesNeedServer')}</Alert>
+    {:else if filesBlocked}
+      <Alert variant="warning">
+        {i18n.t(
+          server === 'open' ? 'zobel.schedule.filesNeedServer' : 'zobel.schedule.filesNotHere'
+        )}
+      </Alert>
     {/if}
 
     <ul class="times">
@@ -224,15 +232,21 @@
             { value: 'device', label: i18n.t('zobel.schedule.keeperDevice') },
           ]}
         />
-        <p class="hint">
-          {i18n.t(
-            !serverPossible
-              ? 'zobel.schedule.keeperServerMissing'
-              : keeper === 'server'
-                ? 'zobel.schedule.keeperServerHint'
-                : 'zobel.schedule.keeperDeviceHint'
-          )}
-        </p>
+        {#if keeper === 'server' && server === 'unencrypted'}
+          <Alert variant="warning">{i18n.t('zobel.schedule.serverUnencrypted')}</Alert>
+        {:else}
+          <p class="hint">
+            {i18n.t(
+              !serverPossible
+                ? 'zobel.schedule.keeperServerMissing'
+                : keeper === 'device'
+                  ? 'zobel.schedule.keeperDeviceHint'
+                  : server === 'encrypted'
+                    ? 'zobel.schedule.serverEncrypted'
+                    : 'zobel.schedule.keeperServerHint'
+            )}
+          </p>
+        {/if}
       </div>
     </div>
   </div>

@@ -2336,6 +2336,7 @@ async fn encryption_lookup_failure_prevents_plaintext_operations() {
             RoomMessageEventContent::text_plain("secret"),
             1000,
             None,
+            false,
         )
         .await;
     assert!(
@@ -2420,4 +2421,64 @@ async fn a_call_still_running_when_its_session_ends_stops_with_not_logged_in() {
             ..
         })
     ));
+}
+
+/// Zobel: in an encrypted room on a server without MSC4140's stable endpoint, the server only
+/// schedules unencrypted, and only once the reader has agreed to it.
+#[tokio::test]
+async fn an_encrypted_room_schedules_unencrypted_only_when_allowed() {
+    let (_store, server, core, room) = core_with_room().await;
+    let session = core.signed_in().unwrap();
+    let room_id = room.room_id().to_owned();
+    server
+        .mock_room_state_encryption()
+        .encrypted()
+        .mount()
+        .await;
+    wiremock::Mock::given(wiremock::matchers::method("PUT"))
+        .and(wiremock::matchers::path_regex(
+            r"/rooms/.*/send/m\.room\.message/",
+        ))
+        .and(wiremock::matchers::query_param(
+            "org.matrix.msc4140.delay",
+            "5000",
+        ))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "delay_id": "plain"
+        })))
+        .expect(1)
+        .mount(server.server())
+        .await;
+
+    let refused = session
+        .schedule_message(
+            &room_id,
+            RoomMessageEventContent::text_plain("later"),
+            5000,
+            None,
+            false,
+        )
+        .await;
+    assert!(
+        matches!(
+            refused,
+            Err(RpcError {
+                code: RpcCode::EncryptedScheduleUnsupported,
+                ..
+            })
+        ),
+        "{refused:?}"
+    );
+    assert!(!session.encrypted_scheduling_supported().await.unwrap());
+
+    let allowed = session
+        .schedule_message(
+            &room_id,
+            RoomMessageEventContent::text_plain("later"),
+            5000,
+            None,
+            true,
+        )
+        .await;
+    assert_eq!(allowed.unwrap(), "plain");
 }

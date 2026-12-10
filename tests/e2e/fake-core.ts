@@ -1442,6 +1442,7 @@ export async function installFakeCore(page: Page, mode: WorkerMode): Promise<voi
       'session.sync_status': () => ({ state: 'live' }),
       'session.server_features': () => [],
       'session.delayed_events_supported': () => true,
+      'session.delayed_events_encrypted': () => false,
       'session.known_rooms': () => [],
       'session.integration_manager_terms': () => [],
       'session.integration_manager_url': () => 'https://integrations.example.test/index.html',

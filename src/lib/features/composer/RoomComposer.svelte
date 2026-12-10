@@ -76,7 +76,7 @@
   import ComposerSpoilerDialog from './ComposerSpoilerDialog.svelte';
   import LocationComposer from './LocationComposer.svelte';
   import ZobelScheduleSheet from '#lib/features/zobel/schedule/ZobelScheduleSheet.svelte';
-  import type { ScheduleChoice } from '#lib/zobel/scheduled/choices.svelte.js';
+  import type { ScheduleChoice, ServerScheduling } from '#lib/zobel/scheduled/choices.svelte.js';
   import type { AutocompleteQuery, AutocompleteSigil, Suggestion } from './autocomplete';
   import { formattedForEditing, type ComposerContext } from '#lib/composer/composer-context.js';
   import {
@@ -194,8 +194,8 @@
       dueTs: number,
       choice?: ScheduleChoice
     ) => Promise<void>;
-    /** Zobel: whether the server can schedule in this chat (zobel/schedule/). */
-    scheduleServer?: boolean;
+    /** Zobel: what the server can do with a message scheduled in this chat (zobel/scheduled/). */
+    scheduleServer?: ServerScheduling;
     onTyping: (roomId: string, typing: boolean) => Promise<void>;
     onQuickReact?: (
       roomId: string,
@@ -235,7 +235,7 @@
     onCreatePoll,
     onSendLocation,
     onSchedule,
-    scheduleServer = false,
+    scheduleServer = 'none',
     onTyping,
     onQuickReact,
     canReact = true,
@@ -1882,7 +1882,7 @@
     bind:open={scheduleOpen}
     empty={!hasContent || readOnly}
     hasAttachments={staged.length > 0}
-    serverPossible={scheduleServer}
+    server={scheduleServer}
     dueTs={context?.scheduled?.dueTs ?? null}
     onSchedule={(dueTs: number, choice: ScheduleChoice) => {
       void scheduleDraft(dueTs, choice);

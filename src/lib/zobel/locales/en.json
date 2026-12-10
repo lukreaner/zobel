@@ -826,12 +826,16 @@
       "keeperDevice": "This device",
       "keeperServerHint": "The server sends the message, even while Zobel is closed.",
       "keeperDeviceHint": "Zobel sends the message when it is due and Zobel is open, otherwise as soon as you open Zobel again. Works with any server, and encrypted too.",
-      "keeperServerMissing": "The server cannot schedule here (it needs delayed events, MSC4140, and the chat must not be encrypted). Zobel sends the message from this device.",
+      "keeperServerMissing": "Your server cannot schedule messages (it needs delayed events, MSC4140). Zobel sends the message from this device.",
       "filesNeedServer": "Only the server can send files later. Remove the attachments or schedule through the server.",
       "onDevice": "from this device",
       "cancelsOnNew": "cancelled by a new message",
       "sentLate": "A scheduled message to {{name}} went out late, because Zobel was closed.",
-      "cancelled": "A scheduled message to {{name}} was not sent: a new message came first."
+      "cancelled": "A scheduled message to {{name}} was not sent: a new message came first.",
+      "serverEncrypted": "The server sends the message, even while Zobel is closed. It is encrypted now already: whoever joins the chat after this cannot read it.",
+      "serverUnencrypted": "Careful: your server only takes scheduled messages unencrypted. This message goes out unencrypted in this encrypted chat – the server and those who run it can read it, and it is stored that way. For an encrypted message, choose “This device”.",
+      "filesNotHere": "Files cannot be scheduled in encrypted chats. Remove the attachments to schedule the text.",
+      "onServerEncrypted": "through the server, encrypted"
     }
   }
 }

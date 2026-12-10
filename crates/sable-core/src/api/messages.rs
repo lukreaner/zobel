@@ -847,6 +847,10 @@ pub struct ScheduleParams {
     pub delay_ms: u64,
     #[serde(default)]
     pub persona: Option<PerMessageProfileView>,
+    /// Zobel: in an encrypted room the server may only schedule unencrypted, and the reader
+    /// has been told and agreed.
+    #[serde(default)]
+    pub allow_unencrypted: bool,
 }
 
 impl SessionHandler for ScheduleParams {
@@ -861,8 +865,14 @@ impl SessionHandler for ScheduleParams {
             Vec::new(),
             false,
         );
-        session.schedule_message(&self.room_id, content, self.delay_ms, self.persona.as_ref())
-            .await
+        session.schedule_message(
+            &self.room_id,
+            content,
+            self.delay_ms,
+            self.persona.as_ref(),
+            self.allow_unencrypted,
+        )
+        .await
     }
 }
 

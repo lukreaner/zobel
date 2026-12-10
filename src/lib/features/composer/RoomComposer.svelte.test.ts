@@ -2038,7 +2038,7 @@ test('an attachment is scheduled in an unencrypted room', async () => {
     onSchedule: async () => {},
     encrypted: false,
     // Zobel: files wait on the server, which can schedule here.
-    scheduleServer: true,
+    scheduleServer: 'open',
   });
   await pick(new File(['image'], 'later.png', { type: 'image/png' }));
 

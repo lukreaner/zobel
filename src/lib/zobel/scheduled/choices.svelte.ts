@@ -34,10 +34,24 @@ export function rememberScheduleChoice(choice: ScheduleChoice): void {
 }
 
 /**
- * Who keeps a message, given what the reader chose and what the chat allows: the server only
- * schedules where it supports delayed events (MSC4140) and the chat is not encrypted, since
- * Sable's delayed event would go out unencrypted.
+ * What the server can do with a scheduled message in a chat: nothing (no delayed events,
+ * MSC4140); keep it as it is in an unencrypted chat ('open'); keep it encrypted, which the SDK
+ * does through MSC4140's stable endpoint ('encrypted'); or, in an encrypted chat on a server
+ * without that endpoint, keep it only unencrypted ('unencrypted'), which the reader is warned of.
  */
+export type ServerScheduling = 'none' | 'open' | 'encrypted' | 'unencrypted';
+
+export function serverScheduling(
+  supported: boolean,
+  encryptedRoom: boolean,
+  encryptedOnServer: boolean
+): ServerScheduling {
+  if (!supported) return 'none';
+  if (!encryptedRoom) return 'open';
+  return encryptedOnServer ? 'encrypted' : 'unencrypted';
+}
+
+/** Who keeps a message, given what the reader chose and whether the server can at all. */
 export function keeperFor(chosen: ScheduleKeeper, serverPossible: boolean): ScheduleKeeper {
   return chosen === 'server' && serverPossible ? 'server' : 'device';
 }
