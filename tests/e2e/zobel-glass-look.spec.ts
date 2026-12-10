@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { registerUser } from './fixtures/continuwuity';
 import { LOGIN_PASSWORD } from './fixtures/loginAccount';
 import { MatrixAdmin } from './fixtures/matrix';
+import { quietFor } from './fixtures/settle';
 import { expect, test, SIGNED_OUT } from './fixtures/test';
 import { COLD_BOOT_TIMEOUT } from './pages/AppShell';
 
@@ -107,17 +108,20 @@ test('frosted glass lets the messages show through the bars and bubbles', async 
   await shot(page, 'glass-bars-dark-scrolled');
 
   // The bar of selected messages stands below the glass header, not behind it.
-  const cdp = await page.context().newCDPSession(page);
-  const pressed = await last.boundingBox();
-  if (!pressed) throw new Error('the message is not on screen');
-  const point = {
-    x: Math.round(pressed.x + pressed.width / 2),
-    y: Math.round(pressed.y + pressed.height / 2),
-  };
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await page.getByRole('feed').evaluate((feed) => {
+    feed.scrollTop = feed.scrollHeight;
+  });
+  await quietFor(page, 1500);
+  const target = last.locator('.formatted-body, .content-bubble').first();
+  const spot = await target.boundingBox();
+  if (!spot) throw new Error('the message is not on screen');
+  await target.dispatchEvent('contextmenu', {
+    clientX: spot.x + spot.width / 2,
+    clientY: spot.y + spot.height / 2,
+    button: 2,
+  });
   const select = page.getByRole('menuitem', { name: 'Select', exact: true });
-  await expect(select).toBeVisible({ timeout: 10_000 });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(select).toBeVisible();
   await select.click();
   const selectionBar = page.locator('.selection-bar');
   await expect(selectionBar).toBeVisible();
