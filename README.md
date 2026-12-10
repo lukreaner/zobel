@@ -57,6 +57,7 @@ Zobel is at an early stage. This list is kept up to date with every change that 
 - **Android app.** Built as Zobel with its own app identifier (`io.github.lukreaner.zobel`), so it installs next to Sable instead of replacing it. Each [release](https://github.com/lukreaner/zobel/releases) carries the APK for phones (arm64) and one for x86_64 (emulators, Chromebooks, Waydroid), and testers get it through Firebase App Distribution. Like Sable's FOSS build, it receives push notifications through UnifiedPush, not Firebase Cloud Messaging. The link schemes (`sable`, `matrix`, `moe.sable.next`) are still Sable's.
 - **Measuring motion.** Settings → Developer → "Measure motion" records a few seconds of use (how long each frame took, what made frames late, and when you touched, scrolled or went back; no messages or names) and copies the result, so stutter on a phone can be looked at in numbers.
 - **Desktop apps for Linux, Windows and macOS.** Each [release](https://github.com/lukreaner/zobel/releases) carries them for x64 and arm64, built as Zobel with the Android app's identifier, so they run next to Sable: an AppImage for Linux, an installer for Windows and a disk image for macOS. On Linux, download the AppImage once, make it executable and start it (or add it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever)). The AppImage and the Windows app then update themselves from the latest release through Settings → About; the Mac app is not signed by an Apple developer, so macOS would refuse its updates, and a new version is installed by downloading it again, which the app offers as soon as a release is out ([how to open it the first time](docs/zobel.md#the-desktop-app-as-zobel)). On a Mac with Apple silicon take the DMG named `arm64`: the one for Intel runs there only through Rosetta and is very slow, and the app says so when it notices. On every start the AppImage writes a hidden desktop entry for itself, so that the desktop shows its icon and name for its window (on Wayland it showed a stand-in icon without one).
+- **Docker image.** Each release publishes the web app as a Docker image on GitHub, `ghcr.io/lukreaner/zobel` ([how to run it](#hosting-the-web-app-with-docker)), built from Sable's `packaging/docker` with Zobel's web app inside. Sable publishes its own on its Forgejo.
 - **Versions and changelog.** Zobel has its own version numbers (`zobel-v0.1.0`, …) and [its own changelog](zobel/CHANGELOG.md), which also lists what came in from Sable.
 - **GitHub workflows.** Sable's workflows, which build and publish Sable's releases, are removed. Zobel has two of its own: the daily merge of Sable's changes and the release.
 
@@ -76,7 +77,30 @@ mise run setup   # tools and dependencies
 pnpm dev         # builds the WebAssembly core, then serves the app on http://localhost:3000
 ```
 
-To host the web app, run `pnpm build` and serve the `dist` directory. [`docs/web.md`](docs/web.md) covers configuration, containers and branding.
+### Hosting the web app with Docker
+
+Each release also comes as a Docker image for x64 and arm64, `ghcr.io/lukreaner/zobel`. [Caddy](https://caddyserver.com) serves the web app in it on port 8080, over plain HTTP, so put it behind the reverse proxy that does HTTPS for you:
+
+```sh
+docker run -d --name zobel --restart unless-stopped -p 8080:8080 ghcr.io/lukreaner/zobel:latest
+```
+
+Or with Docker Compose:
+
+```yaml
+services:
+  zobel:
+    image: ghcr.io/lukreaner/zobel:latest
+    restart: unless-stopped
+    ports:
+      - 8080:8080
+    # volumes:
+    #   - ./config.json:/app/config.json:ro
+```
+
+`latest` is always the newest release; a tag like `0.32` stays on the newest 0.32.x, and `0.32.1` is exactly that release. To update, pull the image and recreate the container (`docker compose pull && docker compose up -d`), or let a tool that keeps containers up to date do it. To offer your own homeservers or services, mount your own `config.json` over `/app/config.json`: [`static/config.json`](static/config.json) is the one inside, and Sable's [self-hosting guide](https://docs.sable.moe/installation/self-hosting/#configuration) describes its fields.
+
+Without Docker, run `pnpm build` and serve the `dist` directory with any web server that answers unknown paths with `index.html` ([`packaging/docker/Caddyfile`](packaging/docker/Caddyfile) shows how).
 
 Run `pnpm test` for the unit tests. [`docs/TESTING.md`](docs/TESTING.md) describes the other suites.
 
@@ -88,7 +112,7 @@ To merge by hand, run [`scripts/zobel/sync-upstream.sh`](scripts/zobel/sync-upst
 
 ## Releases
 
-Releases are made by hand with the [`Release`](.github/workflows/zobel-release.yml) workflow. It writes [Zobel's changelog](zobel/CHANGELOG.md) from the change files in [`zobel/changes`](zobel/changes), adds what came in from Sable, builds and signs the Android app, builds the desktop apps for Linux, Windows and macOS, publishes a GitHub release and uploads the app to Firebase App Distribution. [`docs/zobel.md`](docs/zobel.md#releases) has the details.
+Releases are made by hand with the [`Release`](.github/workflows/zobel-release.yml) workflow. It writes [Zobel's changelog](zobel/CHANGELOG.md) from the change files in [`zobel/changes`](zobel/changes), adds what came in from Sable, builds and signs the Android app, builds the desktop apps for Linux, Windows and macOS, publishes a GitHub release and the [Docker image](#hosting-the-web-app-with-docker) and uploads the app to Firebase App Distribution. [`docs/zobel.md`](docs/zobel.md#releases) has the details.
 
 ## Reporting problems
 

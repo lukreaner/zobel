@@ -921,10 +921,11 @@ The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
    The app's update check in Settings → About reads `latest.json` from the latest release, the
    desktop app its feed;
 
-6. uploads the arm64 APK to Firebase App Distribution with the notes as plain text.
+6. uploads the arm64 APK to Firebase App Distribution with the notes as plain text;
+7. publishes the web app as a Docker image (see [The Docker image](#the-docker-image)).
 
-If the Firebase upload fails, the GitHub release is already out: fix the cause and use
-**Re-run failed jobs**, which only repeats the upload.
+If the Firebase upload or the Docker image fails, the GitHub release is already out: fix the
+cause and use **Re-run failed jobs**, which only repeats what failed.
 
 To try the notes locally: `node scripts/zobel/release.mjs prepare --out /tmp/release`.
 Its tests run with `node --test scripts/zobel/*.test.mjs`.
@@ -1001,6 +1002,28 @@ To install it on Linux, download the AppImage once from the latest release, make
 and start it, or add it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) for a
 menu entry. Updates then arrive through Settings → About. The Flatpak, deb and rpm packages and
 Sable's AUR package are still Sable.
+
+### The Docker image
+
+The job `docker` packs the web job's build into Sable's
+[`packaging/docker/Dockerfile`](../packaging/docker/Dockerfile) unchanged: `--build-context
+dist=dist` hands it the finished `dist`, so the image's own stages that build the WebAssembly core
+and the web app are skipped, as in Sable's workflow. The image is Caddy on port 8080 with
+[`packaging/docker/Caddyfile`](../packaging/docker/Caddyfile): the Content-Security-Policy from
+`dist/csp.caddy`, unknown paths answered with the app, hashed assets cached for good. It is built
+for `linux/amd64` and `linux/arm64` (arm64 through QEMU, which only runs Caddy's setup).
+
+Before pushing, the job runs the amd64 image with `--cap-drop=ALL` and checks that `/` and a deep
+link return the app with a Content-Security-Policy, `/config.json` is JSON and a missing hashed
+asset is a 404. Only when the GitHub release is out does it push `ghcr.io/lukreaner/zobel` with
+the tags `latest`, `<version>` and `<major>.<minor>`; a dry run builds and tests it without
+pushing. It needs no secret: the workflow's token may write packages (`packages: write`).
+
+The first push creates the package `zobel` under the account's packages. If it shows as private
+there, make it public once in its **Package settings → Danger Zone → Change visibility**, or
+`docker pull` asks for a login. The README tells how to run it
+([Hosting the web app with Docker](../README.md#hosting-the-web-app-with-docker)). Sable's second
+image, `packaging/server` (Sable's own server for the web app), is not built for Zobel.
 
 ### The iOS app as Zobel (paused)
 
