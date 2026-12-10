@@ -204,7 +204,7 @@ export function followBackGesture(): () => void {
       seen.last = 'followed';
       seen.followed += 1;
       cutOffFinger();
-      const pages = target.matches('.thread-view') ? scrollPages() : null;
+      const pages = target.matches('.thread-view, .settings-content') ? scrollPages() : null;
       if (pages?.covers) {
         pages.beginFollow();
         gesture = {

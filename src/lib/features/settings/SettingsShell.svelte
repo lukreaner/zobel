@@ -24,6 +24,8 @@
   import SettingsOutline from './SettingsOutline.svelte';
   import { OutlineTracker } from './settings-outline.svelte.js';
   import { keepListPlace, type ListPlace } from '#lib/zobel/settings-list-place.js';
+  import { scrollSwipeActive } from '#lib/zobel/motion/scroll-drawer.svelte.js';
+  import { scrollPages, scrollPagesOver } from '#lib/zobel/motion/scroll-pages.svelte.js';
 
   interface Props {
     section: string | null;
@@ -73,6 +75,8 @@
     width: () => content?.clientWidth ?? 0,
     onDismiss: () => onBack(),
     ignore: SWIPE_IGNORE,
+    // Zobel: with native animations the browser carries the swipe (motion/scroll-pages).
+    passes: () => native,
   });
   const listSwipe = new SwipeBack({
     width: () => list?.clientWidth ?? 0,
@@ -81,6 +85,17 @@
     slideOut: false,
   });
   let revealed = $derived(pageSwipe.moved || entering);
+  // Zobel: with native animations a page of the settings and their list are two pages of a scroll
+  // that snaps (motion/scroll-pages.svelte.ts), and the list stays to be scrolled back to.
+  let native = $derived(
+    scrollSwipeActive(pages.desktop) && pages.showContent && pages.openSection !== null
+  );
+
+  function leavePage(): void {
+    const scrolled = scrollPages();
+    if (native && scrolled?.covers) scrolled.back(onBack);
+    else pageSwipe.dismiss();
+  }
   let listSwipeable = $derived(!pages.desktop && !(pages.showContent && pages.openSection));
 
   $effect(() => {
@@ -88,7 +103,12 @@
     const desktop = pages.desktop;
     untrack(() => {
       pageSwipe.reset();
-      entering = !desktop && shownSection === null && next !== null && !shouldReduceMotion();
+      entering =
+        !desktop &&
+        shownSection === null &&
+        next !== null &&
+        !shouldReduceMotion() &&
+        !scrollSwipeActive(desktop);
       shownSection = next;
     });
   });
@@ -100,10 +120,19 @@
   {/if}
 {/snippet}
 
-<div class={['settings-shell', { paged: !pages.desktop }]}>
+<div
+  class={['settings-shell', { paged: !pages.desktop }]}
+  {@attach native &&
+    scrollPagesOver({
+      top: () => content,
+      behind: () =>
+        list ? [...list.children].filter((child) => child instanceof HTMLElement) : [],
+      leave: onBack,
+    })}
+>
   <Dialog.Description class="screen-reader-only">{description}</Dialog.Description>
 
-  {#if pages.showList || revealed}
+  {#if pages.showList || revealed || native}
     <aside
       class={['settings-nav', { 'settings-nav-paged': !pages.desktop, swiping: listSwipe.swiping }]}
       aria-label={label}
@@ -147,7 +176,7 @@
     >
       {#if !pages.desktop}
         <div class="settings-title section-bar settings-nav-header">
-          <IconButton variant="ghost" size="small" label={backLabel} onclick={pageSwipe.dismiss}
+          <IconButton variant="ghost" size="small" label={backLabel} onclick={leavePage}
             ><ArrowLeftIcon class="mirror-rtl" /></IconButton
           >
           <Dialog.Title class="settings-heading">

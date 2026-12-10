@@ -437,3 +437,50 @@ test.describe('a thread over its chat', () => {
     await expect(page).toHaveURL(/\/rooms\/!room%3Aexample\.test$/);
   });
 });
+
+test.describe('a page of the settings over their list', () => {
+  function pageShown(page: Page): Promise<number> {
+    return page.evaluate(() => {
+      const shell = document.querySelector<HTMLElement>('.settings-shell[data-zobel-pages]');
+      return shell ? Math.round((shell.scrollLeft / shell.clientWidth) * 100) / 100 : NaN;
+    });
+  }
+
+  async function openPage(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+      const stored = JSON.parse(localStorage.getItem('sable-preferences') ?? '{}') as object;
+      localStorage.setItem('sable-preferences', JSON.stringify({ ...stored, scrollSwipe: true }));
+    });
+    await page.goto('/settings');
+    await expect(page.locator('.settings-nav-list')).toBeVisible({ timeout: COLD_BOOT_TIMEOUT });
+    await page
+      .locator('.settings-nav-item')
+      .filter({ hasText: 'Timeline' })
+      .first()
+      .dispatchEvent('click');
+    await expect(page.locator('.settings-content')).toBeVisible();
+    await expect.poll(() => pageShown(page)).toBe(1);
+  }
+
+  test('a swipe goes back to the list, which kept its place', async ({ page, freshLogin }) => {
+    await freshLogin();
+    await openPage(page);
+    // The list stays beside the page, to be scrolled back to.
+    await expect(page.locator('.settings-nav-paged')).toBeAttached();
+
+    await drag(page, [60, 500], [380, 505]);
+    await expect(page.locator('.settings-content')).toBeHidden();
+    await expect(page.locator('.settings-nav-list')).toBeVisible();
+  });
+
+  test('the back arrow glides back to the list first', async ({ page, freshLogin }) => {
+    await freshLogin();
+    await openPage(page);
+    const places = await watchPlaces(page);
+    await page.locator('.settings-content .section-bar button').first().click();
+    await expect(page.locator('.settings-content')).toBeHidden();
+    // It slid away, drawn at places between, rather than vanishing at once.
+    const left = await places();
+    expect(left.places.length).toBeGreaterThan(0);
+  });
+});

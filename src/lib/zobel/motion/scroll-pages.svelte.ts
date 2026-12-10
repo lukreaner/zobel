@@ -242,11 +242,12 @@ class ScrollPages {
   }
 }
 
-let current: ScrollPages | null = null;
+/** The pages over others under way as scrolls, the topmost last: a settings page over a thread. */
+const open: ScrollPages[] = [];
 
-/** The page over another under way as a scroll, for the back gesture and the back arrow. */
+/** The topmost page over another as a scroll, for the back gesture and the back arrow. */
 export function scrollPages(): ScrollPages | null {
-  return current;
+  return open.at(-1) ?? null;
 }
 
 /** Makes `viewport`, which holds a page behind and a page on top, a scroll that snaps. */
@@ -254,11 +255,12 @@ export function scrollPagesOver(options: ScrollPagesOptions): Attachment<HTMLEle
   return (viewport) => {
     viewport.dataset.zobelPages = '';
     const pages = new ScrollPages(viewport, options);
-    current = pages;
+    open.push(pages);
     pages.enter();
     return () => {
       pages.stop();
-      if (current === pages) current = null;
+      const index = open.indexOf(pages);
+      if (index >= 0) open.splice(index, 1);
       delete viewport.dataset.zobelPages;
     };
   };
