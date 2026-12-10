@@ -87,7 +87,8 @@
     if (!focusContentOnSettle || open) return;
     focusContentOnSettle = false;
     requestAnimationFrame(() => {
-      document.getElementById('main-content')?.focus();
+      // Zobel: without scrolling, which on the strip as a scroll (scroll-drawer) jumped to the chat.
+      document.getElementById('main-content')?.focus({ preventScroll: true });
     });
   }
 
@@ -154,7 +155,7 @@
       return;
     }
     requestAnimationFrame(() => {
-      document.getElementById('drawer-toggle')?.focus();
+      document.getElementById('drawer-toggle')?.focus({ preventScroll: true });
     });
   }
 

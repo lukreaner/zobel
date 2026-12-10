@@ -219,3 +219,72 @@ test('the setting is marked as experimental', async ({ page, freshLogin }) => {
     await row.screenshot({ path: `${process.env.ZOBEL_SHOTS}/scroll-swipe-setting.png` });
   }
 });
+
+/** Places the strip passes through from now on, as fractions of a page. */
+async function watchPlaces(page: Page): Promise<() => Promise<{ places: number[]; ms: number }>> {
+  await page.evaluate(() => {
+    const viewport = document.querySelector<HTMLElement>('.drawer-viewport');
+    const record = window as unknown as {
+      zobelPlaces: number[];
+      zobelStart: number;
+      zobelEnd: number;
+    };
+    record.zobelPlaces = [];
+    record.zobelStart = performance.now();
+    record.zobelEnd = record.zobelStart;
+    viewport?.addEventListener('scroll', () => {
+      record.zobelPlaces.push(Math.round((viewport.scrollLeft / viewport.clientWidth) * 100) / 100);
+      record.zobelEnd = performance.now();
+    });
+  });
+  return () =>
+    page.evaluate(() => {
+      const record = window as unknown as {
+        zobelPlaces: number[];
+        zobelStart: number;
+        zobelEnd: number;
+      };
+      return { places: record.zobelPlaces, ms: record.zobelEnd - record.zobelStart };
+    });
+}
+
+test('a chat glides in on the spring, and the back gesture glides out quickly', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  const roomId = await openChat(page, me);
+  await page.goBack();
+  await expect.poll(() => shown(page)).toBe(0);
+
+  // Opening a chat glides there: the strip passes through places between list and chat. Sable's
+  // focus on the chat once made the browser jump there in one step.
+  let places = await watchPlaces(page);
+  await row(page, roomId).tap();
+  await expect.poll(() => shown(page)).toBe(1);
+  const opened = await places();
+  expect(opened.places.filter((place) => place > 0.1 && place < 0.9).length).toBeGreaterThan(4);
+
+  // The back gesture, let go of, goes on to the list at twice the spring's pace.
+  await page.evaluate(() => {
+    const gesture = (
+      window as unknown as {
+        __zobelBack: { start: (...at: number[]) => void; move: (...at: number[]) => void };
+      }
+    ).__zobelBack;
+    gesture.start(0, 4, 400, 0);
+    for (let x = 20; x <= 164; x += 16) gesture.move(0, x, 400, 0.3);
+  });
+  places = await watchPlaces(page);
+  await page.evaluate(() => {
+    const gesture = (window as unknown as { __zobelBack: { end: (back: () => void) => boolean } })
+      .__zobelBack;
+    gesture.end(() => {
+      history.back();
+    });
+  });
+  await expect.poll(() => shown(page)).toBe(0);
+  const left = await places();
+  expect(left.ms).toBeLessThan(350);
+  await expect(drawer(page)).toHaveAttribute('aria-pressed', 'true');
+});

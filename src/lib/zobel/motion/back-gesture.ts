@@ -369,7 +369,7 @@ export function endBackGesture(back: () => void): boolean {
   if (!current) return leaveUnannounced(back);
   // The strip as a scroll goes on to the list, and the app goes back once it is there.
   if (current.scrolled) {
-    current.scrolled.toList(back);
+    current.scrolled.toList(back, Math.max(current.velocity, 0), BACK_PACE);
     told('slide');
     return true;
   }

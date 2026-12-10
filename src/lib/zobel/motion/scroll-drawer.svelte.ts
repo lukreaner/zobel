@@ -4,6 +4,8 @@ import type { Attachment } from 'svelte/attachments';
 import { inlineSign } from '#lib/language.svelte.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 
+import { restTime, SPRINGS, springAt } from './spring.js';
+
 import './scroll-drawer.css';
 
 /**
@@ -55,6 +57,8 @@ class ScrollDrawer {
   /** The system's back gesture moves the scroll itself, and snapping would fight it. */
   #following = false;
   #restTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The glide under way, which a finger stops. */
+  #glide: number | undefined;
   readonly #stop: (() => void)[] = [];
 
   constructor(viewport: HTMLElement, options: ScrollDrawerOptions) {
@@ -71,6 +75,8 @@ class ScrollDrawer {
     };
     listen('touchstart', () => {
       this.#touching = true;
+      // A finger on a gliding page holds it where it is, and the scroll carries on from there.
+      this.#stopGlide();
     });
     const lift = (event: TouchEvent): void => {
       if (event.touches.length === 0) this.#touching = false;
@@ -92,6 +98,7 @@ class ScrollDrawer {
   }
 
   stop(): void {
+    this.#stopGlide();
     clearTimeout(this.#restTimer);
     for (const off of this.#stop) off();
     this.#viewport.style.removeProperty('scroll-snap-type');
@@ -117,12 +124,55 @@ class ScrollDrawer {
     if (this.#touching || this.#following || this.#arrive) return;
     const left = open ? 0 : this.#chatLeft;
     if (Math.abs(this.#viewport.scrollLeft - left) < NEAR) return;
-    this.#viewport.scrollTo({ left, behavior: first || instant ? 'instant' : 'smooth' });
+    if (first || instant) this.#viewport.scrollTo({ left, behavior: 'instant' });
+    else this.#glideTo(left);
+  }
+
+  /**
+   * Glides the scroll to `left` on Zobel's spring: from the speed it is given (pixels a
+   * millisecond, toward `left`), and `pace` times as fast as the spring itself. The browser's own
+   * smooth scroll set off slowly and took half a second, which felt sluggish next to the finger.
+   * Snapping is off on the way, as it would pull every place set here to a page.
+   */
+  #glideTo(left: number, velocity = 0, pace = 1): void {
+    this.#stopGlide();
+    const viewport = this.#viewport;
+    const from = viewport.scrollLeft;
+    const distance = left - from;
+    if (Math.abs(distance) < NEAR) {
+      viewport.scrollLeft = left;
+      this.#atRest();
+      return;
+    }
+    viewport.style.scrollSnapType = 'none';
+    const spring = SPRINGS.surface;
+    const startVelocity = (velocity * 1000) / Math.abs(distance);
+    const seconds = restTime(spring, startVelocity, 0.002);
+    const started = performance.now();
+    const step = (now: number): void => {
+      const elapsed = ((now - started) / 1000) * pace;
+      if (elapsed >= seconds) {
+        this.#glide = undefined;
+        viewport.scrollLeft = left;
+        this.#atRest();
+        return;
+      }
+      viewport.scrollLeft = from + distance * springAt(spring, elapsed, startVelocity).value;
+      this.#glide = requestAnimationFrame(step);
+    };
+    this.#glide = requestAnimationFrame(step);
+  }
+
+  #stopGlide(): void {
+    if (this.#glide === undefined) return;
+    cancelAnimationFrame(this.#glide);
+    this.#glide = undefined;
+    this.#viewport.style.removeProperty('scroll-snap-type');
   }
 
   /** The scroll came to rest: the app follows to where it is. */
   #atRest(): void {
-    if (this.#touching || this.#following) return;
+    if (this.#touching || this.#following || this.#glide !== undefined) return;
     if (this.#showsList) {
       const arrive = this.#arrive;
       this.#arrive = null;
@@ -141,11 +191,14 @@ class ScrollDrawer {
     return !this.#options.open() && !this.#options.pinned() && !this.#showsList;
   }
 
-  /** Scrolls to the list, and `go` goes back once it is there. */
-  toList(go: () => void): void {
+  /**
+   * Glides to the list, and `go` goes back once it is there. The back gesture hands on how fast
+   * it was going, and asks for a quicker pace: the system has taken it for "back" already.
+   */
+  toList(go: () => void, velocity = 0, pace = 1): void {
     this.#arrive = go;
     this.#following = false;
-    this.#viewport.scrollTo({ left: 0, behavior: 'smooth' });
+    this.#glideTo(0, velocity, pace);
   }
 
   /** The system's back gesture starts: the scroll follows it instead of the finger. */
@@ -165,7 +218,7 @@ class ScrollDrawer {
   /** The gesture was taken back: the chat stays. */
   cancelFollow(): void {
     this.#following = false;
-    this.#viewport.scrollTo({ left: this.#chatLeft, behavior: 'smooth' });
+    this.#glideTo(this.#chatLeft);
   }
 }
 
