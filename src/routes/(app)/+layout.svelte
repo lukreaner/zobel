@@ -119,6 +119,11 @@
   import { trackChatLook } from '#lib/zobel/chat-look.svelte.js';
   import { listenForKeyboardImages } from '#lib/zobel/keyboard-images.js';
   import { warnAboutRosetta } from '#lib/zobel/rosetta.js';
+  import {
+    recorder as motionRecorder,
+    startBackgroundRecording,
+    stopRecording,
+  } from '#lib/zobel/motion-recorder/recorder.svelte.js';
   import ZobelWelcome from '#lib/zobel/welcome/ZobelWelcome.svelte';
   import VoiceDock from '#lib/zobel/voice-dock/VoiceDock.svelte';
   import {
@@ -471,6 +476,19 @@
         );
       },
     });
+  });
+
+  // Settings → Developer → "Measure motion", all the time: the last minutes are there to save.
+  $effect(() => {
+    if (!preferences.motionRecordAlways) return;
+    untrack(() => {
+      if (!motionRecorder.active) startBackgroundRecording();
+    });
+    return () => {
+      untrack(() => {
+        if (motionRecorder.background) stopRecording();
+      });
+    };
   });
 
   const syncDocuments = $derived([

@@ -285,7 +285,15 @@ in the table above.
   a page is only its first part of the path. A pill at the top shows that it runs and stops it; it
   is added to the page directly, so it stays across pages, and takes clicks over an open dialog.
   The result is shown in short and copied as JSON, to see on a phone what a screen recording only
-  shows from the outside. `back-gesture.ts` tells it of the gesture through `backGestureEvents`.
+  shows from the outside, or saved as a file (`saveBytes`, on a phone through the system's dialog;
+  stopped from the pill or by its time on another page, a toast offers the file).
+  `back-gesture.ts` tells it of the gesture through `backGestureEvents`.
+  "Always record in the background" (`motionRecordAlways`, per device) records all the time, without
+  a pill, and keeps the last five minutes; frames are only measured for three seconds after
+  something happened (a finger, a wheel, a scroll, the back gesture, another page), so an idle app
+  draws nothing more for it, and the gap until it wakes is marked `rest`, not counted as a late
+  frame. "Save what is there" saves the window without stopping; turning it off ends the recording
+  and offers the file. The `(app)` layout starts and stops it.
   Tests: `src/lib/zobel/motion-recorder/summary.test.ts`, `tests/e2e/zobel-motion-recorder.spec.ts`.
 
 - **The AppImage's icon on the desktop.** A Wayland desktop finds a window's icon through the

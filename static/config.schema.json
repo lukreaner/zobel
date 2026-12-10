@@ -388,6 +388,10 @@
           "type": "boolean",
           "default": false
         },
+        "motionRecordAlways": {
+          "type": "boolean",
+          "default": false
+        },
         "messagePhysics": {
           "title": "Messages swing when scrolling",
           "enum": [
@@ -2274,6 +2278,10 @@
         },
         "scrollSwipe": {
           "title": "Native animations",
+          "type": "boolean",
+          "default": false
+        },
+        "motionRecordAlways": {
           "type": "boolean",
           "default": false
         },

@@ -20,6 +20,10 @@ export interface Recording {
   durationMs: number;
   device: Record<string, unknown>;
   settings: Record<string, unknown>;
+  /** Recorded in the background: frames only while something happened, the last minutes. */
+  background?: boolean;
+  /** In the background, where the kept part starts, in ms since the recording started. */
+  windowStartMs?: number;
   /** Milliseconds from one frame to the next. */
   frames: number[];
   longFrames: LongFrame[];

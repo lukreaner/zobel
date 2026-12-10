@@ -385,7 +385,10 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
     {
       id: 'zobel-motion-recorder',
       section: 'zobel-motion-recorder',
-      targets: targets([['zobel-motion-recorder', 'zobel.motionRecorder.title']]),
+      targets: targets([
+        ['zobel-motion-recorder-always', 'zobel.motionRecorder.always'],
+        ['zobel-motion-recorder', 'zobel.motionRecorder.title'],
+      ]),
     },
     {
       id: 'developer-status',

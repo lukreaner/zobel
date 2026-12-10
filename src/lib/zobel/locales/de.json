@@ -466,7 +466,15 @@
       "late": "{{late}} Bilder verspätet ({{share}} %), bei {{refresh}} ms pro Bild. Längste: {{worst}}.",
       "scripts": "Am meisten Zeit brauchte:",
       "copy": "Kopieren",
-      "copied": "Kopiert"
+      "copied": "Kopiert",
+      "always": "Immer im Hintergrund aufzeichnen",
+      "alwaysHint": "Zeichnet laufend die letzten fünf Minuten auf, ohne Pille und ohne Ende – aber nur, solange sich etwas tut (Tippen, Scrollen, Zurück-Geste, Seitenwechsel), damit es kaum Akku kostet. So ist ein Ruckler schon aufgezeichnet, wenn er dir auffällt.",
+      "running": "Läuft im Hintergrund",
+      "snapshot": "Bis jetzt speichern",
+      "save": "Als Datei speichern",
+      "saved": "Gespeichert",
+      "saveFailed": "Speichern fehlgeschlagen",
+      "stopped": "Aufzeichnung beendet."
     },
     "designer": {
       "title": "Design-Editor",

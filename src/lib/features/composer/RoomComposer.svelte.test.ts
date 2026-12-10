@@ -193,6 +193,8 @@ interface ComposerProps {
     formatted: string | null,
     dueTs: number
   ) => Promise<void>;
+  /** Zobel: what the server can do with a message scheduled here. */
+  scheduleServer?: 'none' | 'open' | 'encrypted' | 'unencrypted';
   onTyping?: (roomId: string, typing: boolean) => Promise<void>;
   onQuickReact?: (
     roomId: string,

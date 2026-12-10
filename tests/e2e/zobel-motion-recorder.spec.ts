@@ -73,3 +73,43 @@ test('a recording runs while the app is used, stops from its pill and can be cop
   expect(copied.events.some(([, what]) => what.startsWith('scroll'))).toBe(true);
   expect(copied.device.userAgent).toContain('Chrome');
 });
+
+test('recording in the background keeps going, and what it has is saved as a file', async ({
+  page,
+  freshLogin,
+}) => {
+  await freshLogin();
+  await page.goto('/settings/developer');
+  const always = page.getByRole('switch', { name: 'Always record in the background' });
+  await always.click({ timeout: COLD_BOOT_TIMEOUT });
+  await expect(page.getByText('Recording in the background')).toBeVisible();
+  // No pill: it records without being seen.
+  await expect(page.locator('.zobel-recording-pill')).toHaveCount(0);
+
+  // Used meanwhile: the measuring wakes for it.
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(600);
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save what is there', exact: true }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^zobel-bewegung-\d{4}-\d\d-\d\d-\d{4}\.json$/);
+  const saved = JSON.parse(
+    await new Promise<string>((resolve, reject) => {
+      void file.createReadStream().then((stream) => {
+        let text = '';
+        stream.on('data', (chunk: Buffer) => (text += chunk.toString()));
+        stream.on('end', () => resolve(text));
+        stream.on('error', reject);
+      }, reject);
+    })
+  ) as { background: boolean; frames: number[] };
+  expect(saved.background).toBe(true);
+  expect(saved.frames.length).toBeGreaterThan(5);
+
+  // Still recording, until it is turned off: then it ends, and the toast offers the file.
+  await expect(page.getByText('Recording in the background')).toBeVisible();
+  await always.click();
+  await expect(page.getByText('Recording stopped.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save as file' }).first()).toBeVisible();
+});

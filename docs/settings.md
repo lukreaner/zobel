@@ -293,6 +293,7 @@ accepts the same settings except those marked deployment only.
 
 ## Other
 
+- `motionRecordAlways`: `true` or `false`. Default `false`. Deployment only.
 - `quickCss`: Text. Default empty. Deployment only.
 - `chatBackgroundImage`: Text. Default empty.
 - `chatBackgroundColor`: Text. Default empty.

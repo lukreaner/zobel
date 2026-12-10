@@ -281,15 +281,6 @@
     }
   );
 
-  // Zobel: with native animations a thread over its chat is a scroll that snaps, and leaving it
-  // glides back to the chat first (motion/scroll-pages.svelte.ts).
-  let nativeThread = $derived(
-    scrollSwipeActive(desktop) &&
-      panels.threadRootId !== null &&
-      !threadInPanel &&
-      !threadOverList()
-  );
-
   function leaveThread(): void {
     const pages = scrollPages();
     if (nativeThread && pages?.covers) pages.back(closeThread);
@@ -611,6 +602,14 @@
   let pinsOpen = $state(false);
   let desktop = $derived(sidePanels.current);
   let threadInPanel = $derived(desktop && preferences.threadPresentation === 'panel');
+  // Zobel: with native animations a thread over its chat is a scroll that snaps, and leaving it
+  // glides back to the chat first (motion/scroll-pages.svelte.ts).
+  let nativeThread = $derived(
+    scrollSwipeActive(desktop) &&
+      panels.threadRootId !== null &&
+      !threadInPanel &&
+      !threadOverList()
+  );
   let voiceView = $derived(isVoiceRoom && (!voiceChat.open || desktop));
   let voiceChatBeside = $derived(isVoiceRoom && voiceChat.open && desktop);
   let typingUserIds = $derived(roomList.typingUserIds(resolvedRoomId));

@@ -466,7 +466,15 @@
       "late": "{{late}} frames late ({{share}} %), at {{refresh}} ms a frame. Longest: {{worst}}.",
       "scripts": "Took the most time:",
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "always": "Always record in the background",
+      "alwaysHint": "Keeps recording the last five minutes, without a pill or an end – but only while something happens (a tap, a scroll, the back gesture, a new page), so it hardly costs battery. A stutter is recorded by the time you notice it.",
+      "running": "Recording in the background",
+      "snapshot": "Save what is there",
+      "save": "Save as file",
+      "saved": "Saved",
+      "saveFailed": "Saving failed",
+      "stopped": "Recording stopped."
     },
     "designer": {
       "title": "Design editor",

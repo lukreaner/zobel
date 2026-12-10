@@ -8,8 +8,15 @@
  *
  * A pill at the top of the screen shows that it is recording and stops it; it also stops by
  * itself after `LONGEST_S` seconds. The result stays until the app is closed or the next one.
+ *
+ * It can also always run in the background (`motionRecordAlways`): without a pill or an end,
+ * keeping the last `WINDOW_MS`, and measuring frames only while something happens (a finger, a
+ * wheel, a scroll, the back gesture, a new page) and a few seconds after. A loop asking for
+ * every frame all the time would keep the phone from ever resting, which costs battery; and
+ * when nothing moves, there is nothing to measure. A result can be taken from it at any time.
  */
 import { isElectron } from '#lib/platform/electron.js';
+import { saveBytes, type SaveOutcome } from '#lib/platform/files.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 
 import { runsUnderRosetta } from '../rosetta.js';
@@ -22,14 +29,27 @@ import { isoAgo, longestFirst, type LongFrame, type Recording } from './summary.
 export const LONGEST_S = 30;
 /** Long frames kept in full, the longest first. */
 const KEPT_LONG_FRAMES = 40;
+/** In the background, what is kept: the last five minutes. */
+const WINDOW_MS = 5 * 60 * 1000;
+/** In the background, frames are measured for this long after the last thing that happened. */
+const AWAKE_MS = 3000;
 
-export const recorder = $state<{ active: boolean; seconds: number; result: Recording | null }>({
+export const recorder = $state<{
+  active: boolean;
+  /** Recording in the background, all the time (`motionRecordAlways`). */
+  background: boolean;
+  seconds: number;
+  result: Recording | null;
+}>({
   active: false,
+  background: false,
   seconds: 0,
   result: null,
 });
 
 let stopAll: (() => void) | null = null;
+/** What has been recorded so far, without stopping. */
+let snapshot: (() => Recording) | null = null;
 
 /** What the browser tells of a script in a long frame; not yet in TypeScript's own types. */
 interface ScriptTiming {
@@ -83,22 +103,56 @@ function pill(label: () => string, onStop: () => void): () => void {
   };
 }
 
-/** Starts recording; `stopLabel` gives the pill's text from the seconds so far. */
-export function startRecording(stopLabel: (seconds: number) => string): void {
+/**
+ * Starts recording; `stopLabel` gives the pill's text from the seconds so far, and `onPillStop`
+ * stops it from the pill or once its time is up.
+ */
+export function startRecording(
+  stopLabel: (seconds: number) => string,
+  onPillStop: () => void = stopRecording
+): void {
+  record({ stopLabel, onPillStop });
+}
+
+/** Starts recording in the background, until `stopRecording`. */
+export function startBackgroundRecording(): void {
+  record({});
+}
+
+function record({
+  stopLabel,
+  onPillStop = stopRecording,
+}: {
+  stopLabel?: (seconds: number) => string;
+  onPillStop?: () => void;
+}): void {
   if (recorder.active) return;
+  const background = stopLabel === undefined;
   const started = performance.now();
   const since = (time: number): number => round(time - started);
-  const frames: number[] = [];
+  /** `[ms since start, ms since the frame before]`. */
+  const frames: [number, number][] = [];
   const longFrames: LongFrame[] = [];
   const events: [number, string][] = [];
   const cleanups: (() => void)[] = [];
+
+  /** Only the last `WINDOW_MS` stay in the background. */
+  const trim = (now: number): void => {
+    if (!background) return;
+    const oldest = since(now) - WINDOW_MS;
+    while (frames.length > 0 && frames[0][0] < oldest) frames.shift();
+    while (events.length > 0 && events[0][0] < oldest) events.shift();
+    while (longFrames.length > 0 && longFrames[0].at < oldest) longFrames.shift();
+  };
 
   let frame = 0;
   let last = started;
   let page = '';
   let scrolledThisFrame = false;
+  let awakeUntil = background ? 0 : Infinity;
+  let running = false;
   const tick = (now: number): void => {
-    frames.push(round(now - last));
+    frames.push([since(now), round(now - last)]);
     last = now;
     const shown = pageOf(location.pathname);
     if (shown !== page) {
@@ -107,13 +161,35 @@ export function startRecording(stopLabel: (seconds: number) => string): void {
     }
     scrolledThisFrame = false;
     recorder.seconds = Math.floor((now - started) / 1000);
-    if (now - started > LONGEST_S * 1000) {
-      stopRecording();
+    if (!background && now - started > LONGEST_S * 1000) {
+      onPillStop();
+      return;
+    }
+    if (now > awakeUntil) {
+      // Nothing happens: the measuring rests, and the gap until it wakes is no late frame.
+      running = false;
+      events.push([since(now), 'rest']);
+      trim(now);
       return;
     }
     frame = requestAnimationFrame(tick);
   };
-  frame = requestAnimationFrame(tick);
+  /** Something happened: frames are measured from the next one on. */
+  const wake = (): void => {
+    if (!background) return;
+    awakeUntil = performance.now() + AWAKE_MS;
+    if (running) return;
+    running = true;
+    frame = requestAnimationFrame((now) => {
+      last = now;
+      frame = requestAnimationFrame(tick);
+    });
+  };
+  if (background) wake();
+  else {
+    running = true;
+    frame = requestAnimationFrame(tick);
+  }
   cleanups.push(() => {
     cancelAnimationFrame(frame);
   });
@@ -146,6 +222,7 @@ export function startRecording(stopLabel: (seconds: number) => string): void {
 
   const listen = (type: string, what: (event: Event) => string | null): void => {
     const handler = (event: Event): void => {
+      wake();
       const text = what(event);
       if (text) events.push([since(event.timeStamp || performance.now()), text]);
     };
@@ -169,6 +246,7 @@ export function startRecording(stopLabel: (seconds: number) => string): void {
   });
   for (const type of ['start', 'cancel', 'end', 'slide'] as const) {
     const handler = (): void => {
+      wake();
       events.push([since(performance.now()), `back ${type}`]);
     };
     backGestureEvents.addEventListener(type, handler);
@@ -177,21 +255,37 @@ export function startRecording(stopLabel: (seconds: number) => string): void {
     });
   }
 
-  const removePill = pill(
-    () => stopLabel(Math.floor((performance.now() - started) / 1000)),
-    stopRecording
-  );
-  cleanups.push(removePill);
+  if (stopLabel) {
+    const removePill = pill(
+      () => stopLabel(Math.floor((performance.now() - started) / 1000)),
+      onPillStop
+    );
+    cleanups.push(removePill);
+  } else {
+    // A new page and the app coming back to the screen wake it too.
+    const shown = (): void => {
+      if (document.visibilityState === 'visible') wake();
+    };
+    document.addEventListener('visibilitychange', shown);
+    window.addEventListener('popstate', wake);
+    cleanups.push(() => {
+      document.removeEventListener('visibilitychange', shown);
+      window.removeEventListener('popstate', wake);
+    });
+  }
 
   recorder.active = true;
+  recorder.background = background;
   recorder.seconds = 0;
-  stopAll = () => {
-    for (const cleanup of cleanups) cleanup();
+  const result = (): Recording => {
+    const now = performance.now();
+    trim(now);
+    const first = background ? (frames[0]?.[0] ?? since(now)) : 0;
     const navigatorMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-    recorder.result = {
+    return {
       version: import.meta.env.VITE_APP_VERSION ?? 'dev',
       startedAt: isoAgo(performance.now() - started),
-      durationMs: Math.round(performance.now() - started),
+      durationMs: Math.round(since(now) - first),
       device: {
         userAgent: navigator.userAgent,
         pixelRatio: devicePixelRatio,
@@ -210,16 +304,44 @@ export function startRecording(stopLabel: (seconds: number) => string): void {
         keyboardMotion: preferences.keyboardMotion,
         layout: preferences.layout,
       },
-      frames,
+      ...(background ? { background: true, windowStartMs: first } : {}),
+      frames: frames.map(([, gap]) => gap),
       longFrames: longestFirst(longFrames).slice(0, KEPT_LONG_FRAMES),
-      events,
+      events: [...events],
     };
   };
+  snapshot = result;
+  stopAll = () => {
+    for (const cleanup of cleanups) cleanup();
+    recorder.result = result();
+  };
+}
+
+/** What the recording under way has so far, kept as the result, without stopping it. */
+export function takeSnapshot(): Recording | null {
+  if (!snapshot || !recorder.active) return recorder.result;
+  recorder.result = snapshot();
+  return recorder.result;
+}
+
+/** A file name for a recording: when it was saved. */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a moment, not state
+export function recordingFileName(now = new Date()): string {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `zobel-bewegung-${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
 }
 
 export function stopRecording(): void {
   if (!recorder.active) return;
   recorder.active = false;
+  recorder.background = false;
   stopAll?.();
   stopAll = null;
+  snapshot = null;
+}
+
+/** Saves a recording as a JSON file, on a phone through the system's dialog. */
+export function saveRecording(recording: Recording): Promise<SaveOutcome> {
+  const bytes = new TextEncoder().encode(JSON.stringify(recording, null, 1));
+  return saveBytes(bytes, recordingFileName(), 'application/json');
 }
