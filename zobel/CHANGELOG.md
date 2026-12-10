@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.33.0 (2026-12-10)
+
+### Features
+
+* Scheduled messages can go through the server in encrypted chats too: encrypted at once where the server supports it, otherwise unencrypted after a clear warning. Files are still only scheduled in unencrypted chats.
+* Schedule messages as in Beeper: a long press on send opens times at a tap (in an hour, in two hours, this evening, tomorrow, this weekend, next week) or a time of your own, "Cancel on new message", and whether the server or this device sends it. Scheduling now works with every server and in encrypted chats, sent from this device when the server cannot.
+
+### Fixes
+
+* Native animations: a chat glides in instead of jumping there, and the back gesture and the back arrow glide on Zobel's spring instead of the browser's slow smooth scroll.
+* Back from a page of the settings on a phone, the list is where you had scrolled it to, instead of at its top.
+
+Based on Sable 26.12.3.
+
 ## 0.32.0 (2026-12-10)
 
 ### Features
