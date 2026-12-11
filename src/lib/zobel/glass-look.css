@@ -60,7 +60,7 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .composer {
 
 /* A design of the design editor can lay something behind a chat without a picture of its own
    for the glass to frost. Without one the chat stays plain, as on iOS (`liquid-glass.css`). */
-html[data-zobel-glass='all'] .chat-column:not(:has(> .chat-background)) {
+html[data-zobel-glass='all'] .chat-column:not(.with-chat-background) {
   background: var(--zobel-glass-backdrop, none);
 }
 

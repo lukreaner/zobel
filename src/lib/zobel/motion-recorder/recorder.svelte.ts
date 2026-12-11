@@ -130,8 +130,8 @@ function record({
   const background = stopLabel === undefined;
   const started = performance.now();
   const since = (time: number): number => round(time - started);
-  /** `[ms since start, ms since the frame before]`. */
-  const frames: [number, number][] = [];
+  /** `[ms since start, ms since the frame before, ms the page's thread worked on it]`. */
+  const frames: [number, number, number][] = [];
   const longFrames: LongFrame[] = [];
   const events: [number, string][] = [];
   const cleanups: (() => void)[] = [];
@@ -151,8 +151,24 @@ function record({
   let scrolledThisFrame = false;
   let awakeUntil = background ? 0 : Infinity;
   let running = false;
+  // How long the page's own thread worked on a frame: from the frame's start until its rendering
+  // is done (a message posted in the frame arrives once the browser has laid out and painted it).
+  // A frame that comes late while this is short was held up in drawing, not in the page.
+  const pending = new MessageChannel();
+  let measuring: { frame: [number, number, number]; start: number } | null = null;
+  pending.port1.onmessage = () => {
+    if (!measuring) return;
+    measuring.frame[2] = round(performance.now() - measuring.start);
+    measuring = null;
+  };
+  cleanups.push(() => {
+    pending.port1.close();
+  });
   const tick = (now: number): void => {
-    frames.push([since(now), round(now - last)]);
+    const entry: [number, number, number] = [since(now), round(now - last), -1];
+    frames.push(entry);
+    measuring = { frame: entry, start: now };
+    pending.port2.postMessage(null);
     last = now;
     const shown = pageOf(location.pathname);
     if (shown !== page) {
@@ -303,9 +319,13 @@ function record({
         physics: preferences.messagePhysics,
         keyboardMotion: preferences.keyboardMotion,
         layout: preferences.layout,
+        glass: preferences.glassLook,
+        nativeAnimations: preferences.scrollSwipe,
       },
       ...(background ? { background: true, windowStartMs: first } : {}),
       frames: frames.map(([, gap]) => gap),
+      // Kept in step with `frames`: each frame's work on the page's thread, in ms.
+      mainMs: frames.map(([, , work]) => work),
       longFrames: longestFirst(longFrames).slice(0, KEPT_LONG_FRAMES),
       events: [...events],
     };

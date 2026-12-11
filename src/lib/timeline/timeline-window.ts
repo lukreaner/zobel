@@ -70,6 +70,13 @@ interface ViewSnapshot {
 }
 
 const PAGE = 40;
+/**
+ * Zobel: rows the window builds, or takes away, in one go while it follows the reader. Sable
+ * built the whole page of 40 at once, inside the scroll event: 50 ms and more on a phone, a
+ * stop in the middle of a fling. A few at a time, a frame apart, the scroll keeps going.
+ */
+const STEP = 10;
+const DROP_STEP = 20;
 const BUCKET_STEP = 40;
 const QUIET_MS = 150;
 const EPSILON = 0.5;
@@ -128,6 +135,8 @@ export class TimelineWindow<T> {
   private scrollHeight = 0;
   private viewportHeight = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Zobel: the next step toward the range the window is heading for. */
+  private stepping: number | null = null;
   private task: Promise<void> = Promise.resolve();
   private renderTask: Promise<void> | null = null;
   private jumpVersion = 0;
@@ -359,6 +368,7 @@ export class TimelineWindow<T> {
     this.listeners.abort();
     this.observer.disconnect();
     clearTimeout(this.timer);
+    if (this.stepping !== null) cancelAnimationFrame(this.stepping);
     this.pending = null;
     this.anchors = [];
   }
@@ -386,10 +396,16 @@ export class TimelineWindow<T> {
       const next = this.pending;
       const protectedKeys = this.protectedKeys();
       this.pending = null;
-      const firstKey = this.rows[0]?.key;
-      const first = firstKey ? next.findIndex((entry) => entry.key === firstKey) : -1;
+      // Zobel: the first row that is still there. A day's divider at the top of the window
+      // changes its key when older messages come above it; taken for the first row, nothing was
+      // found again and the whole window was built anew.
+      const nextIndex = new Map(next.map((entry, index) => [entry.key, index]));
+      const first = this.rows.reduce(
+        (found, row) => (found >= 0 ? found : (nextIndex.get(row.key) ?? -1)),
+        -1
+      );
       const anchorIndex = this.anchors
-        .map((anchor) => next.findIndex((entry) => entry.key === anchor.key))
+        .map((anchor) => nextIndex.get(anchor.key) ?? -1)
         .find((index) => index >= 0);
       this.items = next;
       const keys = new Set(next.map((entry) => entry.key));
@@ -400,17 +416,31 @@ export class TimelineWindow<T> {
         this.countBucket(size.bucket, -size.height);
       }
       if (this.pinned || !this.ready || (first < 0 && anchorIndex === undefined)) {
+        const latest = this.latestStart();
         this.start =
           this.pinned && this.ready && first === this.start
             ? Math.max(next.length - PAGE * 2, first)
-            : this.latestStart();
+            : // Zobel: rows that are there stay, and older ones that came above them are built a
+              // step at a time, not all at once while the reader is at the newest message.
+              this.ready && first >= 0
+              ? Math.max(latest, first - STEP)
+              : latest;
         this.end = next.length;
       } else {
-        this.start = Math.max(0, anchorIndex !== undefined ? anchorIndex - PAGE : first);
-        this.end = Math.min(
+        const start = Math.max(0, anchorIndex !== undefined ? anchorIndex - PAGE : first);
+        // Zobel: older messages that arrived above are built a few at a time (`STEP`), the rest
+        // as the reader comes nearer or the window settles, rather than all in one go.
+        this.start = first > start ? Math.max(start, first - STEP) : start;
+        const end = Math.min(
           next.length,
           Math.max(this.start + PAGE * 2, (anchorIndex ?? first) + PAGE)
         );
+        // Zobel: and below, past the rows that were there, also a few at a time.
+        const last = this.rows.reduceRight(
+          (found, row) => (found >= 0 ? found : (nextIndex.get(row.key) ?? -1)),
+          -1
+        );
+        this.end = last >= 0 && end > last + 1 ? Math.min(end, last + 1 + STEP) : end;
       }
       for (const key of protectedKeys) {
         const index = next.findIndex((entry) => entry.key === key);
@@ -647,7 +677,7 @@ export class TimelineWindow<T> {
     if (this.active || !this.pinned) this.trackMovement();
     const elements = this.elements();
     for (const element of elements) {
-      const key = element.dataset.timelineKey;
+      const key = element.getAttribute('data-timeline-key') ?? undefined;
       const height = element.getBoundingClientRect().height;
       if (key && height > 0) this.setSize(key, height, this.rowBuckets.get(key) ?? '');
     }
@@ -673,11 +703,14 @@ export class TimelineWindow<T> {
       this.setHeight(height, height - contentHeight);
       this.writeOffset(viewport.scrollHeight - viewportHeight);
     } else {
+      // Zobel: looked up by key once, not every row searched for every anchor.
+      const byKey = new Map<string, HTMLElement>();
+      for (const node of elements) {
+        const key = node.getAttribute('data-timeline-key');
+        if (key !== null) byKey.set(key, node);
+      }
       const anchor = this.anchors
-        .map((candidate) => ({
-          ...candidate,
-          element: elements.find((node) => node.dataset.timelineKey === candidate.key),
-        }))
+        .map((candidate) => ({ ...candidate, element: byKey.get(candidate.key) }))
         .find((candidate) => candidate.element);
       let top = this.top;
       if (anchor?.element) {
@@ -790,13 +823,24 @@ export class TimelineWindow<T> {
     const visible = this.visibleRows();
     const first = visible.at(0)?.index;
     const last = visible.at(-1)?.index;
+    let unfinished = false;
     if (this.protectedKeys().length === 0 && first !== undefined && last !== undefined) {
       const start = Math.max(0, first - PAGE);
       const end = Math.min(this.items.length, Math.max(start + PAGE * 2, last + PAGE + 1));
-      if (start !== this.start || end !== this.end) await this.renderRange(start, end);
+      if (start !== this.start || end !== this.end) {
+        const step = this.stepToward(start, end);
+        await this.renderRange(step.start, step.end);
+        unfinished = step.start !== start || step.end !== end;
+      }
     }
     this.layout();
     if (this.pending) await this.drain();
+    // Zobel: the rest of the way a frame later, unless the reader has started scrolling again.
+    if (unfinished) {
+      this.stepLater(() => {
+        if (!this.active) void this.settle();
+      });
+    }
   }
 
   private async extendWindow(visible?: readonly TimelineRow<T>[]): Promise<void> {
@@ -830,8 +874,16 @@ export class TimelineWindow<T> {
     const start = Math.max(0, first - PAGE);
     const end = Math.min(this.items.length, Math.max(start + PAGE * 2, last + PAGE + 1));
     if (start === this.start && end === this.end) return;
-    await this.renderProtectedRange(start, end);
-    this.layout();
+    const step = this.stepToward(start, end);
+    await this.renderProtectedRange(step.start, step.end);
+    // Zobel: not measured here, where the new rows would be laid out for it alone and then once
+    // more for the frame. The resize observer measures them right after the frame's own layout,
+    // before anything is drawn.
+    if (step.start !== start || step.end !== end) {
+      this.stepLater(() => {
+        void this.extendWindow();
+      });
+    }
   }
 
   private async renderProtectedRange(start: number, end: number): Promise<void> {
@@ -844,6 +896,31 @@ export class TimelineWindow<T> {
     }
     if (start === this.start && end === this.end) return;
     await this.renderRange(start, end);
+  }
+
+  /**
+   * Zobel: a range one step from the window's toward `start`–`end`. Rows are added at most `STEP`
+   * and taken away at most `DROP_STEP` at a time at each end; the range still holds what it held
+   * between the two, the rows in view among them.
+   */
+  private stepToward(start: number, end: number): { start: number; end: number } {
+    const move = (from: number, to: number, growing: boolean): number => {
+      const most = growing ? STEP : DROP_STEP;
+      return from + Math.sign(to - from) * Math.min(Math.abs(to - from), most);
+    };
+    return {
+      start: move(this.start, start, start < this.start),
+      end: move(this.end, end, end > this.end),
+    };
+  }
+
+  /** Zobel: comes back to the window's goal in the next frame, when the page has drawn. */
+  private stepLater(next: () => void): void {
+    if (this.stepping !== null) cancelAnimationFrame(this.stepping);
+    this.stepping = requestAnimationFrame(() => {
+      this.stepping = null;
+      if (!this.disposed) next();
+    });
   }
 
   private protectedKeys(): string[] {

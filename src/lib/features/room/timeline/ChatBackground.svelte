@@ -44,6 +44,20 @@
       release();
     };
   });
+
+  /**
+   * Zobel: the element around the background knows it has one by a class, not by
+   * `:has(> .chat-background)`. That made the browser ask again whenever anything was added to
+   * the chat column, and at times style the whole chat anew, its custom properties being
+   * inherited: a stop in the middle of scrolling.
+   */
+  function markParent(node: HTMLElement): () => void {
+    const parent = node.parentElement;
+    parent?.classList.add('with-chat-background');
+    return () => {
+      parent?.classList.remove('with-chat-background');
+    };
+  }
 </script>
 
 {#if color !== null || url !== null}
@@ -52,11 +66,12 @@
     style:background-color={color}
     style:background-image={url === null ? null : `url("${url}")`}
     aria-hidden="true"
+    {@attach markParent}
   ></div>
 {/if}
 
 <style>
-  :global(:is(.timeline-stage, .chat-column):has(> .chat-background)) {
+  :global(:is(.timeline-stage, .chat-column).with-chat-background) {
     --message-hover-container: color-mix(in srgb, var(--surface-container-hover) 55%, transparent);
     --message-hover-backdrop: blur(12px);
     --composer-container: color-mix(in srgb, var(--surface-var-container) 70%, transparent);
@@ -66,12 +81,12 @@
     --timeline-foot-background: transparent;
   }
 
-  :global(.chat-column:has(> .chat-background)) {
+  :global(.chat-column.with-chat-background) {
     --composer-overlap: calc(var(--composer-height, 0%) - var(--composer-tuck, 0%));
   }
 
   @supports not (color: color-mix(in srgb, black, white)) {
-    :global(:is(.timeline-stage, .chat-column):has(> .chat-background)) {
+    :global(:is(.timeline-stage, .chat-column).with-chat-background) {
       --message-hover-container: var(--surface-container-hover);
       --composer-container: var(--surface-var-container);
       --timeline-overlay-container: var(--surface-container);

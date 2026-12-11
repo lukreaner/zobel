@@ -1473,10 +1473,20 @@
       >
         <div class={['items', `layout-${preferences.layout}`]}>
           <div class="window-rows">
-            {#each rows as row (row.key)}
+            {#each rows as row, rowIndex (row.key)}
               {@const { item, group, collapsed, groupStart } = row.value}
+              <!-- Zobel: `group-end` names the last row of a group, for the bubble's tail
+                   (messenger-look.css), which asked each row's neighbour by `:has(+ …)`: every
+                   row added made the browser ask them all again. -->
               <div
-                class={['item', { collapsed, 'group-start': groupStart }]}
+                class={[
+                  'item',
+                  {
+                    collapsed,
+                    'group-start': groupStart,
+                    'group-end': rows[rowIndex + 1]?.value.collapsed !== true,
+                  },
+                ]}
                 data-event-id={item.event_id ?? undefined}
                 data-item-id={item.id}
                 data-index={row.index}
@@ -1577,14 +1587,18 @@
         </div>
       {/if}
       <div class="jump-to-latest-slot">
-        {#if live ? jumpToLatestVisible || returns.eventId !== null : onJumpToLive !== undefined}
+        <!-- Zobel: kept in place and only shown and hidden. Built anew each time it appeared,
+             with its tooltip and the script's own animation, it cost a phone a stop in the
+             middle of scrolling away from the newest message. -->
+        {#if live || onJumpToLive !== undefined}
+          {@const shown = live ? jumpToLatestVisible || returns.eventId !== null : true}
           {@const jumpLabel = i18n.t(
             returns.eventId === null ? 'timeline.jumpToLatest' : 'timeline.jumpBack'
           )}
           <div
-            class="jump-to-latest-motion"
-            in:fly={{ y: 4, duration: motionMs(200), easing: cubicOut }}
-            out:fade={{ duration: motionMs(MOTION_MS.quick) }}
+            class={['jump-to-latest-motion', { shown }]}
+            inert={!shown}
+            aria-hidden={shown ? undefined : 'true'}
           >
             <Tooltip label={jumpLabel}>
               {#snippet trigger({ props })}
@@ -1918,7 +1932,33 @@
   }
 
   .jump-to-latest-motion {
+    opacity: 0;
+    pointer-events: none;
+    translate: 0 0.25rem;
+    visibility: hidden;
+  }
+
+  .jump-to-latest-motion.shown {
+    opacity: 1;
     pointer-events: auto;
+    translate: none;
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-reduced-motion='on'])) .jump-to-latest-motion {
+      transition:
+        opacity var(--motion-quick, 120ms) ease-out,
+        translate var(--motion-normal, 200ms) var(--ease-smooth-out, ease-out),
+        visibility 0s linear var(--motion-quick, 120ms);
+    }
+
+    :global(html:not([data-reduced-motion='on'])) .jump-to-latest-motion.shown {
+      transition:
+        opacity var(--motion-normal, 200ms) ease-out,
+        translate var(--motion-normal, 200ms) var(--ease-smooth-out, ease-out),
+        visibility 0s;
+    }
   }
 
   .jump-to-mention-motion :global(.mention-count) {
