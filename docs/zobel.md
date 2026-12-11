@@ -785,7 +785,7 @@ in the table above.
   more while scrolling: rows built in a block of 40 inside the scroll event, the window built
   anew when older messages came, and, above all, the whole chat styled anew when a few rows were
   added. Changes, each measured (`~/scratch/smooth1211` on the VM, 4× slowed CPU): restyled
-  elements −61 %, style time −50 %, time in long tasks −55 %, the largest block 521 → ~300 ms.
+  elements −61 %, style time −52 %, time in long tasks −56 %, the largest block 521 → ~310 ms.
   - `ChatBackground.svelte` marks its parent `with-chat-background` instead of
     `:has(> .chat-background)`, which set inherited custom properties: each change of the chat
     column's children made Chrome restyle all of it (`allDescendantsMightBeInvalid`).
@@ -797,8 +797,8 @@ in the table above.
     settling after a fling (`settle`) and when older messages arrive (`applyPending`, which now
     finds the first row that is still there rather than the first row, a day's divider whose key
     changes). New rows are measured by the resize observer after the frame's layout instead of a
-    forced layout. The window opens on a screen and a quarter (`latestStart`). Anchors are looked
-    up by key in a map. Sable's tests that pinned the old sizes are adjusted.
+    forced layout. Anchors are looked up by key in a map. (A smaller first window, a screen and a
+    quarter, brought nothing measurable and broke Sable's anchoring tests; left as Sable has it.) Sable's tests that pinned the old sizes are adjusted.
   - The "jump to newest" control (`TimelineList.svelte`) stays mounted and is shown and hidden
     by a class (`shown`, `inert`, `aria-hidden`), instead of being built with its tooltip and a
     `fly` transition each time it appeared mid-scroll.

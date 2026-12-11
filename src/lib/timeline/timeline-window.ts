@@ -455,16 +455,13 @@ export class TimelineWindow<T> {
   }
 
   private latestStart(): number {
-    // Zobel: a screen and a quarter of messages at first, not two screens, and at least a
-    // quarter page; what is above them is built a step at a time as the reader goes up. Each
-    // message costs the phone some milliseconds to build, and opening a chat waited for them all.
-    const budget = this.options.viewport.clientHeight * 1.25;
+    const budget = this.options.viewport.clientHeight * 2;
     const items = this.items;
     const floor = Math.max(0, items.length - PAGE * 2);
     if (budget <= 0) return floor;
     let index = items.length;
     let height = 0;
-    while (index > floor && (height < budget || items.length - index < PAGE / 4)) {
+    while (index > floor && (height < budget || items.length - index < PAGE / 2)) {
       index -= 1;
       height += this.sizeOf(items[index]);
     }

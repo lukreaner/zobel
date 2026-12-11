@@ -682,8 +682,7 @@ test.each([false, true])(
 test('renders a bounded latest window and jumps to a stable key', async () => {
   const { window, keys } = fixture();
   await window.update(entries(1000));
-  // Zobel: a screen and a quarter, at least a quarter page (Sable: two screens, half a page).
-  expect(keys()).toHaveLength(10);
+  expect(keys()).toHaveLength(20);
   expect(keys().at(-1)).toBe('999');
   expect(await window.jumpTo('20')).toBe(true);
   expect(keys()).toContain('20');
@@ -694,11 +693,11 @@ test('renders a bounded latest window and jumps to a stable key', async () => {
   expect(window.state.pinned).toBe(true);
 });
 
-test('opens on the latest rows that fill a viewport and a quarter', async () => {
+test('opens on the latest rows that fill two viewports', async () => {
   const { window, keys, resizeViewport } = fixture();
   resizeViewport(1000, false);
   await window.update(entries(1000));
-  expect(keys()).toHaveLength(18);
+  expect(keys()).toHaveLength(28);
   expect(keys().at(-1)).toBe('999');
 });
 
@@ -708,12 +707,12 @@ test('a window on a shared size map starts from the heights an earlier one measu
   first.resizeViewport(1000, false);
   await first.window.update(entries(1000));
   first.window.destroy();
-  expect(sizes.size).toBe(18);
+  expect(sizes.size).toBe(28);
 
   const second = fixture(undefined, undefined, undefined, sizes);
   second.resizeViewport(1000, false);
   await second.window.update(entries(1000));
-  expect(second.keys()).toHaveLength(25);
+  expect(second.keys()).toHaveLength(40);
 });
 
 test('a new message keeps the row objects of rows that did not change', async () => {
@@ -1144,8 +1143,7 @@ test('scrolling measures each rendered row once', async () => {
   viewport.dispatchEvent(new Event('scroll'));
 
   expect(onChange.mock.lastCall?.[0].pinned).toBe(false);
-  // Zobel: the smaller window may grow by a step here; the rows there were measured once all the same.
-  expect(render.mock.calls.length).toBeLessThanOrEqual(1);
+  expect(render).not.toHaveBeenCalled();
   expect(bounds).toHaveBeenCalledTimes(1);
   for (const row of rows) expect(row).toHaveBeenCalledTimes(1);
 });
