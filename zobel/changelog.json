@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.35.0",
+    "date": "2026-12-11",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Scrolling through a chat stutters much less: the chat no longer restyles all its messages when a few are added, builds new and older messages a few at a time instead of dozens at once, and keeps the \"jump to the newest message\" button in place instead of building it anew. \"Measure motion\" now also records how long the app worked on each frame, Liquid glass and Native animations."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.34.0",
     "date": "2026-12-10",
     "sable": {
@@ -420,24 +437,5 @@
         ]
       }
     ]
-  },
-  {
-    "version": "0.29.0",
-    "date": "2026-12-04",
-    "sable": {
-      "version": "26.12.1",
-      "commit": "feb221fd93074ffd2006eef1c9be45f83aafe14c"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "\"Transcribe automatically\" (Settings → AI): voice messages turn into text by themselves as soon as they appear, other people's only or all of them, your own included.",
-          "Bot management (Settings → Bots): the bots of the bridges your account uses, each with a page of buttons for what its commands do – logging in (its QR code or questions show there and are answered there) and out, choosing for each Discord server whether and how much of it is bridged, and every other command of its `help` as a small form.",
-          "The phone's bottom bar can be set up: Settings → Sidebar → \"Bottom bar\" chooses which pages it offers – jump to room, inbox, bookmarks, bots – and in which order."
-        ]
-      }
-    ],
-    "fromSable": []
   }
 ]
