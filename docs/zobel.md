@@ -748,6 +748,20 @@ in the table above.
   turn of the phone (`resize`, 500 ms) realigns instead of taking the browser's re-snap for a
   swipe; a ResizeObserver's first report is ignored.
   - `src/lib/zobel/motion/scroll-drawer.svelte.ts` — chat list and chat (`MobileNavDrawer.svelte`).
+  - `src/lib/zobel/motion/morph.ts` — one spring that moves several things at once in the
+    compositor (a `MorphTrack` per element, a keyframe for each place between 0 and 1, one
+    `Element.animate()` per track with the spring as timing function) and that can be sent
+    elsewhere at any moment: `now()` works out where it is and how fast from the spring itself
+    (`springAt`), and the next move starts there at that speed. Tests: `morph.test.ts`.
+  - A chat tapped in the list grows out of its row and goes back into it
+    (`scroll-drawer.svelte.ts`, `#growFrom`, `#shrinkInto`): the row's place is kept when it is
+    pressed (Sable builds the row anew once its chat is shown); the chat starts as its own header
+    lying in the row, as wide as it, and unfolds down to the whole page (`translate` + `clip-path`),
+    while the list lies under it, falls back a little and dims. Back (the arrow, the list shown in
+    any other way) takes it into the row of its chat where that is in view, else it glides as
+    before; sent back while still growing, it turns round from where it is, at its speed. The back
+    gesture still glides sideways. e2e: `zobel-one-object.spec.ts` (records the moves the app
+    starts, as frames read on the page's thread miss those played while it builds the chat).
   - `src/lib/zobel/motion/scroll-pages.svelte.ts` — a thread over its chat (`RoomView.svelte`) and
     a settings page over their list (`SettingsShell.svelte`); the back gesture
     (`back-gesture.ts`) follows them by setting the scroll.

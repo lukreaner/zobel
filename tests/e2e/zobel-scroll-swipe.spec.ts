@@ -264,7 +264,7 @@ async function watchPlaces(page: Page): Promise<() => Promise<{ places: number[]
     });
 }
 
-test('a chat glides in on the spring, and the back gesture glides out quickly', async ({
+test('a chat comes in on the spring, and the back gesture glides out quickly', async ({
   page,
   freshLogin,
 }) => {
@@ -273,12 +273,10 @@ test('a chat glides in on the spring, and the back gesture glides out quickly', 
   await page.goBack();
   await expect.poll(() => shown(page)).toBe(0);
 
-  // Opening a chat glides there: the chat is drawn at places between the list's edge and its own.
-  // Sable's focus on the chat once made the browser jump there in one step.
-  let places = await watchPlaces(page);
+  // A chat tapped in the list grows out of its row (`zobel-one-object.spec.ts`), and is up once
+  // that has played, in the compositor.
   await row(page, roomId).tap();
   await expect.poll(() => shown(page)).toBe(1);
-  // The glide is played in time; the list's place behind follows the scroll all along.
   await expect
     .poll(() =>
       page.evaluate(
@@ -288,10 +286,6 @@ test('a chat glides in on the spring, and the back gesture glides out quickly', 
       )
     )
     .toBe(0);
-  const opened = await places();
-  expect(opened.places.filter((place) => place > 0.1 && place < 0.9).length).toBeGreaterThan(4);
-  // No script moves it on the way: the compositor plays the spring.
-  expect(opened.places.at(-1)).toBe(0);
 
   // The back gesture, let go of, goes on to the list at twice the spring's pace.
   await page.evaluate(() => {
@@ -303,7 +297,7 @@ test('a chat glides in on the spring, and the back gesture glides out quickly', 
     gesture.start(0, 4, 400, 0);
     for (let x = 20; x <= 164; x += 16) gesture.move(0, x, 400, 0.3);
   });
-  places = await watchPlaces(page);
+  const places = await watchPlaces(page);
   await page.evaluate(() => {
     const gesture = (window as unknown as { __zobelBack: { end: (back: () => void) => boolean } })
       .__zobelBack;
