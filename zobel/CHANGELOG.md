@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.36.0 (2026-12-11)
+
+### Features
+
+* With Native animations, a chat you open grows out of its row in the list and goes back into it, and if you go back while it is still opening it turns round from where it is, without starting over.
+
+Based on Sable 26.12.3.
+
 ## 0.35.0 (2026-12-11)
 
 ### Features
