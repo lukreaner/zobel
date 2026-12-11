@@ -736,7 +736,7 @@ html[data-zobel-look='messenger'] .message.layout-bubble.own.align-own {
 
 /* stylelint-disable selector-max-combinators -- which row, which kind of bubble, its tail */
 html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
-  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
+  .item:is(.group-end, [data-zobel-tails='all'] *)
   .message.layout-bubble
   :is(
     .content-bubble:not(
@@ -754,7 +754,7 @@ html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
 }
 
 html[data-zobel-look='messenger']:not([data-zobel-tails='off'])
-  .item:is(:not(:has(+ .item.collapsed)), [data-zobel-tails='all'] *)
+  .item:is(.group-end, [data-zobel-tails='all'] *)
   .message.layout-bubble
   :is(
     .content-bubble:not(

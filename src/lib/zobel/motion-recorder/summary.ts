@@ -26,6 +26,8 @@ export interface Recording {
   windowStartMs?: number;
   /** Milliseconds from one frame to the next. */
   frames: number[];
+  /** For each frame, how long the page's own thread worked on it (ms), or -1 if unknown. */
+  mainMs?: number[];
   longFrames: LongFrame[];
   /** `[ms since start, what]` for touches, wheels, scrolls, the back gesture and pages. */
   events: [number, string][];

@@ -1394,7 +1394,7 @@
     padding-bottom: max(var(--space-200), var(--edge-inset-bottom));
   }
 
-  .chat-column:has(> :global(.chat-background)) > .composer-dock {
+  .chat-column:global(.with-chat-background) > .composer-dock {
     inset-block-end: 0;
     inset-inline: 0;
     position: absolute;

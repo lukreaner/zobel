@@ -780,6 +780,35 @@ in the table above.
   `zobel-native-viewer.spec.ts`, `zobel-native-staged.spec.ts`, `zobel-native-tabs.spec.ts`,
   `zobel-native-auth-rail.spec.ts`, `src/lib/features/notifications/InAppBanner.zobel.browser.test.ts`.
 
+- **A chat that scrolls without stopping.** Measured on a phone (Settings → Developer → "Measure
+  motion") and in Chrome's traces against a production build, Sable's chat stopped for 50 ms and
+  more while scrolling: rows built in a block of 40 inside the scroll event, the window built
+  anew when older messages came, and, above all, the whole chat styled anew when a few rows were
+  added. Changes, each measured (`~/scratch/smooth1211` on the VM, 4× slowed CPU): restyled
+  elements −61 %, style time −50 %, time in long tasks −55 %, the largest block 521 → ~300 ms.
+  - `ChatBackground.svelte` marks its parent `with-chat-background` instead of
+    `:has(> .chat-background)`, which set inherited custom properties: each change of the chat
+    column's children made Chrome restyle all of it (`allDescendantsMightBeInvalid`).
+  - The bubble's tail (`messenger-look.css`) uses `.item.group-end`, set in `TimelineList.svelte`,
+    instead of `.item:not(:has(+ .item.collapsed))`, which made Chrome ask every row again for
+    each row added.
+  - `timeline-window.ts`: rows are added `STEP` (10) and taken away `DROP_STEP` (20) at a time,
+    a frame apart (`stepToward`, `stepLater`), when following the reader (`extendWindow`),
+    settling after a fling (`settle`) and when older messages arrive (`applyPending`, which now
+    finds the first row that is still there rather than the first row, a day's divider whose key
+    changes). New rows are measured by the resize observer after the frame's layout instead of a
+    forced layout. The window opens on a screen and a quarter (`latestStart`). Anchors are looked
+    up by key in a map. Sable's tests that pinned the old sizes are adjusted.
+  - The "jump to newest" control (`TimelineList.svelte`) stays mounted and is shown and hidden
+    by a class (`shown`, `inert`, `aria-hidden`), instead of being built with its tooltip and a
+    `fly` transition each time it appeared mid-scroll.
+  - Message physics waits up to 40 ms for the resize observer to measure changed rows instead of
+    forcing a layout in its frame (`STALE_WAIT_MS`).
+  - "Measure motion" records per frame how long the page's thread worked on it (`mainMs`, from a
+    message posted in the frame) and the settings Liquid glass and Native animations.
+    Not the cause, though suspected first: Liquid glass (was off), message physics (the stutter
+    stayed without it), Native animations (stayed without them).
+
 - **AI: voice messages to text.** Settings → AI (`src/lib/zobel/ai/AiSettings.svelte`) is
   Zobel's page for AI features. The first: with an engine chosen, voice messages get a
   "Transcribe" button (`VoiceTranscript.svelte`, under the player in `MessageBody.svelte`).

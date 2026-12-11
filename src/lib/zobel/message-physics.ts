@@ -51,6 +51,8 @@ const STILL_SCROLLING_MS = 150;
  * time at once: a jump. Held to about a frame and a half, the messages are slowed down instead.
  */
 const LONGEST_FRAME_S = 0.02;
+/** How long a changed list waits for the resize observer to measure it. */
+const STALE_WAIT_MS = 40;
 
 /** How far a row is from its place, in pixels down the screen, and how fast that changes. */
 export interface Lag {
@@ -205,6 +207,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   let top = viewport.scrollTop;
   /** Set when the list changed and has not been measured since. */
   let stale = true;
+  let staleAt = -Infinity;
   /** A change of what is in the list also moves the scroll position, without anything moving. */
   let skip = true;
   let finger: number | null = null;
@@ -295,8 +298,17 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     const scrolled = jumped ? 0 : top - lastTop;
     lastTop = top;
     skip = false;
-    // Only when the list changed without changing its size, which the resize observer misses.
-    if (stale) measure();
+    // Rows came or went: the resize observer measures them once the browser has laid them out,
+    // which costs nothing then. Measured here, before that, the browser would lay the chat out
+    // for it alone. Only a change the observer misses, the list keeping its size, is measured
+    // here, once it has had a frame to come.
+    if (stale) {
+      if (now - staleAt < STALE_WAIT_MS) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      measure();
+    }
 
     // Arriving at the start or the end of the chat, the browser stops the list dead, with the
     // messages still behind it by as much as the speed put them. They carry on toward their
@@ -377,6 +389,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   };
 
   const changed = new MutationObserver(() => {
+    if (!stale) staleAt = performance.now();
     stale = true;
     skip = true;
   });

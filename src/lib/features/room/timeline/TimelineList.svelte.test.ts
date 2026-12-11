@@ -1237,7 +1237,7 @@ test('leaves follow mode for a scroll it did not write, whatever produced it', a
   element.dispatchEvent(new Event('scroll'));
   await flushed();
 
-  expect(document.querySelector('.jump-to-latest')).not.toBeNull();
+  expect(document.querySelector('.jump-to-latest-motion.shown')).not.toBeNull();
   expect(history).not.toHaveBeenCalled();
 });
 
@@ -1706,7 +1706,7 @@ test('reading back inside the near-latest band leaves follow mode', async () => 
   await dragTo(element, end, end - 30);
 
   expect(followingLive()).toBe(false);
-  expect(document.querySelector('.jump-to-latest')).toBeNull();
+  expect(document.querySelector('.jump-to-latest-motion.shown')).toBeNull();
 });
 
 test('reading back past the band anchors', async () => {
@@ -1717,7 +1717,7 @@ test('reading back past the band anchors', async () => {
   await dragTo(element, end, end - 900);
 
   expect(followingLive()).toBe(false);
-  expect(document.querySelector('.jump-to-latest')).not.toBeNull();
+  expect(document.querySelector('.jump-to-latest-motion.shown')).not.toBeNull();
 });
 
 test('shows the jump control once the reader is a page behind the latest message', async () => {
@@ -1727,11 +1727,11 @@ test('shows the jump control once the reader is a page behind the latest message
 
   await dragTo(element, end, end - element.clientHeight + 1);
   expect(followingLive()).toBe(false);
-  expect(document.querySelector('.jump-to-latest')).toBeNull();
+  expect(document.querySelector('.jump-to-latest-motion.shown')).toBeNull();
 
   await dragTo(element, end - element.clientHeight + 1, end - element.clientHeight);
   expect(followingLive()).toBe(false);
-  expect(document.querySelector('.jump-to-latest')).not.toBeNull();
+  expect(document.querySelector('.jump-to-latest-motion.shown')).not.toBeNull();
 
   await dragTo(element, end - element.clientHeight, end - element.clientHeight + 1);
   expect(document.querySelector('.jump-to-latest-motion')).toHaveAttribute('inert');
@@ -1805,7 +1805,7 @@ test('follows an own message that arrives already sent while the reader is near 
 
   expect(element.scrollHeight - element.clientHeight - element.scrollTop).toBe(0);
   expect(followingLive()).toBe(true);
-  expect(document.querySelector('.jump-to-latest')).toBeNull();
+  expect(document.querySelector('.jump-to-latest-motion.shown')).toBeNull();
 });
 
 test('with jump on send turned on, a message sent from this device jumps to it', async () => {
