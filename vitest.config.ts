@@ -133,7 +133,7 @@ export default mergeConfig(
             defineProject({
               optimizeDeps: { include: ['katex'] },
               plugins: [
-                process.env.ZOBEL_MOTION_TESTS && {
+                process.env.ZOBEL_MOTION_TESTS === '1' && {
                   name: 'zobel-motion-scan',
                   enforce: 'post',
                   config(config) {
