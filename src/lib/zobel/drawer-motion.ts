@@ -5,7 +5,6 @@ import { VELOCITY_THRESHOLD } from '#lib/ui/swipe-gesture.js';
 
 import { motionOn } from './motion/on.js';
 import { springPlan, SPRINGS } from './motion/spring.js';
-import { scrollDrawer } from './motion/scroll-drawer.svelte.js';
 
 /** How the strip of list and chat finishes its way once the finger lets go. */
 export interface Settle {
@@ -445,13 +444,6 @@ async function openListAfterSwipe(track: HTMLElement, viewport: HTMLElement): Pr
  */
 export function leaveChatSliding(go: () => void): boolean {
   if (!motionOn()) return false;
-  // Where the strip is a scroll, it scrolls to the list (motion/scroll-drawer.svelte.ts).
-  const scrolled = scrollDrawer();
-  if (scrolled) {
-    if (!scrolled.coversList) return false;
-    scrolled.toList(go);
-    return true;
-  }
   const track = document.querySelector<HTMLElement>('.drawer-viewport > .drawer-track');
   if (!track || track.getClientRects().length === 0) return false;
   const plan = springPlan(SPRINGS.surface, Math.max(track.clientWidth / 2, 1), 0);

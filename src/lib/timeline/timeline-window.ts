@@ -79,6 +79,9 @@ const STEP = 10;
 const DROP_STEP = 20;
 const BUCKET_STEP = 40;
 const QUIET_MS = 150;
+/** Zobel: how long settling waits for Zobel's own motion of the messages to end, at most. */
+const HOLD_FOR_MOTION_MS = 1000;
+const STILL_POLL_MS = 40;
 const EPSILON = 0.5;
 const SIZE_SCOPES = 20;
 
@@ -802,7 +805,8 @@ export class TimelineWindow<T> {
   private scheduleSettle(): void {
     clearTimeout(this.timer);
     if (this.touching || this.disposed) return;
-    this.timer = setTimeout(() => {
+    const asked = performance.now();
+    const settleWhenStill = (): void => {
       const viewport = this.options.viewport;
       if (
         viewport.scrollTop < -1 ||
@@ -811,10 +815,20 @@ export class TimelineWindow<T> {
         this.scheduleSettle();
         return;
       }
+      // Zobel: what settling builds anew waits until the messages have stopped swinging
+      // (`message-physics.ts`) and the end of the chat has stopped giving (`edge-stretch.ts`),
+      // for a second at most: built while they still moved, it held them up for a few frames
+      // right where the reader arrived.
+      const moving = 'zobelSwinging' in viewport.dataset || viewport.style.scale !== '';
+      if (moving && performance.now() - asked < HOLD_FOR_MOTION_MS) {
+        this.timer = setTimeout(settleWhenStill, STILL_POLL_MS);
+        return;
+      }
       this.active = false;
       this.jumping = false;
       void this.settle();
-    }, QUIET_MS);
+    };
+    this.timer = setTimeout(settleWhenStill, QUIET_MS);
   }
 
   private async settle(): Promise<void> {

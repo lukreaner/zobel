@@ -7,8 +7,8 @@ import { springAt, springCurve, SPRINGS, type Spring } from './spring.js';
  * the spring between 0 and 1 (`MorphTrack.frame`); each move is one `Element.animate()` per
  * track, whose timing function is the spring itself.
  *
- * Used for a page that grows out of the row it was opened from and shrinks back into it
- * (`scroll-drawer.svelte.ts`).
+ * Not in use at the moment: kept from a test of a chat growing out of its row in the list, which
+ * was taken out again (Zobel 0.37.0), for when something moves this way again.
  */
 
 export interface MorphTrack {

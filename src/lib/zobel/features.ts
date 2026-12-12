@@ -26,7 +26,6 @@ import GiftIcon from 'phosphor-svelte/lib/GiftIcon';
 import SidebarSimpleIcon from 'phosphor-svelte/lib/SidebarSimpleIcon';
 import ImageSquareIcon from 'phosphor-svelte/lib/ImageSquareIcon';
 import GifIcon from 'phosphor-svelte/lib/GifIcon';
-import HandSwipeRightIcon from 'phosphor-svelte/lib/HandSwipeRightIcon';
 import HandTapIcon from 'phosphor-svelte/lib/HandTapIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
 import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
@@ -189,13 +188,6 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     icon: KeyboardIcon,
     android: true,
     links: [{ setting: 'keyboardMotion' }],
-  },
-  {
-    id: 'scrollSwipe',
-    since: '0.32.0',
-    group: 'motion',
-    icon: HandSwipeRightIcon,
-    links: [{ setting: 'scrollSwipe' }],
   },
   {
     id: 'messagePhysics',

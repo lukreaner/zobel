@@ -33,7 +33,6 @@
   import ThreadLinkPreviewButton from '#lib/zobel/ThreadLinkPreviewButton.svelte';
   import { provideLinkPreviewThread } from '#lib/zobel/room-link-previews.svelte.js';
   import { threadOverList } from '#lib/zobel/thread-over-list.js';
-  import { scrollSwipeActive } from '#lib/zobel/motion/scroll-drawer.svelte.js';
   import type { TimelineCallbacks } from '../timeline/timeline-row.svelte.js';
   import {
     clampThreadPanelWidth,
@@ -95,14 +94,11 @@
   const widthStorageKey = 'sable-thread-panel-width';
   const storedWidth = Number.parseFloat(readText(widthStorageKey) ?? '');
   let width = $state(Number.isFinite(storedWidth) ? clampThreadPanelWidth(storedWidth) : 27.5);
-  // Zobel: with native animations the thread is a page of a scroll (motion/scroll-pages.svelte.ts).
-  let native = $derived(!sidePanel && scrollSwipeActive(false) && !threadOverList());
   const swipe = new SwipeBack({
     width: () => panel?.clientWidth ?? 0,
     onDismiss: () => onClose(),
-    // Zobel: a thread from the phone's list leaves with its chat, for the list (thread-over-list.ts);
-    // with native animations the browser carries the swipe (motion/scroll-pages.svelte.ts).
-    passes: () => threadOverList() || native,
+    // Zobel: a thread from the phone's list leaves with its chat, for the list (thread-over-list.ts).
+    passes: threadOverList,
   });
 
   const core = useCoreClient();
@@ -274,10 +270,9 @@
 
 <section
   bind:this={panel}
-  in:panelIn|global={{ cover: !sidePanel, stage, modal: native }}
-  out:panelOut|global={{ cover: !sidePanel, stage, modal: native }}
+  in:panelIn|global={{ cover: !sidePanel, stage }}
+  out:panelOut|global={{ cover: !sidePanel, stage }}
   class={['thread-view', { 'side-panel': sidePanel, swiping: swipe.swiping }]}
-  data-zobel-passes={threadOverList() ? '' : undefined}
   style:width={sidePanel ? `${width}rem` : undefined}
   style:transform={swipe.transform}
   aria-label={i18n.t('timeline.thread')}
