@@ -51,6 +51,8 @@ const STILL_SCROLLING_MS = 150;
  * time at once: a jump. Held to about a frame and a half, the messages are slowed down instead.
  */
 const LONGEST_FRAME_S = 0.02;
+/** How far beyond the screen, as a share of its height, messages still swing. */
+const SWING_MARGIN = 0.2;
 /** How long a changed list waits for the resize observer to measure it. */
 const STALE_WAIT_MS = 40;
 
@@ -250,8 +252,11 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   // A message that is moved for the first time, or no longer at all, makes the browser lay the
   // row out again. So a row keeps its `translate` while the list is in motion, also at nought,
   // and all of them give it up together at the end.
+  // Written in half pixels: a change of a tenth of one is nothing anyone sees, and every write
+  // makes the browser style the message anew. Written every frame for some thirty messages, that
+  // was most of what a frame of swinging cost on a phone.
   const show = (row: Row, offset: number): void => {
-    const rounded = Math.round(offset * 10) / 10;
+    const rounded = Math.round(offset * 2) / 2;
     if (rounded === row.shown && (rounded !== 0 || moved.has(row))) return;
     if (rounded === 0 && !moved.has(row)) return;
     row.shown = rounded;
@@ -324,7 +329,9 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     let closest = Infinity;
     const lags = swinging.map((row, index) => {
       const centre = listTop + row.top + row.height / 2 - top;
-      if (centre < -view / 2 || centre > view * 1.5) {
+      // Only what is on the screen, and a little beyond, swings: what is further off would be
+      // moved for nobody to see (once, half a screen either way and more were).
+      if (centre < -view * SWING_MARGIN || centre > view * (1 + SWING_MARGIN)) {
         row.lag = AT_REST;
         return 0;
       }

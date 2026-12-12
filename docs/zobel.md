@@ -772,6 +772,14 @@ in the table above.
     `fly` transition each time it appeared mid-scroll.
   - Message physics waits up to 40 ms for the resize observer to measure changed rows instead of
     forcing a layout in its frame (`STALE_WAIT_MS`).
+  - Settling after a fling (`timeline-window.ts`, `scheduleSettle`) waits, for a second at most,
+    until the messages have stopped swinging (`data-zobel-swinging`) and the chat's end has stopped
+    giving (`style.scale` from `edge-stretch.ts`): what it builds anew, and what came in meanwhile
+    (`applyPending`), held them up for a few frames right where the reader arrived at the end.
+  - Message physics swings only what is on the screen and a fifth beyond (`SWING_MARGIN`, was half
+    a screen and more), written in half pixels. Measured, the writes themselves are cheap (under
+    5 ms for 660 of them); a profile taken with Chrome's CPU throttling put far more on `show()`,
+    an artefact of the throttling.
   - "Measure motion" records per frame how long the page's thread worked on it (`mainMs`, from a
     message posted in the frame) and the setting Liquid glass.
     Not the cause, though suspected first: Liquid glass (was off), message physics (the stutter
