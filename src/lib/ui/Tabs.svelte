@@ -3,7 +3,9 @@
   import { HorizontalSwipe } from './horizontal-swipe.svelte';
   import { clamp } from '#lib/clamp.ts';
   import type { Attachment } from 'svelte/attachments';
-  import type { Snippet } from 'svelte';
+  import { onDestroy, type Snippet } from 'svelte';
+  import { afterNextPaint } from './after-paint.js';
+  import { shouldReduceMotion } from './motion.js';
   import { scrollHintX } from './scroll-hint';
 
   // A fudge factor used to make swiping feel more reliable.
@@ -71,6 +73,10 @@
 
   const watchViewportWidth: Attachment<HTMLDivElement> = (viewport) => {
     const observer = new ResizeObserver(() => {
+      if (viewportWidth !== viewport.clientWidth && swipeState.state === 'gesture') {
+        swipe.cancel();
+        swipeState = { state: 'idle' };
+      }
       viewportWidth = viewport.clientWidth;
     });
 
@@ -83,6 +89,8 @@
   };
 
   let swipeState = $state<SwipeState>({ state: 'idle' });
+  let cancelPending: (() => void) | undefined;
+  onDestroy(() => cancelPending?.());
 
   // Whether we've decided on a new tab and are waiting for the
   // browser to finish playing the swipe animation.
@@ -148,7 +156,7 @@
         }
       }
       case 'tabchange': {
-        return [swipeState.activeTabIndex, swipeState.newTabIndex].slice().sort();
+        return [swipeState.activeTabIndex, swipeState.newTabIndex].sort((a, b) => a - b);
       }
       case 'idle': {
         return [activeTabIndex];
@@ -168,6 +176,8 @@
       tabCenteredWindow(activeTabIndex).indexOf(activeTabIndex) * viewportWidth;
 
     if (swipe.start(event, -swipeStartingPosition)) {
+      cancelPending?.();
+      cancelPending = undefined;
       swipeState = {
         state: 'gesture',
         activeTabIndex,
@@ -201,35 +211,35 @@
     if (swipeState.state === 'gesture') {
       const currentPosition = -swipe.position;
       const result = swipe.finish(cancelled);
-      if (!result || !result.handled) {
+      if (!result?.handled || viewportWidth === 0) {
         swipeState = { state: 'idle' };
         return;
       }
 
-      if (result.handled) {
-        const biasDistance =
-          SWIPE_DIRECTION_BIAS_FACTOR * viewportWidth * (result.direction === 'right' ? 1 : -1);
-        const biasedPosition = currentPosition - biasDistance;
-        const tabWindowIndex = Math.round(biasedPosition / viewportWidth);
-        const newTabIndex = tabSwipeWindow[tabWindowIndex];
-        const targetPosition = viewportWidth * tabWindowIndex;
-
-        value = tabs[newTabIndex].value;
-
-        if (currentPosition == targetPosition) {
-          swipeState = { state: 'idle' };
-        } else {
-          swipeState.position = targetPosition;
-        }
+      const sign = result.direction === 'right' ? 1 : result.direction === 'left' ? -1 : 0;
+      const bias = SWIPE_DIRECTION_BIAS_FACTOR * viewportWidth * sign;
+      const index = clamp(
+        Math.round((currentPosition - bias) / viewportWidth),
+        0,
+        tabSwipeWindow.length - 1
+      );
+      const next = tabs[tabSwipeWindow[index]];
+      const targetPosition = viewportWidth * index;
+      if (next) value = next.value;
+      if (!next || currentPosition === targetPosition || shouldReduceMotion()) {
+        swipeState = { state: 'idle' };
+      } else {
+        swipeState.position = targetPosition;
       }
     }
   }
 
   function finishTransition(event: TransitionEvent) {
-    if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;
+    if (!settling || event.target !== event.currentTarget || event.propertyName !== 'transform')
+      return;
 
     if (swipeState.state === 'gesture') {
-      tabElements[activeTabIndex].scrollIntoView({ behavior: 'smooth', inline: 'center' });
+      tabElements[activeTabIndex]?.scrollIntoView({ behavior: 'smooth', inline: 'center' });
     }
 
     swipeState = { state: 'idle' };
@@ -310,26 +320,33 @@
   activationMode="manual"
   {value}
   onValueChange={(newValue) => {
+    cancelPending?.();
+    cancelPending = undefined;
     swipe.cancel();
-
     const newTabIndex = tabs.findIndex((tab) => tab.value === newValue);
+    if (newTabIndex < 0 || newValue === value) {
+      swipeState = { state: 'idle' };
+      return;
+    }
+    // With no transition there is no transitionend to unmount the previous page.
+    if (!viewportWidth || activeTabIndex < 0 || shouldReduceMotion()) {
+      swipeState = { state: 'idle' };
+      value = newValue;
+      return;
+    }
 
-    // First we prepare the change by updating the state with `settling` set to false.
-    // This will mount the next tab and activate the transform to keep it out of view.
+    // Mount the destination off screen. Only this selection may start its transition.
+    const from = value;
     swipeState = { state: 'tabchange', activeTabIndex, newTabIndex, settling: false };
-
-    // This nested callback nonsense is necessary to make sure the browser
-    // repaints the tab container with the transform active.
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        // Then on the next frame we set `settling` to true,
-        // and the browser starts playing the transition.
-        if (swipeState.state === 'tabchange') {
-          swipeState.settling = true;
-        }
-
-        value = newValue;
-      }, 0);
+    cancelPending = afterNextPaint(() => {
+      cancelPending = undefined;
+      if (swipeState.state !== 'tabchange') return;
+      if (value !== from || tabs[newTabIndex]?.value !== newValue) {
+        swipeState = { state: 'idle' };
+        return;
+      }
+      swipeState.settling = true;
+      value = newValue;
     });
   }}
 >

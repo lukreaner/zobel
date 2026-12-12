@@ -1,0 +1,77 @@
+name: Zobel motion and navigation
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_call:
+    inputs:
+      sync:
+        type: boolean
+        default: false
+    outputs:
+      base:
+        value: ${{ jobs.check.outputs.base }}
+      upstream:
+        value: ${{ jobs.check.outputs.upstream }}
+      tree:
+        value: ${{ jobs.check.outputs.tree }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      base: ${{ steps.merge.outputs.base }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+      tree: ${{ steps.merge.outputs.tree }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sync && 'main' || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prepare the daily merge
+        if: inputs.sync
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          scripts/zobel/sync-upstream.sh
+          if [[ $(git rev-parse HEAD) != "$base" ]]; then
+            {
+              echo "base=$base"
+              echo "upstream=$(git rev-parse HEAD^2)"
+              echo "tree=$(git rev-parse 'HEAD^{tree}')"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ !inputs.sync || steps.merge.outputs.tree }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ !inputs.sync || steps.merge.outputs.tree }}
+        with:
+          node-version: 26.14.0
+          package-manager-cache: false
+      - name: Install dependencies and run the motion checks
+        if: ${{ !inputs.sync || steps.merge.outputs.tree }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium --only-shell
+          python3 - <<'PY'
+          import hashlib, os, pathlib, tomllib, urllib.request
+          lock = tomllib.loads(pathlib.Path(".mise/mise.lock").read_text())
+          tool = lock["tools"]["github:wasm-bindgen/wasm-bindgen"][0]["platforms.linux-x64"]
+          data = urllib.request.urlopen(tool["url"]).read()
+          if "sha256:" + hashlib.sha256(data).hexdigest() != tool["checksum"]:
+              raise SystemExit("wasm-bindgen checksum mismatch")
+          pathlib.Path(os.environ["RUNNER_TEMP"], "bindgen.tgz").write_bytes(data)
+          PY
+          tar -xzf "$RUNNER_TEMP/bindgen.tgz" -C "$RUNNER_TEMP" --strip-components=1 --wildcards '*/wasm-bindgen'
+          export PATH="$RUNNER_TEMP:$PATH"
+          scripts/zobel/check-motion.sh

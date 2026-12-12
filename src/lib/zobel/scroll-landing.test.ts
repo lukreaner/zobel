@@ -112,3 +112,37 @@ test('a remeasured bubble can return to zero before the scroll settles', () => {
   stop?.();
   expect(bubble.style.translate).toBe('');
 });
+
+test('scrolling a window of chats reads no heights until chats actually reorder', async () => {
+  const { reorderSmoothly } = await import('./list-motion.js');
+  const list = document.createElement('div');
+  const height = vi.fn(() => 60);
+  const animate = vi.fn();
+  const row = (key: string) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'window-row';
+    const item = document.createElement('div');
+    item.dataset.rowKey = key;
+    wrap.append(item);
+    Object.defineProperty(wrap, 'offsetHeight', { get: height });
+    wrap.animate = animate;
+    return wrap;
+  };
+  document.body.append(list);
+  list.append(row('a'), row('b'), row('c'));
+  const stop = reorderSmoothly(list);
+  for (let index = 0; index < 20; index += 1) {
+    list.firstElementChild?.remove();
+    list.append(row(String(index)));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  expect(height).not.toHaveBeenCalled();
+  expect(animate).not.toHaveBeenCalled();
+  const last = list.lastElementChild;
+  if (last) list.prepend(last);
+  await vi.waitFor(() => {
+    expect(animate).toHaveBeenCalledTimes(3);
+  });
+  expect(height).toHaveBeenCalledTimes(3);
+  stop?.();
+});

@@ -17,6 +17,9 @@ import { focusRegion } from '#lib/ui/shortcuts/focus-regions.js';
 import { chatDrawn } from '#lib/zobel/chat-drawn.js';
 import { focusComposerOnOpen } from '#lib/zobel/composer-focus.js';
 import { leaveChatSliding } from '#lib/zobel/drawer-motion.js';
+import { hasListBehind, MOBILE_TAB_PATHS } from '#lib/zobel/mobile-navigation.js';
+
+export { MOBILE_TAB_PATHS };
 
 let enteredFrom: string | null = null;
 
@@ -57,12 +60,18 @@ export function backToRoomList(): void {
     return;
   }
   // Zobel: the list slides in first, then the app goes back (drawer-motion.ts).
-  if (leaveChatSliding(() => setMobileDrawerOpen(true))) return;
+  const href = page.url.href;
+  if (
+    leaveChatSliding(() => {
+      if (href === page.url.href) setMobileDrawerOpen(true);
+    })
+  )
+    return;
   setMobileDrawerOpen(true);
 }
 
 export function setMobileDrawerOpen(open: boolean): void {
-  if (open && page.state.mobileDrawerBack && page.state.mobileDrawer !== 'open') {
+  if (open && hasListBehind(page.state)) {
     history.back();
     return;
   }
@@ -81,16 +90,6 @@ const ROOM_PATH =
   /^\/(?:(?:home|rooms|direct)\/[^/]+|space\/[^/]+\/(?!lobby$|create-room$|create-space$|rules$)[^/]+)$/;
 
 const LIST_PATH = /^\/(?:home|rooms|direct|space\/[^/]+)$/;
-
-// Zobel: bookmarks and bots can be pages of the bottom bar too (src/lib/zobel/bottom-bar.ts).
-export const MOBILE_TAB_PATHS = new Set([
-  '/navigate',
-  '/inbox',
-  '/profile',
-  '/alerts',
-  '/bookmarks',
-  '/bots',
-]);
 
 const COMPOSER_REGION = '[data-focus-region="composer"]';
 const HEADING_ATTEMPTS = 10;
@@ -206,7 +205,11 @@ function revealMobileRoom(href: string, hasThread: boolean): void {
   });
 }
 
+// A slow room can finish drawing after a newer tap, even on the same URL.
+let pendingReveal = 0;
+
 export function goToPage(href: string): void {
+  const request = ++pendingReveal;
   const url = new URL(href, page.url.href);
   const target = url.pathname;
   const mobile = !matchesAppLayout();
@@ -222,7 +225,8 @@ export function goToPage(href: string): void {
         state: { ...page.state },
         persistState: true,
       }).then(() => {
-        if (page.url.pathname === target) revealMobileRoom(href, hasThread);
+        if (request === pendingReveal && page.url.pathname === target)
+          revealMobileRoom(href, hasThread);
       });
     } else {
       revealMobileRoom(href, hasThread);
@@ -258,7 +262,8 @@ export function goToPage(href: string): void {
       persistState: true,
     }).then(async () => {
       await chatDrawn();
-      if (page.url.pathname === target) revealMobileRoom(href, hasThread);
+      if (request === pendingReveal && page.url.pathname === target)
+        revealMobileRoom(href, hasThread);
     });
     return;
   }
@@ -295,7 +300,9 @@ export async function openNotifiedRoom(href: string, notified: string | null): P
     return;
   }
   // A chat over the list makes way first, so that the new one takes its place over the list.
-  if (page.state.mobileDrawerBack && page.state.mobileDrawer !== 'open') await wentBack();
+  const request = ++pendingReveal;
+  if (hasListBehind(page.state)) await wentBack();
+  if (request !== pendingReveal) return;
   const target = new URL(href, page.url.href).pathname;
   if (page.url.pathname !== target || page.state.mobileDrawer !== 'open') {
     // The list entry holds the chat, as in goToPage; one in place of the chat it held before.
@@ -305,9 +312,9 @@ export async function openNotifiedRoom(href: string, notified: string | null): P
       state: { mobileDrawer: 'open' },
       persistState: true,
     });
-    if (page.url.pathname !== target) return;
+    if (request !== pendingReveal || page.url.pathname !== target) return;
     await chatDrawn();
-    if (page.url.pathname !== target) return;
+    if (request !== pendingReveal || page.url.pathname !== target) return;
   }
   // eslint-disable-next-line svelte/no-navigation-without-resolve -- shallow state on the current URL
   await goto('', {

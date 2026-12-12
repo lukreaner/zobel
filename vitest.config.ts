@@ -132,6 +132,18 @@ export default mergeConfig(
             viteConfig,
             defineProject({
               optimizeDeps: { include: ['katex'] },
+              plugins: [
+                process.env.ZOBEL_MOTION_TESTS && {
+                  name: 'zobel-motion-scan',
+                  enforce: 'post',
+                  config(config) {
+                    config.optimizeDeps = {
+                      ...config.optimizeDeps,
+                      entries: ['src/lib/zobel/*.browser.test.ts', 'tests/vitest-browser-setup.ts'],
+                    };
+                  },
+                },
+              ],
               test: {
                 name: 'browser',
                 maxWorkers: 4,

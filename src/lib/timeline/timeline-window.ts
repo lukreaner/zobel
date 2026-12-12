@@ -186,17 +186,33 @@ export class TimelineWindow<T> {
       if (event.ctrlKey || event.deltaY === 0) return;
       this.interact();
     });
-    listen('touchstart', () => {
-      this.touching = true;
-      this.interact();
-    });
     listen('pointerdown', () => {
       this.interact();
     });
+    // A row can leave the window during a fling. Its last touch event still
+    // targets that row and no longer reaches the viewport's capture listener.
+    let contact: EventTarget | null = null;
+    const forgetContact = (): void => {
+      contact?.removeEventListener('touchend', release as EventListener, true);
+      contact?.removeEventListener('touchcancel', release as EventListener, true);
+      contact = null;
+    };
     const release = (event: TouchEvent): void => {
       this.touching = event.touches.length > 0;
+      if (!this.touching) forgetContact();
       this.scheduleSettle();
     };
+    this.listeners.signal.addEventListener('abort', forgetContact, { once: true });
+    listen('touchstart', (event) => {
+      forgetContact();
+      if (event.target !== viewport) {
+        contact = event.target;
+        contact?.addEventListener('touchend', release as EventListener, true);
+        contact?.addEventListener('touchcancel', release as EventListener, true);
+      }
+      this.touching = true;
+      this.interact();
+    });
     listen('touchend', release, true);
     listen('touchcancel', release, true);
     listen('keydown', (event) => {
@@ -208,6 +224,7 @@ export class TimelineWindow<T> {
       'visibilitychange',
       () => {
         if (viewport.ownerDocument.visibilityState === 'hidden') {
+          forgetContact();
           this.touching = false;
           this.scheduleSettle();
         } else this.layout();

@@ -2,4 +2,4 @@
 default: patch
 ---
 
-A fast scroll to either end of a chat no longer stretches the whole chat while the messages bounce. Scrolling through long lists does less work. Switching tabs and going back during an animation or a keyboard resize keeps the selected page and the back history in sync.
+Messages still swing when you scroll fast. At either end they spring back without stretching the whole chat at the same time. Scrolling the chat list does less work. Quick tab changes and Android Back now ignore earlier taps and gestures that would take you to the wrong page.

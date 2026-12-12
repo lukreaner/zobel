@@ -3,7 +3,8 @@ import { tick } from 'svelte';
 
 import { afterNextPaint } from '#lib/ui/after-paint.js';
 
-import { leaveChatSliding, slideToList, whenOpen } from '../drawer-motion.js';
+import { leaveChatSliding, slideToList, slidingToList, whenOpen } from '../drawer-motion.js';
+import { hasListBehind } from '../mobile-navigation.js';
 import { threadOverList } from '../thread-over-list.js';
 
 import { motionOn } from './on.js';
@@ -30,6 +31,7 @@ import { springPlan, SPRINGS } from './spring.js';
  */
 
 interface Gesture {
+  href: string;
   target: HTMLElement;
   /** Where the made-up finger went down, and the system's first place. */
   startX: number;
@@ -110,8 +112,8 @@ function swipeable(): HTMLElement | null {
       // Tabs and deep links also use the strip. Only preview the list if Back
       // actually returns there, as for a back without an announced gesture.
       if (!backLeadsToList()) return null;
-      const track = element.querySelector(':scope > .drawer-track');
-      if (!track || track.classList.contains('open')) return null;
+      const track = element.querySelector<HTMLElement>(':scope > .drawer-track');
+      if (!track || track.classList.contains('open') || slidingToList(track)) return null;
       if (getComputedStyle(track).width === getComputedStyle(element).width) return null;
     }
     return element;
@@ -186,6 +188,7 @@ export function followBackGesture(): () => void {
 
   window.__zobelBack = {
     start: (_edge, x, y) => {
+      if (gesture) send('touchcancel', gesture);
       gesture = undefined;
       seen.announced += 1;
       told('start');
@@ -201,6 +204,7 @@ export function followBackGesture(): () => void {
       const rect = target.getBoundingClientRect();
       const startX = sign > 0 ? rect.left + 24 : rect.right - 24;
       gesture = {
+        href: page.url.href,
         target,
         startX,
         startY: Math.min(Math.max(y, rect.top + 1), rect.bottom - 1),
@@ -239,6 +243,7 @@ export function followBackGesture(): () => void {
 
   return () => {
     for (const type of types) window.removeEventListener(type, watchFinger, { capture: true });
+    if (gesture) send('touchcancel', gesture);
     delete window.__zobelBack;
     gesture = undefined;
     finger = undefined;
@@ -250,12 +255,6 @@ export function followBackGesture(): () => void {
 const FLICK = { px: 12, ms: 24 };
 
 /**
- * A back that no gesture announced: the back button, or a system that does not report the
- * gesture while it is under way. A page of the settings was then gone in one step, since Sable
- * only lets it slide away for its own arrow and a swipe. Here it gets the shortest of swipes,
- * and leaves the way it does for a finger. True if it did, so that `back` is not needed.
- */
-/**
  * Whether going back from here shows the list under the chat: the chat was opened over it
  * (Sable's `mobileDrawerBack`, see `setMobileDrawerOpen` in room-navigation.ts).
  */
@@ -264,16 +263,27 @@ function backLeadsToList(): boolean {
   if (!document.querySelector('.drawer-viewport > .drawer-track:not(.open)')) return false;
   // A thread opened in the chat is what back closes, and the chat stays.
   if (document.querySelector('.thread-view:not(.side-panel)') && !threadOverList()) return false;
-  const state = page.state as { mobileDrawer?: string; mobileDrawerBack?: boolean };
-  return state.mobileDrawerBack === true && state.mobileDrawer !== 'open';
+  return hasListBehind(page.state);
 }
 
+/**
+ * A back that no gesture announced: the back button, or a system that does not report the
+ * gesture while it is under way. A page of the settings was then gone in one step, since Sable
+ * only lets it slide away for its own arrow and a swipe. Here it gets the shortest of swipes,
+ * and leaves the way it does for a finger. True if it did, so that `back` is not needed.
+ */
 function leaveUnannounced(back: () => void): boolean {
+  if (typeof document === 'undefined') return false;
   // An open menu, dialog or picture is what back closes (overlay-back.svelte.ts), at once and
   // nothing below it: the chat slid away under a pressed message's menu, which stayed on the list.
   if (document.querySelector(ON_TOP)) return false;
   // A "back" without a gesture from a chat over the list: the list slides in first.
-  if (backLeadsToList() && leaveChatSliding(back)) return true;
+  if (backLeadsToList()) {
+    const href = page.url.href;
+    return leaveChatSliding(() => {
+      if (page.url.href === href && backLeadsToList() && !document.querySelector(ON_TOP)) back();
+    });
+  }
   if (!motionOn() || typeof Touch !== 'function' || typeof TouchEvent !== 'function') return false;
   const target = document.querySelector<HTMLElement>(
     '.dialog-content-settings[data-state="open"] .settings-shell.paged .settings-content'
@@ -283,6 +293,7 @@ function leaveUnannounced(back: () => void): boolean {
   const rect = target.getBoundingClientRect();
   const startX = sign > 0 ? rect.left + 24 : rect.right - 24;
   const flick: Gesture = {
+    href: page.url.href,
     target,
     startX,
     startY: rect.top + rect.height / 2,
@@ -348,8 +359,23 @@ export function endBackGesture(back: () => void): boolean {
   seen.ended += 1;
   told('end');
   if (!current) return leaveUnannounced(back);
+  // The target may have disappeared while the system owned the gesture. Never pop
+  // a newer page or a menu that opened over it.
+  if (!current.target.isConnected || page.url.href !== current.href || blocked(current.target)) {
+    send('touchcancel', current);
+    return true;
+  }
   if (performance.now() - current.movedAt > VELOCITY_MAX_AGE_MS) current.velocity = 0;
   if (current.target.matches('.drawer-viewport')) {
+    const go = (): void => {
+      if (
+        current.target.isConnected &&
+        page.url.href === current.href &&
+        backLeadsToList() &&
+        !blocked(current.target)
+      )
+        back();
+    };
     let slid: Promise<boolean> | null = null;
     const track = current.target.querySelector<HTMLElement>(':scope > .drawer-track');
     if (track) {
@@ -363,12 +389,12 @@ export function endBackGesture(back: () => void): boolean {
       slid = slideToList(
         track,
         { durationMs: Math.round(plan.durationMs / BACK_PACE), easing: plan.easing },
-        { go: back, interruptible: false }
+        { go, interruptible: false }
       );
       told('slide');
     }
     // Where nothing slides, the frame that ends the gesture is drawn first.
-    if (!slid) afterNextPaint(back);
+    if (!slid) afterNextPaint(go);
     // From a thread over the list, the app goes back twice: the thread, then the chat.
     const shown = track ? whenOpen(track, LIST_SHOWN_MS) : settled(LIST_SHOWN_MS);
     void shown.then(() => {

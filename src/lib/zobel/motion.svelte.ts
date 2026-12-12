@@ -5,7 +5,7 @@ import { afterNextPaint } from '#lib/ui/after-paint.js';
 import { matchesAppLayout } from '#lib/ui/app-layout.svelte.js';
 import { galleryEventId } from '#lib/ui/media/media-items.js';
 import { mediaViewerState } from '#lib/ui/media/media-viewer-state.svelte.js';
-import { tabOf } from '#lib/ui/tab-transition.js';
+import { tabOf } from './mobile-navigation.js';
 
 import { watchDrawer } from './drawer-motion.js';
 import './motion.css';
@@ -18,13 +18,6 @@ import { watchViewer } from './motion/viewer-motion.js';
 import { springProperties } from './motion/spring.js';
 import { watchPressPoint } from './motion/press-point.js';
 import { endChatLeave, listenForTaps } from './tap-feedback.js';
-
-/** The pages behind the phone's bottom bar, apart from the chats themselves. */
-const TAB_PAGES = ['/navigate', '/inbox', '/bookmarks', '/profile', '/alerts', '/bots'];
-
-export function isTabPage(pathname: string): boolean {
-  return TAB_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`));
-}
 
 /**
  * Marks the page while Zobel's motion is on (Appearance → Motion), which `motion.css` styles, and
@@ -69,7 +62,7 @@ export function trackMotion(): void {
   // The list is simply there instead, and the fade between tabs is the only motion.
   let settle: (() => void) | undefined;
   beforeNavigate(({ from, to }) => {
-    if (!from || !to || !isTabPage(from.url.pathname) || isTabPage(to.url.pathname)) return;
+    if (!from || !to || tabOf(from.url.pathname) <= 0 || tabOf(to.url.pathname) !== 0) return;
     settle?.();
     document.documentElement.dataset.zobelJump = '';
   });

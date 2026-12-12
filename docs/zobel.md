@@ -10,7 +10,23 @@ keep it that way.
 [`scripts/zobel/sync-upstream.sh`](../scripts/zobel/sync-upstream.sh) fetches Sable's `main`
 branch from its GitHub mirror and merges it into the branch you have checked out. The
 [`Sync with Sable`](../.github/workflows/zobel-sync-upstream.yml) workflow runs it once a day
-on `main` and pushes the result.
+on `main`. [Motion and navigation checks](../.github/workflows/zobel-quality.yml) run on the
+merged code with read-only access. A fresh checkout repeats the merge with the same Sable
+commit and only pushes if the base and the tested Git tree still match. If a check fails,
+the sync opens or updates the existing attention issue and leaves `main` alone.
+
+The same checks run on pull requests and pushes to `main` and `codex/**`. With the pinned
+toolchain and JavaScript dependencies installed, run them locally with
+
+```sh
+pnpm exec playwright install --with-deps chromium --only-shell
+scripts/zobel/check-motion.sh
+```
+
+The script builds the WASM model and runs the Zobel, timeline, drawer and navigation tests.
+The list test counts layout reads during scrolling and reordering. Chromium checks the
+messages at both ends, interrupted navigation and rapid tab changes. For frame times and
+the system gesture itself, use “Measure motion” on an Android phone.
 
 If the merge has conflicts, the script aborts it and lists the files. The workflow then opens
 an issue titled "Sync with Sable needs attention". To finish the merge by hand:
@@ -20,10 +36,11 @@ git fetch https://github.com/SableClient/sable-next.git main
 git merge FETCH_HEAD
 # resolve the conflicts, keeping Zobel's change where the two disagree, then:
 git commit
+scripts/zobel/check-motion.sh
 git push
 ```
 
-Afterwards run `pnpm test src/lib/zobel`. It fails when Sable has added interface text that
+The Zobel suite also fails when Sable has added interface text that
 says "Sable" and nobody has decided yet whether it names the app or the Sable project.
 
 `docs/settings.md` and the two schemas in `static` are generated from the settings, Zobel's
@@ -184,6 +201,8 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/features/room/messages/MessageBody.svelte`                                    | Tells `VoiceTranscript` whether a voice message is the reader's own, for "Transcribe automatically"                                                                                        |
 | `src/lib/features/settings/sections.ts`                                                | Adds the page "Bots" (`src/lib/features/zobel/bots/BotManager.svelte`) after AI                                                                                                            |
 | `src/lib/features/sidebar/UserQuickTools.svelte`                                       | The phone's bottom bar takes its pages from `bottomBarTools()` (`src/lib/zobel/bottom-bar.ts`)                                                                                             |
+| `src/lib/ui/Tabs.svelte`                                                               | Cancels a pending tab change when another tap or swipe takes over and finishes immediately with reduced motion                                                                             |
+| `vitest.config.ts`                                                                     | Limits the dependency scan for `scripts/zobel/check-motion.sh` to the tests that use only the WASM model                                                                                   |
 | `src/lib/features/room/room-navigation.ts`, `src/lib/ui/tab-transition.ts`             | `/bookmarks` and `/bots` are pages of the bottom bar like the inbox                                                                                                                        |
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/panels.ts`               | Add the setting `bottomBarTabs` and its panel `zobel-bottom-bar` under Sidebar                                                                                                             |
 | `src/lib/features/settings/category-panels.ts`                                         | Maps that panel to `src/lib/zobel/BottomBarSettings.svelte`                                                                                                                                |
@@ -633,9 +652,10 @@ in the table above.
     `motion/back-gesture.ts` hands the finger's place to the page on top as the swipe it already
     knows, with touch events made for the purpose: the chat over the list, a thread, a page of
     the settings. The chat previews the list only when its history entry leads back there.
-    Tapping the current bottom tab again leaves that history alone. The finger that makes the
-    gesture is on the page as well, until the system
-    takes the gesture for its own and the page hears of a cancelled touch. Sable's pages know one
+    Tapping the current bottom tab again leaves that history alone. The tab transitions and
+    room navigation share the routes and history rules in `mobile-navigation.ts`. After a page
+    change the old gesture can no longer pop the new page. The finger that makes the gesture
+    is on the page as well, until the system takes the gesture for its own and the page hears of a cancelled touch. Sable's pages know one
     finger at a time, so that cancellation, coming late, would end the swipe made for the
     gesture. The finger is therefore cut off when the gesture is announced: the page is told at
     once that it is gone, and a listener before all others drops what it does after that.

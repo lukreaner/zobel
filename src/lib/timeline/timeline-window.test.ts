@@ -1297,3 +1297,48 @@ test('resuming at a row the window no longer holds leaves the reader where they 
   await window.update(entries(10));
   expect(await window.resume({ key: 'gone', top: 0 })).toBe(false);
 });
+
+test('settling waits for both the bubbles and the stretch, then applies queued events', async () => {
+  const { window, viewport, keys, render } = fixture();
+  await window.update(entries(100));
+  viewport.dispatchEvent(new WheelEvent('wheel', { deltaY: 20 }));
+  viewport.dataset.zobelSwinging = '';
+  viewport.style.scale = '1 1.02';
+  await window.update(entries(101));
+  await vi.advanceTimersByTimeAsync(200);
+  delete viewport.dataset.zobelSwinging;
+  await vi.advanceTimersByTimeAsync(200);
+  expect(render).toHaveBeenCalledTimes(1);
+  viewport.style.scale = '';
+  await vi.advanceTimersByTimeAsync(50);
+  expect(window.state.scrolling).toBe(false);
+  expect(keys()).toContain('100');
+});
+
+test('a stale motion flag cannot hold back new messages indefinitely', async () => {
+  const { window, viewport, keys } = fixture();
+  await window.update(entries(100));
+  viewport.dispatchEvent(new WheelEvent('wheel', { deltaY: 20 }));
+  viewport.dataset.zobelSwinging = '';
+  await window.update(entries(101));
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(keys()).toContain('100');
+  expect(window.state.scrolling).toBe(false);
+});
+
+test.each(['touchend', 'touchcancel'])(
+  'a detached touch target still releases the timeline on %s',
+  async (type) => {
+    const { window, viewport, keys } = fixture();
+    await window.update(entries(100));
+    const target = document.createElement('div');
+    viewport.append(target);
+    target.dispatchEvent(new Event('touchstart', { bubbles: true }));
+    await window.update(entries(101));
+    target.remove();
+    target.dispatchEvent(new TouchEvent(type, { touches: [] }));
+    await vi.advanceTimersByTimeAsync(200);
+    expect(window.state.scrolling).toBe(false);
+    expect(keys()).toContain('100');
+  }
+);

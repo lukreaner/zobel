@@ -75,10 +75,12 @@ export const reorderSmoothly: Attachment<HTMLElement> = (list) => {
     const shifts = rowShifts(previous, after, heights);
     if (!shifts) return;
     for (const [key, shift] of shifts) {
-      rows.get(key)?.animate(
-        [{ transform: `translateY(${String(shift)}px)` }, { transform: 'none' }],
-        { duration: MOVE_MS, easing: EASING }
-      );
+      rows
+        .get(key)
+        ?.animate([{ transform: `translateY(${String(shift)}px)` }, { transform: 'none' }], {
+          duration: MOVE_MS,
+          easing: EASING,
+        });
     }
   });
   observer.observe(list, { childList: true });

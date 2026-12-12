@@ -86,6 +86,10 @@ function measureDrag(track: HTMLElement): Drag {
 /** Strips whose slide to the list `slideToList` has taken over. */
 const handedOver = new WeakSet<HTMLElement>();
 
+export function slidingToList(track: HTMLElement): boolean {
+  return handedOver.has(track);
+}
+
 /**
  * Listens beside Sable's own handlers on the strip of list and chat (`MobileNavDrawer.svelte`):
  * tells the stylesheet how far a finger has dragged it, and how the slide after the finger lets
@@ -446,6 +450,8 @@ export function leaveChatSliding(go: () => void): boolean {
   if (!motionOn()) return false;
   const track = document.querySelector<HTMLElement>('.drawer-viewport > .drawer-track');
   if (!track || track.getClientRects().length === 0) return false;
+  // Back is already committed. Let the existing slide perform the history change once.
+  if (handedOver.has(track)) return true;
   const plan = springPlan(SPRINGS.surface, Math.max(track.clientWidth / 2, 1), 0);
   return slideToList(track, plan, { go }) !== null;
 }

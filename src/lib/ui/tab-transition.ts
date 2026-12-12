@@ -1,20 +1,9 @@
 import type { OnNavigate } from '$app/navigation';
 
+import { tabOf } from '#lib/zobel/mobile-navigation.js';
 import { tabsSwitchAtOnce } from '#lib/zobel/motion/tab-switch.js';
 
 import { shouldReduceMotion } from './motion.js';
-
-const TABS: readonly (readonly string[])[] = [
-  ['/rooms', '/direct', '/space/', '/home'],
-  ['/navigate'],
-  ['/inbox', '/bookmarks'],
-  ['/profile'],
-  ['/bots'],
-];
-
-export function tabOf(pathname: string): number {
-  return TABS.findIndex((prefixes) => prefixes.some((prefix) => pathname.startsWith(prefix)));
-}
 
 /** Fades the page through when the phone's bottom bar changes tab. Room changes keep the drawer's motion. */
 export function tabTransition(navigation: OnNavigate, phone: boolean): Promise<void> | void {

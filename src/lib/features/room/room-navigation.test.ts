@@ -450,3 +450,17 @@ test('a notification on a wide screen opens its room as before', async () => {
   expect(goto).toHaveBeenCalledExactlyOnceWith('/rooms/other', { state: { notified: '$event' } });
   expect(mocks.back).not.toHaveBeenCalled();
 });
+
+test('two quick taps on the same room reveal it only once', async () => {
+  visit('/rooms');
+  goto.mockImplementationOnce((path, options) => {
+    visit(path, { roomId: 'room' });
+    Object.assign(page.state, options?.state);
+    return Promise.resolve();
+  });
+  goToPage('/rooms/room');
+  goToPage('/rooms/room');
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(goto.mock.calls.map(([href]) => href)).toEqual(['/rooms/room', '']);
+});
