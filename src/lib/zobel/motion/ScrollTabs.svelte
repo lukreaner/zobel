@@ -42,6 +42,7 @@
   let scroller: HTMLElement | null = null;
   let highlight = $state<HTMLElement | null>(null);
   let glide: Animation[] | undefined;
+  let request = 0;
 
   const NEAR = 2;
 
@@ -60,6 +61,7 @@
   }
 
   function finishGlide(): void {
+    request += 1;
     const running = glide;
     if (running === undefined) return;
     glide = undefined;
@@ -112,19 +114,22 @@
   async function goTo(index: number): Promise<void> {
     if (!scroller) return;
     finishGlide();
+    const current = request;
     const from = scroller.scrollLeft;
     const fromMark = bounds(shownIndex());
     built.add(index);
     await tick();
+    if (request !== current || !scroller) return;
     const target = placeOf(index);
     const distance = target - from;
-    scroller.style.scrollSnapType = 'none';
-    scroller.scrollLeft = target;
     const still = document.documentElement.dataset.reducedMotion === 'on';
     if (Math.abs(distance) < NEAR || still) {
+      scroller.scrollLeft = target;
       rest();
       return;
     }
+    scroller.style.scrollSnapType = 'none';
+    scroller.scrollLeft = target;
     const plan = springPlan(SPRINGS.surface, Math.abs(distance), 0);
     const timing: KeyframeAnimationOptions = { duration: plan.durationMs, easing: plan.easing };
     const pages = [...scroller.querySelectorAll<HTMLElement>(':scope > .zobel-tab-page')];
@@ -186,6 +191,12 @@
       followScroll();
     });
     watch.observe(element);
+    const lift = (event: TouchEvent): void => {
+      if (event.touches.length > 0) return;
+      touching = false;
+      // A touch can stop the glide after its scrollend has already fired.
+      if (built.size > 0) rest();
+    };
     const offs = [
       on(
         element,
@@ -196,23 +207,20 @@
         },
         { passive: true }
       ),
-      on(
-        element,
-        'touchend',
-        (event) => {
-          if (event.touches.length === 0) touching = false;
-        },
-        { passive: true }
-      ),
+      on(element, 'touchend', lift, { passive: true }),
+      on(element, 'touchcancel', lift, { passive: true }),
       // The pages a swipe may reach are built as it starts, as Sable's tabs build them.
       on(
         element,
         'scroll',
         () => {
-          if (!touching || glide !== undefined || built.size > 0) return;
-          const index = activeIndex;
-          if (index > 0) built.add(index - 1);
-          if (index < tabs.length - 1) built.add(index + 1);
+          // Native scrolling can cancel the touch before the first scroll event.
+          // Keep the two pages being drawn mounted through the glide after lift.
+          if (glide !== undefined) return;
+          const position = Math.abs(element.scrollLeft) / pageWidth();
+          if (position === activeIndex) return;
+          built.add(Math.floor(position));
+          built.add(Math.ceil(position));
         },
         { passive: true }
       ),
@@ -223,6 +231,7 @@
     align();
     return () => {
       watch.disconnect();
+      built.clear();
       for (const off of offs) off();
       follow?.cancel();
       finishGlide();

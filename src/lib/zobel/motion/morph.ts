@@ -61,7 +61,11 @@ export class Morph {
   now(): { place: number; velocity: number } {
     const flight = this.#flight;
     if (!flight) return { place: this.#place, velocity: 0 };
-    return placeAt(flight, (performance.now() - flight.startedAt) / 1000);
+    // The animation may have waited for the chat to be built before its first frame.
+    // Reverse from what is on screen, even if the main thread has been busy.
+    const time = this.#animations.at(0)?.currentTime;
+    const elapsed = typeof time === 'number' ? time : performance.now() - flight.startedAt;
+    return placeAt(flight, elapsed / 1000);
   }
 
   /** Holds everything where it is now, as the next move's start: a finger has taken it. */

@@ -171,6 +171,37 @@ test('the back arrow and the system back gesture scroll to the list', async ({
   ).toBe('');
 });
 
+test('a confirmed back survives a keyboard resize and a second touch', async ({
+  page,
+  freshLogin,
+}) => {
+  const me = await freshLogin();
+  await openChat(page, me);
+  await page.evaluate(() => {
+    const gesture = (
+      window as unknown as {
+        __zobelBack: {
+          start: (...at: number[]) => void;
+          move: (...at: number[]) => void;
+          end: (back: () => void) => boolean;
+        };
+      }
+    ).__zobelBack;
+    gesture.start(0, 4, 400, 0);
+    gesture.move(0, 160, 400, 0.3);
+    window.dispatchEvent(new Event('resize'));
+    gesture.end(() => {
+      history.back();
+    });
+    const strip = document.querySelector('.drawer-viewport');
+    strip?.dispatchEvent(new TouchEvent('touchstart'));
+    strip?.dispatchEvent(new TouchEvent('touchend'));
+  });
+  await expect(drawer(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => shown(page)).toBe(0);
+  await expect(page.locator('.drawer-viewport')).toHaveCSS('scroll-snap-type', 'x mandatory');
+});
+
 test('off by default: Sable’s strip moves as it always did', async ({ page, freshLogin }) => {
   const me = await freshLogin();
   const roomId = await chat(me, 'Aus');

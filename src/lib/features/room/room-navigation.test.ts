@@ -207,6 +207,16 @@ test.each(['/space/space/lobby', '/rooms'])('on a phone, opening %s from a room 
   expect(goto).toHaveBeenLastCalledWith(href, { replace: false, state: {}, persistState: true });
 });
 
+test.each(['/rooms', '/inbox', '/profile', '/space/space'])(
+  'tapping the current tab %s again leaves the drawer and history alone',
+  (path) => {
+    visit(path);
+    goToPage(path);
+    expect(goto).not.toHaveBeenCalled();
+    expect(mocks.back).not.toHaveBeenCalled();
+  }
+);
+
 test('on a phone, the first tab pushes over the list and the next ones replace it', () => {
   visit('/space/space');
 

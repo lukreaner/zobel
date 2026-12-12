@@ -211,7 +211,10 @@ export function goToPage(href: string): void {
   const target = url.pathname;
   const mobile = !matchesAppLayout();
   const hasThread = url.searchParams.has('thread');
-  if (target === page.url.pathname && mobile) {
+  // A second tap on the current tab must not push a closed chat drawer onto history.
+  if (mobile && (MOBILE_TAB_PATHS.has(target) || LIST_PATH.test(target))) {
+    if (url.href === page.url.href) return;
+  } else if (target === page.url.pathname && mobile) {
     if (page.url.searchParams.has('thread')) {
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- withoutThread() preserves the resolved route
       void goto(withoutThread(url), {

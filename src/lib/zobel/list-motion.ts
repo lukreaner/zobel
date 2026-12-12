@@ -24,8 +24,10 @@ export function rowShifts(
   after: readonly string[],
   heights: ReadonlyMap<string, number>
 ): Map<string, number> | null {
-  if (before.length !== after.length || before.some((key) => !heights.has(key))) return null;
-  if (after.some((key) => !before.includes(key))) return null;
+  if (before.length !== after.length) return null;
+  const keys = new Set(before);
+  if (after.some((key) => !keys.has(key))) return null;
+  if (before.some((key) => !heights.has(key))) return null;
   const tops = (order: readonly string[]): Map<string, number> => {
     const result = new Map<string, number>();
     let top = 0;
@@ -55,25 +57,28 @@ export const reorderSmoothly: Attachment<HTMLElement> = (list) => {
   let before = order();
 
   const observer = new MutationObserver(() => {
-    const rows = [...list.querySelectorAll<HTMLElement>(ROW)];
-    const after = rows.flatMap((row) => keyOf(row) ?? []);
+    const rows = new Map<string, HTMLElement>();
+    for (const row of list.querySelectorAll<HTMLElement>(ROW)) {
+      const key = keyOf(row);
+      if (key !== undefined) rows.set(key, row);
+    }
+    const after = [...rows.keys()];
     const previous = before;
     before = after;
-    if (shouldReduceMotion() || after.join('\n') === previous.join('\n')) return;
+    // A shifted window isn't a reorder. Reading offsetHeight here would force layout
+    // inside the mutation observer on every scroll through the list.
+    if (shouldReduceMotion() || after.length !== previous.length) return;
+    if (previous.every((key, index) => key === after[index])) return;
+    if (previous.some((key) => !rows.has(key))) return;
     const heights = new Map<string, number>();
-    for (const row of rows) {
-      const key = keyOf(row);
-      if (key !== undefined) heights.set(key, row.offsetHeight);
-    }
+    for (const [key, row] of rows) heights.set(key, row.offsetHeight);
     const shifts = rowShifts(previous, after, heights);
     if (!shifts) return;
-    for (const row of rows) {
-      const shift = shifts.get(keyOf(row) ?? '');
-      if (shift === undefined) continue;
-      row.animate([{ transform: `translateY(${String(shift)}px)` }, { transform: 'none' }], {
-        duration: MOVE_MS,
-        easing: EASING,
-      });
+    for (const [key, shift] of shifts) {
+      rows.get(key)?.animate(
+        [{ transform: `translateY(${String(shift)}px)` }, { transform: 'none' }],
+        { duration: MOVE_MS, easing: EASING }
+      );
     }
   });
   observer.observe(list, { childList: true });

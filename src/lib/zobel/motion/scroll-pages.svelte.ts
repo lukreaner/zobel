@@ -56,6 +56,7 @@ class ScrollPages {
       });
     };
     listen('touchstart', () => {
+      if (this.#arrive) return;
       this.#touching = true;
       this.#finishGlide();
     });
@@ -78,7 +79,7 @@ class ScrollPages {
     }
     const resized = (): void => {
       this.#resizedAt = performance.now();
-      if (this.#touching || this.#following || this.#left) return;
+      if (this.#touching || this.#following || this.#left || this.#arrive) return;
       this.#finishGlide();
       viewport.scrollTo({ left: this.#topLeft, behavior: 'instant' });
     };
@@ -138,6 +139,7 @@ class ScrollPages {
   }
 
   beginFollow(): void {
+    this.#touching = false;
     this.#following = true;
     this.#finishGlide();
     this.#viewport.style.scrollSnapType = 'none';
@@ -157,11 +159,11 @@ class ScrollPages {
 
   #atRest(): void {
     if (this.#touching || this.#following || this.#glide !== undefined || this.#left) return;
-    if (performance.now() - this.#resizedAt < AFTER_RESIZE_MS) {
-      if (!this.#showsBehind) this.#viewport.scrollTo({ left: this.#topLeft, behavior: 'instant' });
+    this.#viewport.style.removeProperty('scroll-snap-type');
+    if (!this.#arrive && performance.now() - this.#resizedAt < AFTER_RESIZE_MS) {
+      this.#viewport.scrollTo({ left: this.#topLeft, behavior: 'instant' });
       return;
     }
-    this.#viewport.style.removeProperty('scroll-snap-type');
     if (!this.#showsBehind) return;
     this.#left = true;
     const arrive = this.#arrive;

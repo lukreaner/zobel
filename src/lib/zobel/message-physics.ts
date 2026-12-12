@@ -196,7 +196,6 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   const list = viewport.querySelector('.window-rows');
   if (!list) return;
 
-  let rows: Row[] = [];
   /** The rows with something to move. One without takes no part: held in its place it would
       hold back the rows beyond it, which may not come closer to a neighbour than `SQUEEZE_PX`. */
   let swinging: Row[] = [];
@@ -220,8 +219,20 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   /** When the list last moved because of a finger or a wheel, a glide after them included. */
   let drivenAt = -Infinity;
 
+  /** Only rows still in the window need to be kept until the swing ends. */
+  const moved = new Set<Row>();
+
+  const reset = (row: Row): void => {
+    row.shown = 0;
+    for (const { element, lined } of row.parts) {
+      if (lined) element.style.removeProperty('--zobel-lag');
+      else element.style.translate = '';
+    }
+  };
+
   const measure = (): void => {
     const next = new Map<Element, Row>();
+    swinging = [];
     viewTop = viewport.getBoundingClientRect().top;
     view = viewport.clientHeight;
     top = viewport.scrollTop;
@@ -229,31 +240,33 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     listTop = list.getBoundingClientRect().top - viewTop + top;
     for (const element of list.children) {
       if (!(element instanceof HTMLElement)) continue;
-      const row = known.get(element);
-      next.set(element, {
-        top: element.offsetTop,
-        height: element.offsetHeight,
-        parts: row?.parts ?? partsOf(element),
-        lag: row?.lag ?? AT_REST,
-        shown: row?.shown ?? 0,
-      });
+      // Keep the very same row in moved. A copy would lose the write back to zero and
+      // leave one more set of styles to clear for every measurement during a long fling.
+      const row = known.get(element) ?? {
+        top: 0,
+        height: 0,
+        parts: partsOf(element),
+        lag: AT_REST,
+        shown: 0,
+      };
+      row.top = element.offsetTop;
+      row.height = element.offsetHeight;
+      next.set(element, row);
+      if (row.parts.length > 0) swinging.push(row);
+    }
+    for (const [element, row] of known) {
+      if (!next.has(element) && moved.delete(row)) reset(row);
     }
     known = next;
-    rows = [...next.values()];
-    swinging = rows.filter((row) => row.parts.length > 0);
     stale = false;
   };
-
-  /** Rows that carry a `translate` of their own, which they keep until everything is at rest. */
-  const moved = new Set<Row>();
 
   // A message that is moved for the first time, or no longer at all, makes the browser lay the
   // row out again. So a row keeps its `translate` while the list is in motion, also at nought,
   // and all of them give it up together at the end.
   const show = (row: Row, offset: number): void => {
     const rounded = Math.round(offset * 10) / 10;
-    if (rounded === row.shown && (rounded !== 0 || moved.has(row))) return;
-    if (rounded === 0 && !moved.has(row)) return;
+    if (rounded === row.shown) return;
     row.shown = rounded;
     moved.add(row);
     for (const { element, base, lined } of row.parts) {
@@ -274,14 +287,8 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
 
   const rest = (): void => {
     markSwinging(false);
-    for (const row of rows) row.lag = AT_REST;
-    for (const row of moved) {
-      row.shown = 0;
-      for (const { element, lined } of row.parts) {
-        if (lined) element.style.removeProperty('--zobel-lag');
-        else element.style.translate = '';
-      }
-    }
+    for (const row of swinging) row.lag = AT_REST;
+    for (const row of moved) reset(row);
     moved.clear();
   };
 
@@ -291,7 +298,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
       rest();
       return;
     }
-    const seconds = Math.min((now - lastTime) / 1000, LONGEST_FRAME_S);
+    const seconds = clamp((now - lastTime) / 1000, 0, LONGEST_FRAME_S);
     lastTime = now;
     // A jump or a list that changed: the position is another, but nothing scrolled.
     const jumped = skip || Math.abs(top - lastTop) > view * 0.9;
@@ -368,21 +375,40 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     else drivenAt = now;
     end = height;
     top = viewport.scrollTop;
-    scrolledAt = now;
+    // Following new messages or correcting the window at rest needs no spring frames.
+    if (!driven && frame === 0) return;
+    if (driven) scrolledAt = now;
     if (frame !== 0) return;
     // The first move of a scroll is lost to this, a few pixels that nothing would show.
     lastTop = top;
-    lastTime = scrolledAt;
+    lastTime = now;
     frame = requestAnimationFrame(step);
   };
 
-  const touched = (event: TouchEvent): void => {
+  // A virtual row can leave the document before the finger lifts. The last event
+  // still goes to the original target, even when it no longer bubbles to the viewport.
+  let contact: EventTarget | null = null;
+  const release = (): void => {
+    contact?.removeEventListener('touchend', touched as EventListener);
+    contact?.removeEventListener('touchcancel', touched as EventListener);
+    contact = null;
+  };
+  function touched(event: TouchEvent): void {
     const touch = event.touches.item(0);
     touching = touch !== null;
-    if (!touch) return;
+    if (!touch) {
+      release();
+      return;
+    }
+    if (event.type === 'touchstart') {
+      release();
+      contact = event.target;
+      contact?.addEventListener('touchend', touched as EventListener, { passive: true });
+      contact?.addEventListener('touchcancel', touched as EventListener, { passive: true });
+    }
     finger = touch.clientY - viewTop;
     drivenAt = performance.now();
-  };
+  }
   const wheeled = (event: WheelEvent): void => {
     finger = event.clientY - viewTop;
     drivenAt = performance.now();
@@ -405,8 +431,6 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   document.addEventListener('scroll', scrolled, { capture: true, passive: true });
   viewport.addEventListener('touchstart', touched, { passive: true });
   viewport.addEventListener('touchmove', touched, { passive: true });
-  viewport.addEventListener('touchend', touched, { passive: true });
-  viewport.addEventListener('touchcancel', touched, { passive: true });
   viewport.addEventListener('wheel', wheeled, { passive: true });
   return () => {
     cancelAnimationFrame(frame);
@@ -415,8 +439,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     document.removeEventListener('scroll', scrolled, { capture: true });
     viewport.removeEventListener('touchstart', touched);
     viewport.removeEventListener('touchmove', touched);
-    viewport.removeEventListener('touchend', touched);
-    viewport.removeEventListener('touchcancel', touched);
+    release();
     viewport.removeEventListener('wheel', wheeled);
     rest();
   };

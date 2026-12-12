@@ -168,7 +168,9 @@ export const edgeStretch: Attachment<HTMLElement> = (scroller) => {
     const end = scroller.scrollHeight - height;
     const arrived =
       (top <= 0 && before > 0) || (top >= end - AT_END_PX && before < end - AT_END_PX);
-    if (!arrived) return;
+    // A chat already landing on its message springs needs no second bounce. Scaling
+    // the whole viewport here would also distort the row heights the timeline measures.
+    if (!arrived || 'zobelSwinging' in scroller.dataset) return;
     // The last step is cut short by the end itself, so the one before it tells the speed better.
     const arriving = Math.abs(earlier) > Math.abs(speed) && earlier * speed > 0 ? earlier : speed;
     const pull = absorbed(arriving, height);

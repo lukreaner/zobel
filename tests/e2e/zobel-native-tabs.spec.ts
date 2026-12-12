@@ -81,6 +81,26 @@ test('a swipe across the pages goes to the next tab, carried by the browser', as
   expect(Math.abs((mark?.width ?? 0) - (tab?.width ?? 0))).toBeLessThan(2);
 });
 
+test('a cancelled touch during a switch keeps the selected tab in sync', async ({
+  page,
+  app,
+  installRoomCore,
+}) => {
+  await installRoomCore('ready');
+  await openDetails(page, app);
+  const threads = page.getByRole('tab', { name: 'Threads', exact: true });
+  const start = await shown(page);
+  await threads.click();
+  const pages = page.locator('.zobel-tabs-scroll');
+  await pages.evaluate((element) => {
+    element.dispatchEvent(new TouchEvent('touchstart'));
+    element.dispatchEvent(new TouchEvent('touchcancel'));
+  });
+  await expect(threads).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => shown(page)).toBe(start + 2);
+  await expect(pages).toHaveCSS('scroll-snap-type', 'x mandatory');
+});
+
 test('a tab tapped glides its page in', async ({ page, app, installRoomCore }) => {
   await installRoomCore('ready');
   await openDetails(page, app);

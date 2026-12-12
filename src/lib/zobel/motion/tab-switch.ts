@@ -14,6 +14,7 @@ export function tabsSwitchAtOnce(): boolean {
 }
 
 const ARRIVE_MS = 110;
+const arrivals = new WeakMap<Element, Animation>();
 
 /** Eases in the tab that has just been put on screen: the chats (tab 0) or one of the others. */
 export function tabArrived(tab: number): void {
@@ -22,7 +23,11 @@ export function tabArrived(tab: number): void {
     tab === 0
       ? document.querySelector('.drawer-track > .navigation-panel .room-nav-content')
       : document.getElementById('main-content');
-  shown?.animate({ opacity: [0, 1] }, { duration: ARRIVE_MS, easing: 'ease-out' });
+  // A repeated switch must not flash the whole screen blank or stack fades.
+  if (!shown) return;
+  arrivals.get(shown)?.cancel();
+  const fade = shown.animate({ opacity: [0.85, 1] }, { duration: ARRIVE_MS, easing: 'ease-out' });
+  arrivals.set(shown, fade);
 }
 
 const RESTORE_MS = 1500;
@@ -33,10 +38,10 @@ function slotOf(tool: Element): number | null {
   const bar = tool.closest<HTMLElement>('.mobile-tools');
   if (!row || !bar) return null;
   const count = Number(bar.style.getPropertyValue('--mobile-slot-count'));
-  const width = row.getBoundingClientRect().width;
+  const { width, left } = row.getBoundingClientRect();
   if (!count || !width) return null;
   const rect = tool.getBoundingClientRect();
-  const centre = rect.left + rect.width / 2 - row.getBoundingClientRect().left;
+  const centre = rect.left + rect.width / 2 - left;
   // The row is laid out from the line's start, which is the right in a right-to-left script.
   const along = getComputedStyle(row).direction === 'rtl' ? width - centre : centre;
   return Math.min(count - 1, Math.max(0, Math.floor((along / width) * count)));

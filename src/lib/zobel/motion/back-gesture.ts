@@ -116,7 +116,10 @@ function swipeable(): HTMLElement | null {
     // A thread from the list goes back to it with its chat, which the strip carries.
     if (selector === '.thread-view:not(.side-panel)' && threadOverList()) continue;
     if (selector === '.drawer-viewport') {
-      // Only a chat on top of the list goes back to it this way.
+      // Tabs and deep links also use the strip. Only preview the list if Back
+      // actually returns there, as for a back without an announced gesture.
+      const drawer = scrollDrawer();
+      if (!backLeadsToList() || (drawer && !drawer.coversList)) return null;
       const track = element.querySelector(':scope > .drawer-track');
       if (!track || track.classList.contains('open')) return null;
       if (getComputedStyle(track).width === getComputedStyle(element).width) return null;
@@ -377,6 +380,8 @@ const LIST_SHOWN_MS = 1500;
 
 /** How many times faster than its spring the chat leaves for the list after the back gesture. */
 const BACK_PACE = 2;
+/** After a pause the finger is at rest, even if its last move was fast. */
+const VELOCITY_MAX_AGE_MS = 100;
 
 /**
  * The back gesture is over and the system reports "back". For Sable's handler of that
@@ -395,6 +400,7 @@ export function endBackGesture(back: () => void): boolean {
   seen.ended += 1;
   told('end');
   if (!current) return leaveUnannounced(back);
+  if (performance.now() - current.movedAt > VELOCITY_MAX_AGE_MS) current.velocity = 0;
   // The strip as a scroll goes on to the list, and the app goes back once it is there.
   // A page over another as a scroll glides back, and the app goes back once it is there.
   if (current.pages) {

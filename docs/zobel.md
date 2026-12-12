@@ -632,7 +632,9 @@ in the table above.
     (`__sableAndroidBack`) and puts the app in the background if the page has nowhere to go.
     `motion/back-gesture.ts` hands the finger's place to the page on top as the swipe it already
     knows, with touch events made for the purpose: the chat over the list, a thread, a page of
-    the settings. The finger that makes the gesture is on the page as well, until the system
+    the settings. The chat previews the list only when its history entry leads back there.
+    Tapping the current bottom tab again leaves that history alone. The finger that makes the
+    gesture is on the page as well, until the system
     takes the gesture for its own and the page hears of a cancelled touch. Sable's pages know one
     finger at a time, so that cancellation, coming late, would end the swipe made for the
     gesture. The finger is therefore cut off when the gesture is announced: the page is told at
@@ -688,7 +690,11 @@ in the table above.
     light, about ten at medium (as in Zobel 0.15.0, which felt right) and more when strong. Left
     at rest they stood still and crept back, which felt dead (0.15.1). A frame moves the springs
     by 20 ms at most, so that a late frame slows them down instead of making them jump. While
-    they swing, the scrolling element carries `data-zobel-swinging`, and `motion.css` hides the
+    they swing, the scrolling element carries `data-zobel-swinging`. At either end a fling then
+    lands on the messages alone so that `edge-stretch.ts` does not scale the whole chat as well.
+    A finger can still pull past either end. Remeasuring the same row keeps its spring and its
+    entry in the set of moved rows, and rows that leave the window give up their styles at once.
+    Tests in `scroll-landing.test.ts` cover both ends and remeasurement. `motion.css` hides the
     bar of actions a pointer over a message shows: it sits on the message under the pointer,
     where the swing is held still, and hopped from message to message while the rest swung. `timelineMotion` in `list-motion.ts` starts it together
     with the fades.
@@ -752,7 +758,9 @@ in the table above.
     compositor (a `MorphTrack` per element, a keyframe for each place between 0 and 1, one
     `Element.animate()` per track with the spring as timing function) and that can be sent
     elsewhere at any moment: `now()` works out where it is and how fast from the spring itself
-    (`springAt`), and the next move starts there at that speed. Tests: `morph.test.ts`.
+    (`springAt`) at the animation's playback time, and the next move starts there at that speed.
+    A scroll ending during this move does not complete the navigation. An explicit back still
+    completes if the keyboard resizes the page. Tests: `morph.test.ts`, `zobel-scroll-swipe.spec.ts`.
   - A chat tapped in the list grows out of its row and goes back into it
     (`scroll-drawer.svelte.ts`, `#growFrom`, `#shrinkInto`): the row's place is kept when it is
     pressed (Sable builds the row anew once its chat is shown); the chat starts as its own header

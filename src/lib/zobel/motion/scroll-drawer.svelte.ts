@@ -102,6 +102,7 @@ class ScrollDrawer {
       });
     };
     listen('touchstart', () => {
+      if (this.#arrive) return;
       this.#touching = true;
       // The scroll is where the glide was going already; the finger carries on from there.
       this.#finishGlide();
@@ -161,6 +162,10 @@ class ScrollDrawer {
   }
 
   stop(): void {
+    // A detached drawer must neither navigate nor reset the next drawer's scroll.
+    this.#arrive = null;
+    this.#morph?.motion.release();
+    this.#morph = null;
     this.#finishGlide();
     clearTimeout(this.#restTimer);
     for (const off of this.#stop) off();
@@ -277,8 +282,9 @@ class ScrollDrawer {
   #resized(): void {
     if (!this.#shown) return;
     this.#resizedAt = performance.now();
-    if (this.#touching || this.#following) return;
+    if (this.#touching || this.#following || this.#arrive) return;
     this.#finishGlide();
+    this.#finishMorph();
     this.#viewport.scrollTo({
       left: this.#options.open() ? 0 : this.#chatLeft,
       behavior: 'instant',
@@ -287,9 +293,12 @@ class ScrollDrawer {
 
   /** The scroll came to rest: the app follows to where it is. */
   #atRest(): void {
-    if (this.#touching || this.#following || this.#glide !== undefined) return;
+    // Opening sets scrollLeft immediately. Its scrollend can arrive after Back has
+    // started shrinking the chat, while the scroll still points at the chat.
+    if (this.#touching || this.#following || this.#glide || this.#morph) return;
     // Right after a change of size, a scroll that came to rest is the browser's, not the reader's.
-    if (performance.now() - this.#resizedAt < AFTER_RESIZE_MS) {
+    if (!this.#arrive && performance.now() - this.#resizedAt < AFTER_RESIZE_MS) {
+      this.#viewport.style.removeProperty('scroll-snap-type');
       const left = this.#options.open() ? 0 : this.#chatLeft;
       if (Math.abs(this.#viewport.scrollLeft - left) >= NEAR) {
         this.#viewport.scrollTo({ left, behavior: 'instant' });
@@ -415,7 +424,6 @@ class ScrollDrawer {
     viewport.style.scrollSnapType = 'none';
     viewport.scrollLeft = this.#chatLeft;
     const motion = new Morph(tracks, 0);
-    motion.hold(0);
     this.#morph = { motion, to: 1, row };
     void motion.to(1).then(() => {
       if (this.#morph?.motion !== motion || this.#morph.to !== 1) return;
@@ -444,12 +452,13 @@ class ScrollDrawer {
     }
     const shrinking = motion;
     viewport.style.scrollSnapType = 'none';
-    this.#morph = { motion: shrinking, to: 0, row };
+    const closing = { motion: shrinking, to: 0, row } as const;
+    this.#morph = closing;
     this.#arrive = go;
     // Landed, or stopped by anything but another move of its own: it is in the list either way,
     // so that nothing is left half-way.
     void shrinking.to(0).then(() => {
-      if (this.#morph?.motion !== shrinking || this.#morph.to !== 0) return;
+      if (this.#morph !== closing) return;
       this.#landInList(shrinking);
     });
   }
@@ -482,7 +491,7 @@ class ScrollDrawer {
 
   /** Whether the chat covers the list now, so that going back slides. */
   get coversList(): boolean {
-    return !this.#options.open() && !this.#options.pinned() && !this.#showsList;
+    return !this.#arrive && !this.#options.open() && !this.#options.pinned() && !this.#showsList;
   }
 
   /**
@@ -507,6 +516,9 @@ class ScrollDrawer {
 
   /** The system's back gesture starts: the scroll follows it instead of the finger. */
   beginFollow(): void {
+    this.#touching = false;
+    this.#finishGlide();
+    this.#finishMorph();
     this.#following = true;
     // Snapping would pull each place set here back to a page.
     this.#viewport.style.scrollSnapType = 'none';
