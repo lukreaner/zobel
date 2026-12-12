@@ -1,5 +1,18 @@
 # Zobel Changelog
 
+## 0.37.0 (2026-12-12)
+
+### Features
+
+* The experimental setting "Native animations" is gone again: on a phone it felt worse than Zobel's own motion, now that chats scroll without stopping. Chats, threads, settings, sheets and the picture viewer move as they do without it.
+
+### Fixes
+
+* Arriving at the end of a chat after a fast swipe stutters less: the chat waits until the messages have stopped swinging and the end has sprung back before it rearranges itself.
+* Messages still swing when you scroll fast. At either end they spring back without stretching the whole chat at the same time. Scrolling the chat list does less work. Quick tab changes and Android Back now ignore earlier taps and gestures that would take you to the wrong page.
+
+Based on Sable 26.12.3.
+
 ## 0.36.0 (2026-12-11)
 
 ### Features

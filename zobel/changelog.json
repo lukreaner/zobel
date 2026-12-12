@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.37.0",
+    "date": "2026-12-12",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "The experimental setting \"Native animations\" is gone again: on a phone it felt worse than Zobel's own motion, now that chats scroll without stopping. Chats, threads, settings, sheets and the picture viewer move as they do without it."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "Arriving at the end of a chat after a fast swipe stutters less: the chat waits until the messages have stopped swinging and the end has sprung back before it rearranges itself.",
+          "Messages still swing when you scroll fast. At either end they spring back without stretching the whole chat at the same time. Scrolling the chat list does less work. Quick tab changes and Android Back now ignore earlier taps and gestures that would take you to the wrong page."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.36.0",
     "date": "2026-12-11",
     "sable": {
@@ -296,53 +320,5 @@
       }
     ],
     "fromSable": []
-  },
-  {
-    "version": "0.30.1",
-    "date": "2026-12-05",
-    "sable": {
-      "version": "26.12.2",
-      "commit": "5e9db798a08b3f311f6e3c09aa7883e23a4b4680"
-    },
-    "zobel": [],
-    "fromSable": [
-      {
-        "version": null,
-        "date": null,
-        "groups": [
-          {
-            "title": "Features",
-            "items": [
-              "Message gestures are configurable: short and long swipes in both directions and double tap can each run any message action, such as reacting, replying, copying or pinning. The room list drawer now opens from the screen edge on every platform, so a swipe right on a message is free for its own action.",
-              "Double click a voice room in the room list to open it and join its call.",
-              "Joining a call while in another one now offers to leave the current call first."
-            ]
-          },
-          {
-            "title": "Fixes",
-            "items": [
-              "The composer no longer opens the `!admin` list when admin commands are off or unavailable, offers developer slash commands only with developer tools on, hides the slash command list while editing, and opens the GIF picker only when GIF search is available.",
-              "Close the room details drawer when jumping to a pinned message, notification or attachment.",
-              "Outside iOS, swiping right anywhere in a room opens the room list again, unless that message has a right swipe action set.",
-              "Leaving a room while editing a message keeps the edit for when you come back, instead of turning its text into a new message.",
-              "Developer settings show delayed events as supported on homeservers that only advertise the stable flag.",
-              "On iOS, scrolling a room no longer drags the room list open: the list opens from a swipe at the screen edge, and a drawer swipe no longer scrolls the page with it.",
-              "Room permission settings show the level that actually lets members join calls, so a room no longer says everyone can join when only moderators can.",
-              "Links typed in the composer keep their parentheses, so an address such as `https://en.wikipedia.org/wiki/Abigail_(name)` is linked whole.",
-              "On macOS the System clock format now follows an explicit 24-hour or 12-hour choice in the region settings.",
-              "A room picks up permission changes right away: the call button, posting, reactions and pinning follow a new power level without reopening the room.",
-              "The profile mutual rooms and the header of the room settings for the spaces now use the display_avatar_url instead of avatar_url.",
-              "Reduce lag when switching rooms on slower machines.",
-              "Calls use the `.well-known` call server entry when the homeserver lists no MatrixRTC transports.",
-              "Timeline images no longer look blurry on high density screens or when the sender attached a small thumbnail.",
-              "On the web, tabs left open across an update reload into the new version once they are in the background, instead of asking for a reload.",
-              "Sync no longer stops until a restart when the app goes to the background while the server is slow to answer.",
-              "Fix thread mentions disappearing from the inbox once the main timeline was read, and list threads you were mentioned in under their room in the sidebar.",
-              "Hovering a voice room with people in the call no longer cuts its name short."
-            ]
-          }
-        ]
-      }
-    ]
   }
 ]
