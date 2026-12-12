@@ -383,11 +383,6 @@
           "type": "boolean",
           "default": true
         },
-        "scrollSwipe": {
-          "title": "Native animations",
-          "type": "boolean",
-          "default": false
-        },
         "motionRecordAlways": {
           "type": "boolean",
           "default": false
@@ -2275,11 +2270,6 @@
           "title": "Move with the keyboard",
           "type": "boolean",
           "default": true
-        },
-        "scrollSwipe": {
-          "title": "Native animations",
-          "type": "boolean",
-          "default": false
         },
         "motionRecordAlways": {
           "type": "boolean",

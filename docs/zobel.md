@@ -736,63 +736,17 @@ in the table above.
   `tests/e2e/zobel-motion.spec.ts`. Run the last one after a merge from Sable has touched
   `MobileNavDrawer.svelte`, `DialogFrame.svelte` or the room list.
 
-- **Native animations (experimental).** The setting `scrollSwipe` (Appearance, "Native
-  animations", off by default) makes what follows a finger a scroll that snaps, which the browser
-  carries on its compositor without waiting for the page's script. What only follows the scroll
-  (a page behind staying back and dimming, a shade, the mark under tabs) is a scroll-driven
-  animation (`scroll-timeline`, `timeline-scope`, `ScrollTimeline`). What moves without a finger
-  (a page opening, a back arrow, a tab tapped) sets the scroll to its goal at once and is drawn
-  sliding there by the compositor, on Zobel's spring (`springPlan`, FLIP with WAAPI); snapping is
-  off meanwhile, because Chrome snaps to where an element is drawn, so snap points sit only on
-  elements that do not move. Each part reads the end of a swipe from `scrollend`, and after a
-  turn of the phone (`resize`, 500 ms) realigns instead of taking the browser's re-snap for a
-  swipe; a ResizeObserver's first report is ignored.
-  - `src/lib/zobel/motion/scroll-drawer.svelte.ts` — chat list and chat (`MobileNavDrawer.svelte`).
-  - `src/lib/zobel/motion/morph.ts` — one spring that moves several things at once in the
-    compositor (a `MorphTrack` per element, a keyframe for each place between 0 and 1, one
-    `Element.animate()` per track with the spring as timing function) and that can be sent
-    elsewhere at any moment: `now()` works out where it is and how fast from the spring itself
-    (`springAt`), and the next move starts there at that speed. Tests: `morph.test.ts`.
-  - A chat tapped in the list grows out of its row and goes back into it
-    (`scroll-drawer.svelte.ts`, `#growFrom`, `#shrinkInto`): the row's place is kept when it is
-    pressed (Sable builds the row anew once its chat is shown); the chat starts as its own header
-    lying in the row, as wide as it, and unfolds down to the whole page (`translate` + `clip-path`),
-    while the list lies under it, falls back a little and dims. Back (the arrow, the list shown in
-    any other way) takes it into the row of its chat where that is in view, else it glides as
-    before; sent back while still growing, it turns round from where it is, at its speed. The back
-    gesture still glides sideways. e2e: `zobel-one-object.spec.ts` (records the moves the app
-    starts, as frames read on the page's thread miss those played while it builds the chat).
-  - `src/lib/zobel/motion/scroll-pages.svelte.ts` — a thread over its chat (`RoomView.svelte`) and
-    a settings page over their list (`SettingsShell.svelte`); the back gesture
-    (`back-gesture.ts`) follows them by setting the scroll.
-  - `src/lib/zobel/motion/scroll-sheet.svelte.ts` — sheets from below (`BottomSheet.svelte`): the
-    dialog is a scroll across the screen, an empty page and then the sheet (`variant
-    'native-sheet'` in `DialogFrame.svelte`); a list in the sheet at its top hands the pull on. A
-    sheet closed from elsewhere goes down by a CSS animation the dialog waits for. Only with a
-    coarse pointer, as a wheel would move it too. Pulling up to grow stays Sable's.
-  - `src/lib/zobel/motion/scroll-viewer.svelte.ts` — the picture viewer (`MediaViewer.svelte`) and
-    the preview of files to send (`StagedMediaViewer.svelte`): a scroll down (empty pages above and
-    below) around a scroll across (the picture before, this one, the one after, their thumbnails
-    waiting). A second finger keeps the browser from scrolling (a cancelled `touchstart`), so
-    pinching stays the viewer's; zoomed in, the scrolls hold still (`.held`).
-  - `src/lib/zobel/motion/ScrollTabs.svelte` — the tabs of a chat's details and of its media,
-    files and links, in place of Sable's `Tabs.svelte`, which it shows without native animations.
-  - `src/lib/zobel/motion/scroll-banner.ts` — a banner swiped away across
-    (`InAppBanner.svelte`); a swipe up stays the banner's.
-  - `AuthRail.svelte` — the steps of sign-in and setup, a scroll already, are left to the browser
-    (`touch-action`, mandatory snapping, a smooth `scrollTo` for a step).
-
-  Left to script on purpose: the back gesture's follow (Android hands it to the page in script),
-  the message field riding the keyboard, messages swinging and lists stretching at their ends
-  (they follow a scroll that is native already), dragging to reorder, pinching, cropping and
-  colour pickers (direct manipulation), and swiping a message to reply: as a scroll, every message
-  on screen would be a scroll of its own, which Android composites as a layer each (a hundred
-  messages, a hundred layers of graphics memory) and which would cross the timeline's measuring
-  of its rows.
-
-  Tests: `tests/e2e/zobel-scroll-swipe.spec.ts`, `zobel-native-sheet.spec.ts`,
-  `zobel-native-viewer.spec.ts`, `zobel-native-staged.spec.ts`, `zobel-native-tabs.spec.ts`,
-  `zobel-native-auth-rail.spec.ts`, `src/lib/features/notifications/InAppBanner.zobel.browser.test.ts`.
+- **Native animations (removed again).** From 0.32.0 to 0.36.0 an experimental setting
+  (`scrollSwipe`) made what follows a finger a scroll that snaps, carried by the browser, and in
+  0.36.0 a chat grew out of its row in the list. On the tester's phone both felt worse than
+  Zobel's own motion, once the chat itself had stopped stalling (0.35.0), and they were taken out
+  in 0.37.0. Lessons kept for another time: Chrome snaps to where an element is drawn (snap points
+  only on elements that do not move), a `ResizeObserver` reports once as it starts, an inner
+  scroll with `overscroll-behavior: contain` hands nothing on to an outer one, and a test that
+  reads frames on the page's thread misses those the compositor plays while that thread is busy.
+  What is left: `src/lib/zobel/motion/morph.ts` (one spring moving several things in the
+  compositor, sent elsewhere at any moment from where it is at its speed; `morph.test.ts`), not in
+  use.
 
 - **A chat that scrolls without stopping.** Measured on a phone (Settings → Developer → "Measure
   motion") and in Chrome's traces against a production build, Sable's chat stopped for 50 ms and
@@ -819,7 +773,7 @@ in the table above.
   - Message physics waits up to 40 ms for the resize observer to measure changed rows instead of
     forcing a layout in its frame (`STALE_WAIT_MS`).
   - "Measure motion" records per frame how long the page's thread worked on it (`mainMs`, from a
-    message posted in the frame) and the settings Liquid glass and Native animations.
+    message posted in the frame) and the setting Liquid glass.
     Not the cause, though suspected first: Liquid glass (was off), message physics (the stutter
     stayed without it), Native animations (stayed without them).
 

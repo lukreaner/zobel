@@ -1,9 +1,7 @@
 <script lang="ts">
-  import { scrollSheetsActive } from '#lib/zobel/motion/scroll-sheet.svelte.js';
-  import { scrollViewer, type ScrollViewer } from '#lib/zobel/motion/scroll-viewer.svelte.js';
   import { inlineKey } from '#lib/language.svelte.js';
   import { Dialog } from 'bits-ui';
-  import { tick, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
   import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRightIcon';
   import CropIcon from 'phosphor-svelte/lib/CropIcon';
@@ -74,15 +72,6 @@
   let failedId = $state<number | null>(null);
   let swipeX = $state(0);
   let swipeY = $state(0);
-  // Zobel: with native animations the swipes are scrolls (`zobel/motion/scroll-viewer.svelte.ts`):
-  // across to the files beside this one, down to close.
-  const nativeSwipes = scrollSheetsActive();
-  let swipes: ScrollViewer | null = null;
-  $effect(() => {
-    void index;
-    // Gone to another file by a button or a key: it is in the middle page at once.
-    void tick().then(() => swipes?.align());
-  });
 
   function markFailed(): void {
     if (item) failedId = item.id;
@@ -143,7 +132,7 @@
   }
 
   function startSwipe(event: PointerEvent): void {
-    if (event.pointerType !== 'touch' || swipe || nativeSwipes) return;
+    if (event.pointerType !== 'touch' || swipe) return;
     if (event.target instanceof HTMLVideoElement) return;
     swipe = {
       pointerId: event.pointerId,
@@ -195,48 +184,6 @@
   }
 </script>
 
-{#snippet shown()}
-  {#if item}
-    {#key item.id}
-      {#if failedId === item.id}
-        <p class="staged-viewer-failed">
-          <ImageBrokenIcon aria-hidden="true" />
-          {i18n.t('composer.previewUnavailable')}
-        </p>
-      {:else if kind === 'video'}
-        <video
-          class={['staged-viewer-media', { swiping: swipeX !== 0 || swipeY !== 0 }]}
-          style:translate={`${String(swipeX)}px ${String(swipeY)}px`}
-          controls
-          playsinline
-          loop={playsAsGif}
-          muted={playsAsGif}
-          preload="metadata"
-          aria-label={item.file.name}
-          {@attach objectSource(item.file)}
-          {@attach mediaEvents({ error: markFailed })}
-        ></video>
-      {:else}
-        <img
-          class={['staged-viewer-media', { swiping: swipeX !== 0 || swipeY !== 0 }]}
-          style:translate={`${String(swipeX)}px ${String(swipeY)}px`}
-          alt={item.file.name}
-          draggable="false"
-          {@attach objectSource(item.file)}
-          {@attach mediaEvents({ error: markFailed })}
-        />
-      {/if}
-    {/key}
-  {/if}
-{/snippet}
-
-<!-- Zobel: the file before or after, as it waits beside this one in the swipe. -->
-{#snippet neighbour(other: StagedFile)}
-  {#if previewKind(other.file) === 'image'}
-    <img class="staged-viewer-media" alt="" draggable="false" {@attach objectSource(other.file)} />
-  {/if}
-{/snippet}
-
 {#if item}
   <Dialog.Root
     open
@@ -270,10 +217,7 @@
         <!-- Swipes duplicate the arrow keys, the close button and the nav buttons. -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          class={[
-            'staged-viewer-stage',
-            { 'has-nav': files.length > 1, 'native-swipes': nativeSwipes },
-          ]}
+          class={['staged-viewer-stage', { 'has-nav': files.length > 1 }]}
           onpointerdown={startSwipe}
           onpointermove={trackSwipe}
           onpointerup={endSwipe}
@@ -293,35 +237,36 @@
               {i18n.t('composer.markedSpoiler')}
             </span>
           {/if}
-          {#if nativeSwipes}
-            <div
-              class="zobel-viewer-down"
-              {@attach scrollViewer(
-                { previous: () => go(-1), next: () => go(1), close: onClose },
-                (viewer) => {
-                  swipes = viewer;
-                }
-              )}
-            >
-              <div class="zobel-viewer-gap"></div>
-              <div class="zobel-viewer-across">
-                {#if index > 0}
-                  <div class="zobel-viewer-page" aria-hidden="true">
-                    {@render neighbour(files[index - 1])}
-                  </div>
-                {/if}
-                <div class="zobel-viewer-page current">{@render shown()}</div>
-                {#if index < files.length - 1}
-                  <div class="zobel-viewer-page" aria-hidden="true">
-                    {@render neighbour(files[index + 1])}
-                  </div>
-                {/if}
-              </div>
-              <div class="zobel-viewer-gap"></div>
-            </div>
-          {:else}
-            {@render shown()}
-          {/if}
+          {#key item.id}
+            {#if failedId === item.id}
+              <p class="staged-viewer-failed">
+                <ImageBrokenIcon aria-hidden="true" />
+                {i18n.t('composer.previewUnavailable')}
+              </p>
+            {:else if kind === 'video'}
+              <video
+                class={['staged-viewer-media', { swiping: swipeX !== 0 || swipeY !== 0 }]}
+                style:translate={`${String(swipeX)}px ${String(swipeY)}px`}
+                controls
+                playsinline
+                loop={playsAsGif}
+                muted={playsAsGif}
+                preload="metadata"
+                aria-label={item.file.name}
+                {@attach objectSource(item.file)}
+                {@attach mediaEvents({ error: markFailed })}
+              ></video>
+            {:else}
+              <img
+                class={['staged-viewer-media', { swiping: swipeX !== 0 || swipeY !== 0 }]}
+                style:translate={`${String(swipeX)}px ${String(swipeY)}px`}
+                alt={item.file.name}
+                draggable="false"
+                {@attach objectSource(item.file)}
+                {@attach mediaEvents({ error: markFailed })}
+              />
+            {/if}
+          {/key}
           {#if index < files.length - 1}
             <IconButton
               class="staged-viewer-nav staged-viewer-next"
@@ -514,24 +459,6 @@
       max(var(--space-200), var(--safe-left));
     position: relative;
     touch-action: none;
-  }
-
-  /* Zobel: with native animations the swipes are scrolls, laid out as the stage is. */
-  .staged-viewer-stage.native-swipes {
-    --stage-padding-block: var(--space-200);
-    --stage-padding-left: max(var(--space-200), var(--safe-left));
-    --stage-padding-right: max(var(--space-200), var(--safe-right));
-
-    touch-action: pan-x pan-y;
-  }
-
-  .staged-viewer-stage.native-swipes.has-nav {
-    --stage-padding-left: calc(
-      max(var(--space-100), var(--safe-left)) + var(--control-height-500) + var(--space-200)
-    );
-    --stage-padding-right: calc(
-      max(var(--space-100), var(--safe-right)) + var(--control-height-500) + var(--space-200)
-    );
   }
 
   .staged-viewer-stage.has-nav {

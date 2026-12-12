@@ -9,8 +9,6 @@
   import { currentDirection, inlineSide } from '#lib/language.svelte.js';
   import { MOTION_MS, motionMs } from '#lib/ui/motion.js';
   import { HorizontalSwipe } from '#lib/ui/horizontal-swipe.svelte.js';
-  import { on } from 'svelte/events';
-  import { scrollSheetsActive } from '#lib/zobel/motion/scroll-sheet.svelte.js';
 
   interface Props {
     activeIndex: number;
@@ -36,9 +34,6 @@
   let motionReadyFrame: number | undefined;
   const swipe = new HorizontalSwipe();
   let swipeStartScroll = 0;
-  // Zobel: with native animations the browser carries a swipe between cards itself, and a step
-  // scrolls there smoothly in the browser rather than frame by frame in the page's script.
-  const native = scrollSheetsActive();
 
   function focusCard(card: HTMLElement): void {
     const content = card.querySelector<HTMLElement>('.card-content');
@@ -73,22 +68,6 @@
 
     if (duration === 0 || Math.abs(distance) < 1) {
       rail.scrollLeft = target;
-      return;
-    }
-
-    if (native) {
-      isNavigating = true;
-      // Without a scroll to make (already there), no end comes: the step ends by itself then.
-      const done = window.setTimeout(() => {
-        off();
-        isNavigating = false;
-      }, 1000);
-      const off = on(rail, 'scrollend', () => {
-        off();
-        window.clearTimeout(done);
-        isNavigating = false;
-      });
-      rail.scrollTo({ left: target, behavior: 'smooth' });
       return;
     }
 
@@ -147,11 +126,6 @@
 
   function handleTouchStart(event: TouchEvent): void {
     const rail = railElement;
-    if (native) {
-      // The finger takes the scroll over from a step under way.
-      isNavigating = false;
-      return;
-    }
     if (!rail || isNavigating) return;
     if (!(event.target instanceof Element) || !event.target.closest('.auth-card')) return;
 
@@ -295,12 +269,7 @@
     class={[
       'rail',
       'scrollbar-hidden',
-      {
-        'motion-ready': motionReady,
-        'is-navigating': isNavigating,
-        'is-dragging': swipe.dragging,
-        native,
-      },
+      { 'motion-ready': motionReady, 'is-navigating': isNavigating, 'is-dragging': swipe.dragging },
     ]}
     style:height={activeCardHeight === null
       ? undefined
@@ -413,12 +382,6 @@
     scroll-snap-type: x proximity;
     width: 100%;
     z-index: 1;
-  }
-
-  /* Zobel: with native animations a swipe always comes to rest on a card. */
-  .rail.native {
-    scroll-snap-type: x mandatory;
-    touch-action: pan-x pan-y;
   }
 
   .rail.is-navigating {

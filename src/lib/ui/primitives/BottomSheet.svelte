@@ -1,16 +1,11 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import type { Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { on } from 'svelte/events';
 
   import { MOTION_MS, motionMs } from '#lib/ui/motion.js';
   import { Velocity } from '#lib/ui/velocity.js';
   import { SheetMotion } from '#lib/zobel/motion/sheet-motion.svelte.js';
-  import {
-    scrollSheet,
-    scrollSheetsActive,
-    type ScrollSheet,
-  } from '#lib/zobel/motion/scroll-sheet.svelte.js';
 
   import DialogFrame from './DialogFrame.svelte';
 
@@ -60,16 +55,6 @@
   const dismissShare = 0.3;
   // Zobel: the sheet moves on at the finger's speed, see `sheet-motion.svelte.ts`.
   const motion = new SheetMotion(() => body?.closest('.dialog-content') ?? null);
-  // Zobel: with native animations the sheet is carried by a scroll (`scroll-sheet.svelte.ts`).
-  // Chosen as it opens, so that a sheet does not change its make while it is up.
-  let nativeChoice = false;
-  let native = $derived.by(() => {
-    if (open) nativeChoice = untrack(scrollSheetsActive);
-    return nativeChoice;
-  });
-  let scrolled: ScrollSheet | null = null;
-  /** The sheet itself: with native animations a part of the dialog, which is the scroll. */
-  const SHEET = '.zobel-sheet-card, .dialog-content';
   const NO_DRAG =
     '[data-sheet-no-drag], input, textarea, select, [contenteditable="true"], .slider';
 
@@ -95,14 +80,10 @@
   }
 
   function sheetHeight(): number {
-    return Math.max(body?.closest(SHEET)?.getBoundingClientRect().height ?? 0, 1);
+    return Math.max(body?.closest('.dialog-content')?.getBoundingClientRect().height ?? 0, 1);
   }
 
   function dismiss(velocity = 0): void {
-    if (scrolled) {
-      scrolled.dismiss(velocity);
-      return;
-    }
     const duration = motion.leave(dragOffset, sheetHeight(), velocity) ?? motionMs(MOTION_MS.fast);
     if (duration === 0) {
       close();
@@ -114,8 +95,6 @@
 
   function startDrag(event: PointerEvent): void {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    // A finger on a sheet that is a scroll is the scroll's.
-    if (scrolled && event.pointerType === 'touch') return;
     pointerId = event.pointerId;
     startY = event.clientY;
     velocityY.reset(event.clientY, event.timeStamp);
@@ -128,11 +107,6 @@
     if (pointerId !== event.pointerId) return;
     velocityY.track(event.clientY, event.timeStamp);
     dragDelta = event.clientY - startY;
-    if (scrolled && !(canExpand() && dragDelta < 0)) {
-      scrolled.follow(dragDelta);
-      if (Math.abs(dragDelta) > 2) suppressClick = true;
-      return;
-    }
     dragOffset = motion.follow(dragDelta, canExpand());
     motion.dragged(dragOffset, sheetHeight());
     if (dragOffset <= 0 && !(canExpand() && dragDelta < 0)) return;
@@ -174,11 +148,6 @@
 
   function settle(moved: number, velocity: number): void {
     const threshold = sheetHeight() * dismissShare;
-    if (scrolled && moved >= 0 && !expanded) {
-      if (moved >= threshold || velocity >= dismissVelocity) scrolled.dismiss(velocity);
-      else scrolled.settle(velocity);
-      return;
-    }
     const leaves = moved >= 0 && (moved >= threshold || velocity >= dismissVelocity) && !expanded;
     if (!leaves) motion.settle(dragOffset, velocity);
     if (moved < 0) {
@@ -203,7 +172,7 @@
 
     function start(event: TouchEvent): void {
       const touch = event.touches.item(0);
-      const sheet = node.closest(SHEET);
+      const sheet = node.closest('.dialog-content');
       touchDragging = false;
       suppressClick = false;
       claimable =
@@ -226,18 +195,13 @@
       const deltaY = touch.clientY - originY;
       if (!touchDragging) {
         const up = deltaY < 0 && canExpand();
-        // Pulled down, a sheet that is a scroll goes with the scroll.
-        if (
-          (deltaY <= 0 && !up) ||
-          (scrolled !== null && !up) ||
-          Math.abs(touch.clientX - originX) > Math.abs(deltaY)
-        ) {
+        if ((deltaY <= 0 && !up) || Math.abs(touch.clientX - originX) > Math.abs(deltaY)) {
           claimable = false;
           return;
         }
         touchDragging = true;
         suppressClick = true;
-        const sheet = node.closest(SHEET);
+        const sheet = node.closest('.dialog-content');
         startHeight = sheetHeight();
         maxHeight = sheet ? Number.parseFloat(getComputedStyle(sheet).maxHeight) : startHeight;
       }
@@ -293,8 +257,20 @@
   }
 </script>
 
-<!-- Zobel: with native animations the dialog is a scroll, and the sheet a part of it. -->
-{#snippet sheetParts()}
+<DialogFrame
+  bind:open
+  variant="sheet"
+  {ownsBack}
+  {label}
+  contentClass={pointerId !== null || touchDragging
+    ? 'sheet-dragging'
+    : dismissing
+      ? 'sheet-dismissing'
+      : 'sheet-settling'}
+  contentStyle={`${background ? `background: ${background};` : ''} ${fullHeight || expanded ? 'height: calc(100dvh - var(--safe-top) - var(--keyboard-overlap) - var(--space-300) * 2);' : liftedHeight !== null ? `height: ${String(liftedHeight)}px;` : ''} transform: translateY(${dismissing ? '100%' : `${String(dragOffset)}px`}); ${motion.style}`}
+  {onOpenChange}
+  {onOpenAutoFocus}
+>
   <div
     bind:this={body}
     class={[
@@ -328,42 +304,7 @@
       ></span>
     </button>
   </div>
-{/snippet}
-
-{#if native}
-  <DialogFrame bind:open variant="native-sheet" {ownsBack} {label} {onOpenChange} {onOpenAutoFocus}>
-    <div class="zobel-sheet-spacer" role="presentation" onclick={() => dismiss()}></div>
-    <div
-      class={[
-        'dialog-content-sheet zobel-sheet-card',
-        pointerId !== null || touchDragging ? 'sheet-dragging' : 'sheet-settling',
-      ]}
-      style={`${background ? `background: ${background};` : ''} ${fullHeight || expanded ? 'height: calc(100dvh - var(--safe-top) - var(--keyboard-overlap) - var(--space-300) * 2);' : liftedHeight !== null ? `height: ${String(liftedHeight)}px;` : ''}`}
-      {@attach scrollSheet({ leave: close }, (sheet) => {
-        scrolled = sheet;
-      })}
-    >
-      {@render sheetParts()}
-    </div>
-  </DialogFrame>
-{:else}
-  <DialogFrame
-    bind:open
-    variant="sheet"
-    {ownsBack}
-    {label}
-    contentClass={pointerId !== null || touchDragging
-      ? 'sheet-dragging'
-      : dismissing
-        ? 'sheet-dismissing'
-        : 'sheet-settling'}
-    contentStyle={`${background ? `background: ${background};` : ''} ${fullHeight || expanded ? 'height: calc(100dvh - var(--safe-top) - var(--keyboard-overlap) - var(--space-300) * 2);' : liftedHeight !== null ? `height: ${String(liftedHeight)}px;` : ''} transform: translateY(${dismissing ? '100%' : `${String(dragOffset)}px`}); ${motion.style}`}
-    {onOpenChange}
-    {onOpenAutoFocus}
-  >
-    {@render sheetParts()}
-  </DialogFrame>
-{/if}
+</DialogFrame>
 
 <style>
   /* Above sticky headers (z-index 1) in sheet content. */

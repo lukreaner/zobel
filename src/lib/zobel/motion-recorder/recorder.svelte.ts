@@ -320,7 +320,6 @@ function record({
         keyboardMotion: preferences.keyboardMotion,
         layout: preferences.layout,
         glass: preferences.glassLook,
-        nativeAnimations: preferences.scrollSwipe,
       },
       ...(background ? { background: true, windowStartMs: first } : {}),
       frames: frames.map(([, gap]) => gap),

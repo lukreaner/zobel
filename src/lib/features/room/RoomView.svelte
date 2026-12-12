@@ -115,8 +115,6 @@
   import { soleFace } from '#lib/zobel/chat-faces.js';
   import { bridgeBotReader } from '#lib/zobel/bridge-bots.svelte.js';
   import { threadOverList } from '#lib/zobel/thread-over-list.js';
-  import { scrollSwipeActive } from '#lib/zobel/motion/scroll-drawer.svelte.js';
-  import { scrollPages, scrollPagesOver } from '#lib/zobel/motion/scroll-pages.svelte.js';
 
   interface Props {
     roomId: string;
@@ -277,15 +275,9 @@
     () => panels.threadRootId !== null,
     () => {
       if (threadOverList()) setMobileDrawerOpen(true);
-      else leaveThread();
+      else closeThread();
     }
   );
-
-  function leaveThread(): void {
-    const pages = scrollPages();
-    if (nativeThread && pages?.covers) pages.back(closeThread);
-    else closeThread();
-  }
 
   $effect(() => {
     void resolvedRoomId;
@@ -602,14 +594,6 @@
   let pinsOpen = $state(false);
   let desktop = $derived(sidePanels.current);
   let threadInPanel = $derived(desktop && preferences.threadPresentation === 'panel');
-  // Zobel: with native animations a thread over its chat is a scroll that snaps, and leaving it
-  // glides back to the chat first (motion/scroll-pages.svelte.ts).
-  let nativeThread = $derived(
-    scrollSwipeActive(desktop) &&
-      panels.threadRootId !== null &&
-      !threadInPanel &&
-      !threadOverList()
-  );
   let voiceView = $derived(isVoiceRoom && (!voiceChat.open || desktop));
   let voiceChatBeside = $derived(isVoiceRoom && voiceChat.open && desktop);
   let typingUserIds = $derived(roomList.typingUserIds(resolvedRoomId));
@@ -1171,14 +1155,6 @@
   class="room-view"
   aria-label={i18n.t('timeline.label')}
   data-inset-owner={voiceView ? 'top' : 'top bottom'}
-  {@attach nativeThread &&
-    scrollPagesOver({
-      top: () => document.querySelector<HTMLElement>('.room-view > .thread-view'),
-      behind: () => [
-        ...document.querySelectorAll<HTMLElement>('.room-view > .timeline.thread-covered > *'),
-      ],
-      leave: closeThread,
-    })}
 >
   {#if desktop}{@render roomHeader()}{/if}
   <div
@@ -1235,7 +1211,7 @@
         {canReact}
         canPin={roomSession.permissions?.can_pin ?? false}
         encrypted={resolvedRoom?.encrypted ?? null}
-        onClose={leaveThread}
+        onClose={closeThread}
         onRead={(rootId, item) => threads.markRead(rootId, item)}
         onSenderProfile={openProfile}
         onMatrixLink={handleMatrixLink}

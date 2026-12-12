@@ -19,8 +19,7 @@
   import { topicToHtml } from '#lib/model/model.ts';
   import FormattedBody from './messages/FormattedBody.svelte';
   import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
-  // Zobel: with native animations the pages are a scroll (zobel/motion/ScrollTabs.svelte).
-  import Tabs from '#lib/zobel/motion/ScrollTabs.svelte';
+  import Tabs from '#lib/ui/Tabs.svelte';
   import type { RoomPanels } from './room-panels.svelte';
   import type { RoomMemberLoader } from '#lib/rooms/room-members.svelte.ts';
   import { useCoreClient } from '#lib/core/context.ts';

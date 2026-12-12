@@ -13,8 +13,6 @@
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
   import TextInput from '#lib/ui/primitives/TextInput.svelte';
   import PreviewSegments from '#lib/features/room/messages/PreviewSegments.svelte';
-  import { scrollSheetsActive } from '#lib/zobel/motion/scroll-sheet.svelte.js';
-  import { swipeAway } from '#lib/zobel/motion/scroll-banner.js';
 
   import type { Banner } from './in-app-banners.svelte';
 
@@ -58,8 +56,6 @@
   let dx = $state(0);
   let dy = $state(0);
   let exit: Exit = 'up';
-  // Zobel: with native animations a swipe across is a scroll (`zobel/motion/scroll-banner.ts`).
-  const native = scrollSheetsActive();
 
   let engaged = $derived(held || replying || draft !== '' || drag !== null);
   let paused = $derived(engaged || depth > 0 || !windowActivity.visible);
@@ -129,8 +125,7 @@
       drag.moved = true;
       card?.setPointerCapture(event.pointerId);
     }
-    // Across, a native swipe is the browser's scroll.
-    dx = native ? 0 : x;
+    dx = x;
     dy = Math.min(0, y);
   }
 
@@ -194,135 +189,120 @@
   }
 </script>
 
-<!-- Zobel: around the card, a scroll across that carries a swipe away; without native
-     animations it is not there for the layout (`display: contents`). -->
 <div
-  class={['zobel-banner-across', { native, still: depth > 0 }]}
-  {@attach native &&
-    swipeAway({
-      active: depth === 0,
-      leave: (side) => {
-        leave(side);
-      },
-    })}
+  bind:this={card}
+  class={['banner', { stacked: depth > 0, dragging: drag !== null, mention: banner.mention }]}
+  style:--depth={depth}
+  style:--dx="{dx}px"
+  style:--dy="{dy}px"
+  role="group"
+  aria-label={banner.title}
+  aria-hidden={depth > 0 ? 'true' : undefined}
+  inert={depth > 0}
+  in:enter
+  out:slide
+  onpointerenter={() => (held = true)}
+  onpointerleave={() => (held = false)}
+  onfocusin={() => (held = true)}
+  onfocusout={(event) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) held = false;
+  }}
+  onpointerdown={pointerdown}
+  onpointermove={pointermove}
+  onpointerup={pointerup}
+  onpointercancel={pointercancel}
+  onkeydown={keydown}
 >
-  <div class="zobel-banner-gap" aria-hidden="true"></div>
-  <div
-    bind:this={card}
-    class={['banner', { stacked: depth > 0, dragging: drag !== null, mention: banner.mention }]}
-    style:--depth={depth}
-    style:--dx="{dx}px"
-    style:--dy="{dy}px"
-    role="group"
-    aria-label={banner.title}
-    aria-hidden={depth > 0 ? 'true' : undefined}
-    inert={depth > 0}
-    in:enter
-    out:slide
-    onpointerenter={() => (held = true)}
-    onpointerleave={() => (held = false)}
-    onfocusin={() => (held = true)}
-    onfocusout={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) held = false;
-    }}
-    onpointerdown={pointerdown}
-    onpointermove={pointermove}
-    onpointerup={pointerup}
-    onpointercancel={pointercancel}
-    onkeydown={keydown}
-  >
-    <div class="row">
-      <button type="button" class="open" onclick={open}>
-        <span class="face">
-          <Avatar src={banner.avatar} id={banner.roomId} name={banner.title} size="small" />
-          {#if banner.mention}
-            <span class="mark" role="img" aria-label={i18n.t('banner.mention')}
-              ><AtIcon weight="bold" /></span
-            >
+  <div class="row">
+    <button type="button" class="open" onclick={open}>
+      <span class="face">
+        <Avatar src={banner.avatar} id={banner.roomId} name={banner.title} size="small" />
+        {#if banner.mention}
+          <span class="mark" role="img" aria-label={i18n.t('banner.mention')}
+            ><AtIcon weight="bold" /></span
+          >
+        {/if}
+      </span>
+      <span class="text">
+        <span class="title">
+          <span class="name">{banner.title}</span>
+          {#if banner.count > 1}
+            <span class="count">{i18n.t('banner.new', { count: banner.count })}</span>
           {/if}
         </span>
-        <span class="text">
-          <span class="title">
-            <span class="name">{banner.title}</span>
-            {#if banner.count > 1}
-              <span class="count">{i18n.t('banner.new', { count: banner.count })}</span>
-            {/if}
-          </span>
-          <span class="body"><PreviewSegments segments={banner.segments} /></span>
-        </span>
-      </button>
-      <div class="actions">
-        <IconButton
-          size="small"
-          variant="ghost"
-          label={i18n.t('banner.reply')}
-          aria-expanded={replying}
-          onclick={() => {
-            replying = !replying;
-            failed = false;
-          }}
-        >
-          <ArrowBendUpLeftIcon />
-        </IconButton>
-        <IconButton
-          size="small"
-          variant="ghost"
-          label={i18n.t('common.dismiss')}
-          onclick={() => {
-            leave('up');
-          }}
-        >
-          <XIcon />
-        </IconButton>
-      </div>
+        <span class="body"><PreviewSegments segments={banner.segments} /></span>
+      </span>
+    </button>
+    <div class="actions">
+      <IconButton
+        size="small"
+        variant="ghost"
+        label={i18n.t('banner.reply')}
+        aria-expanded={replying}
+        onclick={() => {
+          replying = !replying;
+          failed = false;
+        }}
+      >
+        <ArrowBendUpLeftIcon />
+      </IconButton>
+      <IconButton
+        size="small"
+        variant="ghost"
+        label={i18n.t('common.dismiss')}
+        onclick={() => {
+          leave('up');
+        }}
+      >
+        <XIcon />
+      </IconButton>
     </div>
-
-    {#if replying}
-      <form class="reply" onsubmit={send} {@attach focusOnMount}>
-        <TextInput
-          bind:value={draft}
-          aria-label={i18n.t('banner.replyTo', { name: banner.title })}
-          placeholder={i18n.t('banner.replyTo', { name: banner.title })}
-          enterkeyhint="send"
-          disabled={sending}
-          onkeydown={(event) => {
-            if (event.key === 'Escape') {
-              event.stopPropagation();
-              replying = false;
-              failed = false;
-            }
-          }}
-        />
-        <IconButton
-          type="submit"
-          size="small"
-          variant="primary"
-          label={i18n.t('banner.send')}
-          disabled={sending || draft.trim() === ''}
-        >
-          <PaperPlaneRightIcon />
-        </IconButton>
-      </form>
-      {#if failed}
-        <p class="reply-error" role="alert">{i18n.t('banner.replyFailed')}</p>
-      {/if}
-    {/if}
-
-    {#if behind > 0}
-      <button type="button" class="more" onclick={onexpand}>
-        {i18n.t('banner.more', { count: behind })}
-        {#if behindMentions > 0}
-          · {i18n.t('banner.hiddenMentions', { count: behindMentions })}
-        {/if}
-        <CaretDownIcon />
-      </button>
-    {/if}
-
-    {#key banner.revision}
-      <div class={['progress', { paused }]} style:animation-duration="{DURATION_MS}ms"></div>
-    {/key}
   </div>
-  <div class="zobel-banner-gap" aria-hidden="true"></div>
+
+  {#if replying}
+    <form class="reply" onsubmit={send} {@attach focusOnMount}>
+      <TextInput
+        bind:value={draft}
+        aria-label={i18n.t('banner.replyTo', { name: banner.title })}
+        placeholder={i18n.t('banner.replyTo', { name: banner.title })}
+        enterkeyhint="send"
+        disabled={sending}
+        onkeydown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            replying = false;
+            failed = false;
+          }
+        }}
+      />
+      <IconButton
+        type="submit"
+        size="small"
+        variant="primary"
+        label={i18n.t('banner.send')}
+        disabled={sending || draft.trim() === ''}
+      >
+        <PaperPlaneRightIcon />
+      </IconButton>
+    </form>
+    {#if failed}
+      <p class="reply-error" role="alert">{i18n.t('banner.replyFailed')}</p>
+    {/if}
+  {/if}
+
+  {#if behind > 0}
+    <button type="button" class="more" onclick={onexpand}>
+      {i18n.t('banner.more', { count: behind })}
+      {#if behindMentions > 0}
+        · {i18n.t('banner.hiddenMentions', { count: behindMentions })}
+      {/if}
+      <CaretDownIcon />
+    </button>
+  {/if}
+
+  {#key banner.revision}
+    <div class={['progress', { paused }]} style:animation-duration="{DURATION_MS}ms"></div>
+  {/key}
 </div>
 
 <style>
