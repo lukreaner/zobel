@@ -41,13 +41,22 @@ export class DesktopTray {
   private baseIcon: NativeImage | null = null;
 
   constructor(
-    private readonly iconPath: string,
+    private iconPath: string,
     private readonly getWindow: () => BrowserWindow | null,
     private readonly platform: NodeJS.Platform = process.platform
   ) {}
 
   get available(): boolean {
     return this.tray !== null;
+  }
+
+  setIconPath(path: string): void {
+    this.iconPath = path;
+    if (!this.tray) return;
+    const icon = nativeImage.createFromPath(path);
+    if (icon.isEmpty()) return;
+    this.baseIcon = icon;
+    this.tray.setImage(this.unread ? withUnreadDot(icon) : icon);
   }
 
   setUnread(unread: boolean): void {

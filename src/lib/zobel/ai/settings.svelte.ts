@@ -19,6 +19,7 @@ export type AutoTranscribe = (typeof AUTO_TRANSCRIBE)[number];
 
 export type AiSettings = {
   engine: Engine;
+  dictation: boolean;
   autoTranscribe: AutoTranscribe;
   /** `auto`, or an ISO 639-1 code. */
   language: string;
@@ -35,6 +36,7 @@ const STORAGE_KEY = 'zobel.ai';
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   engine: 'off',
+  dictation: false,
   autoTranscribe: 'off',
   language: 'auto',
   whisperModel: 'base',
@@ -73,6 +75,7 @@ export function parseAiSettings(text: string | null): AiSettings {
     return { ...DEFAULT_AI_SETTINGS };
   }
   return {
+    dictation: stored.dictation === true,
     engine: isEngine(stored.engine) ? stored.engine : DEFAULT_AI_SETTINGS.engine,
     autoTranscribe: (AUTO_TRANSCRIBE as readonly unknown[]).includes(stored.autoTranscribe)
       ? (stored.autoTranscribe as AutoTranscribe)

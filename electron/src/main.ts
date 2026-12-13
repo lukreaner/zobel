@@ -45,6 +45,7 @@ import { autostartAvailable, setLaunchAtLogin } from './autostart';
 import { installMethod } from './install-method';
 import { registerContextMenu } from './context-menu';
 import { claimSchemes } from './linux-schemes';
+import { linuxIcons } from './zobel-linux-icons';
 import { giveAppImageItsIcon } from './zobel-desktop-entry';
 import {
   historyDirection,
@@ -305,7 +306,24 @@ function trayIconPath(): string {
     : join(app.getAppPath(), `../src-tauri/icons/icon.${extension}`);
 }
 
-const desktopTray = new DesktopTray(trayIconPath(), () => mainWindow);
+const launcher =
+  process.platform === 'linux' && process.env.APPIMAGE
+    ? linuxIcons(resourcesDir, dataDir, trayIconPath())
+    : null;
+const desktopTray = new DesktopTray(launcher?.path() ?? trayIconPath(), () => mainWindow);
+
+ipcMain.handle('zobel-app-icons', async (event, id?: unknown) => {
+  if (!launcher || !isAppFrame(event.senderFrame) || event.sender !== mainWindow?.webContents)
+    throw new Error('App icons unavailable');
+  if (id !== undefined) {
+    await launcher.choose(id);
+    const path = launcher.path();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setIcon(path);
+    desktopTray.setIconPath(path);
+    await giveAppImageItsIcon(xdgDataHome(), path);
+  }
+  return launcher.list();
+});
 let trayHostReady = false;
 
 function updateTray(): boolean {
@@ -610,6 +628,7 @@ function createWindow(): BrowserWindow {
     : undefined;
   const { workArea } = restored ? screen.getDisplayMatching(restored) : screen.getPrimaryDisplay();
   const window = new BrowserWindow({
+    ...(launcher && { icon: launcher.path() }),
     width: Math.min(restored?.width ?? 1280, workArea.width),
     height: Math.min(restored?.height ?? 800, workArea.height),
     ...(restored ? { x: restored.x, y: restored.y } : {}),
@@ -630,6 +649,7 @@ function createWindow(): BrowserWindow {
         ...(autostartAvailable() ? ['--sable-autostart'] : []),
         // Zobel: Whisper, when its native module loaded (zobel-ai.ts).
         ...zobelAiArguments(),
+        ...(launcher ? ['--zobel-app-icons'] : []),
         // Zobel: the Intel app on Apple silicon (src/lib/zobel/rosetta.ts).
         ...(app.runningUnderARM64Translation ? ['--zobel-rosetta'] : []),
       ],
@@ -949,7 +969,8 @@ function registerDeepLinks(): void {
     if (method !== 'appimage' && method !== 'unpacked') return;
     void claimSchemes(join(xdgDataHome(), 'applications'), IDENTIFIER, DEEP_LINK_SCHEMES);
     // Zobel: its name and icon for the AppImage's window (zobel-desktop-entry.ts).
-    if (method === 'appimage') giveAppImageItsIcon(xdgDataHome(), trayIconPath());
+    if (method === 'appimage')
+      void giveAppImageItsIcon(xdgDataHome(), launcher?.path() ?? trayIconPath());
   } else if (app.isPackaged) {
     for (const scheme of DEEP_LINK_SCHEMES) {
       app.setAsDefaultProtocolClient(scheme);

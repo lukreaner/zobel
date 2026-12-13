@@ -14,10 +14,11 @@
   interface Props {
     onSend: (file: File) => void;
     onCancel: () => void;
+    dictating?: boolean;
     onDenied?: () => void;
   }
 
-  let { onSend, onCancel, onDenied }: Props = $props();
+  let { onSend, onCancel, onDenied, dictating = false }: Props = $props();
 
   type Status = 'requesting' | 'recording' | 'stopping' | 'denied' | 'unavailable';
 
@@ -197,7 +198,11 @@
   }
 </script>
 
-<div class="voice-recorder" role="group" aria-label={i18n.t('composer.voiceRecording')}>
+<div
+  class="voice-recorder"
+  role="group"
+  aria-label={dictating ? i18n.t('zobel.ai.dictate') : i18n.t('composer.voiceRecording')}
+>
   {#if status === 'denied' || status === 'unavailable'}
     <p class="voice-message">
       {status === 'denied'
@@ -230,13 +235,14 @@
       <span class="voice-dot"></span>
       <span class="voice-level" style:transform={`scaleY(${String(0.15 + level * 0.85)})`}></span>
     </div>
+    {#if dictating}<span>{i18n.t('zobel.ai.dictate')}</span>{/if}
     <span class="voice-time">{formatClockDuration(Math.floor(elapsedMs / 1000))}</span>
     <IconButton
       variant="ghost"
       size="small"
       class="voice-send"
       disabled={status !== 'recording'}
-      label={i18n.t('composer.voiceSend')}
+      label={dictating ? i18n.t('zobel.ai.finishDictation') : i18n.t('composer.voiceSend')}
       onclick={() => {
         finish(true);
       }}

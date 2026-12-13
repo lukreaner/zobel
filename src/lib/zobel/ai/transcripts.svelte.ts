@@ -62,21 +62,107 @@ export function parseTranscripts(text: string | null): [string, Transcript][] {
   }
 }
 
-function load(): [string, Transcript][] {
+function load(key: string): [string, Transcript][] {
   try {
-    return parseTranscripts(localStorage.getItem(STORAGE_KEY));
+    return parseTranscripts(localStorage.getItem(key));
   } catch {
     return [];
   }
 }
 
-const transcripts = new SvelteMap<string, Transcript>(load());
+let storageKey = STORAGE_KEY;
+const legacy = new SvelteMap(load(STORAGE_KEY));
+const transcripts = new SvelteMap<string, Transcript>();
+let changed: (() => void) | undefined;
+let clearedAt = 0;
+export const transcriptSync = $state({
+  enabled: false,
+  status: 'idle' as 'idle' | 'locked' | 'error' | 'busy' | 'limited',
+});
+
+export function useTranscriptAccount(userId: string | null): void {
+  const key = userId ? STORAGE_KEY + ':' + userId : STORAGE_KEY;
+  if (key === storageKey) return;
+  for (const job of jobs.values()) job.cancel();
+  jobs.clear();
+  failures.clear();
+  automatic.clear();
+  changed = undefined;
+  storageKey = key;
+  transcripts.clear();
+  transcriptSync.enabled = false;
+  transcriptSync.status = 'idle';
+  clearedAt = 0;
+  if (!userId) return;
+  try {
+    clearedAt = Number(localStorage.getItem(key + ':cleared')) || 0;
+    transcriptSync.enabled = localStorage.getItem(key + ':sync') === 'true';
+  } catch {
+    // No persistent storage.
+  }
+  for (const [id, entry] of load(key)) if (entry.at > clearedAt) transcripts.set(id, entry);
+}
+
+export function enableTranscriptSync(enabled: boolean): void {
+  transcriptSync.enabled = enabled;
+  try {
+    localStorage.setItem(storageKey + ':sync', String(enabled));
+  } catch {
+    // This session only.
+  }
+}
+
+export function watchTranscripts(update: () => void): () => void {
+  changed = update;
+  return () => {
+    if (changed === update) changed = undefined;
+  };
+}
+
+// The old cache had no owner. Only adopt entries for events seen in this account.
+export function claimLegacyTranscript(id: string): void {
+  if (storageKey === STORAGE_KEY) return;
+  const old = legacy.get(id);
+  if (!old) return;
+  if (!transcripts.has(id) && old.at > clearedAt) rememberTranscript(id, old);
+  legacy.delete(id);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...legacy]));
+  } catch {
+    // Keep serving the account cache in memory.
+  }
+}
+
+export function localTranscripts() {
+  return { entries: [...transcripts.entries()], clearedAt };
+}
+
+export function mergeTranscripts(entries: [string, Transcript][], since: number): void {
+  let dirty = false;
+  if (since > clearedAt) {
+    clearedAt = since;
+    for (const [id, value] of transcripts) if (value.at <= since) transcripts.delete(id);
+    dirty = true;
+  }
+  for (const [id, value] of entries) {
+    const local = transcripts.get(id);
+    if (
+      value.at <= clearedAt ||
+      (local && (local.at > value.at || (local.at === value.at && local.text >= value.text)))
+    )
+      continue;
+    transcripts.set(id, { ...value, collapsed: local?.collapsed });
+    dirty = true;
+  }
+  if (dirty) save();
+}
 
 function save(): void {
   const entries = [...transcripts.entries()].sort(([, a], [, b]) => b.at - a.at);
   for (const [eventId] of entries.slice(MAX_TRANSCRIPTS)) transcripts.delete(eventId);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, MAX_TRANSCRIPTS)));
+    localStorage.setItem(storageKey + ':cleared', String(clearedAt));
+    localStorage.setItem(storageKey, JSON.stringify(entries.slice(0, MAX_TRANSCRIPTS)));
   } catch (error) {
     console.error('[zobel ai] the transcripts could not be saved', error);
   }
@@ -89,6 +175,7 @@ export function transcriptOf(eventId: string): Transcript | undefined {
 export function rememberTranscript(eventId: string, transcript: Transcript): void {
   transcripts.set(eventId, transcript);
   save();
+  changed?.();
 }
 
 export function setCollapsed(eventId: string, collapsed: boolean): void {
@@ -105,7 +192,9 @@ export function forgetTranscript(eventId: string): void {
 
 export function forgetAllTranscripts(): void {
   transcripts.clear();
+  if (transcriptSync.enabled) clearedAt = Date.now();
   save();
+  changed?.();
 }
 
 export function transcriptCount(): number {
@@ -137,6 +226,30 @@ export function failureOf(eventId: string): TranscriptionError | undefined {
 
 /** One at a time: two Whisper runs would only fight over the same cores and memory. */
 let queue: Promise<unknown> = Promise.resolve();
+
+/** Use only local Whisper for dictation. Dictations have no event ID and never enter the cache. */
+export function dictate(file: Blob, signal: AbortSignal): Promise<string> {
+  const model = aiSettings.whisperModel;
+  const locale = language();
+  const task = queue.then(async () => {
+    stopIfCancelled(signal);
+    const pcm = await decodeToPcm16(new Uint8Array(await file.arrayBuffer()));
+    stopIfCancelled(signal);
+    const cancel = () => {
+      void cancelWhisper().catch(() => undefined);
+    };
+    signal.addEventListener('abort', cancel, { once: true });
+    try {
+      const result = await transcribeWithWhisper(model, locale, pcm, () => {});
+      stopIfCancelled(signal);
+      return result.text.trim();
+    } finally {
+      signal.removeEventListener('abort', cancel);
+    }
+  });
+  queue = task.catch(() => undefined);
+  return task;
+}
 
 function language(): string | null {
   return aiSettings.language === 'auto' ? null : aiSettings.language;
@@ -185,7 +298,7 @@ async function run(
   stopIfCancelled(signal);
   if (engine === 'whisper') {
     return transcribeWithWhisper(aiSettings.whisperModel, language(), pcm, (percent) => {
-      jobs.set(voice.eventId, { ...job, started: true, progress: percent });
+      if (!signal.aborted) jobs.set(voice.eventId, { ...job, started: true, progress: percent });
     });
   }
   return transcribeWithSystem(language() ?? currentLocale(), pcm);
@@ -212,6 +325,7 @@ export function transcribe(fetcher: MediaFetcher, voice: Voice): Promise<void> {
     if (controller.signal.aborted) throw new TranscriptionError('cancelled');
     jobs.set(voice.eventId, { ...job, started: true });
     const result = await run(fetcher, voice, engine, job, controller.signal);
+    stopIfCancelled(controller.signal);
     rememberTranscript(voice.eventId, {
       text: result.text.trim(),
       language: result.language ?? null,
@@ -226,13 +340,13 @@ export function transcribe(fetcher: MediaFetcher, voice: Voice): Promise<void> {
         error instanceof TranscriptionError
           ? error
           : new TranscriptionError('internal', String(error));
-      if (failure.code !== 'cancelled') {
+      if (!controller.signal.aborted && failure.code !== 'cancelled') {
         console.error('[zobel ai] transcription failed', failure.code, failure.message);
         failures.set(voice.eventId, failure);
       }
     })
     .finally(() => {
-      jobs.delete(voice.eventId);
+      if (jobs.get(voice.eventId)?.cancel === job.cancel) jobs.delete(voice.eventId);
     });
 }
 

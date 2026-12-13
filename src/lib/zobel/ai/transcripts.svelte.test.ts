@@ -19,6 +19,8 @@ import { decodeToPcm16 } from './audio.js';
 import { reloadAiSettings, updateAiSettings } from './settings.svelte.js';
 import {
   cancelTranscription,
+  dictate,
+  transcriptCount,
   failureOf,
   forgetAllTranscripts,
   jobOf,
@@ -158,4 +160,26 @@ test('stored transcripts are read defensively and capped', () => {
     )
   ).toHaveLength(1);
   expect(MAX_TRANSCRIPTS).toBeGreaterThan(100);
+});
+
+test('dictation is local, independent of the voice-message provider and never cached', async () => {
+  updateAiSettings({ engine: 'api', dictation: true, whisperModel: 'small', language: 'de' });
+  vi.mocked(invoke).mockResolvedValue({ text: ' Hallo Welt ' });
+  expect(await dictate(new Blob(['voice']), new AbortController().signal)).toBe('Hallo Welt');
+  expect(invoke).toHaveBeenCalledWith(
+    'plugin:zobel-ai|transcribe',
+    expect.objectContaining({
+      request: expect.objectContaining({ model: 'small', language: 'de' }),
+    })
+  );
+  expect(fetch).not.toHaveBeenCalled();
+  expect(transcriptCount()).toBe(0);
+});
+
+test('a cancelled dictation never starts Whisper', async () => {
+  const controller = new AbortController();
+  const task = dictate(new Blob(['voice']), controller.signal);
+  controller.abort();
+  await expect(task).rejects.toMatchObject({ code: 'cancelled' });
+  expect(invoke).not.toHaveBeenCalled();
 });

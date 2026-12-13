@@ -29,6 +29,7 @@ export interface ScreenShareCandidate {
 }
 
 export interface ElectronBridge {
+  zobelAppIcons?: (id?: string | null) => Promise<{ available: string[]; current: string | null }>;
   platform: string;
   systemVersion?: string;
   screenAudioAvailable: boolean;

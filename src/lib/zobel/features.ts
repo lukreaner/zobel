@@ -164,7 +164,6 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     since: '0.4.0',
     group: 'look',
     icon: AppWindowIcon,
-    android: true,
     links: [{ setting: 'app-icon' }],
   },
   {
@@ -328,6 +327,20 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ page: 'ai', name: 'zobel.ai.title' }],
   },
   {
+    id: 'dictation',
+    since: '0.39.0',
+    group: 'ai',
+    icon: MicrophoneIcon,
+    links: [{ page: 'ai', name: 'zobel.ai.title' }],
+  },
+  {
+    id: 'transcriptSync',
+    since: '0.39.0',
+    group: 'ai',
+    icon: MicrophoneIcon,
+    links: [{ page: 'ai', name: 'zobel.ai.title' }],
+  },
+  {
     id: 'autoTranscribe',
     since: '0.29.0',
     group: 'ai',
@@ -382,7 +395,6 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     since: '0.18.0',
     group: 'phone',
     icon: DeviceMobileIcon,
-    android: true,
     links: [{ setting: 'app-icon' }],
   },
   { id: 'keyboardGifs', since: '0.2.0', group: 'phone', icon: GifIcon, android: true, links: [] },

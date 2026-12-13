@@ -14,6 +14,7 @@
   import OptionCards from '#lib/ui/primitives/OptionCards.svelte';
   import Select from '#lib/ui/primitives/Select.svelte';
   import SettingsRow from '#lib/ui/primitives/SettingsRow.svelte';
+  import Switch from '#lib/ui/primitives/Switch.svelte';
   import SettingsSection from '#lib/ui/primitives/SettingsSection.svelte';
   import '#lib/ui/primitives/settings-row.css';
 
@@ -29,7 +30,12 @@
     type Engine,
   } from './settings.svelte.js';
   import SystemSettings from './SystemSettings.svelte';
-  import { forgetAllTranscripts, transcriptCount } from './transcripts.svelte.js';
+  import {
+    enableTranscriptSync,
+    transcriptSync,
+    forgetAllTranscripts,
+    transcriptCount,
+  } from './transcripts.svelte.js';
   import WhisperSettings from './WhisperSettings.svelte';
 
   const ICONS = { off: ProhibitIcon, system: DeviceMobileIcon, whisper: CpuIcon, api: CloudIcon };
@@ -67,7 +73,7 @@
           onSelect={(value) => updateAiSettings({ engine: value })}
         />
       </li>
-      {#if engine !== 'off'}
+      {#if engine !== 'off' || aiSettings.dictation}
         <SettingsRow
           id="zobel-ai-language"
           title={i18n.t('zobel.ai.language')}
@@ -85,6 +91,8 @@
             onValueChange={(value) => updateAiSettings({ language: value })}
           />
         </SettingsRow>
+      {/if}
+      {#if engine !== 'off'}
         <SettingsRow
           id="zobel-ai-auto"
           title={i18n.t('zobel.ai.autoTranscribe')}
@@ -104,7 +112,22 @@
     </ul>
   </SettingsSection>
 
-  {#if engine === 'whisper'}
+  {#if engineAvailable('whisper')}
+    <ul class="settings-rows">
+      <SettingsRow
+        id="zobel-dictation"
+        title={i18n.t('zobel.ai.dictation')}
+        description={i18n.t('zobel.ai.dictationHint')}
+      >
+        <Switch
+          label={i18n.t('zobel.ai.dictation')}
+          checked={aiSettings.dictation}
+          onCheckedChange={(dictation) => updateAiSettings({ dictation })}
+        />
+      </SettingsRow>
+    </ul>
+  {/if}
+  {#if engine === 'whisper' || (aiSettings.dictation && engineAvailable('whisper'))}
     <SettingsSection
       title={i18n.t('zobel.ai.whisperModels')}
       description={i18n.t('zobel.ai.whisperModelsHint')}
@@ -112,7 +135,8 @@
     >
       <ul class="settings-rows"><WhisperSettings /></ul>
     </SettingsSection>
-  {:else if engine === 'system'}
+  {/if}
+  {#if engine === 'system'}
     <SettingsSection
       title={i18n.t('zobel.ai.engines.system')}
       description={i18n.t('zobel.ai.systemHint')}
@@ -133,8 +157,26 @@
   <SettingsSection title={i18n.t('zobel.ai.transcripts')} headingId="zobel-ai-transcripts">
     <ul class="settings-rows">
       <SettingsRow
+        id="zobel-transcript-sync"
+        title={i18n.t('zobel.ai.sync')}
+        description={i18n.t('zobel.ai.syncHint')}
+      >
+        <Switch
+          label={i18n.t('zobel.ai.sync')}
+          checked={transcriptSync.enabled}
+          onCheckedChange={enableTranscriptSync}
+        />
+      </SettingsRow>
+      {#if transcriptSync.enabled && transcriptSync.status !== 'idle'}
+        <li class="settings-form">
+          <span role="status">{i18n.t(`zobel.ai.syncStatus.${transcriptSync.status}`)}</span>
+        </li>
+      {/if}
+      <SettingsRow
         id="zobel-ai-forget"
-        title={i18n.t('zobel.ai.forgetTranscripts')}
+        title={i18n.t(
+          transcriptSync.enabled ? 'zobel.ai.forgetSynced' : 'zobel.ai.forgetTranscripts'
+        )}
         description={i18n.t('zobel.ai.forgetTranscriptsHint', { count: stored })}
       >
         <Button size="small" disabled={stored === 0} onclick={forgetAllTranscripts}>

@@ -103,6 +103,8 @@
     readReceiptIsPrivate,
     setPreference,
   } from '#lib/settings/preferences.svelte.js';
+  import { transcriptSync, useTranscriptAccount } from '#lib/zobel/ai/transcripts.svelte.js';
+  import { startTranscriptSync } from '#lib/zobel/ai/transcript-sync.js';
   import { accountSync } from '#lib/settings/account-sync.svelte.js';
   import { selectSettingsAccount } from '#lib/settings/account-settings.js';
   import {
@@ -489,6 +491,24 @@
         if (motionRecorder.background) stopRecording();
       });
     };
+  });
+
+  $effect.pre(() => {
+    const user = core.session?.user_id ?? null;
+    untrack(() => useTranscriptAccount(user));
+  });
+  onDestroy(() => useTranscriptAccount(null));
+  $effect(() => {
+    const user = core.session?.user_id;
+    void core.accountRevision;
+    const ready = core.status === 'ready';
+    const enabled = transcriptSync.enabled;
+    const unlocked = core.encryption?.account_data_key;
+    if (!user || !enabled || !ready || !unlocked) {
+      transcriptSync.status = enabled && !unlocked ? 'locked' : 'idle';
+      return;
+    }
+    return untrack(() => startTranscriptSync(core, user));
   });
 
   const syncDocuments = $derived([

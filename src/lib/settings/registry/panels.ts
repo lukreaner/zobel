@@ -1,3 +1,4 @@
+import { electronBridge } from '#lib/platform/electron.js';
 import { hasNativeCalls } from '#lib/platform/calls.js';
 import { deliversDeepLinks } from '#lib/platform/deep-links.js';
 import { isAndroid, isNativeMobile, supportsTouch } from '#lib/platform/os.js';
@@ -63,7 +64,7 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
     {
       id: 'app-icon',
       section: 'themes',
-      supported: isNativeMobile,
+      supported: () => isNativeMobile() || !!electronBridge()?.zobelAppIcons,
       targets: targets([['app-icon', 'settings.appIconTitle']]),
     },
     // Zobel: a picture of one's own in place of the logo inside the app.

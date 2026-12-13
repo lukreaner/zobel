@@ -71,6 +71,12 @@
   import ComposerFormatButton from './ComposerFormatButton.svelte';
   import ComposerFormatting from './ComposerFormatting.svelte';
   import ComposerReadOnly from './ComposerReadOnly.svelte';
+  import MicrophoneStageIcon from 'phosphor-svelte/lib/MicrophoneStageIcon';
+  import IconButton from '#lib/ui/primitives/IconButton.svelte';
+  import { aiSettings, engineAvailable } from '#lib/zobel/ai/settings.svelte.js';
+  import { dictate } from '#lib/zobel/ai/transcripts.svelte.js';
+  import { TranscriptionError } from '#lib/zobel/ai/errors.js';
+  import { errorMessage as dictationMessage } from '#lib/zobel/ai/messages.js';
   import ComposerVoiceButton from './ComposerVoiceButton.svelte';
   import ComposerLinkDialog from './ComposerLinkDialog.svelte';
   import ComposerSpoilerDialog from './ComposerSpoilerDialog.svelte';
@@ -297,6 +303,8 @@
   let boardTab = $state<BoardTab>('emoticon');
   let boardQuery = $state('');
   let recording = $state(false);
+  let dictating = $state(false);
+  let recognition = $state.raw<AbortController | null>(null);
   let expanded = $state(false);
   let recordingDraft: ProseMirrorNode | undefined;
   const voiceSupported = isVoiceRecordingSupported();
@@ -671,6 +679,9 @@
       pollOpen = false;
       locationOpen = false;
       scheduleOpen = false;
+      recognition?.abort();
+      recognition = null;
+      dictating = false;
       recording = false;
       recordingDraft = undefined;
       boardOpen = false;
@@ -683,6 +694,7 @@
   });
 
   onDestroy(() => {
+    recognition?.abort();
     if (layoutFrame !== undefined) cancelAnimationFrame(layoutFrame);
     if (draftLinksTimeout) clearTimeout(draftLinksTimeout);
     typing.stop();
@@ -1154,12 +1166,45 @@
     }
   }
 
+  async function finishDictation(file: File): Promise<void> {
+    const controller = new AbortController();
+    const key = draftKey();
+    const account = core.session?.account_id;
+    recognition = controller;
+    let text = '';
+    try {
+      text = await dictate(file, controller.signal);
+      if (!controller.signal.aborted && !text) toasts.info(i18n.t('zobel.ai.nothingHeard'));
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        toasts.error(
+          dictationMessage(
+            cause instanceof TranscriptionError
+              ? cause
+              : new TranscriptionError('internal', String(cause))
+          )
+        );
+      }
+    }
+    if (controller.signal.aborted) return;
+    await stopRecording();
+    if (recognition !== controller || key !== draftKey() || account !== core.session?.account_id)
+      return;
+    recognition = null;
+    if (text) {
+      const separator = /\S$/.test(editor.doc()?.textContent ?? '') ? ' ' : '';
+      editor.insert(composerSchema.text(separator + text));
+      editor.focus();
+    }
+  }
+
   function startRecording(): void {
     recordingDraft = editor.doc();
     recording = true;
   }
 
   async function stopRecording(): Promise<void> {
+    dictating = false;
     const draft = recordingDraft;
     recordingDraft = undefined;
     recording = false;
@@ -1683,10 +1728,22 @@
             void send();
           }}
         >
-          {#if recording}
+          {#if recording && recognition}
+            <span role="status">{i18n.t('zobel.ai.transcribing')}</span>
+            <button
+              type="button"
+              onclick={() => {
+                recognition?.abort();
+                recognition = null;
+                void stopRecording();
+              }}>{i18n.t('zobel.ai.cancel')}</button
+            >
+          {:else if recording}
             <VoiceRecorder
+              {dictating}
               onSend={(file: File) => {
-                void sendVoice(file);
+                if (dictating) void finishDictation(file);
+                else void sendVoice(file);
               }}
               onCancel={() => {
                 void stopRecording();
@@ -1798,6 +1855,19 @@
                   ...(preferences.composerFormatButton && { format: formatButton }),
                 }}
               />
+              {#if canVoice && aiSettings.dictation && engineAvailable('whisper')}
+                <IconButton
+                  variant="ghost"
+                  size="small"
+                  label={i18n.t('zobel.ai.dictate')}
+                  onclick={() => {
+                    dictating = true;
+                    startRecording();
+                  }}
+                >
+                  <MicrophoneStageIcon />
+                </IconButton>
+              {/if}
               {#if showVoice}
                 <ComposerVoiceButton onStart={startRecording} />
               {/if}

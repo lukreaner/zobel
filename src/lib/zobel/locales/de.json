@@ -167,7 +167,7 @@
     "ai": {
       "title": "KI",
       "speechToText": "Sprachnachrichten als Text",
-      "speechToTextHint": "Unter Sprachnachrichten erscheint ein Knopf, der sie in Text verwandelt. Das Transkript bleibt auf diesem Gerät, steht unter der Nachricht und lässt sich einklappen.",
+      "speechToTextHint": "Lass dir unter einer Sprachnachricht den Text anzeigen. Du kannst ihn jederzeit einklappen.",
       "engines": {
         "off": "Aus",
         "offHint": "Kein Knopf unter Sprachnachrichten.",
@@ -287,7 +287,20 @@
         "unsupported": "Whisper läuft auf diesem Gerät nicht.",
         "android_version": "Braucht Android 13 oder neuer.",
         "other": "Transkribieren fehlgeschlagen"
-      }
+      },
+      "dictation": "Mit Whisper diktieren",
+      "dictationHint": "Das zusätzliche Mikrofon im Chat wandelt deine Sprache auf diesem Gerät in einen Entwurf um. Du kannst den Text vor dem Senden bearbeiten. Lade dafür unten ein Whisper-Modell herunter.",
+      "dictate": "Diktieren",
+      "finishDictation": "Diktat als Text einfügen",
+      "sync": "Transkripte synchronisieren",
+      "syncHint": "Aktiviere die Option auf jedem Gerät. Zobel gleicht die neuesten Transkripte verschlüsselt über dein Matrix-Konto ab. Zum Lesen brauchst du kein Sprachmodell. Audio und API-Schlüssel werden nicht synchronisiert.",
+      "syncStatus": {
+        "locked": "Die Kontodaten sind gesperrt. Entsperre die Wiederherstellung auf diesem Gerät.",
+        "error": "Abgleich fehlgeschlagen. Zobel versucht es erneut.",
+        "busy": "Transkripte werden abgeglichen …",
+        "limited": "Für den Abgleich stehen 40 kB zur Verfügung. Ältere oder sehr lange Transkripte bleiben lokal."
+      },
+      "forgetSynced": "Transkripte hier und auf allen synchronisierten Geräten löschen"
     },
     "features": {
       "title": "Neu in Zobel",
@@ -401,7 +414,11 @@
       "designImport": "Design-Dateien im Editor öffnen",
       "designImportHint": "Der Design-Editor lädt exportierte Designs und andere Themes, um daran weiterzuarbeiten.",
       "emojiFileBubbles": "Emoji und Dateien ohne Blase",
-      "emojiFileBubblesHint": "Nachrichten nur aus Emoji und Dateien können ohne Blase im Chat stehen, wie Bilder – der Text zu einer Datei mit eigenem Schalter."
+      "emojiFileBubblesHint": "Nachrichten nur aus Emoji und Dateien können ohne Blase im Chat stehen, wie Bilder – der Text zu einer Datei mit eigenem Schalter.",
+      "dictation": "Mit Whisper diktieren",
+      "dictationHint": "Sprich deine Nachricht ein und bearbeite den Text vor dem Senden. Whisper läuft lokal.",
+      "transcriptSync": "Transkripte synchronisieren",
+      "transcriptSyncHint": "Lies Transkripte von deinem PC auch auf Handy und Tablet. Schalte dazu den verschlüsselten Abgleich auf jedem Gerät ein."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

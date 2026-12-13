@@ -24,6 +24,10 @@ publish:
   provider: generic
   url: https://github.com/lukreaner/zobel/releases/latest/download
 linux:
+  extraResources:
+    - from: ../src-tauri/gen/android/app/src/main/res/mipmap-xxxhdpi
+      to: zobel-icons
+      filter: ['ic_launcher_zobel_*_round.png']
   maintainer: lukreaner
   artifactName: zobel-${version}-${arch}.${ext}
   executableName: zobel

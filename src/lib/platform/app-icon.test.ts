@@ -8,6 +8,7 @@ vi.mock('@tauri-apps/plugin-os', () => ({ type: vi.fn() }));
 
 afterEach(() => {
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
 });
 
 test('the web and desktop have no icons to offer', async () => {
@@ -39,4 +40,14 @@ test('setting an icon passes it through the plugin request', async () => {
   vi.mocked(invoke).mockResolvedValue(undefined);
   await setAppIcon(null);
   expect(invoke).toHaveBeenCalledWith('plugin:app-icon|set_icon', { request: { icon: null } });
+});
+
+test('the Linux AppImage exposes the same picker and can restore the default', async () => {
+  const zobelAppIcons = vi.fn().mockResolvedValue({ available: ['zobel_echo'], current: null });
+  vi.stubGlobal('sableElectron', { zobelAppIcons });
+  expect(await loadAppIcons()).toEqual({ available: ['zobel_echo'], current: null });
+  await setAppIcon('zobel_echo');
+  await setAppIcon(null);
+  expect(zobelAppIcons.mock.calls).toEqual([[], ['zobel_echo'], [null]]);
+  expect(invoke).not.toHaveBeenCalled();
 });

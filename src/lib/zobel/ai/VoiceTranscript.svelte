@@ -19,6 +19,8 @@
   import {
     cancelTranscription,
     claimAutomatic,
+    claimLegacyTranscript,
+    transcriptSync,
     failureOf,
     jobOf,
     setCollapsed,
@@ -48,9 +50,15 @@
     void transcribe(core, { eventId, source, mime });
   }
 
+  $effect(() => {
+    const id = eventId;
+    untrack(() => claimLegacyTranscript(id));
+  });
+
   // "Transcribe automatically" (Settings → AI): once a voice message is drawn, it is queued by
   // itself, once per message and session, so a cancelled or failed one waits for a tap.
   $effect(() => {
+    if (transcriptSync.enabled && transcriptSync.status === 'busy') return;
     if (!transcribesByItself(own) || transcript || job || failure) return;
     if (!claimAutomatic(eventId)) return;
     untrack(start);

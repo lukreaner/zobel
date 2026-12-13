@@ -3275,3 +3275,27 @@ test.each([
     );
   });
 });
+
+test('cancelling dictation preserves the draft and sends no recording', () =>
+  withDeniedMicrophone(async () => {
+    const { updateAiSettings } = await import('#lib/zobel/ai/settings.svelte.js');
+    vi.stubGlobal('sableElectron', { zobelAi: {} });
+    updateAiSettings({ dictation: true });
+    try {
+      writeDraft('!room:example.org', {
+        doc: textDoc('hold on').toJSON(),
+        staged: [],
+        nextStagedId: 0,
+      });
+      const onSend = vi.fn();
+      setup({ roomId: '!room:example.org', onSend });
+      await flushed();
+      await press(screen.getByRole('button', { name: 'Dictate' }));
+      await vi.waitFor(() => expect(document.querySelector('.voice-close')).not.toBeNull());
+      await press(document.querySelector('.voice-close'));
+      await vi.waitFor(() => expect(editorText()).toBe('hold on'));
+      expect(onSend).not.toHaveBeenCalled();
+    } finally {
+      updateAiSettings({ dictation: false });
+    }
+  }));

@@ -15,6 +15,9 @@ vitest run --project node --project happy-dom --maxWorkers=2 \
   src/lib/features/room/conversation/ThreadView.svelte.test.ts \
   src/lib/features/room/timeline/TimelineMessage.svelte.test.ts \
   src/lib/features/sidebar/RoomNav.svelte.test.ts src/lib/features/sidebar/thread-sidebar.svelte.test.ts \
+  electron/src/zobel-desktop-entry.test.ts electron/src/zobel-linux-icons.test.ts \
+  src/lib/platform/app-icon.test.ts src/lib/features/settings/AppIconSettings.svelte.test.ts \
+  src/lib/features/composer/RoomComposer.svelte.test.ts src/lib/features/composer/VoiceRecorder.svelte.test.ts \
   src/lib/config/config-reference.test.ts \
   src/lib/features/sidebar/MobileNavDrawer.svelte.test.ts \
   src/lib/features/sidebar/UserQuickTools.svelte.test.ts \

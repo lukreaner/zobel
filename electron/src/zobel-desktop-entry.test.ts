@@ -56,6 +56,15 @@ test('an entry that is up to date is left as it is', async () => {
   expect(mocks.writeFile).not.toHaveBeenCalled();
 });
 
+test('an in-place update refreshes a stale icon at the same path', async () => {
+  const entry = desktopEntry('Zobel', '"/home/user/Apps/zobel-0.16.0-x86_64.AppImage"', iconPath);
+  mocks.readFile.mockImplementation(async (path) =>
+    path === entryPath ? entry : Buffer.from(path === iconPath ? 'old' : 'wink')
+  );
+  expect(await installDesktopEntry(plan)).toBe(true);
+  expect(mocks.copyFile).toHaveBeenCalledWith(plan.iconSource, iconPath);
+});
+
 test('a moved AppImage gets its entry pointed at the new place', async () => {
   const old = desktopEntry('Zobel', '"/home/user/Downloads/zobel.AppImage"', iconPath);
   mocks.readFile.mockImplementation((path) =>

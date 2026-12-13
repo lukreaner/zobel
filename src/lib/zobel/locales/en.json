@@ -167,7 +167,7 @@
     "ai": {
       "title": "AI",
       "speechToText": "Voice messages to text",
-      "speechToTextHint": "Voice messages get a button that turns them into text. The transcript stays on this device, under the message, and folds away.",
+      "speechToTextHint": "Show a transcript under a voice message. You can collapse it at any time.",
       "engines": {
         "off": "Off",
         "offHint": "No button under voice messages.",
@@ -287,7 +287,20 @@
         "unsupported": "Whisper does not run on this device.",
         "android_version": "Needs Android 13 or later.",
         "other": "Transcribing failed"
-      }
+      },
+      "dictation": "Dictate with Whisper",
+      "dictationHint": "Use the extra microphone in chat to turn speech into a draft on this device. Review and edit before sending. Download a Whisper model below to get started.",
+      "dictate": "Dictate",
+      "finishDictation": "Insert dictated text",
+      "sync": "Sync transcripts",
+      "syncHint": "Turn this on on each device. Zobel syncs recent transcripts through your Matrix account using encrypted account data. Reading needs no speech model. Audio and API keys are excluded.",
+      "syncStatus": {
+        "locked": "Account data is locked. Unlock recovery on this device.",
+        "error": "Sync failed. Zobel will retry.",
+        "busy": "Syncing transcripts…",
+        "limited": "Sync has a 40 kB limit. Older or very long transcripts stay on this device."
+      },
+      "forgetSynced": "Delete transcripts here and on all synced devices"
     },
     "features": {
       "title": "New in Zobel",
@@ -401,7 +414,11 @@
       "designImport": "Open design files in the editor",
       "designImportHint": "The design editor loads exported designs and other themes to go on with them.",
       "emojiFileBubbles": "Emoji and files without a bubble",
-      "emojiFileBubblesHint": "Messages of emoji alone and files can stand in the chat without a bubble, as pictures do – a file's text with a switch of its own."
+      "emojiFileBubblesHint": "Messages of emoji alone and files can stand in the chat without a bubble, as pictures do – a file's text with a switch of its own.",
+      "dictation": "Dictate with Whisper",
+      "dictationHint": "Speak your message and edit the text before sending. Whisper runs on your device.",
+      "transcriptSync": "Sync transcripts",
+      "transcriptSyncHint": "Read transcripts from your computer on your phone and tablet. Enable encrypted sync on each device."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",

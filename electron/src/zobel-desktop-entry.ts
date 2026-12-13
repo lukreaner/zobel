@@ -59,11 +59,11 @@ export async function installDesktopEntry(plan: DesktopEntryPlan): Promise<boole
   const current = await readFile(paths.entry, 'utf8').catch(() => null);
   if (current !== null && !current.includes(ZOBEL_ENTRY_MARK)) return false;
   const entry = desktopEntry(app.getName(), desktopExec(plan.appId), paths.icon);
-  const iconMissing = await readFile(paths.icon).then(
-    () => false,
-    () => true
-  );
-  if (current === entry && !iconMissing) return false;
+  if (current === entry) {
+    // A self-update often replaces the AppImage at the very same path.
+    const installed = await readFile(paths.icon).catch(() => null);
+    if (installed?.equals(await readFile(plan.iconSource))) return false;
+  }
   await mkdir(dirname(paths.icon), { recursive: true });
   await copyFile(plan.iconSource, paths.icon);
   await mkdir(dirname(paths.entry), { recursive: true });
@@ -88,9 +88,9 @@ export async function appIdOf(appPath: string): Promise<string | null> {
 }
 
 /** For `main.ts`: only for an AppImage, and never stops the app from starting. */
-export function giveAppImageItsIcon(dataHome: string, iconSource: string): void {
+export async function giveAppImageItsIcon(dataHome: string, iconSource: string): Promise<void> {
   if (!process.env.APPIMAGE) return;
-  void appIdOf(app.getAppPath())
+  await appIdOf(app.getAppPath())
     .then((appId) => (appId ? installDesktopEntry({ dataHome, appId, iconSource }) : false))
     .catch((error: unknown) => {
       console.warn('[zobel] the desktop entry could not be written', error);

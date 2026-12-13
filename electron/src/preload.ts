@@ -56,6 +56,9 @@ contextBridge.exposeInMainWorld('sableElectron', {
   zobelRosetta: process.argv.includes('--zobel-rosetta'),
   // Zobel: Whisper for voice messages (zobel-ai-preload.ts).
   zobelAi: zobelAiBridge(),
+  zobelAppIcons: process.argv.includes('--zobel-app-icons')
+    ? (id?: string | null) => ipcRenderer.invoke('zobel-app-icons', id)
+    : undefined,
   // Zobel: which disk image a Mac's update note offers (src/lib/zobel/mac-update.ts).
   zobelArch: process.arch,
   setBadge: (count: number, overlay: string | null) =>

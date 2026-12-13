@@ -323,8 +323,12 @@ in the table above.
   downloaded does not have, so KDE showed a yellow "W". `electron/src/zobel-desktop-entry.ts`
   writes a hidden one (`NoDisplay`, so a menu entry that Gear Lever or the like wrote is not
   doubled) with a copy of the icon on every start, pointing at where the AppImage is now. An
-  entry of that name without Zobel's mark is left alone. Tests:
-  `electron/src/zobel-desktop-entry.test.ts`.
+  entry of that name without Zobel's mark is left alone. The comparison includes the PNG
+  contents so upgrades at the same path refresh an old logo. The AppImage also bundles the
+  round Android icon variants under `resources/zobel-icons`. `electron/src/zobel-linux-icons.ts`
+  accepts only installed IDs from Settings → Appearance → App icon, remembers the selected
+  ID in the app data directory and supplies the window, tray and desktop entry. Restoring
+  the default uses the packaged tray icon. External launcher entries can override this.
 
 - **"New in Zobel" and the welcome.** Settings → "New in Zobel" (`src/lib/zobel/ZobelFeatures.svelte`)
   lists what Zobel adds that people notice, from [`src/lib/zobel/features.ts`](../src/lib/zobel/features.ts).
@@ -822,10 +826,26 @@ in the table above.
   audio files), so `speech.ts` offers the button for every audio message without a title or
   artist. The transcript shows under the message, folds away and is kept on this device in
   `localStorage`
-  (`zobel.ai.transcripts`, keyed by event ID, the latest 500). The settings are in
+  (`zobel.ai.transcripts:<user_id>`, keyed by event ID, the latest 500). Old unscoped entries
+  are adopted when their messages appear in an account. The settings are in
   `localStorage` too (`zobel.ai`), on purpose outside Sable's settings, so API keys never reach
   its sync, export or account data. `transcripts.svelte.ts` fetches the voice message the way
   the player does (`loadMediaUrl`, so it is decrypted), and runs one transcription at a time.
+  "Dictate with Whisper" in the same settings enables a separate composer microphone.
+  The local Whisper queue handles the recording regardless of the voice-message engine.
+  Finishing appends text to the draft. Cancelling or changing rooms discards the result.
+  Dictations never enter the transcript cache.
+
+  "Sync transcripts" is opt-in per account on each device. `transcript-sync.ts` merges
+  recent entries by Matrix event ID and transcription time in a single encrypted account-data
+  event (`io.github.lukreaner.zobel.transcripts`). It syncs text, language, engine and timestamp,
+  excluding audio, credentials and collapse state. The newest entries that fit in 40,000 bytes
+  are included to leave space for the encryption envelope. Readers can keep their engine off.
+  `crates/sable-core/src/sealed_account_data.rs` checks the owner and refuses plaintext writes
+  for this event even if the key becomes unavailable during a write. Clearing the cache with
+  sync enabled publishes a deletion timestamp so older cached entries stay deleted.
+  With sync off deletion only affects this device.
+
   There are three engines:
   - **API** (`providers.ts`), on every build: the voice message's own file goes straight from
     the app to OpenAI, Mistral, Groq or any OpenAI-compatible server
