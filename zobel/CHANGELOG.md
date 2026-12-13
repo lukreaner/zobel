@@ -1,5 +1,19 @@
 # Zobel Changelog
 
+## 0.38.0 (2026-12-13)
+
+### Features
+
+* Wink is Zobel’s new default icon. On Android, choose Wink, Echo, Night watch, Doze, Duo or any previous design under Settings → Appearance → App icon. The old default is now called Sticker.
+* The chat list shows three threads per room by default. Choose a limit from 0 to 20 in Settings → Sidebar and use “More” or “Less” to expand or collapse each room.
+
+### Fixes
+
+* Opening a thread on a phone keeps the chat header out of the way. Grouped timestamps have their own line above message bubbles, and call notices keep the sender and action together.
+* Chats scroll under the glass header in the chat list. In Settings, “Everywhere” gives groups a subtle tint and keeps switches and fields clear.
+
+Based on Sable 26.12.3.
+
 ## 0.37.0 (2026-12-12)
 
 ### Features
