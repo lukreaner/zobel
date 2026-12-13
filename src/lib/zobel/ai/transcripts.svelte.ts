@@ -75,9 +75,19 @@ const legacy = new SvelteMap(load(STORAGE_KEY));
 const transcripts = new SvelteMap<string, Transcript>();
 let changed: (() => void) | undefined;
 let clearedAt = 0;
+export const SYNC_LIMITS_KB = [10, 20, 40, 100, 250, 500] as const;
+export type SyncLimit = (typeof SYNC_LIMITS_KB)[number];
+export const DEFAULT_SYNC_LIMIT: SyncLimit = 40;
+
+export function isSyncLimit(value: unknown): value is SyncLimit {
+  return SYNC_LIMITS_KB.some((limit) => limit === value);
+}
+
+let pendingLimit = false;
 export const transcriptSync = $state({
+  limitKb: DEFAULT_SYNC_LIMIT as SyncLimit,
   enabled: false,
-  status: 'idle' as 'idle' | 'locked' | 'error' | 'busy' | 'limited',
+  status: 'idle' as 'idle' | 'locked' | 'error' | 'busy' | 'limited' | 'uploadError',
 });
 
 export function useTranscriptAccount(userId: string | null): void {
@@ -91,12 +101,19 @@ export function useTranscriptAccount(userId: string | null): void {
   storageKey = key;
   transcripts.clear();
   transcriptSync.enabled = false;
+  transcriptSync.limitKb = DEFAULT_SYNC_LIMIT;
+  pendingLimit = false;
   transcriptSync.status = 'idle';
   clearedAt = 0;
   if (!userId) return;
   try {
     clearedAt = Number(localStorage.getItem(key + ':cleared')) || 0;
     transcriptSync.enabled = localStorage.getItem(key + ':sync') === 'true';
+    const limit = Number(localStorage.getItem(key + ':limit'));
+    if (isSyncLimit(limit)) {
+      transcriptSync.limitKb = limit;
+      pendingLimit = localStorage.getItem(key + ':pendingLimit') === 'true';
+    }
   } catch {
     // No persistent storage.
   }
@@ -110,6 +127,33 @@ export function enableTranscriptSync(enabled: boolean): void {
   } catch {
     // This session only.
   }
+}
+
+function storeLimit(limit: SyncLimit, pending: boolean): void {
+  if (transcriptSync.limitKb === limit && pendingLimit === pending) return;
+  transcriptSync.limitKb = limit;
+  pendingLimit = pending;
+  try {
+    localStorage.setItem(storageKey + ':limit', String(limit));
+    localStorage.setItem(storageKey + ':pendingLimit', String(pending));
+  } catch {
+    // This session only.
+  }
+}
+
+export function setTranscriptSyncLimit(limit: number): void {
+  if (!isSyncLimit(limit) || transcriptSync.limitKb === limit) return;
+  storeLimit(limit, true);
+  changed?.();
+}
+
+// Only an explicit local change takes precedence over the shared account setting.
+export function adoptTranscriptSyncLimit(limit: SyncLimit): void {
+  if (!pendingLimit) storeLimit(limit, false);
+}
+
+export function confirmTranscriptSyncLimit(limit: SyncLimit): void {
+  if (transcriptSync.limitKb === limit) storeLimit(limit, false);
 }
 
 export function watchTranscripts(update: () => void): () => void {

@@ -839,8 +839,12 @@ in the table above.
   "Sync transcripts" is opt-in per account on each device. `transcript-sync.ts` merges
   recent entries by Matrix event ID and transcription time in a single encrypted account-data
   event (`io.github.lukreaner.zobel.transcripts`). It syncs text, language, engine and timestamp,
-  excluding audio, credentials and collapse state. The newest entries that fit in 40,000 bytes
-  are included to leave space for the encryption envelope. Readers can keep their engine off.
+  excluding audio, credentials and collapse state. The account-wide size setting defaults to
+  40 kB. It caps the UTF-8 snapshot before encryption at 10, 20, 40, 100, 250 or 500 kB.
+  Newer transcripts take priority. Lowering the limit keeps local copies, and raising it can
+  bring older cached entries back into sync. Pending changes survive a failed upload.
+  The encrypted request is larger, so a server may require a smaller setting.
+  Readers can keep their engine off.
   `crates/sable-core/src/sealed_account_data.rs` checks the owner and refuses plaintext writes
   for this event even if the key becomes unavailable during a write. Clearing the cache with
   sync enabled publishes a deletion timestamp so older cached entries stay deleted.

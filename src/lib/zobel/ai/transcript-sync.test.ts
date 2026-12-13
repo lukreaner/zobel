@@ -6,6 +6,7 @@ import {
   enableTranscriptSync,
   forgetAllTranscripts,
   rememberTranscript,
+  setTranscriptSyncLimit,
   transcriptOf,
   transcriptSync,
   useTranscriptAccount,
@@ -182,4 +183,82 @@ test('rejects a document with a different owner without uploading or importing a
   expect(transcriptOf('$private')).toBeUndefined();
   expect(account.setSealedData).not.toHaveBeenCalled();
   expect(transcriptSync.status).toBe('error');
+});
+
+test('the account limit travels with encrypted transcripts, including one over 40 kB', async () => {
+  const account = device();
+  const long = { ...value, text: '🚘'.repeat(16000) };
+  rememberTranscript('$long', long);
+  expect(transcriptSync.limitKb).toBe(40);
+  expect(transcriptSnapshot(owner).limited).toBe(true);
+  setTranscriptSyncLimit(100);
+  account.start();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(account.setSealedData).toHaveBeenCalledWith({
+    event_type: TRANSCRIPT_EVENT,
+    content: { owner, v: 1, clearedAt: 0, limitKb: 100, entries: [['$long', long]] },
+  });
+  stop?.();
+  useTranscriptAccount(null);
+  localStorage.clear();
+  useTranscriptAccount(owner);
+  enableTranscriptSync(true);
+  account.start();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(transcriptSync.limitKb).toBe(100);
+  expect(transcriptOf('$long')).toEqual(long);
+  expect(account.setSealedData).toHaveBeenCalledTimes(1);
+
+  setTranscriptSyncLimit(20);
+  await vi.advanceTimersByTimeAsync(1300);
+  expect(account.setSealedData).toHaveBeenLastCalledWith({
+    event_type: TRANSCRIPT_EVENT,
+    content: { owner, v: 1, clearedAt: 0, limitKb: 20, entries: [] },
+  });
+  expect(transcriptSync.status).toBe('limited');
+  expect(transcriptOf('$long')).toEqual(long);
+  setTranscriptSyncLimit(40);
+  await vi.advanceTimersByTimeAsync(1300);
+  expect(account.setSealedData).toHaveBeenLastCalledWith({
+    event_type: TRANSCRIPT_EVENT,
+    content: { owner, v: 1, clearedAt: 0, entries: [] },
+  });
+});
+
+test('a pending size change survives a rejected upload and is isolated by account', async () => {
+  const account = device();
+  account.setSealedData.mockRejectedValueOnce(new Error('too large'));
+  setTranscriptSyncLimit(250);
+  account.start();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(transcriptSync.status).toBe('uploadError');
+  stop?.();
+  useTranscriptAccount('@other:example.org');
+  expect(transcriptSync.limitKb).toBe(40);
+  useTranscriptAccount(owner);
+  expect(transcriptSync.limitKb).toBe(250);
+  account.start();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(account.setSealedData).toHaveBeenLastCalledWith({
+    event_type: TRANSCRIPT_EVENT,
+    content: { owner, v: 1, clearedAt: 0, limitKb: 250, entries: [] },
+  });
+  expect(transcriptSync.status).toBe('idle');
+});
+
+test('invalid sizes neither override the local setting nor replace an unsupported remote format', async () => {
+  setTranscriptSyncLimit(10);
+  setTranscriptSyncLimit(0);
+  setTranscriptSyncLimit(9999999);
+  expect(transcriptSync.limitKb).toBe(10);
+  const account = device();
+  account.sealedData.mockResolvedValue({
+    state: 'sealed',
+    can_seal: true,
+    content: { owner, v: 1, clearedAt: 0, limitKb: 9999999, entries: [] },
+  });
+  account.start();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(transcriptSync.status).toBe('error');
+  expect(account.setSealedData).not.toHaveBeenCalled();
 });

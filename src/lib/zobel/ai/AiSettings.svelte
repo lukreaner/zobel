@@ -32,6 +32,9 @@
   import SystemSettings from './SystemSettings.svelte';
   import {
     enableTranscriptSync,
+    setTranscriptSyncLimit,
+    SYNC_LIMITS_KB,
+    DEFAULT_SYNC_LIMIT,
     transcriptSync,
     forgetAllTranscripts,
     transcriptCount,
@@ -171,9 +174,33 @@
           }}
         />
       </SettingsRow>
+      {#if transcriptSync.enabled}
+        <SettingsRow
+          id="zobel-transcript-limit"
+          title={i18n.t('zobel.ai.syncLimit')}
+          description={i18n.t('zobel.ai.syncLimitHint')}
+        >
+          <Select
+            value={String(transcriptSync.limitKb)}
+            aria-label={i18n.t('zobel.ai.syncLimit')}
+            items={SYNC_LIMITS_KB.map((limit) => ({
+              value: String(limit),
+              label:
+                limit === DEFAULT_SYNC_LIMIT
+                  ? i18n.t('zobel.ai.syncLimitDefault', { limit })
+                  : `${limit} kB`,
+            }))}
+            onValueChange={(value) => setTranscriptSyncLimit(Number(value))}
+          />
+        </SettingsRow>
+      {/if}
       {#if transcriptSync.enabled && transcriptSync.status !== 'idle'}
         <li class="settings-form">
-          <span role="status">{i18n.t(`zobel.ai.syncStatus.${transcriptSync.status}`)}</span>
+          <span role="status"
+            >{i18n.t(`zobel.ai.syncStatus.${transcriptSync.status}`, {
+              limit: transcriptSync.limitKb,
+            })}</span
+          >
         </li>
       {/if}
       <SettingsRow

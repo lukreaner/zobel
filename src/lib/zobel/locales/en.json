@@ -294,11 +294,15 @@
       "finishDictation": "Insert dictated text",
       "sync": "Sync transcripts",
       "syncHint": "Turn this on on each device. Zobel syncs recent transcripts through your Matrix account using encrypted account data. Reading needs no speech model. Audio and API keys are excluded.",
+      "syncLimit": "Transcript sync size",
+      "syncLimitHint": "Applies to all synced devices. Newest transcripts come first. Lowering the limit keeps local copies. Larger limits can increase data usage.",
+      "syncLimitDefault": "{{limit}} kB (default)",
       "syncStatus": {
+        "uploadError": "Upload failed. Zobel will retry. If your server limits upload size, choose a smaller limit.",
         "locked": "Account data is locked. Unlock recovery on this device.",
         "error": "Sync failed. Zobel will retry.",
         "busy": "Syncing transcripts…",
-        "limited": "Sync has a 40 kB limit. Older or very long transcripts stay on this device."
+        "limited": "Sync has a {{limit}} kB limit. Older or very long transcripts stay on this device."
       },
       "keep": "Cancel",
       "confirmClear": "Delete everywhere",

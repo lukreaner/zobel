@@ -294,11 +294,15 @@
       "finishDictation": "Diktat als Text einfügen",
       "sync": "Transkripte synchronisieren",
       "syncHint": "Aktiviere die Option auf jedem Gerät. Zobel gleicht die neuesten Transkripte verschlüsselt über dein Matrix-Konto ab. Zum Lesen brauchst du kein Sprachmodell. Audio und API-Schlüssel werden nicht synchronisiert.",
+      "syncLimit": "Größe des Transkriptabgleichs",
+      "syncLimitHint": "Gilt für alle synchronisierten Geräte. Zobel übernimmt zuerst die neuesten Texte. Ein kleineres Limit lässt lokale Kopien bestehen. Größere Mengen erhöhen den Datenverbrauch.",
+      "syncLimitDefault": "{{limit}} kB (Standard)",
       "syncStatus": {
+        "uploadError": "Upload fehlgeschlagen. Zobel versucht es erneut. Falls dein Server die Datenmenge begrenzt, wähle ein kleineres Limit.",
         "locked": "Die Kontodaten sind gesperrt. Entsperre die Wiederherstellung auf diesem Gerät.",
         "error": "Abgleich fehlgeschlagen. Zobel versucht es erneut.",
         "busy": "Transkripte werden abgeglichen …",
-        "limited": "Für den Abgleich stehen 40 kB zur Verfügung. Ältere oder sehr lange Transkripte bleiben lokal."
+        "limited": "Für den Abgleich stehen {{limit}} kB zur Verfügung. Ältere oder sehr lange Transkripte bleiben lokal."
       },
       "keep": "Abbrechen",
       "confirmClear": "Überall löschen",
