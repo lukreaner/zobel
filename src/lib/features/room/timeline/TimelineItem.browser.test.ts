@@ -595,6 +595,7 @@ test.each([true, false])(
   async (own) => {
     await messengerLook();
     setPreference('showAllTimestamps', true);
+    document.body.style.paddingTop = '80px';
     const item = message('grouped', '@alice:example.test', 'Alice');
     item.is_own = own;
     const { container } = await mountItem(item, 'bubble', { collapsed: true });
@@ -604,6 +605,12 @@ test.each([true, false])(
     if (!time || !body) throw new Error('Missing grouped message time or text');
     expect(time.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       body.getBoundingClientRect().top
+    );
+    await userEvent.hover(body);
+    const actions = container.querySelector('.message-actions');
+    if (!actions) throw new Error('Missing message actions');
+    expect(actions.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      time.getBoundingClientRect().top
     );
     expect(time.closest('.message-content')).toBe(body.closest('.message-content'));
   }
@@ -625,6 +632,11 @@ test('call notice keeps the sender and action in one bubble below its time', asy
   const text = notice?.querySelector('.formatted-body');
   if (!time || !notice || !text) throw new Error('Missing call notice');
   expect(notice.textContent).toContain(id);
+  const sender = notice.querySelector('.emote-sender');
+  if (!sender) throw new Error('Missing sender');
+  expect(sender.getBoundingClientRect().height).toBeLessThanOrEqual(
+    parseFloat(getComputedStyle(sender).lineHeight) + 1
+  );
   expect(time.getBoundingClientRect().bottom).toBeLessThanOrEqual(
     notice.getBoundingClientRect().top
   );

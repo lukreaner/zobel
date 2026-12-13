@@ -393,16 +393,16 @@
         gesture={row.swipeIndicator}
       />
     {/if}
-    {#if layout !== 'compact' && !collapsed}
-      {#if !ownBubble}
+    {#if layout !== 'compact' && (!collapsed || layout === 'bubble')}
+      {#if !collapsed && !ownBubble}
         {@render senderAvatar('small')}
       {/if}
       {@render actions()}
-    {:else if layout !== 'compact' && layout !== 'bubble' && row.pending}
+    {:else if layout !== 'compact' && row.pending}
       <span class="collapsed-pending">
         <Spinner small label={i18n.t('timeline.sending')} />
       </span>
-    {:else if layout !== 'compact' && layout !== 'bubble' && preferences.showAllTimestamps}
+    {:else if layout !== 'compact' && preferences.showAllTimestamps}
       <span class="collapsed-pending collapsed-time">{@render messageTime(formatTime)}</span>
     {/if}
     <div
@@ -485,7 +485,7 @@
         </header>
       {/if}
       <div class="message-main" id={`${labelId}-body`}>
-        {#if layout === 'compact' || collapsed}
+        {#if layout === 'compact' || (collapsed && layout !== 'bubble')}
           {@render actions()}
         {/if}
         {#if item.in_reply_to && preferences.replyPreviewStyle !== 'connected' && layout !== 'compact'}
@@ -505,12 +505,16 @@
             style:--receipt-reserve={inlineReceipts ? `${String(receiptWidth)}px` : undefined}
             {@attach inlineReceipts ? receiptReserve : undefined}
           >
-            * <SenderName
-              displayName={sender.emoteName}
-              colors={emoteColors}
-              onMention={sender.emoteNameAction === 'mention' ? sender.mentionEmote : undefined}
-              onProfile={sender.emoteNameAction === 'profile' ? sender.openEmoteProfile : undefined}
-            />
+            <span class="emote-sender"
+              >* <SenderName
+                displayName={sender.emoteName}
+                colors={emoteColors}
+                onMention={sender.emoteNameAction === 'mention' ? sender.mentionEmote : undefined}
+                onProfile={sender.emoteNameAction === 'profile'
+                  ? sender.openEmoteProfile
+                  : undefined}
+              /></span
+            >
             <FormattedBody
               html={item.content.html}
               senderTimezone={row.senderTimezone}
@@ -857,6 +861,10 @@
     inset-inline-end: 0;
   }
 
+  .message.layout-bubble.collapsed:has(.bubble-time) :global(.message-actions) {
+    bottom: 100%;
+  }
+
   .message.highlighted:not(.mention-silent, .mention-loud) {
     border-radius: var(--radius);
   }
@@ -1115,6 +1123,14 @@
     color: var(--success-main);
     font-style: italic;
     line-height: var(--line-height-body);
+  }
+
+  .message.layout-bubble .emote-sender {
+    align-items: baseline;
+    display: inline-flex;
+    gap: var(--space-100);
+    max-width: 100%;
+    vertical-align: bottom;
   }
 
   /* Call notices and /me actions have one background for sender and text.
