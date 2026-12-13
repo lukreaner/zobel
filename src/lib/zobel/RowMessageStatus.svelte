@@ -18,7 +18,7 @@
 
   let { room }: Props = $props();
 
-  let status = $derived.by(() => {
+  let status = $derived.by<keyof typeof labels | null>(() => {
     const event = room?.latest_event;
     if (!preferences.chatListStatus || !event?.own) return null;
     if (event.sending) return 'sending';

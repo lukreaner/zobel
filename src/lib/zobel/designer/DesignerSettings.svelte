@@ -26,7 +26,7 @@
   function openEditor(id: string | null): void {
     const query = id === null ? '' : `?id=${encodeURIComponent(id)}`;
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, with a query
-    void goto(`${resolve('/design')}${query}`);
+    void goto(`${resolve('/(app)/design')}${query}`);
   }
 
   async function exportOne(design: Design): Promise<void> {
