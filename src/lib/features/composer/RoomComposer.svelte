@@ -1192,11 +1192,7 @@
     if (recognition !== controller || key !== draftKey() || account !== core.session?.account_id)
       return;
     recognition = null;
-    if (text) {
-      const separator = /\S$/.test(editor.doc()?.textContent ?? '') ? ' ' : '';
-      editor.insert(composerSchema.text(separator + text));
-      editor.focus();
-    }
+    editor.insertDictation(text);
   }
 
   function startRecording(): void {

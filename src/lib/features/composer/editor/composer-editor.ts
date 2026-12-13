@@ -1353,6 +1353,17 @@ export class ComposerEditor {
     this.setDoc(textDoc(text));
   }
 
+  /** Insert dictated text as a normal edit, without the trailing space used for mentions. */
+  insertDictation(text: string): void {
+    const view = this.view;
+    if (!view || !text) return;
+    const before = view.state.selection.$from.nodeBefore;
+    const space =
+      before && before.type !== composerSchema.nodes.hard_break && !/\s$/.test(before.textContent);
+    view.dispatch(view.state.tr.insertText(space ? ' ' + text : text).scrollIntoView());
+    view.focus();
+  }
+
   insert(node: ProseMirrorNode): void {
     const view = this.view;
     if (!view) return;
