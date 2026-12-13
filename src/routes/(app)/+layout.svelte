@@ -104,6 +104,7 @@
     setPreference,
   } from '#lib/settings/preferences.svelte.js';
   import { transcriptSync, useTranscriptAccount } from '#lib/zobel/ai/transcripts.svelte.js';
+  import { imageSearch, startImageSearch } from '#lib/zobel/ai/vision/search.svelte.js';
   import { startTranscriptSync } from '#lib/zobel/ai/transcript-sync.js';
   import { accountSync } from '#lib/settings/account-sync.svelte.js';
   import { selectSettingsAccount } from '#lib/settings/account-settings.js';
@@ -509,6 +510,16 @@
       return;
     }
     return untrack(() => startTranscriptSync(core, user));
+  });
+
+  $effect(() => {
+    const owner = core.session?.user_id;
+    void core.accountRevision;
+    if (!owner || core.status !== 'ready') return;
+    return untrack(() => startImageSearch(core, owner, () => roomList.rooms));
+  });
+  $effect(() => {
+    if (core.encryption?.account_data_key) untrack(() => imageSearch()?.scheduleSync());
   });
 
   const syncDocuments = $derived([

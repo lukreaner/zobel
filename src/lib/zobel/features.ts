@@ -334,6 +334,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ page: 'ai', name: 'zobel.ai.title' }],
   },
   {
+    id: 'imageSearch',
+    since: '0.39.0',
+    group: 'ai',
+    icon: ImageIcon,
+    links: [{ page: 'ai', name: 'zobel.ai.title' }],
+  },
+  {
     id: 'transcriptSync',
     since: '0.39.0',
     group: 'ai',

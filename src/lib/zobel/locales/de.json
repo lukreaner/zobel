@@ -424,7 +424,9 @@
       "dictation": "Mit Whisper diktieren",
       "dictationHint": "Sprich deine Nachricht ein und bearbeite den Text vor dem Senden. Whisper läuft lokal.",
       "transcriptSync": "Transkripte synchronisieren",
-      "transcriptSyncHint": "Lies Transkripte von deinem PC auch auf Handy und Tablet. Schalte dazu den verschlüsselten Abgleich auf jedem Gerät ein."
+      "transcriptSyncHint": "Lies Transkripte von deinem PC auch auf Handy und Tablet. Schalte dazu den verschlüsselten Abgleich auf jedem Gerät ein.",
+      "imageSearch": "KI-Bildsuche",
+      "imageSearchHint": "Finde Bilder über ihren Inhalt, etwa mit „Auto“ oder „Hund am Strand“. Die Bildsuche läuft auf deinem Gerät."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -875,6 +877,60 @@
       "serverUnencrypted": "Achtung: Dein Server nimmt geplante Nachrichten nur unverschlüsselt an. Diese Nachricht wird in diesem verschlüsselten Chat unverschlüsselt gesendet – der Server und seine Betreiber können sie lesen, und sie bleibt so gespeichert. Für eine verschlüsselte Nachricht wähle „Dieses Gerät“.",
       "filesNotHere": "Dateien lassen sich in verschlüsselten Chats nicht planen. Entferne die Anhänge, um den Text zu planen.",
       "onServerEncrypted": "über den Server, verschlüsselt"
+    },
+    "vision": {
+      "title": "KI-Bildsuche",
+      "hint": "Finde mit „Auto“ auch Fotos ohne Bildunterschrift. Die Modelle werden von Hugging Face geladen. Zobel verarbeitet Bilder und Suchbegriffe auf diesem Gerät.",
+      "enable": "Bilder in der Nachrichtensuche finden",
+      "text": "Suchmodell · 139 MB",
+      "textHint": "Mehrsprachiges CLIP für deine Suchbegriffe. Auf einem Gerät mit synchronisiertem Index reicht dieses Modell.",
+      "image": "Bildmodell · 89 MB",
+      "imageHint": "CLIP ViT-B/32 für die lokale Auswertung. Danach „Jetzt indexieren“ wählen oder die Automatik einschalten.",
+      "installed": "Installiert",
+      "automatic": "Automatisch indexieren",
+      "automaticHint": "Prüft bei laufender App regelmäßig auf neue Bilder. Vorschauen und bei Bedarf Originale werden vom Homeserver geladen. Verborgene Medien und Spoiler werden ausgelassen.",
+      "charging": "Nur beim Laden indexieren",
+      "chargingHint": "Pausiert auch, wenn der Ladestatus unbekannt ist.",
+      "wifi": "Nur im WLAN indexieren",
+      "wifiHint": "Pausiert auch, wenn das Gerät den Netzwerktyp nicht meldet.",
+      "index": "Bilder im Index · {{count}}",
+      "start": "Jetzt indexieren",
+      "pause": "Pausieren",
+      "status": {
+        "idle": "Bis zu 10.000 Bilder aus Chats mit aktivierten Medienvorschauen. Spoiler bleiben verborgen.",
+        "starting": "Index wird geöffnet …",
+        "scanning": "Durchsuche lokale Nachrichten …",
+        "indexing": "Verarbeite Bilder aus {{total}} verfügbaren Vorschauen …",
+        "complete": "Durchlauf fertig. {{total}} Bilder gefunden, {{skipped}} übersprungen.",
+        "paused": "Pausiert. Du kannst die Indexierung jederzeit fortsetzen.",
+        "wifi": "Kein WLAN erkannt. Prüfe die WLAN-Einstellung oben.",
+        "charging": "Ladevorgang nicht erkannt. Prüfe die Lade-Einstellung oben.",
+        "error": "Indexierung unterbrochen. Prüfe die Verbindung und versuche es erneut.",
+        "storage": "Der lokale Index konnte nicht geöffnet oder gespeichert werden. Prüfe den freien Speicher.",
+        "downloadError": "Modell konnte nicht geladen oder geprüft werden. Prüfe Verbindung und Speicherplatz."
+      },
+      "sensitivity": "Trefferempfindlichkeit",
+      "balanced": "Ausgewogen",
+      "strict": "Nur sehr ähnliche",
+      "broad": "Mehr Treffer",
+      "sync": "Bildindex synchronisieren",
+      "syncHint": "Auf jedem Gerät einschalten. Überträgt die neuesten Bildvektoren verschlüsselt über dein Matrix-Konto. Die Vektoren enthalten Hinweise auf Bildinhalte. Bilder und Dateinamen bleiben vom Abgleich ausgeschlossen.",
+      "shareCount": "Anzahl synchronisierter Bilder",
+      "shareHint": "Gilt für alle synchronisierten Geräte. Größere Mengen erhöhen den Datenverbrauch. Falls der Server den Abgleich ablehnt, wähle einen kleineren Wert.",
+      "syncStatus": {
+        "locked": "Entsperre die Kontodatenverschlüsselung auf diesem Gerät.",
+        "busy": "Gleiche Bildindex ab …",
+        "error": "Abgleich fehlgeschlagen. Zobel versucht es erneut.",
+        "limited": "Die neuesten {{limit}} Bildvektoren werden abgeglichen. Der restliche Index bleibt lokal."
+      },
+      "clear": "Lokalen Bildindex löschen",
+      "clearSynced": "Bildindex auf allen synchronisierten Geräten löschen",
+      "remove": "Bildsuchmodelle vom Gerät entfernen",
+      "matches": "Passende Bilder · {{count}}",
+      "more": "Mehr Bilder",
+      "searching": "Suche passende Bilder …",
+      "searchError": "Bildsuche nicht verfügbar. Prüfe das Suchmodell unter Einstellungen → KI.",
+      "noText": "Keine passenden Textnachrichten."
     }
   }
 }

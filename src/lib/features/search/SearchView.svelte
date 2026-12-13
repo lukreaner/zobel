@@ -45,6 +45,8 @@
   import SearchHitRow from './SearchHitRow.svelte';
   import SearchLoadMore from './SearchLoadMore.svelte';
   import SearchRetryAlert from './SearchRetryAlert.svelte';
+  import ImageMatches from '#lib/zobel/ai/vision/ImageMatches.svelte';
+  import { vision } from '#lib/zobel/ai/vision/search.svelte.js';
   import SearchStarter from './SearchStarter.svelte';
   import { SenderDirectory, type SenderIdentity } from './sender-directory.svelte.js';
   import { focusSearchWhenOpened } from '#lib/zobel/search-focus.js';
@@ -174,6 +176,16 @@
 
   let showCoverage = $derived(coverage !== '' && core.searchCoverage?.state !== 'complete');
 
+  const includeImages = $derived(
+    vision.enabled &&
+      vision.text &&
+      vision.count > 0 &&
+      search.runnable &&
+      !search.unresolved.length &&
+      !search.resolved.matches_nothing &&
+      !search.parsed.unsupported.length &&
+      !!search.parsed.text.trim()
+  );
   let emptyLabel = $derived(showCoverage ? i18n.t('search.emptyIndexing') : i18n.t('search.empty'));
 
   let status = $derived.by(() => {
@@ -478,7 +490,7 @@
     if (userId !== null && search.runnable) rememberSearch(userId, search.query);
   }
 
-  async function openHit(hit: SearchHitView): Promise<void> {
+  async function openHit(hit: Pick<SearchHitView, 'room_id' | 'event_id'>): Promise<void> {
     remember();
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- roomSectionPath() resolves the route itself
     await goto(roomSectionPath(roomList.rooms, hit.room_id, hit.event_id));
@@ -619,6 +631,13 @@
       aria-busy={search.refining}
       bind:this={results}
     >
+      {#if includeImages}
+        <ImageMatches
+          query={search.parsed.text}
+          filter={search.resolved.filter}
+          onOpen={(room_id, event_id) => void openHit({ room_id, event_id })}
+        />
+      {/if}
       {#if !search.runnable}
         <SearchStarter onStart={startFilter} onShowAll={showAllFilters} />
       {:else if search.failed && search.hits.length === 0}
@@ -647,7 +666,7 @@
               </Button>
             {/each}
           {:else}
-            <p>{emptyLabel}</p>
+            <p>{includeImages ? i18n.t('zobel.vision.noText') : emptyLabel}</p>
             {#if coverage}
               <p class="coverage">{coverage}</p>
             {/if}

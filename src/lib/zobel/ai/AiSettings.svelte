@@ -39,6 +39,7 @@
     forgetAllTranscripts,
     transcriptCount,
   } from './transcripts.svelte.js';
+  import ImageSettings from './vision/ImageSettings.svelte';
   import WhisperSettings from './WhisperSettings.svelte';
 
   const ICONS = { off: ProhibitIcon, system: DeviceMobileIcon, whisper: CpuIcon, api: CloudIcon };
@@ -239,4 +240,5 @@
       </SettingsRow>
     </ul>
   </SettingsSection>
+  <ImageSettings />
 </AppPageShell>

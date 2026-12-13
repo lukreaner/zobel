@@ -424,7 +424,9 @@
       "dictation": "Dictate with Whisper",
       "dictationHint": "Speak your message and edit the text before sending. Whisper runs on your device.",
       "transcriptSync": "Sync transcripts",
-      "transcriptSyncHint": "Read transcripts from your computer on your phone and tablet. Enable encrypted sync on each device."
+      "transcriptSyncHint": "Read transcripts from your computer on your phone and tablet. Enable encrypted sync on each device.",
+      "imageSearch": "AI image search",
+      "imageSearchHint": "Search images by content, such as “car” or “dog on a beach”. Image search runs on your device."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -875,6 +877,60 @@
       "serverUnencrypted": "Careful: your server only takes scheduled messages unencrypted. This message goes out unencrypted in this encrypted chat – the server and those who run it can read it, and it is stored that way. For an encrypted message, choose “This device”.",
       "filesNotHere": "Files cannot be scheduled in encrypted chats. Remove the attachments to schedule the text.",
       "onServerEncrypted": "through the server, encrypted"
+    },
+    "vision": {
+      "title": "AI image search",
+      "hint": "Find photos of cars by typing “car”, even without captions. The models download from Hugging Face. Images and search terms are processed on this device.",
+      "enable": "Find images in message search",
+      "text": "Search model · 139 MB",
+      "textHint": "Multilingual CLIP for search terms. This is the only model needed to search a synced index.",
+      "image": "Image model · 89 MB",
+      "imageHint": "CLIP ViT-B/32 for local image processing. Once downloaded, select “Index now” or enable automatic indexing.",
+      "installed": "Installed",
+      "automatic": "Index automatically",
+      "automaticHint": "Checks periodically while the app is running. Downloads previews and, when needed, originals from your homeserver. Hidden media and spoilers are skipped.",
+      "charging": "Index only while charging",
+      "chargingHint": "Also pauses when the charging status is unknown.",
+      "wifi": "Index only on Wi-Fi",
+      "wifiHint": "Also pauses when the device does not report its network type.",
+      "index": "Indexed images · {{count}}",
+      "start": "Index now",
+      "pause": "Pause",
+      "status": {
+        "idle": "Up to 10,000 images from chats with media previews enabled. Spoilers stay hidden.",
+        "starting": "Opening index…",
+        "scanning": "Scanning local messages…",
+        "indexing": "Processing images from {{total}} available previews…",
+        "complete": "Finished. Found {{total}} images, skipped {{skipped}}.",
+        "paused": "Paused. You can resume indexing at any time.",
+        "wifi": "Wi-Fi not detected. Check the Wi-Fi setting above.",
+        "charging": "Charging not detected. Check the charging setting above.",
+        "error": "Indexing interrupted. Check your connection and try again.",
+        "storage": "Could not open or save the local index. Check available storage.",
+        "downloadError": "Could not download or verify the model. Check connectivity and storage."
+      },
+      "sensitivity": "Match sensitivity",
+      "balanced": "Balanced",
+      "strict": "Strict",
+      "broad": "Broader",
+      "sync": "Sync image index",
+      "syncHint": "Enable on each device. Syncs recent image vectors through encrypted Matrix account data. Vectors can reveal information about image contents. Photos and filenames are excluded.",
+      "shareCount": "Number of synced images",
+      "shareHint": "Applies to all synced devices. Larger indexes increase data use. If the server refuses the upload, choose a smaller number.",
+      "syncStatus": {
+        "locked": "Unlock account data encryption on this device.",
+        "busy": "Syncing image index…",
+        "error": "Sync failed. Zobel will retry.",
+        "limited": "The latest {{limit}} image vectors are synced. The rest of the index stays on this device."
+      },
+      "clear": "Delete local image index",
+      "clearSynced": "Delete image index on all synced devices",
+      "remove": "Remove image search models from this device",
+      "matches": "Matching images · {{count}}",
+      "more": "More images",
+      "searching": "Finding matching images…",
+      "searchError": "Image search unavailable. Check the search model in Settings → AI.",
+      "noText": "No matching text messages."
     }
   }
 }

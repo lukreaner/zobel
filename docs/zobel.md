@@ -819,6 +819,33 @@ in the table above.
     Not the cause, though suspected first: Liquid glass (was off), message physics (the stutter
     stayed without it), Native animations (stayed without them).
 
+- **Local image search.** `src/lib/zobel/ai/vision` adds optional visual matches to
+  `src/lib/features/search/SearchView.svelte`. Enable it in Settings → AI. The search
+  model (139 MB) uses [multilingual CLIP](https://huggingface.co/sentence-transformers/clip-ViT-B-32-multilingual-v1)
+  and its linear projection. The image model (89 MB) uses [CLIP ViT-B/32](https://huggingface.co/Xenova/clip-vit-base-patch32).
+  Downloads from Hugging Face require explicit action. `models.ts` pins revisions, sizes and
+  SHA-256 digests, then stores verified files in IndexedDB. ONNX Runtime runs a single
+  WebAssembly thread in a dedicated worker. It releases one encoder before loading the
+  other and terminates after 45 seconds of inactivity. Changing either embedding space
+  requires a new index version.
+
+  Start a manual scan or opt into automatic indexing while the app runs. Charging and Wi-Fi
+  restrictions pause indexing when the device cannot report the required state. Scans
+  use local attachment pages and fetch eligible previews through Matrix, which may require
+  downloading an original. Spoilers, hidden media and rooms the account has left are
+  excluded. Up to 10,000 images are considered. Search ranks 512-dimensional quantized
+  embeddings by cosine similarity, applies room, sender, file and time filters, and skips
+  semantic results for filters the attachment index cannot evaluate.
+
+  A device key protects cached vectors in IndexedDB. Synchronization is a separate opt-in
+  on each device. The encrypted account document `io.github.lukreaner.zobel.clip.v1`
+  contains only hashed media references, vectors, timestamps, account ID and size setting.
+  Sync the most recent 50 to 10,000 images (default 500). A smaller setting reduces transfer
+  and can help with homeserver request limits. The receiving device needs the local message
+  history and the search model. Images and filenames never go into the sync document.
+  Clearing an index while sync is enabled publishes a deletion timestamp. Search quality
+  depends on how closely the subject matches the query and on the image crop.
+
 - **AI: voice messages to text.** Settings → AI (`src/lib/zobel/ai/AiSettings.svelte`) is
   Zobel's page for AI features. The first: with an engine chosen, voice messages get a
   "Transcribe" button (`VoiceTranscript.svelte`, under the player in `MessageBody.svelte`).
