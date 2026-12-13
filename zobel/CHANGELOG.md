@@ -1,5 +1,16 @@
 # Zobel Changelog
 
+## 0.39.0 (2026-12-13)
+
+### Features
+
+* Search photos by content in message search. Enable AI image search in Settings → AI, download the local models and start indexing. Optional encrypted sync lets another device search with just the text model.
+* Choose the Linux AppImage icon under Settings → Appearance → App icon. Zobel refreshes its desktop icon after an update at the same path.
+* Enable encrypted transcript sync on each device to read recent voice message transcripts from your computer on a phone or tablet without installing a model there. Choose a sync size from 10 to 500 kB for your account.
+* Enable “Dictate with Whisper” in Settings → AI to turn speech into an editable chat draft on your device.
+
+Based on Sable 26.12.3.
+
 ## 0.38.0 (2026-12-13)
 
 ### Features

@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.39.0",
+    "date": "2026-12-13",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Search photos by content in message search. Enable AI image search in Settings → AI, download the local models and start indexing. Optional encrypted sync lets another device search with just the text model.",
+          "Choose the Linux AppImage icon under Settings → Appearance → App icon. Zobel refreshes its desktop icon after an update at the same path.",
+          "Enable encrypted transcript sync on each device to read recent voice message transcripts from your computer on a phone or tablet without installing a model there. Choose a sync size from 10 to 500 kB for your account.",
+          "Enable “Dictate with Whisper” in Settings → AI to turn speech into an editable chat draft on your device."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.38.0",
     "date": "2026-12-13",
     "sable": {
@@ -311,22 +331,5 @@
         ]
       }
     ]
-  },
-  {
-    "version": "0.30.3",
-    "date": "2026-12-05",
-    "sable": {
-      "version": "26.12.2",
-      "commit": "5e9db798a08b3f311f6e3c09aa7883e23a4b4680"
-    },
-    "zobel": [
-      {
-        "title": "Fixes",
-        "items": [
-          "In the welcome, the three choices for the list menu sit one below the other, so their names and\ndescriptions are readable on a phone instead of being squeezed and cut off."
-        ]
-      }
-    ],
-    "fromSable": []
   }
 ]
