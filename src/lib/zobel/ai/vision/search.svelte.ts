@@ -1,5 +1,6 @@
 import type { RoomListItemView, SearchFilter } from '#src/generated/protocol';
 import type { CoreClient } from '#lib/core/client.svelte.js';
+import { isCoreError } from '#src/transport';
 import { catalogue, rank, type Picture, visibleRoom } from './catalogue';
 import { downloadModel, installedModels, removeModels, type Encoder } from './models';
 import { options, restriction, sensitivities, type Options } from './settings';
@@ -14,10 +15,14 @@ type Status =
   | 'scanning'
   | 'indexing'
   | 'complete'
+  | 'partial'
   | 'paused'
   | 'wifi'
   | 'charging'
   | 'error'
+  | 'offline'
+  | 'modelError'
+  | 'rateLimited'
   | 'storage'
   | 'downloadError';
 type Platform = Navigator & {
@@ -55,6 +60,9 @@ class ImageSearch {
   private cached?: { at: number; rows: Picture[] };
   private running = false;
   private paused = false;
+  // Keep failed keys local and temporary. Automatic scans should not repeatedly
+  // download broken media, and a manual retry should reach unseen pictures first.
+  private retryAfter = new Map<string, number>();
   private scanGeneration = 0;
   private lastQuery = 0;
   private enabledGeneration = 0;
@@ -288,10 +296,18 @@ class ImageSearch {
           .filter(visibleRoom)
           .map((room) => room.room_id)
       );
-      let failures = 0;
-      for (const row of rows) {
+      const pending = rows.filter((row) => allowed.has(row.room) && !records.index.has(row.key));
+      const retry = this.retryAfter;
+      const keys = new Set(pending.map((row) => row.key));
+      for (const key of retry.keys()) if (!keys.has(key)) retry.delete(key);
+      pending.sort((a, b) => Number(retry.has(a.key)) - Number(retry.has(b.key)));
+      for (const row of pending) {
         if (!alive()) return;
-        if (!allowed.has(row.room) || records.index.has(row.key)) continue;
+        if (records.index.has(row.key)) continue;
+        if (!manual && (retry.get(row.key) ?? 0) > Date.now()) {
+          vision.skipped++;
+          continue;
+        }
         if (!visibleRoom(this.rooms().find((room) => room.room_id === row.room))) continue;
         const reason = blocked();
         if (reason) {
@@ -307,26 +323,50 @@ class ImageSearch {
           vision.skipped++;
           continue;
         }
+        let bytes: Uint8Array<ArrayBuffer> | undefined;
         try {
-          const bytes = await this.core.media.fetchMedia(
+          bytes = await this.core.media.fetchMedia(
             content.thumbnail ?? content.source,
             320,
             320,
             true
           );
+        } catch (error) {
           if (!alive()) return;
-          if (!bytes.length || bytes.length > 20 * 1024 * 1024) {
-            vision.skipped++;
-            continue;
+          if (isCoreError(error, 'rate_limited')) {
+            vision.status = 'rateLimited';
+            return;
           }
-          const vector = await embed(bytes);
+          if (navigator.onLine === false) {
+            vision.status = 'offline';
+            return;
+          }
+          // A whole batch of attachments may have expired on one homeserver.
+          // Keep going so it cannot block other rooms or older pictures.
+        }
+        if (!alive()) return;
+        let vector: Float32Array | null = null;
+        if (bytes?.length && bytes.length <= 20 * 1024 * 1024) {
+          try {
+            vector = await embed(bytes);
+          } catch {
+            if (!alive()) return;
+            stopEncoder();
+            vision.status = 'modelError';
+            return;
+          }
           if (!alive()) return;
+        }
+        if (!vector) {
+          retry.set(row.key, Date.now() + 60 * 60 * 1000);
+          vision.skipped++;
+        } else {
+          retry.delete(row.key);
           records.index.set(row.key, {
             at: Math.max(Date.now(), records.clearedAt + 1),
             time: row.time,
             data: compress(vector),
           });
-          failures = 0;
           dirty++;
           if (dirty >= 100) {
             this.trim();
@@ -335,17 +375,10 @@ class ImageSearch {
             dirty = 0;
           }
           vision.count = records.index.size;
-        } catch {
-          if (!alive()) return;
-          vision.skipped++;
-          if (++failures >= 5) {
-            vision.status = 'error';
-            return;
-          }
         }
         await new Promise((resolve) => setTimeout(resolve, manual ? 30 : 300));
       }
-      vision.status = 'complete';
+      vision.status = vision.skipped ? 'partial' : 'complete';
     } catch {
       if (alive()) vision.status = 'error';
     } finally {
@@ -382,6 +415,7 @@ class ImageSearch {
     if (!records) return;
     this.pause();
     records.index.clear();
+    this.retryAfter.clear();
     if (vision.sync) records.clearedAt = Date.now();
     this.save();
     this.scheduleSync(0);
@@ -410,6 +444,7 @@ class ImageSearch {
     this.paused = false;
     this.records?.close();
     this.records = undefined;
+    this.retryAfter.clear();
     this.cached = undefined;
     this.scan = undefined;
   }

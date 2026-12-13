@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -179,7 +180,23 @@ run('rustup', ['target', 'add', ...targets.map((target) => rustTargets[target])]
 
 const webDist = resolve(values['web-dist'] ?? 'dist');
 if (!values['web-dist']) await buildWeb();
-rmSync(join(webDist, '_app/immutable/workers'), { recursive: true, force: true });
+// Android has a native Matrix core, but local CLIP still runs in a web worker.
+const workers = join(webDist, '_app/immutable/workers');
+const assets = join(workers, 'assets');
+const entries = readdirSync(workers);
+const binaries = readdirSync(assets);
+if (
+  !entries.some((name) => /^clip\.worker-.*\.js$/.test(name)) ||
+  !binaries.some((name) => /^ort-wasm-simd-threaded-.*\.wasm$/.test(name))
+) {
+  throw new Error('Android build is missing the CLIP worker or ONNX runtime');
+}
+for (const name of entries) {
+  if (/^(core|search-db)\.worker-.*\.js$/.test(name)) rmSync(join(workers, name));
+}
+for (const name of binaries) {
+  if (/^sable_.*\.wasm$/.test(name)) rmSync(join(assets, name));
+}
 
 const geolocation = 'src-tauri/capabilities/geolocation.json';
 const disabledGeolocation = `${geolocation}.android-build-disabled`;

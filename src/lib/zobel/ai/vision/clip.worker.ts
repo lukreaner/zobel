@@ -61,7 +61,9 @@ async function encodeText(text: string) {
 const means = [0.48145466, 0.4578275, 0.40821073];
 const deviations = [0.26862954, 0.26130258, 0.27577711];
 async function encodeImage(bytes: Uint8Array<ArrayBuffer>) {
-  const bitmap = await createImageBitmap(new Blob([bytes]));
+  // A corrupt or unsupported file must not be mistaken for a broken inference session.
+  const bitmap = await createImageBitmap(new Blob([bytes])).catch(() => null);
+  if (!bitmap) return null;
   const canvas = new OffscreenCanvas(224, 224);
   const ctx = canvas.getContext('2d');
   try {
@@ -98,6 +100,10 @@ async function encodeImage(bytes: Uint8Array<ArrayBuffer>) {
 self.onmessage = async ({ data }: MessageEvent<string | Uint8Array<ArrayBuffer>>) => {
   try {
     const vector = typeof data === 'string' ? await encodeText(data) : await encodeImage(data);
+    if (!vector) {
+      self.postMessage(null);
+      return;
+    }
     const norm = Math.hypot(...vector);
     if (!Number.isFinite(norm) || !norm || vector.length !== 512)
       throw new Error('Invalid CLIP result');
