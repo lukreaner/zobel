@@ -34,6 +34,7 @@
     "download": "Download",
     "edit": "Edit",
     "endToEndEncryption": "End-to-end encryption",
+    "experimental": "Experimental",
     "confirmIrreversible": "I understand this cannot be undone",
     "import": "Import",
     "install": "Install",
@@ -281,7 +282,7 @@
     "createKindRoomHint": "A conversation people can text in.",
     "createKindVoiceHint": "A room people join to talk out loud.",
     "createKindForum": "Forum",
-    "createKindForumHint": "A room where each message starts its own thread.",
+    "createKindForumHint": "A room where each message starts its own thread. Other Matrix clients may display it as a regular room.",
     "createKindCalendar": "Calendar",
     "createKindCalendarHint": "A shared calendar of events people can answer.",
     "createKindSpace": "Space",
@@ -433,8 +434,8 @@
       "private": "private",
       "unknown": "a rule this client does not recognise"
     },
-    "menuConvertToRoom": "Convert to room",
-    "menuConvertToDirect": "Convert to direct message",
+    "menuConvertToRoom": "Mark as room",
+    "menuConvertToDirect": "Mark as direct message",
     "lobbyJoinAll_one": "Join {{count, number}} room",
     "lobbyJoinAll_other": "Join all {{count, number}} rooms",
     "lobbyJoinProgress": "Joined {{done, number}} of {{total, number}}…",
@@ -1079,7 +1080,6 @@
     "previewUnavailable": "No preview for {{address}}.",
     "people": "People",
     "noPeople": "No one found. Try a full user ID.",
-    "explore": "Explore public rooms",
     "open": "Open"
   },
   "direct": {
@@ -3771,10 +3771,6 @@
         "description": "Search and send a GIF",
         "usage": "/gif [search]"
       },
-      "bugreport": {
-        "description": "Report a problem",
-        "usage": "/bugreport"
-      },
       "hug": {
         "description": "Send a hug",
         "usage": "/hug [@user:server]"
@@ -3894,6 +3890,14 @@
       "converttoroom": {
         "description": "Mark this direct message as an ordinary room",
         "usage": "/converttoroom"
+      },
+      "markasdm": {
+        "description": "Mark this room as a direct message",
+        "usage": "/markasdm [@user:server]"
+      },
+      "markasroom": {
+        "description": "Mark this direct message as an ordinary room",
+        "usage": "/markasroom"
       },
       "sharehistory": {
         "description": "Share this room’s encrypted history with someone you invited",
@@ -4521,6 +4525,7 @@
     "deleteThreadExplain": "This deletes the thread and all its replies for everyone.",
     "deleteNamedThreadExplain": "This deletes “{{title}}” and all its replies for everyone.",
     "deleteThreadTitle": "Delete thread?",
+    "experimentalLabel": "Forum (experimental)",
     "label": "Forum",
     "threads": "Threads",
     "pinned": "Pinned threads",
