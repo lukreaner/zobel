@@ -1,4 +1,5 @@
 import AtIcon from 'phosphor-svelte/lib/AtIcon';
+import BellSlashIcon from 'phosphor-svelte/lib/BellSlashIcon';
 import BellIcon from 'phosphor-svelte/lib/BellIcon';
 import BellSimpleIcon from 'phosphor-svelte/lib/BellSimpleIcon';
 import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
@@ -61,6 +62,15 @@ export const notificationsCategory: SettingsCategory = {
       description: 'settings.notificationEncryptedContentHint',
       type: 'boolean',
       gatedBy: 'notificationContent',
+    },
+    {
+      key: 'muteLowPriority',
+      section: 'alerts',
+      icon: BellSlashIcon,
+      name: 'zobel.muteLowPriority',
+      description: 'zobel.muteLowPriorityHint',
+      terms: ['zobel.muteLowPriorityTerms'],
+      type: 'boolean',
     },
     {
       key: 'notifyOnce',

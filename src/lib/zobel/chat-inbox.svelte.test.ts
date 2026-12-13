@@ -9,6 +9,8 @@ import {
   forgetReturned,
   hasArchiveEntry,
   isArchived,
+  lowPriorityNotificationTags,
+  mutedByPriority,
   parseInbox,
   setArchived,
   setLowPriority,
@@ -27,6 +29,7 @@ const PAUL = room('!paul:example.org', 1_000);
 
 afterEach(() => {
   preferences.quietLowPriority = true;
+  preferences.muteLowPriority = true;
   for (const chat of [ANNA, NEWS, PAUL]) {
     setArchived(chat, false);
     setLowPriority(chat.room_id, false);
@@ -34,6 +37,31 @@ afterEach(() => {
 });
 
 describe('archive and low priority', () => {
+  test('mutes messages by default, independently of sidebar badges and archive state', () => {
+    setArchived(ANNA, true);
+    expect(mutedByPriority(ANNA.room_id)).toBe(false);
+    setLowPriority(NEWS.room_id, true);
+    preferences.quietLowPriority = false;
+    expect(mutedByPriority(NEWS.room_id)).toBe(true);
+    preferences.muteLowPriority = false;
+    expect(mutedByPriority(NEWS.room_id)).toBe(false);
+    preferences.muteLowPriority = true;
+    expect(mutedByPriority(NEWS.room_id)).toBe(true);
+    setLowPriority(NEWS.room_id, false);
+    expect(mutedByPriority(NEWS.room_id)).toBe(false);
+  });
+
+  test('updates background notification tags when another device changes priority', () => {
+    const me = '@me:example.org';
+    chatInboxDocument.adopt({ v: 1, lowPriority: [NEWS.room_id] });
+    expect(lowPriorityNotificationTags(me, [])).toEqual([me + ' ' + NEWS.room_id]);
+    preferences.muteLowPriority = false;
+    expect(lowPriorityNotificationTags(me, [])).toEqual([]);
+    preferences.muteLowPriority = true;
+    chatInboxDocument.adopt({ v: 1, lowPriority: [] });
+    expect(lowPriorityNotificationTags(me, [])).toEqual([]);
+  });
+
   test('sorts chats into the list, low priority and the archive, keeping their order', () => {
     setArchived(ANNA, true);
     setLowPriority(NEWS.room_id, true);

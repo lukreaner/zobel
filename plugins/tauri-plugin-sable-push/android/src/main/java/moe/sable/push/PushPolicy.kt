@@ -22,6 +22,10 @@ internal class PushPolicy(context: Context) {
         get() = prefs.getBoolean("sounds", true)
         set(value) = prefs.edit().putBoolean("sounds", value).apply()
 
+    var mutedRoomTags: Set<String>
+        get() = prefs.getStringSet("muted-room-tags", emptySet()).orEmpty()
+        set(value) = prefs.edit().putStringSet("muted-room-tags", value).apply()
+
     var notifyOnce: Boolean
         get() = prefs.getBoolean("notify-once", true)
         set(value) = prefs.edit().putBoolean("notify-once", value).apply()

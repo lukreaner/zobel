@@ -9,6 +9,7 @@ import { electronBridge } from '#lib/platform/electron.js';
 import { deliversWebPush } from '#lib/platform/notifications.js';
 import { watchNativePushMessages } from '#lib/platform/native-notifications.js';
 import { hasUnread, roomNotifications, type RoomUnread } from '#lib/rooms/unread.js';
+import { mutedByPriority } from '#lib/zobel/chat-inbox.svelte.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { loadMediaUrl } from '#lib/ui/media-url.js';
 
@@ -309,6 +310,7 @@ export class NotificationCenter {
   }
 
   present(view: NotificationView): void {
+    if (view.event_id !== null && mutedByPriority(view.room_id)) return;
     this.retired.delete(view.room_id);
     if (view.event_id === null) {
       this.invites.set(view.room_id, this.invites.get(view.room_id) ?? false);

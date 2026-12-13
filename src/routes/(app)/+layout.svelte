@@ -118,7 +118,7 @@
   import { runScheduler, scheduledChanged } from '#lib/zobel/scheduled/device-scheduled.svelte.js';
   import { sendMessage } from '#lib/core/api/messages.svelte.js';
   import { roomLinkPreviewsDocument } from '#lib/zobel/room-link-previews.svelte.js';
-  import { chatInboxDocument } from '#lib/zobel/chat-inbox.svelte.js';
+  import { chatInboxDocument, lowPriorityNotificationTags } from '#lib/zobel/chat-inbox.svelte.js';
   import { trackChatLook } from '#lib/zobel/chat-look.svelte.js';
   import { listenForKeyboardImages } from '#lib/zobel/keyboard-images.js';
   import { warnAboutRosetta } from '#lib/zobel/rosetta.js';
@@ -676,7 +676,9 @@
         console.warn('[sable notifications] notification settings not applied', error);
       });
 
+    const mutedRoomTags = lowPriorityNotificationTags(core.session?.user_id ?? '', core.accounts);
     void setNativeNotificationPolicy({
+      mutedRoomTags,
       enabled: preferences.systemNotifications,
       content: preferences.notificationContent,
       encryptedContent: preferences.notificationContent && preferences.notificationEncryptedContent,
@@ -692,6 +694,7 @@
     });
 
     void putPushContentPolicy({
+      mutedRoomTags,
       content: preferences.notificationContent,
       encryptedContent: preferences.notificationEncryptedContent,
       notifyOnce: preferences.notifyOnce,

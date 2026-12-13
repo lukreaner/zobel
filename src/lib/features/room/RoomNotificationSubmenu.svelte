@@ -13,6 +13,7 @@
     setNotificationMode,
     spaceNotifications,
   } from '#lib/rooms/space-notifications.svelte.js';
+  import { mutedByPriority } from '#lib/zobel/chat-inbox.svelte.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
   import ActionMenuItem from '#lib/ui/primitives/ActionMenuItem.svelte';
   import ActionMenuSub from '#lib/ui/primitives/ActionMenuSub.svelte';
@@ -116,7 +117,7 @@
 <ActionMenuSub label={i18n.t('room.menuNotifications')} class="room-options-menu">
   {#snippet trigger()}
     <BellIcon />
-    {i18n.t('room.menuNotifications')}
+    {i18n.t(mutedByPriority(roomId) ? 'zobel.mutedLowPriority' : 'room.menuNotifications')}
   {/snippet}
   <IconContext values={{ 'aria-hidden': 'true' }}>
     {#each options as option (option.key)}

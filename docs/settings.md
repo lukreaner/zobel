@@ -234,6 +234,7 @@ accepts the same settings except those marked deployment only.
 - `inAppBanners` (In-app banners): `true` or `false`. Default `false`. Deployment only.
 - `syncOnPush` (Sync on notification): `true` or `false`. Default `false`. Deployment only.
 - `notificationSounds` (Play notification sounds): `true` or `false`. Default `true`. Deployment only.
+- `muteLowPriority` (Mute low-priority chats): `true` or `false`. Default `true`.
 - `notifyOnce` (One alert per room): `true` or `false`. Default `true`.
 - `pushInactiveTimeout` (Alert other devices after): One of `off`, `1`, `5`, `10`, `15`, `30`. Default `1`. Deployment only.
 - `backgroundNotificationSounds` (Sounds while backgrounded): `true` or `false`. Default `true`. Deployment only.

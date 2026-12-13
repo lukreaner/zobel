@@ -59,6 +59,7 @@ class ConversationsArgs {
 
 @InvokeArg
 class PolicyArgs {
+    var mutedRoomTags: List<String> = emptyList()
     var enabled: Boolean = false
     var content: Boolean = false
     var encryptedContent: Boolean = false
@@ -168,6 +169,7 @@ class SablePushPlugin(private val activity: Activity) : Plugin(activity) {
         policy.showContent = args.content
         policy.showEncryptedContent = args.encryptedContent
         policy.notificationSounds = args.sounds
+        policy.mutedRoomTags = args.mutedRoomTags.toSet()
         policy.notifyOnce = args.notifyOnce
         policy.clearOnRead = args.clearOnRead
         policy.privateReceipts = args.privateReceipts

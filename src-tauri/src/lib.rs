@@ -42,6 +42,8 @@ use tauri::{
 use tauri_plugin_opener::OpenerExt;
 
 struct AppState {
+    #[cfg(not(target_os = "android"))]
+    muted_room_tags: Mutex<std::collections::HashSet<String>>,
     core: Arc<Core>,
     event_sink: Arc<EventSink>,
 }
@@ -330,13 +332,15 @@ async fn test_notification(
 }
 
 /// The webview sends `camelCase`, the iOS push extension reads the `snake_case` file.
-#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all(serialize = "snake_case", deserialize = "camelCase"))]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "independent notification switches"
 )]
 struct NotificationPolicy {
+    #[serde(default)]
+    muted_room_tags: Vec<String>,
     enabled: bool,
     content: bool,
     encrypted_content: bool,
@@ -368,6 +372,7 @@ async fn set_notification_policy(
             quiet_when_active_elsewhere,
             in_app_banners,
             sync_on_push,
+            muted_room_tags,
         } = policy;
         app.sable_push()
             .set_policy(tauri_plugin_sable_push::Policy {
@@ -381,16 +386,20 @@ async fn set_notification_policy(
                 quiet_when_active_elsewhere,
                 in_app_banners,
                 sync_on_push,
+                muted_room_tags,
             })
             .await
             .map_err(|_| RpcCode::Unavailable)?;
     }
-    #[cfg(target_os = "ios")]
-    ios::write_push_policy(policy).map_err(|_| RpcCode::Unavailable)?;
     #[cfg(not(target_os = "android"))]
-    let _ = &app;
-    #[cfg(desktop)]
-    let _ = policy;
+    {
+        *app.state::<AppState>()
+            .muted_room_tags
+            .lock()
+            .map_err(|_| RpcCode::Unavailable)? = policy.muted_room_tags.iter().cloned().collect();
+        #[cfg(target_os = "ios")]
+        ios::write_push_policy(policy).map_err(|_| RpcCode::Unavailable)?;
+    }
     Ok(())
 }
 
@@ -532,6 +541,8 @@ fn setup(app: &mut tauri::App<tauri::Wry>) -> Result<(), Box<dyn std::error::Err
     mobile::attach_activity(&core);
     tauri::async_runtime::spawn(restore_ahead_of_webview(core.clone()));
     app.manage(AppState {
+        #[cfg(not(target_os = "android"))]
+        muted_room_tags: Mutex::default(),
         core,
         event_sink: event_sink.clone(),
     });

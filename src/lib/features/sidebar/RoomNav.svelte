@@ -94,7 +94,7 @@
   import { claimedRoomIds, markRoomsRead } from './nav-rooms.js';
   import { sectionClosed, toggleSection } from './closed-sections.svelte.js';
   import { roomRow, type RoomNavRow } from './nav-rows.js';
-  import { sortIntoInbox } from '#lib/zobel/chat-inbox.svelte.js';
+  import { mutedByPriority, sortIntoInbox } from '#lib/zobel/chat-inbox.svelte.js';
   import ChatInboxSections from '#lib/zobel/ChatInboxSections.svelte';
   import { PeerProfiles } from './peer-profiles.svelte.js';
   import { VirtualWindow } from '#lib/ui/virtual-window.svelte.js';
@@ -631,7 +631,11 @@
       collapsed && voicePlacement === 'inline' && live > 0
         ? `${name}, ${i18n.t('nav.voiceLive', { count: live })}`
         : name}
-    {@const notifyMode = room ? roomList.notificationOverride(room.room_id) : null}
+    {@const notifyMode = mutedByPriority(item.roomId)
+      ? 'mute'
+      : room
+        ? roomList.notificationOverride(room.room_id)
+        : null}
     {@const typing =
       !preferences.hideTypingIndicators &&
       room !== undefined &&

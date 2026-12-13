@@ -119,6 +119,7 @@ describe('applySettings', () => {
         notificationSounds: false,
         notificationContent: true,
         notifyOnce: false,
+        muteLowPriority: false,
         searchUnmeteredOnly: false,
       },
       themes: noThemes,
@@ -130,6 +131,7 @@ describe('applySettings', () => {
     expect(applied?.preferences.notificationContent).toBe(false);
     expect(applied?.preferences.searchUnmeteredOnly).toBe(true);
     expect(applied?.preferences.notifyOnce).toBe(false);
+    expect(applied?.preferences.muteLowPriority).toBe(false);
   });
 
   it('keeps a newer choice when an older build writes the settings without it', () => {

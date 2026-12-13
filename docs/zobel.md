@@ -488,6 +488,11 @@ in the table above.
   the faces under messages, their dialog and the readers at the foot of the chat all leave the
   bot out. The core's double tick in the list of chats already ignored bridge bots
   (`zobel_read.rs`). Test: `tests/e2e/zobel-bridge-messages.spec.ts`.
+- **Mute low-priority chats.** Settings → Notifications → Mute low-priority chats
+  (`muteLowPriority`, on by default) silences message alerts in Zobel, including mentions.
+  It leaves calls, invitations and Matrix room rules alone. Returning a chat to normal priority
+  or turning off this setting immediately brings its usual notification rules back into effect.
+  Background push handlers use the same account and room tags as foreground notifications.
 - **No dot for chats of low priority.** With `quietLowPriority` (Sidebar → unread badges, on by
   default) a chat of low priority (`chat-inbox.svelte.ts`) adds nothing to what the bar of spaces
   and the list menu show unread. The core adds up each list's unread chats into one total and

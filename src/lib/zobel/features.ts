@@ -243,7 +243,7 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     since: '0.28.0',
     group: 'chats',
     icon: ArchiveIcon,
-    links: [{ setting: 'quietLowPriority' }],
+    links: [{ setting: 'quietLowPriority' }, { setting: 'muteLowPriority' }],
   },
   { id: 'spaceChoices', since: '0.26.0', group: 'chats', icon: FolderSimpleIcon, links: [] },
   {

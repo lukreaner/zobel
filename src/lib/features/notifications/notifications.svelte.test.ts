@@ -30,6 +30,7 @@ vi.mock('./sound', () => ({ playNotificationSound: mocks.sound }));
 
 import type { CoreClient } from '#lib/core/client.svelte.js';
 
+import { setLowPriority } from '#lib/zobel/chat-inbox.svelte.js';
 import { NotificationCenter } from './notifications.svelte';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { withCounts } from '#lib/rooms/summary-fixtures.js';
@@ -603,6 +604,32 @@ test.each(['browser', 'electron'])(
     notifications.stop();
   }
 );
+
+test('low priority suppresses mentions and banners until the switch or priority changes', () => {
+  const notifications = center();
+  const view = { ...message('$low'), mention: true };
+  const banner = vi.spyOn(notifications.banners, 'show');
+  preferences.inAppBanners = true;
+  setLowPriority(view.room_id, true);
+  try {
+    notifications.present(view);
+    expect(mocks.sound).not.toHaveBeenCalled();
+    expect(banner).not.toHaveBeenCalled();
+    notifications.present({ ...view, room_id: '!other:example.org' });
+    expect(mocks.sound).toHaveBeenCalledOnce();
+    preferences.muteLowPriority = false;
+    notifications.present(view);
+    expect(mocks.sound).toHaveBeenCalledTimes(2);
+    preferences.muteLowPriority = true;
+    setLowPriority(view.room_id, false);
+    notifications.present(view);
+    expect(mocks.sound).toHaveBeenCalledTimes(3);
+  } finally {
+    setLowPriority(view.room_id, false);
+    preferences.muteLowPriority = true;
+    notifications.stop();
+  }
+});
 
 test('a message whose rule rings sounds every time, alert standing or not', () => {
   const notifications = center();

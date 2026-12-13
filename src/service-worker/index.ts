@@ -357,6 +357,10 @@ async function present(
     await record('BADGE_ONLY', trace);
     return;
   }
+  if (!showing.ring && !showing.invite && policy.mutedRoomTags.includes(showing.tag)) {
+    await record('ROOM_MODE_SILENCED', trace);
+    return;
+  }
   if (
     policy.quietWhenActiveElsewhere &&
     !showing.ring &&

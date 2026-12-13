@@ -97,6 +97,38 @@ export function quietInSidebar(roomId: string): boolean {
   return preferences.quietLowPriority && lowPriority.has(roomId);
 }
 
+/** An overlay on message delivery only. The room's Matrix push rules stay intact. */
+export function mutedByPriority(roomId: string): boolean {
+  return preferences.muteLowPriority && lowPriority.has(roomId);
+}
+
+// Background pushes may target another signed-in account. Keep its last policy
+// until it becomes active again, and drop tags for accounts that signed out.
+// Tags use the same "user_id room_id" format as the notification model.
+export function lowPriorityNotificationTags(
+  active: string,
+  accounts: readonly { user_id: string }[]
+): string[] {
+  const key = 'zobel-low-priority-notification-tags';
+  const others = new Set(accounts.map((account) => account.user_id));
+  others.delete(active);
+  const tags = readJson<string[]>(
+    key,
+    (stored) =>
+      Array.isArray(stored)
+        ? stored.filter(
+            (tag): tag is string => typeof tag === 'string' && others.has(tag.split(' ', 1)[0])
+          )
+        : [],
+    []
+  );
+  if (preferences.muteLowPriority) {
+    for (const id of lowPriority) tags.push(`${active} ${id}`);
+  }
+  writeJson(key, tags);
+  return tags;
+}
+
 /** Where the badge of each chat comes from: the room list. */
 interface Badges {
   byId(roomId: string): RoomListItemView | undefined;

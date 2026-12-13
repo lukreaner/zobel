@@ -464,12 +464,15 @@ object PushNotifier {
         notification: JSONObject,
         preview: String?,
     ) {
-        if (!PushPolicy(context).notificationsEnabled) return
+        val state = PushPolicy(context)
+        if (!state.notificationsEnabled) return
         val roomId = notification.optString("room_id")
         val eventId = notification.optString("event_id")
         val sender = notification.optString(SENDER_NAME_KEY)
             .ifEmpty { notification.optString("sender") }
         val isInvite = isInvite(notification)
+        val userId = notification.optString("user_id")
+        if (!isInvite && "$userId $roomId" in state.mutedRoomTags) return
         val roomName = notification.optString("room_name")
         val title = if (isInvite) {
             "New Invitation"
@@ -479,8 +482,6 @@ object PushNotifier {
         val text = if (isInvite) null else preview ?: messageText(context, notification)
         val body = if (isInvite) buildInviteBody(sender, roomName) else buildBody(sender, text.orEmpty())
         val channelId = if (isInvite) INVITES_CHANNEL_ID else MESSAGES_CHANNEL_ID
-
-        val userId = notification.optString("user_id")
 
         ensureChannels(context)
 
@@ -506,7 +507,6 @@ object PushNotifier {
 
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-        val state = PushPolicy(context)
         val alertedAt = context.getSystemService(NotificationManager::class.java)
             .activeNotifications.firstOrNull { it.id == notifId && it.tag == null }
             ?.notification?.extras?.getLong(ALERTED_AT_KEY)?.takeIf { it > 0 }

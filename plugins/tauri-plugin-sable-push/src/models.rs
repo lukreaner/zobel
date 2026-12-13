@@ -21,13 +21,14 @@ pub struct Post {
     pub invite: bool,
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the notification preference switches"
 )]
 pub struct Policy {
+    pub muted_room_tags: Vec<String>,
     pub enabled: bool,
     pub content: bool,
     pub encrypted_content: bool,

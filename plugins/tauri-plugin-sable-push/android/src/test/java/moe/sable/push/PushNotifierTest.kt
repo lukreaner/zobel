@@ -67,6 +67,21 @@ class PushNotifierTest {
     private fun conversations() = notificationManager.activeNotifications.filter { it.id != PushNotifier.SUMMARY_ID }
 
     @Test
+    fun lowPriorityMutesWarmAndColdMessagesOnlyForTheMatchingAccount() {
+        val room = "!low:example.org"
+        val policy = PushPolicy(context)
+        policy.mutedRoomTags = setOf("@alice:example.org $room")
+        PushNotifier.showFromPush(context, pushPayload(room, "\$cold"))
+        PushNotifier.show(context, warmNotification(room, "\$warm", "warm"))
+        assertTrue(conversations().isEmpty())
+        PushNotifier.showFromPush(context, pushPayload(room, "\$other", userId = "@bob:example.org"))
+        assertEquals(1, conversations().size)
+        policy.mutedRoomTags = emptySet()
+        PushNotifier.showFromPush(context, pushPayload(room, "\$again"))
+        assertEquals(2, conversations().size)
+    }
+
+    @Test
     fun successiveMessagesKeepHistoryAndDismissalClearsIt() {
         val room = "!history:example.org"
         PushNotifier.showFromPush(context, pushPayload(room, "\$one", "first"))

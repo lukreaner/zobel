@@ -556,6 +556,7 @@ const SETTINGS = {
     account: true,
   }),
   notificationSounds: toggle(true, { device: true }),
+  muteLowPriority: toggle(true, { account: true }),
   notifyOnce: toggle(true, { account: true }),
   pushInactiveTimeout: choice(PUSH_INACTIVE_TIMEOUTS, '1'),
   backgroundNotificationSounds: toggle(true, { device: true }),

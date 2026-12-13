@@ -51,6 +51,7 @@ fn group(direct: Option<bool>, room_name: &str) -> bool {
     reason = "persisted notification preferences"
 )]
 struct Policy {
+    muted_room_tags: Vec<String>,
     enabled: bool,
     content: bool,
     encrypted_content: bool,
@@ -63,6 +64,7 @@ struct Policy {
 impl Default for Policy {
     fn default() -> Self {
         Self {
+            muted_room_tags: Vec::new(),
             enabled: false,
             content: false,
             encrypted_content: false,
@@ -771,6 +773,17 @@ impl Alert<'_> {
         if !current.enabled {
             return Flow::Break((None, None));
         }
+        let invite = self.event.as_ref().is_some_and(is_invite);
+        if !invite
+            && current
+                .muted_room_tags
+                .contains(&sable_model::notifications::room_tag(
+                    Some(&self.account.user),
+                    self.room_id,
+                ))
+        {
+            return finish(Rendered::discard(self.read_rooms));
+        }
         let previews = current.content && (!self.encrypted || current.encrypted_content);
         let content = self
             .event
@@ -781,7 +794,6 @@ impl Alert<'_> {
             Some(_) => self.sender_name(sender_id.as_deref(), content).await,
             None => sender,
         };
-        let invite = self.event.as_ref().is_some_and(is_invite);
         let session = self.session.take();
         let active_elsewhere = match &session {
             Some(session) if !invite && current.quiet_when_active_elsewhere => {
@@ -1659,6 +1671,32 @@ mod tests {
             ("user_id".to_owned(), "@alice:example.org".into()),
             ("notification".to_owned(), notification),
         ]))
+    }
+
+    #[tokio::test]
+    async fn low_priority_push_is_discarded_only_for_the_matching_account_and_room() {
+        let root = shape_root("low-priority").await;
+        let payload = shape_push(json!({
+            "room_id":"!room:example.org","type":"m.room.message","event_id":"$e",
+            "sender":"@bob:example.org","content":{"body":"hello"}
+        }));
+        for (tag, discard) in [
+            ("@alice:example.org !room:example.org", true),
+            ("@bob:example.org !room:example.org", false),
+            ("@alice:example.org !other:example.org", false),
+        ] {
+            std::fs::write(
+                root.join("push-policy.json"),
+                json!({
+                    "enabled":true, "muted_room_tags":[tag]
+                })
+                .to_string(),
+            )
+            .unwrap();
+            let result = rendered(&root, &payload).await.unwrap();
+            assert_eq!(result["discard"].as_bool().unwrap_or(false), discard);
+        }
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[tokio::test]

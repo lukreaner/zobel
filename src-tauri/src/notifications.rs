@@ -47,7 +47,19 @@ pub(crate) async fn show<R: Runtime>(
     #[cfg(target_os = "android")]
     post_android(app, view).await;
     #[cfg(not(target_os = "android"))]
-    display::show_generic(app, core, view).await;
+    {
+        use tauri::Manager as _;
+        if view.event_id.is_some()
+            && app
+                .state::<crate::AppState>()
+                .muted_room_tags
+                .lock()
+                .is_ok_and(|tags| tags.contains(&format!("{} {}", view.user_id, view.room_id)))
+        {
+            return;
+        }
+        display::show_generic(app, core, view).await;
+    }
 }
 
 pub(crate) async fn permission<R: Runtime>(app: &AppHandle<R>) -> &'static str {

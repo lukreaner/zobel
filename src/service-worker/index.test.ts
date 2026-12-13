@@ -5,6 +5,7 @@ import { pushNotification } from '#lib/notifications/push-fixtures.js';
 type PushEvent = { data: { text: () => string }; waitUntil: (pending: Promise<unknown>) => void };
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (event: PushEvent) => void>(),
+  mutedRoomTags: [] as string[],
   show: vi.fn().mockResolvedValue(undefined),
   notifications: vi.fn().mockResolvedValue([]),
   complete: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock('#lib/notifications/room-names.js', () => ({
   currentServerUser: () => Promise.resolve(null),
   pushContentPolicy: () =>
     Promise.resolve({
+      mutedRoomTags: mocks.mutedRoomTags,
       clearOnRead: true,
       content: true,
       encryptedContent: true,
@@ -74,6 +76,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.mutedRoomTags.length = 0;
+  mocks.notifications.mockResolvedValue([]);
   mocks.location.protocol = 'https:';
   vi.stubGlobal('caches', { match: () => Promise.resolve(new Response()) });
 });
@@ -91,6 +95,7 @@ async function push(notification: unknown): Promise<void> {
 }
 
 test('event-id-only call pushes with zero unread are fetched and posted', async () => {
+  mocks.mutedRoomTags.push('@me:example.org !room:example.org');
   mocks.complete.mockResolvedValue(
     pushNotification({
       user_id: '@me:example.org',
@@ -131,6 +136,26 @@ test('count-only read pushes close messages and retain active call banners', asy
   expect(mocks.complete).not.toHaveBeenCalled();
   expect(message.close).toHaveBeenCalledOnce();
   expect(call.close).not.toHaveBeenCalled();
+});
+
+test('low priority suppresses a background push only for its account and room', async () => {
+  const data = {
+    user_id: '@me:example.org',
+    room_id: '!room:example.org',
+    event_id: '$muted',
+    type: 'm.room.message',
+    content: { body: 'hello' },
+    counts: { unread: 1 },
+  };
+  mocks.mutedRoomTags.push('@me:example.org !room:example.org');
+  await push(data);
+  expect(mocks.show).not.toHaveBeenCalled();
+  expect(mocks.record).toHaveBeenCalledWith(
+    expect.objectContaining({ outcome: 'ROOM_MODE_SILENCED' })
+  );
+  mocks.mutedRoomTags[0] = '@other:example.org !room:example.org';
+  await push(data);
+  expect(mocks.show).toHaveBeenCalledOnce();
 });
 
 test('a push for an already shown event is skipped', async () => {

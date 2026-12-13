@@ -204,6 +204,7 @@ export async function roomMode(roomId: string): Promise<NotificationModeView | n
 }
 
 export interface PushContentPolicy {
+  mutedRoomTags: string[];
   content: boolean;
   encryptedContent: boolean;
   notifyOnce: boolean;
@@ -230,6 +231,7 @@ export async function pushContentPolicy(): Promise<PushContentPolicy> {
     return {
       content: stored?.content === true,
       encryptedContent: stored?.encryptedContent === true,
+      mutedRoomTags: Array.isArray(stored?.mutedRoomTags) ? stored.mutedRoomTags : [],
       notifyOnce: stored?.notifyOnce === true,
       clearOnRead: stored?.clearOnRead !== false,
       quietWhenActiveElsewhere: stored?.quietWhenActiveElsewhere === true,
@@ -240,6 +242,7 @@ export async function pushContentPolicy(): Promise<PushContentPolicy> {
     return {
       content: false,
       encryptedContent: false,
+      mutedRoomTags: [],
       notifyOnce: false,
       clearOnRead: true,
       quietWhenActiveElsewhere: false,
