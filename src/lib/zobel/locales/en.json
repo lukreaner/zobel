@@ -300,6 +300,8 @@
         "busy": "Syncing transcripts…",
         "limited": "Sync has a 40 kB limit. Older or very long transcripts stay on this device."
       },
+      "keep": "Cancel",
+      "confirmClear": "Delete everywhere",
       "forgetSynced": "Delete transcripts here and on all synced devices"
     },
     "features": {

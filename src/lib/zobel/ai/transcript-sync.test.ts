@@ -153,3 +153,33 @@ test('UTF-8 budget prioritises recent transcripts and leaves the local originals
   expect(snapshot.entries.map(([id]) => id)).toEqual(['$new']);
   expect(transcriptOf('$older')).toBeDefined();
 });
+
+test('ignores a pull that finishes after the account changes', async () => {
+  const account = device();
+  account.sealedData.mockResolvedValue({
+    state: 'sealed',
+    can_seal: true,
+    content: { owner, v: 1, clearedAt: 0, entries: [['$private', value]] },
+  });
+  account.start();
+  useTranscriptAccount('@other:example.org');
+  stop?.();
+  enableTranscriptSync(true);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(transcriptOf('$private')).toBeUndefined();
+  expect(account.setSealedData).not.toHaveBeenCalled();
+});
+
+test('rejects a document with a different owner without uploading or importing anything', async () => {
+  const account = device();
+  account.sealedData.mockResolvedValue({
+    state: 'sealed',
+    can_seal: true,
+    content: { owner: '@other:example.org', v: 1, clearedAt: 0, entries: [['$private', value]] },
+  });
+  account.start();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(transcriptOf('$private')).toBeUndefined();
+  expect(account.setSealedData).not.toHaveBeenCalled();
+  expect(transcriptSync.status).toBe('error');
+});

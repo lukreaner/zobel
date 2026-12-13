@@ -1148,13 +1148,18 @@ test.each([
   }
 );
 
-async function withDeniedMicrophone(run: () => Promise<void>): Promise<void> {
+async function withMicrophone(run: () => Promise<void>, granted = false): Promise<void> {
   vi.stubGlobal('AudioContext', vi.fn());
   vi.stubGlobal('Worker', vi.fn());
   vi.stubGlobal('MediaRecorder', { isTypeSupported: () => true });
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
-    value: { getUserMedia: () => Promise.reject(new DOMException('', 'NotAllowedError')) },
+    value: {
+      getUserMedia: () =>
+        granted
+          ? Promise.resolve({ getTracks: () => [] })
+          : Promise.reject(new DOMException('', 'NotAllowedError')),
+    },
   });
   try {
     await run();
@@ -1172,7 +1177,7 @@ async function startRecording(): Promise<void> {
 }
 
 test('recording a voice message keeps the typed draft', () =>
-  withDeniedMicrophone(async () => {
+  withMicrophone(async () => {
     writeDraft('!room:example.org', {
       doc: textDoc('hold on').toJSON(),
       staged: [],
@@ -1191,7 +1196,7 @@ test('recording a voice message keeps the typed draft', () =>
   }));
 
 test('switching rooms drops the voice recording and keeps its draft in the old room', () =>
-  withDeniedMicrophone(async () => {
+  withMicrophone(async () => {
     writeDraft('!first:example.org', {
       doc: textDoc('hold on').toJSON(),
       staged: [],
@@ -3277,7 +3282,7 @@ test.each([
 });
 
 test('cancelling dictation preserves the draft and sends no recording', () =>
-  withDeniedMicrophone(async () => {
+  withMicrophone(async () => {
     const { updateAiSettings } = await import('#lib/zobel/ai/settings.svelte.js');
     vi.stubGlobal('sableElectron', { zobelAi: {} });
     updateAiSettings({ dictation: true });
@@ -3299,3 +3304,70 @@ test('cancelling dictation preserves the draft and sends no recording', () =>
       updateAiSettings({ dictation: false });
     }
   }));
+
+test('stopping a dictation appends editable text without sending the audio or message', () =>
+  withMicrophone(async () => {
+    const { updateAiSettings } = await import('#lib/zobel/ai/settings.svelte.js');
+    const transcripts = await import('#lib/zobel/ai/transcripts.svelte.js');
+    const dictate = vi.spyOn(transcripts, 'dictate').mockResolvedValue('Welt');
+    vi.stubGlobal('sableElectron', { zobelAi: {} });
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        createMediaStreamSource() {
+          return { connect: vi.fn() };
+        }
+        createAnalyser() {
+          return { getByteTimeDomainData: vi.fn() };
+        }
+        close() {
+          return Promise.resolve();
+        }
+      }
+    );
+    vi.stubGlobal(
+      'MediaRecorder',
+      class {
+        static isTypeSupported() {
+          return true;
+        }
+        mimeType = 'audio/ogg';
+        state = 'inactive';
+        onstart?: () => void;
+        onstop?: () => void;
+        ondataavailable?: (event: { data: Blob }) => void;
+        start() {
+          this.state = 'recording';
+          this.onstart?.();
+        }
+        stop() {
+          this.state = 'inactive';
+          this.ondataavailable?.({ data: new Blob(['voice']) });
+          this.onstop?.();
+        }
+      }
+    );
+    updateAiSettings({ dictation: true });
+    try {
+      writeDraft('!room:example.org', {
+        doc: textDoc('Hallo').toJSON(),
+        staged: [],
+        nextStagedId: 0,
+      });
+      const onSend = vi.fn();
+      const onSendAttachment = vi.fn();
+      setup({ roomId: '!room:example.org', onSend, onSendAttachment });
+      await flushed();
+      await press(screen.getByRole('button', { name: 'Dictate' }));
+      const finish = await screen.findByRole('button', { name: 'Insert dictated text' });
+      await vi.waitFor(() => expect(finish).toBeEnabled());
+      await press(finish);
+      await vi.waitFor(() => expect(editorText()).toBe('Hallo Welt'));
+      expect(dictate).toHaveBeenCalledOnce();
+      expect(onSendAttachment).not.toHaveBeenCalled();
+      expect(onSend).not.toHaveBeenCalled();
+    } finally {
+      dictate.mockRestore();
+      updateAiSettings({ dictation: false });
+    }
+  }, true));

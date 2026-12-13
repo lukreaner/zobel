@@ -1,6 +1,6 @@
 <!--
   Under a voice message: the button that transcribes it, its progress, and the transcript,
-  which folds away. Shows nothing while speech to text is off (Settings → AI).
+  which folds away. Synced transcripts remain readable with speech recognition off.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

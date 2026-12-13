@@ -56,6 +56,7 @@
   );
   let engine = $derived(engineAvailable(aiSettings.engine) ? aiSettings.engine : 'off');
   let stored = $derived(transcriptCount());
+  let confirmingClear = $state(false);
 </script>
 
 <AppPageShell maxWidth="56rem" title={i18n.t('zobel.ai.title')} density="compact">
@@ -164,7 +165,10 @@
         <Switch
           label={i18n.t('zobel.ai.sync')}
           checked={transcriptSync.enabled}
-          onCheckedChange={enableTranscriptSync}
+          onCheckedChange={(enabled) => {
+            confirmingClear = false;
+            enableTranscriptSync(enabled);
+          }}
         />
       </SettingsRow>
       {#if transcriptSync.enabled && transcriptSync.status !== 'idle'}
@@ -179,9 +183,32 @@
         )}
         description={i18n.t('zobel.ai.forgetTranscriptsHint', { count: stored })}
       >
-        <Button size="small" disabled={stored === 0} onclick={forgetAllTranscripts}>
-          {i18n.t('zobel.ai.forget')}
-        </Button>
+        {#if transcriptSync.enabled && confirmingClear}
+          <Button size="small" onclick={() => (confirmingClear = false)}
+            >{i18n.t('zobel.ai.keep')}</Button
+          >
+          <Button
+            size="small"
+            variant="danger"
+            onclick={() => {
+              confirmingClear = false;
+              forgetAllTranscripts();
+            }}
+          >
+            {i18n.t('zobel.ai.confirmClear')}
+          </Button>
+        {:else}
+          <Button
+            size="small"
+            disabled={stored === 0}
+            onclick={() => {
+              if (transcriptSync.enabled) confirmingClear = true;
+              else forgetAllTranscripts();
+            }}
+          >
+            {i18n.t('zobel.ai.forget')}
+          </Button>
+        {/if}
       </SettingsRow>
     </ul>
   </SettingsSection>

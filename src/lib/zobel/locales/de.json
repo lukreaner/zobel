@@ -300,6 +300,8 @@
         "busy": "Transkripte werden abgeglichen …",
         "limited": "Für den Abgleich stehen 40 kB zur Verfügung. Ältere oder sehr lange Transkripte bleiben lokal."
       },
+      "keep": "Abbrechen",
+      "confirmClear": "Überall löschen",
       "forgetSynced": "Transkripte hier und auf allen synchronisierten Geräten löschen"
     },
     "features": {

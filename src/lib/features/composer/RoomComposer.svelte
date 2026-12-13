@@ -71,6 +71,7 @@
   import ComposerFormatButton from './ComposerFormatButton.svelte';
   import ComposerFormatting from './ComposerFormatting.svelte';
   import ComposerReadOnly from './ComposerReadOnly.svelte';
+  import XIcon from 'phosphor-svelte/lib/XIcon';
   import MicrophoneStageIcon from 'phosphor-svelte/lib/MicrophoneStageIcon';
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
   import { aiSettings, engineAvailable } from '#lib/zobel/ai/settings.svelte.js';
@@ -1730,13 +1731,15 @@
         >
           {#if recording && recognition}
             <span role="status">{i18n.t('zobel.ai.transcribing')}</span>
-            <button
-              type="button"
+            <IconButton
+              variant="ghost"
+              size="small"
+              label={i18n.t('zobel.ai.cancel')}
               onclick={() => {
                 recognition?.abort();
                 recognition = null;
                 void stopRecording();
-              }}>{i18n.t('zobel.ai.cancel')}</button
+              }}><XIcon /></IconButton
             >
           {:else if recording}
             <VoiceRecorder

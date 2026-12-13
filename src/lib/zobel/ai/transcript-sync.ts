@@ -57,6 +57,7 @@ function readSnapshot(owner: string, content: unknown): Snapshot {
     content.v !== 1 ||
     typeof content.clearedAt !== 'number' ||
     !Number.isSafeInteger(content.clearedAt) ||
+    content.clearedAt < 0 ||
     !Array.isArray(content.entries)
   )
     throw new Error('Invalid transcript data');
