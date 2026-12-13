@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.39.1 (2026-12-13)
+
+### Fixes
+
+* Keep indexing after missing or unreadable pictures. “Index now” processes new pictures first and retries skipped files without clearing your index. Restore the local image search engine on Android.
+
+Based on Sable 26.12.3.
+
 ## 0.39.0 (2026-12-13)
 
 ### Features
