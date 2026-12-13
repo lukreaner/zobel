@@ -49,7 +49,7 @@
 <style>
   .zobel-message-status {
     display: inline-flex;
-    margin-inline-end: 0.25em;
+    margin-inline-end: var(--space-100);
     vertical-align: -0.125em;
   }
 
