@@ -8,7 +8,7 @@
   import SettingsRow from '#lib/ui/primitives/SettingsRow.svelte';
   import '#lib/ui/primitives/settings-row.css';
 
-  import logo from './app-icons/sticker.svg';
+  import logo from './app-icons/wink.svg';
   import { clearCustomLogo, customLogo, setCustomLogo } from './custom-logo.svelte.js';
 
   let input = $state<HTMLInputElement>();
@@ -83,7 +83,7 @@
   }
 
   .preview.zobel {
-    object-view-box: inset(12%);
+    object-view-box: inset(6%);
   }
 
   .file {

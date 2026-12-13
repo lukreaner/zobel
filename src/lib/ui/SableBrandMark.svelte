@@ -3,8 +3,8 @@
 
   import type { RuntimeConfig } from '#lib/config/runtime-config.js';
   import { logoUrl } from '#lib/deployment/brand.js';
-  // Zobel: its own sticker of a sable in place of Sable's logo (docs/zobel.md).
-  import logo from '#lib/zobel/app-icons/sticker.svg';
+  // Zobel: the Wink icon in place of Sable's logo (docs/zobel.md).
+  import logo from '#lib/zobel/app-icons/wink.svg';
   // Zobel: or a picture of one's own (src/lib/zobel/custom-logo.svelte.ts).
   import { customLogo } from '#lib/zobel/custom-logo.svelte.js';
 
@@ -37,7 +37,7 @@
      takes the place of Sable's round logo. */
   .zobel-mark {
     border-radius: 50%;
-    object-view-box: inset(12%);
+    object-view-box: inset(6%);
   }
 
   .zobel-own-mark {

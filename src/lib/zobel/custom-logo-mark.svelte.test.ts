@@ -3,6 +3,7 @@ import { render } from '@testing-library/svelte';
 import { afterEach, expect, test } from 'vitest';
 
 import SableBrandMark from '#lib/ui/SableBrandMark.svelte';
+import wink from './app-icons/wink.svg';
 
 import { customLogo } from './custom-logo.svelte.js';
 
@@ -19,7 +20,8 @@ test('a logo of your own takes the place of Zobel’s, cut round', () => {
   expect(img).not.toHaveClass('zobel-mark');
 });
 
-test('without one, Zobel’s sticker shows', () => {
+test('without a custom logo the app shows Wink', () => {
   const { container } = render(SableBrandMark);
   expect(container.querySelector('img')).toHaveClass('zobel-mark');
+  expect(container.querySelector('img')).toHaveAttribute('src', wink);
 });

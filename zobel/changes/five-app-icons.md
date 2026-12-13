@@ -2,4 +2,4 @@
 default: minor
 ---
 
-Choose from five new Android app icons in Settings → Appearance → App icon. Wink, Echo, Night watch, Doze and Duo join the existing designs.
+Wink is Zobel’s new default icon. On Android, choose Wink, Echo, Night watch, Doze, Duo or any previous design under Settings → Appearance → App icon. The old default is now called Sticker.

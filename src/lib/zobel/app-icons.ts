@@ -43,5 +43,7 @@ export function zobelAppIconsFirst(icons: readonly string[]): string[] {
 
 /** The name of one of Zobel's icons, or undefined for any other. */
 export function zobelAppIconLabel(icon: string): string | undefined {
-  return ZOBEL_APP_ICONS.includes(icon) ? t(`zobel.appIcons.${icon}`) : undefined;
+  return icon === 'primary' || ZOBEL_APP_ICONS.includes(icon)
+    ? t(`zobel.appIcons.${icon}`)
+    : undefined;
 }

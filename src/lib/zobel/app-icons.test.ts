@@ -8,6 +8,8 @@ vi.mock('@tauri-apps/plugin-os', () => ({ type: vi.fn() }));
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { type as osType } from '@tauri-apps/plugin-os';
 import AppIconSettings from '#lib/features/settings/AppIconSettings.svelte';
+import wink from './app-icons/wink.svg';
+import sticker from './app-icons/sticker.svg';
 
 import {
   ZOBEL_APP_ICON_PREVIEWS,
@@ -26,9 +28,13 @@ beforeEach(() => {
       return Promise.resolve([
         'pride',
         'propeller',
+        'zobel_doze',
+        'zobel_duo',
         'zobel_echo',
         'zobel_lineart',
+        'zobel_moon',
         'zobel_papercut',
+        'zobel_sticker',
       ]);
     if (command === 'plugin:app-icon|get_current_icon') return Promise.resolve('zobel_papercut');
     return Promise.resolve(undefined);
@@ -37,11 +43,11 @@ beforeEach(() => {
 
 test('every Zobel launcher choice has a preview and a name', () => {
   expect(ZOBEL_APP_ICONS.slice(0, 5)).toEqual([
-    'zobel_wink',
     'zobel_echo',
     'zobel_moon',
     'zobel_doze',
     'zobel_duo',
+    'zobel_sticker',
   ]);
   for (const icon of ZOBEL_APP_ICONS) {
     expect(ZOBEL_APP_ICON_PREVIEWS[icon], icon).toBeTruthy();
@@ -51,7 +57,9 @@ test('every Zobel launcher choice has a preview and a name', () => {
 });
 
 test("the default icon's preview is Zobel's main icon, and Sable's own is offered as Sable", () => {
-  expect(ZOBEL_APP_ICON_PREVIEWS.primary).toMatch(/sticker/);
+  expect(ZOBEL_APP_ICON_PREVIEWS.primary).toBe(wink);
+  expect(ZOBEL_APP_ICON_PREVIEWS.zobel_sticker).toBe(sticker);
+  expect(ZOBEL_APP_ICONS).not.toContain('zobel_wink');
   expect(ZOBEL_APP_ICON_PREVIEWS.zobel_sable).toMatch(/default/);
   expect(zobelAppIconLabel('zobel_sable')).toBe('Sable');
 });
@@ -72,12 +80,16 @@ test("the app icon picker offers Zobel's icons after the default, with pictures 
 
   await userEvent.setup().click(trigger);
   await vi.waitFor(() => {
-    expect(screen.getAllByRole('option')).toHaveLength(6);
+    expect(screen.getAllByRole('option')).toHaveLength(10);
   });
   const choices = screen.getAllByRole('option');
   expect(choices.map((choice) => choice.textContent.trim())).toEqual([
-    'Default',
+    'Wink (Default)',
     'Echo',
+    'Night watch',
+    'Doze',
+    'Duo',
+    'Sticker',
     'Paper cut',
     'Line art',
     'Pride',
@@ -85,10 +97,10 @@ test("the app icon picker offers Zobel's icons after the default, with pictures 
   ]);
   expect(choices.every((choice) => choice.querySelector('.select-item-image') !== null)).toBe(true);
 
-  await userEvent.setup().click(choices[1]);
+  await userEvent.setup().click(screen.getByRole('option', { name: 'Doze' }));
   await vi.waitFor(() => {
     expect(invoke).toHaveBeenCalledWith('plugin:app-icon|set_icon', {
-      request: { icon: 'zobel_echo' },
+      request: { icon: 'zobel_doze' },
     });
   });
 });

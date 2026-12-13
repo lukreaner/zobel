@@ -82,7 +82,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/deployment/links.ts` (`bugReportUrl`)                                         | "Report a problem" leads to Zobel's GitHub issues, as there is no support room                                                                                                             |
 | `electron/src/updater.ts`                                                              | The desktop app updates from Zobel's latest GitHub release, one feed for both channels (`scripts/zobel/desktop-build.mjs`)                                                                 |
 | `src/lib/features/feedback/report-problem.svelte.ts`                                   | A report to a support room names the app by `appName()`, not as Sable                                                                                                                      |
-| `src/lib/ui/SableBrandMark.svelte`                                                     | Shows the picture chosen as one's own logo, else Zobel's sticker of a sable, cut round, unless a deployment sets its own                                                                   |
+| `src/lib/ui/SableBrandMark.svelte`                                                     | Shows the picture chosen as one's own logo, else Zobel's Wink icon, cut round, unless a deployment sets its own                                                                   |
 | `src/lib/platform/updates.ts` (and its test)                                           | `supportsDesktopUpdateChecks()` also on a Mac, which cannot update itself (`src/lib/zobel/mac-update.ts`)                                                                                  |
 | `src/lib/features/sidebar/DesktopUpdateAlert.svelte`, `AboutSettings.svelte`           | On a Mac the note of a new release offers its disk image instead of the package manager                                                                                                    |
 | `electron/src/preload.ts`, `src/lib/platform/electron.ts`                              | `sableElectron.zobelArch`, so a Mac is offered its own disk image                                                                                                                          |
@@ -398,7 +398,8 @@ in the table above.
   `activity-alias` in the manifest, and choosing one enables its alias. Zobel replaces the main
   icon and adds icons of its own, listed in `src/lib/zobel/app-icons/icons.json` (`default` and
   `icons`) next to their SVG sources. The same SVGs are the previews in the picker; Sable's main
-  icon stays selectable as `zobel_sable`.
+  icon stays selectable as `zobel_sable`. Wink is the primary icon, and the previous default
+  remains available as `zobel_sticker`.
   [`scripts/zobel/app-icons.mjs`](../scripts/zobel/app-icons.mjs) renders the SVGs with
   Playwright's Chromium (resvg, which `tauri icon` would use, draws their noise and displacement
   filters differently) and then
