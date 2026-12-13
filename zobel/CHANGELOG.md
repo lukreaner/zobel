@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.39.2 (2026-12-13)
+
+### Fixes
+
+* Low-priority chats now silence message alerts, including mentions. Turn this off in Settings → Notifications. Calls and your existing room notification settings are unchanged.
+
+Based on Sable 26.12.3.
+
 ## 0.39.1 (2026-12-13)
 
 ### Fixes

@@ -1,5 +1,58 @@
 [
   {
+    "version": "0.39.2",
+    "date": "2026-12-13",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "451209ba2b12c7e497f0eb7630043222286ac542"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "Low-priority chats now silence message alerts, including mentions. Turn this off in Settings → Notifications. Calls and your existing room notification settings are unchanged."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Features",
+            "items": [
+              "# Open devices list directly from the related button"
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Made / show all available commands.",
+              "Fixed message spacing in the bubble layout.",
+              "Made the collapsed sidebar’s header icons larger and easier to click.",
+              "Centered event icons beside compact reply previews.",
+              "Made status emoji sizing consistent and moved the picker before the status input.",
+              "Marked forums as experimental.",
+              "Removed the Explore public rooms button from the Find or join dialog.",
+              "Large images now fit in the viewer.",
+              "Fixed the integration manager 404.",
+              "Long reactions now show more text on hover and full text in the reactions dialog.",
+              "Hid server ACL events in read-only rooms.",
+              "Fixed hidden call controls responding to taps.",
+              "Added `/markasdm` and `/markasroom` aliases.",
+              "Kept uncommon file extensions when saving attachments.",
+              "Removed the `/bugreport` command.",
+              "Settings search now accepts English names in any language.",
+              "Fixed sender names reordering message text in sidebar previews.",
+              "Removed the redundant message search heading."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.39.1",
     "date": "2026-12-13",
     "sable": {
@@ -242,42 +295,5 @@
       }
     ],
     "fromSable": []
-  },
-  {
-    "version": "0.31.0",
-    "date": "2026-12-07",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "d6a8da77b86688349013096a548314d7f2e351e7"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "The channels of a bridged Discord server that have no picture of their own show the server's picture, as in Discord.",
-          "New setting \"Discord servers as spaces\" (Sidebar, on by default): each Discord server that mautrix-discord bridges is a space of its own in the list menu and the bar of spaces, not only inside the space \"Discord\" the bridge makes for your account."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "Pressing a message: for a moment the chat underneath was drawn over its menu. Everything that moves when the menu opens now stays on its own layer until the menu is gone."
-        ]
-      }
-    ],
-    "fromSable": [
-      {
-        "version": null,
-        "date": null,
-        "groups": [
-          {
-            "title": "Fixes",
-            "items": [
-              "Bumped message grouping time limit to 5 minutes."
-            ]
-          }
-        ]
-      }
-    ]
   }
 ]
