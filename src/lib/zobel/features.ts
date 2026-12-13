@@ -255,6 +255,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'voiceKeepsPlaying' }],
   },
   {
+    id: 'sidebarThreadLimit',
+    since: '0.38.0',
+    group: 'chats',
+    icon: ChatCircleIcon,
+    links: [{ setting: 'sidebarThreadLimit' }],
+  },
+  {
     id: 'threadLinkPreviews',
     since: '0.26.0',
     group: 'chats',

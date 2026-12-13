@@ -307,6 +307,21 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
   syntax: '<number>';
 }
 
+/* The mobile thread is a page above the chat. Keep its header and actions
+   together above the underlying glass header throughout the swipe. */
+.room-view > .timeline.thread-covered {
+  isolation: isolate;
+}
+
+.room-view > .thread-view:not(.side-panel) {
+  isolation: isolate;
+  z-index: 1;
+}
+
+.room-view > .thread-view:not(.side-panel) > .thread-header {
+  background-color: var(--surface-container);
+}
+
 /* Sable hides the chat the moment a thread covers it, so the thread slid in over nothing. The
    page behind is dimmed with a filter of its own: what is drawn over it could not read how far
    it is covered, since that stays on the one element. It is a layer of its own while covered,
@@ -317,6 +332,7 @@ html[data-zobel-motion='on'] .room-view > .timeline.thread-covered {
     0;
   visibility: visible;
   will-change: filter, translate;
+  z-index: 0;
 }
 
 html[data-zobel-motion='on'] .settings-shell.paged > .settings-nav:has(+ .settings-content.swiped) {

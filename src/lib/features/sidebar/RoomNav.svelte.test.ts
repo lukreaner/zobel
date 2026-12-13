@@ -74,6 +74,19 @@ vi.mock('#lib/rooms/room-list.svelte.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useRoomList: () => roomsFixture,
 }));
+const threadRows = vi.hoisted(
+  () =>
+    new Map<
+      string,
+      { id: string; title: string; unread: boolean; pinned: boolean; timestamp: number }[]
+    >()
+);
+vi.mock('./thread-sidebar.svelte.js', () => ({
+  useThreadSidebar: () => ({
+    rows: (id: string) => threadRows.get(id) ?? [],
+    discover: () => undefined,
+  }),
+}));
 const presenceFixture = vi.hoisted(() => ({
   entry: null as { statusMessage: string | null } | null,
 }));
@@ -90,6 +103,7 @@ import {
   treeRoom,
 } from '#lib/test-support/room-sections.js';
 import { restoredRoomPath } from '#lib/rooms/last-room.js';
+import { sectionClosed, toggleSection } from './closed-sections.svelte.js';
 import RoomNavHarness from './RoomNavHarness.test.svelte';
 import { visibleRoomSection } from './visible-rooms.svelte.js';
 
@@ -157,6 +171,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  threadRows.clear();
+  setPreference('sidebarThreadLimit', 3);
   mediaViewerState.close();
   setPreference('showHome', false);
   setPreference('roomSort', 'recent');
@@ -1826,4 +1842,55 @@ test('a space can hide bridge badges on its rooms for every member', async () =>
   expect(screen.queryByRole('img', { name: 'nav.bridgedFrom:Discord' })).toBeNull();
   core.rpc.room_state.event.mockReset();
   core.rpc.room_state.event.mockResolvedValue(null);
+});
+
+test('More expands just that room and changing the limit keeps every thread reachable', async () => {
+  if (sectionClosed('rooms')) {
+    toggleSection('rooms');
+    onTestFinished(() => {
+      toggleSection('rooms');
+    });
+  }
+  const rooms = ['Oak', 'Pine'].map((name) =>
+    makeRoom({ room_id: '!' + name + ':example.org', name })
+  );
+  roomsFixture.rooms = rooms;
+  for (const room of rooms) {
+    threadRows.set(
+      room.room_id,
+      Array.from({ length: 5 }, (_, i) => ({
+        id: '$' + String(i),
+        title: room.display_name + ' ' + String(i),
+        pinned: i === 0,
+        unread: i === 4,
+        timestamp: 5 - i,
+      }))
+    );
+  }
+  setPreference('showHome', true);
+  visit('/home/!Pine%3Aexample.org?thread=%243');
+  await mountNav();
+  expect(screen.getByText('Pine 3').closest('a')).toHaveAttribute('aria-current', 'page');
+  expect(screen.queryByText('Pine 2')).toBeNull();
+  expect(screen.getAllByText('zobel.moreThreads:2')).toHaveLength(2);
+  expect(screen.getByText('Oak 0')).toBeVisible();
+  expect(screen.queryByText('Oak 3')).toBeNull();
+  const toggle = screen.getAllByText('zobel.moreThreads:2')[0];
+  const button = toggle.closest('button');
+  expect(button?.querySelector('.thread-unread-dot')).not.toBeNull();
+  expect(button).toHaveAccessibleName('zobel.moreThreadsUnread:2');
+  await user.click(toggle);
+  expect(screen.getByText('Oak 4')).toBeVisible();
+  expect(screen.queryByText('Pine 4')).toBeNull();
+  expect(button).toHaveAttribute('aria-expanded', 'true');
+  await user.click(screen.getByText('zobel.lessThreads'));
+  expect(screen.queryByText('Oak 4')).toBeNull();
+  setPreference('sidebarThreadLimit', 0);
+  await tick();
+  expect(screen.queryByText('Oak 0')).toBeNull();
+  expect(screen.getAllByText('zobel.moreThreads:5')).toHaveLength(2);
+  setPreference('sidebarThreadLimit', 5);
+  await tick();
+  expect(screen.queryByText(/zobel.moreThreads/)).toBeNull();
+  expect(screen.getByText('Pine 4')).toBeVisible();
 });

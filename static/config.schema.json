@@ -818,6 +818,13 @@
           "type": "boolean",
           "default": true
         },
+        "sidebarThreadLimit": {
+          "title": "Threads per room in the chat list",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "default": 3
+        },
         "showAlertZoo": {
           "title": "Show alert zoo",
           "type": "boolean",
@@ -2705,6 +2712,13 @@
           "title": "Show recent threads in the sidebar",
           "type": "boolean",
           "default": true
+        },
+        "sidebarThreadLimit": {
+          "title": "Threads per room in the chat list",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "default": 3
         },
         "showAlertZoo": {
           "title": "Show alert zoo",

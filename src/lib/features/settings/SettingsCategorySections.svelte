@@ -216,6 +216,8 @@
           />
         {:else if setting.type === 'range'}
           {@const key = setting.key}
+          {@const count = setting.unit === 'count'}
+          {@const scale = count ? 1 : 100}
           <div class="range">
             <Slider
               {disabled}
@@ -241,22 +243,25 @@
                 type="number"
                 inputmode="numeric"
                 {disabled}
-                min={Math.round(PREFERENCE_RANGES[key].min * 100)}
-                max={Math.round(PREFERENCE_RANGES[key].max * 100)}
-                step={Math.round(setting.step * 100)}
-                value={Math.round(preferences[key] * 100)}
-                aria-label={i18n.t('settings.rangePercent', { name: i18n.t(setting.name) })}
+                min={Math.round(PREFERENCE_RANGES[key].min * scale)}
+                max={Math.round(PREFERENCE_RANGES[key].max * scale)}
+                step={Math.round(setting.step * scale)}
+                value={Math.round(preferences[key] * scale)}
+                aria-label={count
+                  ? i18n.t(setting.name)
+                  : i18n.t('settings.rangePercent', { name: i18n.t(setting.name) })}
                 onchange={(event) => {
-                  const typed = Number(event.currentTarget.value) / 100;
+                  const typed = Number(event.currentTarget.value) / scale;
                   if (event.currentTarget.value !== '' && Number.isFinite(typed)) {
                     const { min, max } = PREFERENCE_RANGES[key];
-                    const next = clamp(typed, min, max);
+                    const next = clamp(count ? Math.round(typed) : typed, min, max);
                     setPreference(key, next);
                     setting.onChange?.(next);
                   }
-                  event.currentTarget.value = String(Math.round(preferences[key] * 100));
+                  event.currentTarget.value = String(Math.round(preferences[key] * scale));
                 }}
-              /><span class="range-suffix" aria-hidden="true">%</span>
+              />
+              {#if !count}<span class="range-suffix" aria-hidden="true">%</span>{/if}
             </label>
           </div>
         {:else if setting.type === 'text'}

@@ -127,6 +127,7 @@ accepts the same settings except those marked deployment only.
 - `showBridgeBadges` (Show the bridged network on room icons): `true` or `false`. Default `true`.
 - `showSpaceEvents` (Show today’s events in spaces): `true` or `false`. Default `true`.
 - `showActiveThreadsInSidebar` (Show recent threads in the sidebar): `true` or `false`. Default `true`.
+- `sidebarThreadLimit` (Threads per room in the chat list): Number from 0 to 20. Default `3`.
 
 ## Search
 

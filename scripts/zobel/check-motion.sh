@@ -12,7 +12,14 @@ wasm-bindgen --target web --debug --out-dir src/generated/wasm --out-name sable_
 vitest run --project node --project happy-dom --maxWorkers=2 \
   src/lib/zobel src/lib/timeline/timeline-window.test.ts \
   src/lib/features/room/room-navigation.test.ts src/lib/platform/android-back.test.ts \
+  src/lib/features/room/conversation/ThreadView.svelte.test.ts \
+  src/lib/features/room/timeline/TimelineMessage.svelte.test.ts \
+  src/lib/features/sidebar/RoomNav.svelte.test.ts src/lib/features/sidebar/thread-sidebar.svelte.test.ts \
+  src/lib/config/config-reference.test.ts \
   src/lib/features/sidebar/MobileNavDrawer.svelte.test.ts \
   src/lib/features/sidebar/UserQuickTools.svelte.test.ts \
   src/lib/ui/swipe-gesture.test.ts src/lib/ui/swipe-back.svelte.test.ts
-ZOBEL_MOTION_TESTS=1 vitest run --project browser --maxWorkers=1 src/lib/zobel
+ZOBEL_MOTION_TESTS=1 vitest run --project browser --project browser-touch --maxWorkers=1 \
+  src/lib/zobel src/lib/features/sidebar/AppShell.browser.test.ts \
+  src/lib/features/room/timeline/TimelineItem.browser.test.ts \
+  src/lib/features/settings/SettingsCategorySections.browser.test.ts

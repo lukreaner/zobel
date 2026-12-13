@@ -4,6 +4,9 @@ import { render } from 'vitest-browser-svelte';
 
 import type { ProfileView, TimelineItemView } from '#src/generated/protocol';
 
+vi.mock('../messages/event-items.svelte.js', () => ({
+  useEventItems: () => ({ get: () => undefined }),
+}));
 vi.mock('#lib/core/context.js', async () => {
   const mock = await import('#lib/core/__mocks__/context.js');
   return { useCoreClient: () => mock.core, provideCoreClient: vi.fn() };
@@ -118,7 +121,7 @@ function replyToAlice(id: string, sender: string, senderName: string): TimelineI
 
 function mountItem(
   item: TimelineItemView,
-  layout: 'modern' | 'compact' = 'modern',
+  layout: 'modern' | 'compact' | 'bubble' = 'modern',
   extra: Record<string, unknown> = {}
 ) {
   core.userProfile.mockImplementation((userId: string) =>
@@ -568,4 +571,122 @@ test('right-clicking a message closes the reaction picker it left open', async (
   });
   await expect.poll(() => document.querySelector('.message-menu')).not.toBeNull();
   await expect.poll(() => document.querySelector('.reaction-picker')).toBeNull();
+});
+
+async function messengerLook() {
+  await import('#lib/zobel/messenger-look.css');
+  await import('#lib/zobel/glass-look.css');
+  await import('#lib/zobel/sable-fixes.css');
+  const root = document.documentElement.dataset;
+  root.zobelLook = 'messenger';
+  root.zobelChat = 'one-to-one';
+  root.zobelGlass = 'all';
+  onTestFinished(() => {
+    delete root.zobelLook;
+    delete root.zobelChat;
+    delete root.zobelGlass;
+    setPreference('showAllTimestamps', false);
+  });
+  await page.viewport(320, 720);
+}
+
+test.each([true, false])(
+  'a grouped bubble gives the short clock its own line (own %s)',
+  async (own) => {
+    await messengerLook();
+    setPreference('showAllTimestamps', true);
+    const item = message('grouped', '@alice:example.test', 'Alice');
+    item.is_own = own;
+    const { container } = await mountItem(item, 'bubble', { collapsed: true });
+    container.style.paddingInline = 'var(--page-gutter)';
+    const time = container.querySelector('time');
+    const body = container.querySelector('.formatted-body');
+    if (!time || !body) throw new Error('Missing grouped message time or text');
+    expect(time.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      body.getBoundingClientRect().top
+    );
+    expect(time.closest('.message-content')).toBe(body.closest('.message-content'));
+  }
+);
+
+test('call notice keeps the sender and action in one bubble below its time', async () => {
+  await messengerLook();
+  const id = '@example-with-a-long-handle:example.org';
+  const item = message('call', id, id);
+  item.is_own = true;
+  if (item.content.kind !== 'message') throw new Error('expected a message');
+  item.content.msgtype = 'emote';
+  item.content.body = 'started a call';
+  item.content.html = 'started a call';
+  const { container } = await mountItem(item, 'bubble');
+  container.style.paddingInline = 'var(--page-gutter)';
+  const time = container.querySelector('time');
+  const notice = container.querySelector('.emote.content-bubble');
+  const text = notice?.querySelector('.formatted-body');
+  if (!time || !notice || !text) throw new Error('Missing call notice');
+  expect(notice.textContent).toContain(id);
+  expect(time.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    notice.getBoundingClientRect().top
+  );
+  expect(notice.scrollWidth).toBeLessThanOrEqual(notice.clientWidth + 1);
+  expect(getComputedStyle(text).paddingTop).toBe('0px');
+});
+
+test('the mobile thread header covers the chat actions while the chat stays mounted', async () => {
+  await messengerLook();
+  await import('#lib/zobel/motion.css');
+  const { RoomTimeline } = await import('#lib/rooms/timeline.svelte.js');
+  const { default: ThreadViewHarness } =
+    await import('../conversation/ThreadViewHarness.test.svelte');
+  const root = message('thread-root', '@alice:example.test', 'Alice');
+  const start = vi.spyOn(RoomTimeline.prototype, 'startThread').mockImplementation(function (
+    this: InstanceType<typeof RoomTimeline>
+  ) {
+    this.items = [root];
+    this.hasSnapshot = true;
+    return Promise.resolve();
+  });
+  const stop = vi.spyOn(RoomTimeline.prototype, 'stop').mockResolvedValue();
+  onTestFinished(() => {
+    start.mockRestore();
+    stop.mockRestore();
+    delete document.documentElement.dataset.zobelMotion;
+  });
+  const { container } = await render(ThreadViewHarness, {
+    panel: {
+      roomId: '!room:example.test',
+      rootEventId: '$thread-root:example.test',
+      roomName: 'Room',
+      readOnly: true,
+      onClose: () => {},
+    },
+  });
+  const thread = container.querySelector('.thread-view');
+  const room = thread?.parentElement;
+  const header = thread?.querySelector('.thread-header');
+  if (!thread || !room || !header) throw new Error('Missing thread header');
+  room.classList.add('room-view');
+  room.style.cssText = 'display:flex;position:relative;width:320px;height:660px';
+  const chat = document.createElement('div');
+  chat.className = 'timeline thread-covered';
+  chat.style.cssText = 'position:absolute;inset:0';
+  const actions = document.createElement('header');
+  actions.className = 'room-header';
+  actions.style.height = '56px';
+  actions.textContent = 'Room actions';
+  const column = document.createElement('div');
+  column.className = 'chat-column';
+  chat.append(actions, column);
+  room.prepend(chat);
+  document.documentElement.dataset.zobelMotion = 'on';
+  const rect = header.getBoundingClientRect();
+  expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+  for (const x of [30, 110, 220, 290]) {
+    expect(
+      header.contains(document.elementFromPoint(rect.left + x, rect.top + rect.height / 2))
+    ).toBe(true);
+  }
+  expect(Number(getComputedStyle(thread).zIndex)).toBeGreaterThan(
+    Number(getComputedStyle(chat).zIndex)
+  );
 });

@@ -36,9 +36,6 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
 
   /* Clear glass on a page: a breath of light over it, a little more in a light theme. */
   --zobel-glass-clear: color-mix(in srgb, white 55%, transparent);
-
-  /* A group of settings: solid, a step lighter than the page in a dark theme, white in a light. */
-  --zobel-glass-group: var(--bg-container);
   --zobel-tab-bar-height: 4rem;
   --zobel-tab-bar-gap: var(--space-300);
 }
@@ -46,13 +43,11 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
 @media (prefers-color-scheme: dark) {
   html:not(.light):is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
     --zobel-glass-clear: color-mix(in srgb, white 8%, transparent);
-    --zobel-glass-group: var(--bg-container-active);
   }
 }
 
 html.dark:is([data-zobel-glass='bars'], [data-zobel-glass='all']) {
   --zobel-glass-clear: color-mix(in srgb, white 8%, transparent);
-  --zobel-glass-group: var(--bg-container-active);
 }
 
 /* ── What floats: glass that catches the light ──────────────────────────────────────────── */
@@ -126,6 +121,30 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   padding-block-end: var(--space-300);
 }
 
+/* Only the list's top bar blurs the scrolling rows. A room banner already
+   occupies this space and has its own scroll animation in banner-away.css. */
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  .room-nav-top:has(> .room-nav-header:not(.on-banner, .collapsed)) {
+  backdrop-filter: var(--zobel-glass-filter);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg-container) 82%, var(--primary-main) 5%),
+    color-mix(in srgb, var(--bg-container) calc(var(--zobel-glass-tint) * 1%), transparent)
+  );
+  box-shadow:
+    inset 0 -1px var(--zobel-glass-edge),
+    var(--zobel-glass-shine);
+  z-index: 2;
+}
+
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  .room-nav-top:has(> .room-nav-header:not(.on-banner, .collapsed))
+  + .room-nav-content {
+  margin-block-start: calc(-1 * var(--header-height));
+  padding-block-start: var(--header-height);
+  scroll-padding-block-start: var(--header-height);
+}
+
 /* ── The tab bar: a capsule floating over the end of the page ───────────────────────────── */
 
 /*
@@ -146,6 +165,11 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
       in srgb,
       var(--surface-container) calc(var(--zobel-glass-tint) * 1%),
       transparent
+    );
+    background-image: linear-gradient(
+      155deg,
+      color-mix(in srgb, white 12%, transparent),
+      transparent 58%
     );
     border: 0;
     border-radius: var(--radius-pill);
@@ -224,7 +248,9 @@ html[data-zobel-list-menu='bottom'] {
 
 /* Choices, buttons and fields: clear glass with a lit edge. */
 html[data-zobel-glass='all']
-  :is(.switcher, .btn-secondary, .btn-subtle, .form-control, .pill, .option-card) {
+  :is(.switcher, .btn-secondary, .btn-subtle, .form-control, .pill, .option-card):not(
+    :where(.settings-shell *)
+  ) {
   background-color: var(--zobel-glass-clear);
   border-color: transparent;
   box-shadow:
@@ -234,13 +260,13 @@ html[data-zobel-glass='all']
 
 /* The chosen option of a choice and the knob of a switch: a drop of glass that catches the
    light, lifted off its track. */
-html[data-zobel-glass='all'] :is(.switcher-thumb, .switch-thumb) {
+html[data-zobel-glass='all'] :is(.switcher-thumb, .switch-thumb):not(:where(.settings-shell *)) {
   box-shadow:
     var(--zobel-glass-rim),
     0 2px 8px -2px var(--shadow-color);
 }
 
-html[data-zobel-glass='all'] .switcher-thumb {
+html[data-zobel-glass='all'] .switcher-thumb:not(:where(.settings-shell *)) {
   background-color: color-mix(in srgb, white 22%, var(--zobel-glass-clear));
 }
 
@@ -249,17 +275,47 @@ html[data-zobel-glass='all'] .form-control:focus-within {
   background-color: color-mix(in srgb, var(--surface-container) 72%, transparent);
 }
 
-/* The settings stand in groups, as on iOS: solid, so what is read stays calm. */
-html[data-zobel-glass='all'] :is(.settings-rows, .settings-nav-group) {
-  background-color: var(--zobel-glass-group);
+/* In Settings the group carries the material. Controls keep their own
+   contrast and focus rings. A static tint avoids a blur layer per group. */
+html[data-zobel-glass='all'] .settings-shell {
+  --zobel-settings-ground: color-mix(in srgb, var(--bg-container) 95%, var(--primary-main));
+  --zobel-settings-panel: color-mix(in srgb, var(--surface-container) 88%, transparent);
+}
+
+html[data-zobel-glass='all'] .settings-shell :is(.settings-nav, .settings-content) {
+  background: linear-gradient(155deg, var(--zobel-settings-ground), var(--bg-container) 55%);
+}
+
+html[data-zobel-glass='all'] .settings-shell :is(.settings-nav-header, .section-bar) {
+  background: transparent;
+  border-bottom-color: var(--zobel-glass-edge);
+}
+
+html[data-zobel-glass='all'] .settings-shell :is(.settings-rows, .settings-nav-group) {
+  background-color: var(--zobel-settings-panel);
   border-radius: var(--radii-500);
-  overflow: clip;
+  box-shadow:
+    inset 0 0 0 var(--border-width) var(--zobel-glass-edge),
+    var(--zobel-glass-shine);
 }
 
-html[data-zobel-glass='all'] .settings-nav-group {
-  padding: var(--space-100);
+html[data-zobel-glass='all'] .settings-shell .settings-nav-group {
+  padding: var(--space-150);
 }
 
-html[data-zobel-glass='all'] .settings-nav-group + .settings-nav-group {
+html[data-zobel-glass='all'] .settings-shell .settings-nav-group + .settings-nav-group {
   border-top: 0;
+  margin-block-start: var(--space-300);
+}
+
+html[data-zobel-glass='all'] .settings-shell .settings-nav-group-label {
+  padding-block: var(--space-100);
+}
+
+html[data-zobel-glass='all'] .settings-shell .settings-rows + .settings-rows {
+  margin-block-start: var(--space-200);
+}
+
+html[data-zobel-glass='all'] .settings-rows + .settings-rows .setting-row:first-child {
+  box-shadow: none;
 }

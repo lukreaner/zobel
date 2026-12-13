@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, untrack, type Component } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import type { RoomListItemView } from '#src/generated/protocol';
@@ -253,6 +254,20 @@
   }
   const roomList = useRoomList();
   const threadSidebar = useThreadSidebar();
+  // Keep the expansion when a virtual room row scrolls out of view.
+  const expandedThreads = new SvelteSet<string>();
+  const threadLimit = $derived(Math.round(preferences.sidebarThreadLimit));
+
+  function threadPreview(threads: SidebarThread[], current: string | null) {
+    if (threads.length <= threadLimit) return threads;
+    const visible = threads.slice(0, threadLimit);
+    // Keep an open thread visible within the limit, even if its activity is older.
+    if (current && threadLimit > 0 && !visible.some((thread) => thread.id === current)) {
+      const selected = threads.find((thread) => thread.id === current);
+      if (selected) visible[threadLimit - 1] = selected;
+    }
+    return visible;
+  }
   let linkedThread = $derived(page.url.searchParams.get('thread'));
   const core = useCoreClient();
   const presenceStore = usePresenceStore();
@@ -630,7 +645,12 @@
     {@const preview = room ? messagePreview(room) : null}
     {@const closed = sectionClosed && !(room !== undefined && (active || hasUnread(counts)))}
     {@const sidebarThreads = !collapsed && !closed ? (threadSidebar?.rows(item.roomId) ?? []) : []}
-    {@const selectedThread = active && sidebarThreads.some((thread) => thread.id === linkedThread)}
+    {@const expanded = expandedThreads.has(item.roomId)}
+    {@const visibleThreads = expanded
+      ? sidebarThreads
+      : threadPreview(sidebarThreads, active ? linkedThread : null)}
+    {@const hasMore = sidebarThreads.length > threadLimit}
+    {@const selectedThread = active && visibleThreads.some((thread) => thread.id === linkedThread)}
     {@const revision = room?.latest_event?.event_id ?? ''}
     <div class={['room-row-wrap', { 'closed-row': closed }]} data-row-key={item.key}>
       <RoomThreadLines threads={item.threads} {collapsed} />
@@ -813,7 +833,7 @@
       {@const parentLines = (item.threads ?? [])
         .filter((line) => line.kind !== 'last')
         .map((line) => ({ ...line, kind: 'through' as const }))}
-      {#each sidebarThreads as thread, index (thread.id)}
+      {#each visibleThreads as thread, index (thread.id)}
         {@const name = thread.title || i18n.t('timeline.thread')}
         {@const threadHref =
           href +
@@ -828,7 +848,10 @@
               ...parentLines,
               {
                 level: item.depth,
-                kind: index === sidebarThreads.length - 1 ? ('last' as const) : ('branch' as const),
+                kind:
+                  !hasMore && index === visibleThreads.length - 1
+                    ? ('last' as const)
+                    : ('branch' as const),
               },
             ]}
             collapsed={false}
@@ -874,6 +897,45 @@
           </span>
         </div>
       {/each}
+      {#if hasMore}
+        {@const hiddenUnread =
+          !expanded &&
+          sidebarThreads.some((thread) => thread.unread && !visibleThreads.includes(thread))}
+        <div class="room-row-wrap thread-row">
+          <RoomThreadLines
+            threads={[...parentLines, { level: item.depth, kind: 'last' }]}
+            collapsed={false}
+          />
+          <button
+            type="button"
+            class="room-row thread-toggle"
+            style:--room-depth={item.depth + 1}
+            role="treeitem"
+            aria-level={3}
+            aria-selected={false}
+            aria-expanded={expanded}
+            aria-label={hiddenUnread
+              ? i18n.t('zobel.moreThreadsUnread', { count: sidebarThreads.length - threadLimit })
+              : undefined}
+            onclick={(event) => {
+              if (expanded) {
+                expandedThreads.delete(item.roomId);
+                const button = event.currentTarget;
+                void tick().then(() => {
+                  button.scrollIntoView({ block: 'nearest' });
+                });
+              } else expandedThreads.add(item.roomId);
+            }}
+          >
+            <span
+              >{expanded
+                ? i18n.t('zobel.lessThreads')
+                : i18n.t('zobel.moreThreads', { count: sidebarThreads.length - threadLimit })}</span
+            >
+            {#if hiddenUnread}<span class="thread-unread-dot" aria-hidden="true"></span>{/if}
+          </button>
+        </div>
+      {/if}
     {/if}
     {#if room && (voicePlacement === 'both' || voicePlacement === 'below') && live > 0}
       <CallParticipantList
@@ -1456,6 +1518,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .thread-row .thread-toggle {
+    color: var(--primary-main);
+    font-weight: var(--font-weight-medium);
+    min-height: var(--target);
+    text-align: start;
   }
 
   .thread-row-status {

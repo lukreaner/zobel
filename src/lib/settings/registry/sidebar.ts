@@ -137,6 +137,16 @@ export const sidebarCategory: SettingsCategory = {
       type: 'boolean',
     },
     {
+      key: 'sidebarThreadLimit',
+      section: 'sidebar',
+      icon: ThreadIcon,
+      name: 'zobel.sidebarThreadLimit',
+      description: 'zobel.sidebarThreadLimitHint',
+      type: 'range',
+      unit: 'count',
+      step: 1,
+    },
+    {
       key: 'voiceParticipantPlacement',
       section: 'sidebar',
       icon: UsersIcon,

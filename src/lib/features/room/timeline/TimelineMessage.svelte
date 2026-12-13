@@ -398,17 +398,20 @@
         {@render senderAvatar('small')}
       {/if}
       {@render actions()}
-    {:else if layout !== 'compact' && row.pending}
+    {:else if layout !== 'compact' && layout !== 'bubble' && row.pending}
       <span class="collapsed-pending">
         <Spinner small label={i18n.t('timeline.sending')} />
       </span>
-    {:else if layout !== 'compact' && preferences.showAllTimestamps}
+    {:else if layout !== 'compact' && layout !== 'bubble' && preferences.showAllTimestamps}
       <span class="collapsed-pending collapsed-time">{@render messageTime(formatTime)}</span>
     {/if}
     <div
       class="message-content"
       style:--receipt-reserve={trailingReceiptBadge ? `${String(receiptWidth)}px` : undefined}
     >
+      {#if layout === 'bubble' && collapsed && (row.pending || preferences.showAllTimestamps)}
+        <span class="bubble-time">{@render messageTime(formatTime)}</span>
+      {/if}
       {#if layout === 'compact'}
         <div class="compact-gutter" id={`${labelId}-head`}>
           {@render messageTime(formatTime)}
@@ -495,7 +498,10 @@
         {/if}
         {#if item.content.kind === 'message' && item.content.msgtype === 'emote'}
           <div
-            class={['emote', { 'has-receipts': inlineReceipts }]}
+            class={[
+              'emote',
+              { 'content-bubble': layout === 'bubble', 'has-receipts': inlineReceipts },
+            ]}
             style:--receipt-reserve={inlineReceipts ? `${String(receiptWidth)}px` : undefined}
             {@attach inlineReceipts ? receiptReserve : undefined}
           >
@@ -813,18 +819,38 @@
     width: var(--avatar-size-small);
   }
 
+  /* A longer local clock (e.g. 12-hour time) can exceed the avatar width. */
+  .message.collapsed:has(> .collapsed-time) {
+    padding-inline-start: var(--selection-gutter);
+  }
+
   .collapsed-time {
     align-items: center;
     color: var(--surface-var-on-container);
+    flex: none;
     font-size: var(--font-size-x-small);
     font-variant-numeric: tabular-nums;
     height: calc(var(--font-size-editor) * var(--line-height-body));
-    inset-inline-start: var(--selection-gutter);
     justify-content: flex-end;
+    min-width: max-content;
+    position: static;
     white-space: nowrap;
-    width: calc(
-      var(--page-gutter) + var(--avatar-size-small) + var(--timeline-row-gap) - var(--space-100)
-    );
+    width: calc(var(--row-inset-start) + var(--avatar-size-small));
+  }
+
+  /* Bubble layouts can reclaim the avatar gutter. Keep the time with the
+     bubble so it also follows the message while scrolling. */
+  .bubble-time {
+    font-size: var(--font-size-x-small);
+    font-variant-numeric: tabular-nums;
+    grid-column: 1 / -1;
+    justify-self: start;
+    line-height: var(--line-height-small);
+    padding-block-end: var(--space-050);
+  }
+
+  .own.align-own .bubble-time {
+    justify-self: end;
   }
 
   .message.collapsed :global(.message-actions) {
@@ -1089,6 +1115,17 @@
     color: var(--success-main);
     font-style: italic;
     line-height: var(--line-height-body);
+  }
+
+  /* Call notices and /me actions have one background for sender and text.
+     On an accent bubble a sender's custom colour may be unreadable. */
+  .message.layout-bubble.own .emote :global(.sender-identity-name) {
+    /* stylelint-disable-next-line declaration-no-important -- override the inline name colour */
+    color: inherit !important;
+  }
+
+  .message.layout-bubble .emote :global(.formatted-body > p:only-child) {
+    display: inline;
   }
 
   .emote .sender {

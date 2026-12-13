@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, onTestFinished, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
@@ -21,6 +21,7 @@ import SettingsCategorySections from './SettingsCategorySections.svelte';
 afterEach(async () => {
   await page.viewport(414, 800);
   setPreference('textScale', 1);
+  setPreference('sidebarThreadLimit', 3);
   setPreference('emoticonToEmoji', false);
   localStorage.removeItem('sable-preferences');
 });
@@ -31,6 +32,24 @@ function storedTextScale(): number | undefined {
   };
   return stored.textScale;
 }
+
+test('the sidebar thread limit stores a count, including zero, without a percent sign', async () => {
+  const category = settingsCategories.find((entry) => entry.id === 'sidebar');
+  if (!category) throw new Error('the sidebar category is missing');
+  const screen = await render(SettingsCategorySections, { category });
+  const field = screen.getByRole('spinbutton', { name: 'Threads per room in the chat list' });
+  await expect.element(field).toHaveValue(3);
+  expect(field.element().closest('label')?.textContent).not.toContain('%');
+  await userEvent.fill(field.element(), '0');
+  await userEvent.keyboard('{Enter}');
+  await expect.element(field).toHaveValue(0);
+  expect(JSON.parse(localStorage.getItem('sable-preferences') ?? '{}')).toMatchObject({
+    sidebarThreadLimit: 0,
+  });
+  await userEvent.fill(field.element(), '35');
+  await userEvent.keyboard('{Enter}');
+  await expect.element(field).toHaveValue(20);
+});
 
 test('a size setting takes a typed percentage and clamps it', async () => {
   const category = settingsCategories.find((entry) => entry.id === 'accessibility');
@@ -162,3 +181,35 @@ test('a category with tabs shows one tab at a time and opens the tab of a focuse
     .toBeVisible();
   expect(screen.getByRole('switch', { name: /translation/i }).query()).toBeNull();
 });
+
+test.each(['light', 'dark'])(
+  'the %s glass settings group keeps controls clear without extra blur',
+  async (theme) => {
+    await page.viewport(390, 790);
+    await import('#lib/zobel/glass-look.css');
+    await import('#lib/zobel/liquid-glass.css');
+    const root = document.documentElement;
+    root.dataset.zobelGlass = 'all';
+    root.classList.add(theme);
+    onTestFinished(() => {
+      delete root.dataset.zobelGlass;
+      root.classList.remove(theme);
+    });
+    const category = settingsCategories.find((entry) => entry.id === 'sidebar');
+    if (!category) throw new Error('the sidebar category is missing');
+    const screen = await render(SettingsCategorySections, { category });
+    screen.container.classList.add('settings-shell');
+    const field = screen
+      .getByRole('spinbutton', { name: 'Threads per room in the chat list' })
+      .element();
+    const group = field.closest('.settings-rows');
+    if (!group) throw new Error('Missing group');
+    const panel = getComputedStyle(group);
+    expect(parseFloat(panel.borderRadius)).toBeGreaterThan(0);
+    expect(panel.backdropFilter).toBe('none');
+    expect(panel.boxShadow).not.toBe('none');
+    expect(field.getBoundingClientRect().right).toBeLessThanOrEqual(
+      group.getBoundingClientRect().right
+    );
+  }
+);

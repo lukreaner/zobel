@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, onTestFinished, beforeEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
@@ -129,3 +129,29 @@ test('tablet shows fixed desktop navigation with room for the drawer', async () 
     },
   });
 });
+
+test.each(['light', 'dark'])(
+  'the %s glass header spans the list without covering its first row',
+  async (theme) => {
+    await page.viewport(390, 790);
+    await import('#lib/zobel/glass-look.css');
+    await import('#lib/zobel/liquid-glass.css');
+    const root = document.documentElement;
+    root.dataset.zobelGlass = 'bars';
+    root.classList.add(theme);
+    onTestFinished(() => {
+      delete root.dataset.zobelGlass;
+      root.classList.remove(theme);
+    });
+    visit('/direct');
+    const screen = await render(Harness, { core: shellCore });
+    const header = screen.container.querySelector('.mobile-navigation .room-nav-top');
+    const list = header?.nextElementSibling;
+    if (!header || !list?.matches('.room-nav-content')) throw new Error('Missing chat list');
+    const bar = header.getBoundingClientRect();
+    expect(bar.height).toBeGreaterThan(0);
+    expect(getComputedStyle(header).backdropFilter).toContain('blur(');
+    expect(list.getBoundingClientRect().top).toBeCloseTo(bar.top);
+    expect(parseFloat(getComputedStyle(list).paddingTop)).toBeGreaterThanOrEqual(bar.height);
+  }
+);

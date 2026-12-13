@@ -385,6 +385,7 @@ const SETTINGS = {
   showBridgeBadges: toggle(true, { account: true }),
   showSpaceEvents: toggle(true, { account: true }),
   showActiveThreadsInSidebar: toggle(true, { account: true }),
+  sidebarThreadLimit: range(0, 20, 3, { account: true }),
   showAlertZoo: toggle(false),
 
   clockFormat: choice<ClockFormat>(['system', '12', '24'], 'system', { account: true }),

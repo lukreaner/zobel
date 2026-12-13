@@ -111,6 +111,7 @@ export interface RangeSetting extends BaseSetting {
   type: 'range';
   key: RangePreference;
   step: number;
+  unit?: 'count' | 'percent';
   applyOnCommit?: true;
   onChange?: (value: number) => void;
 }
