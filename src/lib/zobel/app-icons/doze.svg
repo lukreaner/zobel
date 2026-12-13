@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <path fill="#FF624F" d="M0 0h512v512H0z"/>
+  <defs>
+    <clipPath id="curl"><circle cx="256" cy="256" r="190"/></clipPath>
+  </defs>
+  <g clip-path="url(#curl)">
+    <path fill="#511C35" d="M0 0h512v512H0z"/>
+    <g transform="translate(0 -8) rotate(13 217 239)">
+      <circle cx="140" cy="188" r="44" fill="#FFAC72"/>
+      <circle cx="309" cy="184" r="44" fill="#FFAC72"/>
+      <path fill="#511C35" d="M90 251q30-105 131-105t130 105l-24 40H113Z"/>
+      <path fill="#FFE5B6" d="M104 255c4-48 54-61 87-34q30 26 60 0c33-27 83-14 87 34q1 23-25 40l-61 34q-31 16-62 0l-61-34q-26-17-25-40Z"/>
+      <path fill="none" stroke="#511C35" stroke-width="13" stroke-linecap="round" d="M141 257q16 18 35 0m90 0q16 18 35 0"/>
+      <path fill="#511C35" d="M199 289c0-11 44-11 44 0 0 11-14 22-22 22s-22-11-22-22Z"/>
+    </g>
+    <path fill="#FFAC72" d="M347 83C404 154 392 247 334 292c-66 48-122 14-171 14-64 0-71 62-32 99l94 57 231-13 9-288Z"/>
+    <path fill="#511C35" d="M420 212c-3 116-144 187-260 144 19 34 63 55 107 55 97 0 170-96 153-199Z"/>
+  </g>
+</svg>

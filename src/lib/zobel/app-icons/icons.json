@@ -6,6 +6,11 @@
   },
   "notification": "notification.svg",
   "icons": [
+    { "id": "zobel_wink", "source": "wink.svg", "backgroundColor": "#FFB833" },
+    { "id": "zobel_echo", "source": "echo.svg", "backgroundColor": "#5842E8" },
+    { "id": "zobel_moon", "source": "moon.svg", "backgroundColor": "#10132B" },
+    { "id": "zobel_doze", "source": "doze.svg", "backgroundColor": "#FF624F" },
+    { "id": "zobel_duo", "source": "duo.svg", "backgroundColor": "#6FE2C0" },
     { "id": "zobel_papercut", "source": "papercut.svg", "backgroundColor": "#F6D9A8" },
     { "id": "zobel_linocut", "source": "linocut.svg", "backgroundColor": "#EFE4CC" },
     { "id": "zobel_watercolor", "source": "watercolor.svg", "backgroundColor": "#F7F2E8" },

@@ -23,14 +23,26 @@ beforeEach(() => {
   vi.mocked(invoke).mockImplementation((command) => {
     // The plugin lists the icons sorted by ID.
     if (command === 'plugin:app-icon|get_available_icons')
-      return Promise.resolve(['pride', 'propeller', 'zobel_lineart', 'zobel_papercut']);
+      return Promise.resolve([
+        'pride',
+        'propeller',
+        'zobel_echo',
+        'zobel_lineart',
+        'zobel_papercut',
+      ]);
     if (command === 'plugin:app-icon|get_current_icon') return Promise.resolve('zobel_papercut');
     return Promise.resolve(undefined);
   });
 });
 
-test('Zobel has eight icons, each with a preview and a name', () => {
-  expect(ZOBEL_APP_ICONS).toHaveLength(8);
+test('every Zobel launcher choice has a preview and a name', () => {
+  expect(ZOBEL_APP_ICONS.slice(0, 5)).toEqual([
+    'zobel_wink',
+    'zobel_echo',
+    'zobel_moon',
+    'zobel_doze',
+    'zobel_duo',
+  ]);
   for (const icon of ZOBEL_APP_ICONS) {
     expect(ZOBEL_APP_ICON_PREVIEWS[icon], icon).toBeTruthy();
     expect(zobelAppIconLabel(icon), icon).not.toMatch(/^zobel\./);
@@ -60,11 +72,12 @@ test("the app icon picker offers Zobel's icons after the default, with pictures 
 
   await userEvent.setup().click(trigger);
   await vi.waitFor(() => {
-    expect(screen.getAllByRole('option')).toHaveLength(5);
+    expect(screen.getAllByRole('option')).toHaveLength(6);
   });
   const choices = screen.getAllByRole('option');
   expect(choices.map((choice) => choice.textContent.trim())).toEqual([
     'Default',
+    'Echo',
     'Paper cut',
     'Line art',
     'Pride',
@@ -72,10 +85,10 @@ test("the app icon picker offers Zobel's icons after the default, with pictures 
   ]);
   expect(choices.every((choice) => choice.querySelector('.select-item-image') !== null)).toBe(true);
 
-  await userEvent.setup().click(choices[2]);
+  await userEvent.setup().click(choices[1]);
   await vi.waitFor(() => {
     expect(invoke).toHaveBeenCalledWith('plugin:app-icon|set_icon', {
-      request: { icon: 'zobel_lineart' },
+      request: { icon: 'zobel_echo' },
     });
   });
 });

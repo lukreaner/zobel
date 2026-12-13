@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <path fill="#6FE2C0" d="M0 0h512v512H0z"/>
+  <g transform="translate(9 12) scale(.96)">
+    <defs>
+      <path id="first" d="M211 90C128 90 63 147 63 222c0 44 21 77 57 103l-9 49 57-25q20 6 43 6c83 0 148-58 148-133S294 90 211 90Z"/>
+      <path id="second" d="M301 134c83 0 148 57 148 132 0 44-21 77-57 103l5 45-53-21q-20 6-43 6c-83 0-148-58-148-133s65-132 148-132Z"/>
+      <clipPath id="overlap"><use href="#first"/></clipPath>
+    </defs>
+    <use href="#first" fill="#FFFEF2"/>
+    <use href="#second" fill="#007562"/>
+    <use href="#second" fill="#082F34" clip-path="url(#overlap)"/>
+    <g fill="#FFFEF2">
+      <circle cx="222" cy="228" r="15"/>
+      <circle cx="294" cy="228" r="15"/>
+    </g>
+    <path d="M222 273q36 44 72 0" fill="none" stroke="#FFFEF2" stroke-linecap="round" stroke-width="16"/>
+  </g>
+</svg>
