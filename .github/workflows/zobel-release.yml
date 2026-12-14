@@ -639,3 +639,12 @@ jobs:
             --app "$FIREBASE_APP_ID" \
             --release-notes-file release/release-notes.txt \
             "${args[@]}"
+
+  docker:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+    uses: ./.github/workflows/zobel-docker.yml

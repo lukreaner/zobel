@@ -72,9 +72,14 @@ Zobel is at an early stage. This list is kept up to date with every change that 
 - **Everything else in the app.** Features, design and fixes come from Sable unchanged and arrive in Zobel within a day.
 - **Services.** Push notifications, link previews, the GIF proxy, the theme catalogue and supporter badges are Sable's, as configured in [`static/config.json`](static/config.json). Sable's [privacy policy](https://sable.moe/privacy) describes them.
 - **Desktop packaging and iOS.** Sable's own build commands still build "Sable"; Zobel's release builds the desktop apps as Zobel. The Flatpak, deb and rpm packages are Sable's, and there is no iOS app of Zobel yet (Sable's is in the App Store).
-- **Web app hosting.** There is no hosted Zobel yet, so you build and serve the web app yourself.
+- **Web app hosting.** Self-host the Zobel web client with [Docker Compose](docs/web.md) on AMD64 or ARM64.
 
 ## Running it
+
+For a self-hosted web client, see the [Docker quick start](docs/web.md) and
+[Compose file](packaging/docker/compose.yaml).
+
+### Development
 
 You need Node.js 24, [pnpm](https://pnpm.io), Rust with the `wasm32-unknown-unknown` target, `wasm-bindgen`, `wasm-opt` and `clang`. [mise](https://mise.jdx.dev) installs all of them except `clang`, in the versions this repository pins:
 
