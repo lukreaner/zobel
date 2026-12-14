@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# Exercise the packaged web client with the same restrictions as the Compose service.
+# Exercise the packaged web client using the shipped Compose service.
 set -euo pipefail
 image=${1:?expected image}
 version=${2:?expected version}
 arch=${3:?expected architecture}
 [[ "$(docker image inspect --format '{{.Architecture}}' "$image")" == "$arch" ]]
 [[ "$(docker image inspect --format '{{.Config.User}}' "$image")" == nobody ]]
-id=$(docker run --detach --read-only --tmpfs /config --tmpfs /data --cap-drop=ALL --security-opt=no-new-privileges \
-  --publish 127.0.0.1::8080 "$image")
+export ZOBEL_PORT=0 ZOBEL_VERSION="$version"
+compose=(docker compose -f packaging/docker/compose.yaml)
 cleanup() {
-  docker logs "$id"
-  docker rm -f "$id" >/dev/null
+  "${compose[@]}" logs
+  "${compose[@]}" down
 }
 trap cleanup EXIT
+"${compose[@]}" up -d --pull never
+id=$("${compose[@]}" ps -q zobel)
 url="http://$(docker port "$id" 8080/tcp)"
 curl --retry 8 --retry-all-errors --retry-delay 1 --max-time 5 -fsS "$url/" -o /dev/null
 curl -fsS "$url/_app/version.json" | jq -e --arg v "$version" '.version == $v'
