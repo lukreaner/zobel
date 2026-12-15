@@ -213,3 +213,42 @@ test.each(['light', 'dark'])(
     );
   }
 );
+
+test('choose a sync category and keep one local exception on a narrow screen', async () => {
+  const { syncsPreference, setPreferenceSync } =
+    await import('#lib/settings/preferences.svelte.js');
+  const { syncGroups } = await import('#lib/settings/sync-groups.js');
+  const appearance = syncGroups.find((group) => group.id === 'appearance');
+  if (!appearance) throw new Error('the appearance group is missing');
+  const keys = appearance.choices.map((item) => item.key);
+  const synced = keys.filter(syncsPreference);
+  const local = keys.filter((key) => !syncsPreference(key));
+  onTestFinished(() => {
+    setPreferenceSync(synced, true);
+    setPreferenceSync(local, false);
+  });
+  await page.viewport(340, 800);
+  const category = settingsCategories.find((entry) => entry.id === 'account');
+  if (!category) throw new Error('the account category is missing');
+  const screen = await render(SettingsCategorySections, { category });
+  await userEvent.click(screen.getByRole('button', { name: 'Choose settings' }));
+  await userEvent.click(screen.getByRole('button', { name: /Appearance/ }));
+  const glass = screen.getByRole('switch', { name: 'Liquid glass' });
+  await expect.element(glass).not.toBeChecked();
+  await userEvent.click(screen.getByRole('button', { name: 'Sync all' }));
+  await expect.element(glass).toBeChecked();
+  await userEvent.click(screen.getByRole('switch', { name: 'Messages swing when scrolling' }));
+  expect(syncsPreference('messagePhysics')).toBe(false);
+  expect(syncsPreference('glassLook')).toBe(true);
+  const selection = glass.element().closest('.selection');
+  if (!selection) throw new Error('the sync controls are missing');
+  expect(selection.scrollWidth).toBeLessThanOrEqual(selection.clientWidth);
+  const search = screen.getByRole('searchbox');
+  await userEvent.fill(search, 'low-priority');
+  await userEvent.click(screen.getByRole('switch', { name: 'Mute low-priority chats' }));
+  expect(syncsPreference('muteLowPriority')).toBe(false);
+  setPreferenceSync(['muteLowPriority'], true);
+  await userEvent.fill(search, '');
+  await userEvent.click(screen.getByRole('button', { name: 'Keep all local' }));
+  expect(keys.some(syncsPreference)).toBe(false);
+});

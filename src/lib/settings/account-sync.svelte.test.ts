@@ -656,3 +656,49 @@ describe('AccountSync', () => {
     });
   });
 });
+
+it('merges concurrent edits while a local override keeps following the hidden account value', async () => {
+  const { settingsDocument: doc } = await import('./sync-documents.js');
+  const { preferences, setPreference, setPreferenceSync, selectPreferenceAccount } =
+    await import('./preferences.svelte.js');
+  selectPreferenceAccount('sync-test');
+  setPreference('settingsSync', true);
+  const initial = {
+    ...(doc.snapshot().content as object),
+    settings: { theme: 'dark', 'zobel.glassLook': 'bars' },
+  };
+  const remote = { [doc.eventType]: initial };
+  const { core, announce, commands } = stubCore(remote, {
+    canSeal: true,
+    states: { [doc.eventType]: 'sealed' },
+  });
+  const sync = new AccountSync();
+  const stop = sync.start(core, [doc]);
+  try {
+    await vi.runAllTimersAsync();
+    setPreferenceSync(['theme'], false);
+    setPreference('theme', 'light');
+    setPreference('glassLook', 'off');
+    sync.push(doc);
+    await vi.runAllTimersAsync();
+    expect(commands.setSealedData).not.toHaveBeenCalled();
+    setPreference('sidebarThreadLimit', 8);
+    sync.push(doc);
+    remote[doc.eventType] = { ...initial, settings: { theme: 'system', 'zobel.glassLook': 'all' } };
+    announce(doc.eventType);
+    await vi.runAllTimersAsync();
+    expect(remote[doc.eventType].settings).toEqual({
+      theme: 'system',
+      'zobel.glassLook': 'all',
+      sidebarThreadLimit: 8,
+    });
+    expect(preferences).toMatchObject({ theme: 'light', glassLook: 'off', sidebarThreadLimit: 8 });
+    setPreferenceSync(['theme', 'glassLook'], true);
+    expect(preferences).toMatchObject({ theme: 'system', glassLook: 'all' });
+  } finally {
+    stop();
+    setPreference('settingsSync', false);
+    selectPreferenceAccount(null);
+    localStorage.clear();
+  }
+});

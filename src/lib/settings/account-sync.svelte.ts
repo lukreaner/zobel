@@ -5,6 +5,7 @@ import { isRecord } from '#lib/guards.js';
 
 import { readJson, removeLocalValue, writeJson } from '#lib/platform/local-json.js';
 
+import { syncBaseKey } from './sync-keys.js';
 import { fingerprint } from './fingerprint.js';
 import { setAccountData, setSealedAccountData } from '#lib/core/api/account.svelte.js';
 
@@ -53,11 +54,7 @@ interface DocumentState {
 }
 
 const DEFAULT_DEBOUNCE_MS = 2000;
-const BASE_KEY_PREFIX = 'sable-sync-base';
-
-export function syncBaseKey(accountId: string, eventType: string): string {
-  return `${BASE_KEY_PREFIX}:${accountId}:${eventType}`;
-}
+export { syncBaseKey };
 
 function pageHidden(): boolean {
   return globalThis.document.visibilityState === 'hidden';

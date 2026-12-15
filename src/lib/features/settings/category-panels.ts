@@ -31,6 +31,7 @@ import PersonaSettings from '#lib/features/settings/PersonaSettings.svelte';
 import PushGateway from '#lib/features/notifications/PushGateway.svelte';
 import PushersSettings from '#lib/features/notifications/PushersSettings.svelte';
 import SettingsFile from '#lib/features/settings/SettingsFile.svelte';
+import SettingsSyncSelection from '#lib/features/settings/SettingsSyncSelection.svelte';
 import SettingsSyncStatus from '#lib/features/settings/SettingsSyncStatus.svelte';
 import SyncEncryption from '#lib/features/settings/SyncEncryption.svelte';
 import StateEventTool from '#lib/features/settings/StateEventTool.svelte';
@@ -83,6 +84,7 @@ export const panelComponents: Partial<Record<string, Component>> = {
   'network-proxy': NetworkProxySettings,
   personas: PersonaSettings,
   'link-device': LinkDeviceSetting,
+  'sync-selection': SettingsSyncSelection,
   'settings-sync-status': SettingsSyncStatus,
   'sync-encryption': SyncEncryption,
   'settings-file': SettingsFile,

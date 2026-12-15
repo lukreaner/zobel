@@ -10,6 +10,7 @@ wasm-bindgen --target web --debug --out-dir src/generated/wasm --out-name sable_
   "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/wasm-dev/sable_model_wasm.wasm"
 
 vitest run --project node --project happy-dom --maxWorkers=2 \
+  src/lib/settings/sync-selection.test.ts src/lib/settings/account-sync.svelte.test.ts \
   src/lib/zobel src/lib/timeline/timeline-window.test.ts \
   src/lib/features/room/room-navigation.test.ts src/lib/platform/android-back.test.ts \
   src/lib/features/room/conversation/ThreadView.svelte.test.ts \

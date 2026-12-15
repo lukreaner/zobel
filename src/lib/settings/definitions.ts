@@ -696,8 +696,37 @@ export const PREFERENCE_RANGES = Object.fromEntries(
 ) as Record<RangePreference, { min: number; max: number }>;
 
 export const ACCOUNT_PREFERENCES = PREFERENCE_KEYS.filter((key) => SETTINGS[key].account);
+/** Presentation preferences which stay local until this device opts in. Never infer this
+ * list from "device" alone. Permissions, endpoints and hardware choices must stay local. */
+export const OPTIONAL_SYNC_KEYS: ReadonlySet<keyof Preferences> = new Set([
+  'layout',
+  'chatLook',
+  'chatLookMenu',
+  'glassLook',
+  'bubbleTails',
+  'voiceBubble',
+  'emojiBubble',
+  'fileBubble',
+  'fileCaptionBubble',
+  'zobelMotion',
+  'keyboardMotion',
+  'messagePhysics',
+  'bridgeBadgeSize',
+  'threadPresentation',
+  'messageSpacing',
+  'saturation',
+  'fontFamily',
+  'fontFamilyMono',
+  'roomBannerHeight',
+  'bottomBarTabs',
+  'expandedMessageActions',
+  'messageActionReactions',
+]);
+
 export const ACCOUNT_STORED_PREFERENCES: ReadonlySet<keyof Preferences> = new Set(
-  PREFERENCE_KEYS.filter((key) => SETTINGS[key].perAccount || !SETTINGS[key].device)
+  PREFERENCE_KEYS.filter(
+    (key) => SETTINGS[key].perAccount || !SETTINGS[key].device || OPTIONAL_SYNC_KEYS.has(key)
+  )
 );
 /** Older settings, kept for older builds, and the settings that replaced them. */
 export const REPLACED_SETTINGS = Object.fromEntries(
@@ -710,6 +739,10 @@ export const REPLACED_SETTINGS = Object.fromEntries(
 export const NON_SYNCABLE_KEYS: ReadonlySet<keyof Preferences> = new Set(
   PREFERENCE_KEYS.filter((key) => SETTINGS[key].device)
 );
+
+export function canChooseSync(key: keyof Preferences): boolean {
+  return !NON_SYNCABLE_KEYS.has(key) || OPTIONAL_SYNC_KEYS.has(key);
+}
 
 export type PreferenceSpec = { key: keyof Preferences } & (typeof SETTINGS)[keyof Preferences];
 

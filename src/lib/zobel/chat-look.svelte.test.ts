@@ -7,6 +7,7 @@ import { preferences, setPreference } from '#lib/settings/preferences.svelte.js'
 import { chooseChatLook, messengerLook } from './chat-look.svelte.js';
 
 afterEach(() => {
+  setPreference('settingsSync', false);
   setPreference('chatLook', 'sable');
   setPreference('layout', 'modern');
   setPreference('alignOwnMessages', true);
@@ -51,4 +52,13 @@ test('a reply preview chosen in the messenger look stays as it is', () => {
   chooseChatLook('sable');
 
   expect(preferences.replyPreviewStyle).toBe('compact');
+});
+
+test('choosing a local look leaves shared previews alone', () => {
+  setPreference('settingsSync', true);
+  setPreference('chatLook', 'messenger');
+  chooseChatLook('messenger');
+  expect(preferences.layout).toBe('bubble');
+  expect(preferences.messagePreviews).toBe('off');
+  expect(preferences.replyPreviewStyle).toBe('connected');
 });

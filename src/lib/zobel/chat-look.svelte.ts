@@ -1,7 +1,7 @@
 import { page } from '$app/state';
 
 import { findRoomByPathId, useRoomList } from '#lib/rooms/room-list.svelte.js';
-import { preferences, setPreference } from '#lib/settings/preferences.svelte.js';
+import { preferences, setPreference, syncsPreference } from '#lib/settings/preferences.svelte.js';
 import type { Preferences } from '#lib/settings/definitions.js';
 
 import './messenger-look.css';
@@ -70,6 +70,8 @@ const SABLE: { [K in PresetKey]: Preferences[K] } = {
 
 function apply(values: { [K in PresetKey]: Preferences[K] }, from?: typeof values): void {
   for (const key of Object.keys(values) as PresetKey[]) {
+    // A device-only look must not change the other devices' shared preview settings.
+    if (preferences.settingsSync && !syncsPreference('chatLook') && syncsPreference(key)) continue;
     // Going back to Sable's look only undoes what the messenger look set and nobody changed since.
     if (from && preferences[key] !== from[key]) continue;
     setPreference(key, values[key] as never);

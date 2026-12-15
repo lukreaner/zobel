@@ -31,7 +31,12 @@ import type { SpaceSidebar } from '#lib/spaces/sidebar-layout.svelte.js';
 
 import type { SyncedDocument } from './account-sync.svelte.js';
 import { customThemes, hydrateCatalogThemes, replaceCustomThemes } from './custom-themes.svelte.js';
-import { applyPreferences, isExplicitPreference, preferences } from './preferences.svelte.js';
+import {
+  accountValues,
+  applyPreferences,
+  hasAccountValue,
+  preferences,
+} from './preferences.svelte.js';
 import {
   applySettings,
   mergeSettings,
@@ -53,7 +58,7 @@ export const settingsDocument: SyncedDocument = {
   sealed: true,
 
   snapshot() {
-    const prepared = prepareSettings(preferences, customThemes, isExplicitPreference);
+    const prepared = prepareSettings(accountValues(), customThemes, hasAccountValue, 'account');
     excludedThemeIds = prepared.excludedThemeIds;
     const excluded = new Set(prepared.excludedThemeIds);
     const skipped = [...customThemes.themes, ...customThemes.tweaks]
@@ -71,14 +76,15 @@ export const settingsDocument: SyncedDocument = {
       : [];
     const applied = applySettings(
       content,
-      preferences,
+      accountValues(),
       customThemes,
       [...excludedThemeIds, ...keptThemeIds],
-      firstSync ? undefined : isExplicitPreference
+      firstSync ? undefined : hasAccountValue,
+      'account'
     );
     if (applied === null) return false;
 
-    applyPreferences(applied.preferences, applied.keys);
+    applyPreferences(applied.preferences, applied.keys, 'account');
     replaceCustomThemes(applied.themes);
     void hydrateCatalogThemes();
     return true;

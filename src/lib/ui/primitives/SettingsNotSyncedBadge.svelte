@@ -3,15 +3,15 @@
 
   import { i18n } from '#lib/i18n.js';
   import Tooltip from './Tooltip.svelte';
-  import { preferences } from '#lib/settings/preferences.svelte.ts';
-  import { NON_SYNCABLE_KEYS, type Preferences } from '#lib/settings/definitions.js';
+  import { preferences, syncsPreference } from '#lib/settings/preferences.svelte.ts';
+  import type { Preferences } from '#lib/settings/definitions.js';
 
   interface Props {
     key: keyof Preferences;
   }
 
   let { key }: Props = $props();
-  const isExcluded = $derived(preferences.settingsSync && NON_SYNCABLE_KEYS.has(key));
+  const isExcluded = $derived(preferences.settingsSync && !syncsPreference(key));
 </script>
 
 {#snippet trigger({ props }: { props: Record<string, unknown> })}

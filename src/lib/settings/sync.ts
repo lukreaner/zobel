@@ -3,10 +3,11 @@ import { mergeSettings as mergeSettingsDocuments } from '#lib/model/model.js';
 import { isCatalogReference, readThemes, type StoredThemes } from './custom-themes.svelte.js';
 import { migrateSettings, RETIRED_SETTINGS, SETTINGS_SCHEMA } from './migrations.js';
 import { compressCss, decompressCss } from './theme-compression.js';
-import { NON_SYNCABLE_KEYS, PREFERENCE_KEYS, REPLACED_SETTINGS, sanitize } from './definitions.js';
+import { OPTIONAL_SYNC_KEYS, PREFERENCE_KEYS, REPLACED_SETTINGS, sanitize } from './definitions.js';
 import type { Preferences } from './definitions.js';
 
-export const SETTINGS_ACCOUNT_DATA_TYPE = 'moe.sable.next.settings';
+import { accountKeys, fileKeys, readWireValues, wireKey } from './sync-keys.js';
+export { SETTINGS_ACCOUNT_DATA_TYPE } from './sync-keys.js';
 export const SETTINGS_SYNC_VERSION = 1;
 
 const MAX_SYNCED_THEME_CSS_BYTES = 10 * 1024 * 1024;
@@ -56,16 +57,17 @@ export interface PreparedSettings {
   excludedThemeIds: string[];
 }
 
+const styleKeys = new Set([...OPTIONAL_SYNC_KEYS].map(wireKey));
+
 export function prepareSettings(
   current: Preferences,
   themes: StoredThemes,
-  include: (key: keyof Preferences) => boolean = () => true
+  include: (key: keyof Preferences) => boolean = () => true,
+  scope: 'file' | 'account' = 'file'
 ): PreparedSettings {
   const settings: Partial<Preferences> = {};
-  for (const key of PREFERENCE_KEYS) {
-    if (!NON_SYNCABLE_KEYS.has(key) && include(key)) {
-      (settings as Record<string, unknown>)[key] = current[key];
-    }
+  for (const key of scope === 'account' ? accountKeys : fileKeys) {
+    if (include(key)) (settings as Record<string, unknown>)[wireKey(key)] = current[key];
   }
 
   const excludedThemeIds: string[] = [];
@@ -114,7 +116,8 @@ export function applySettings(
   current: Preferences,
   currentThemes: StoredThemes,
   excludedThemeIds: readonly string[],
-  isExplicit: (key: keyof Preferences) => boolean = () => false
+  isExplicit: (key: keyof Preferences) => boolean = () => false,
+  scope: 'file' | 'account' = 'file'
 ): AppliedSettings | null {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return null;
   const content = data as Record<string, unknown>;
@@ -129,14 +132,12 @@ export function applySettings(
     current,
     isExplicit
   );
-  const merged = sanitize(remote, current);
-  for (const key of NON_SYNCABLE_KEYS) {
-    (merged as unknown as Record<string, unknown>)[key] = current[key];
-  }
-
+  const accepted = readWireValues(remote, scope === 'account' ? accountKeys : fileKeys);
+  const keys = Object.keys(accepted) as (keyof Preferences)[];
+  const merged = sanitize(accepted, current);
   return {
     preferences: merged,
-    keys: PREFERENCE_KEYS.filter((key) => key in remote && !NON_SYNCABLE_KEYS.has(key)),
+    keys,
     themes: mergeThemes(content.themes, currentThemes, excludedThemeIds),
   };
 }
@@ -168,7 +169,7 @@ const KNOWN_SETTINGS: ReadonlySet<string> = new Set([...PREFERENCE_KEYS, ...RETI
 
 /** Settings from a newer build, which this one sends back with its own. */
 export function carriesSetting(key: string): boolean {
-  return !KNOWN_SETTINGS.has(key);
+  return !KNOWN_SETTINGS.has(key) && !styleKeys.has(key);
 }
 
 function unwire(data: unknown): unknown {

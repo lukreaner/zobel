@@ -335,6 +335,11 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
       ]),
     },
     {
+      id: 'sync-selection',
+      section: 'sync',
+      targets: targets([['sync-selection', 'zobel.sync.title', 'zobel.sync.hint']]),
+    },
+    {
       id: 'settings-sync-status',
       section: 'sync',
       supported: settingsSync,
