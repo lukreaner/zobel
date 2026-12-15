@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.40.0",
+    "date": "2026-12-15",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "451209ba2b12c7e497f0eb7630043222286ac542"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Choose individual effects in Settings → Appearance → Living chats. Bubbles can flex as you scroll, join when messages arrive and ripple with reactions. Voice messages pulse with playback and images cast a soft glow. Automatic quality adjusts to scrolling performance on each device. Glass reflections follow the mouse or device tilt only when you turn them on.",
+          "Choose which settings to sync by category or individually in Settings → Account. You can now share chat layouts, liquid glass and message motion, or keep a different look on each device.",
+          "Open Time travel in your inbox to revisit messages from selected direct chats on an anniversary, a specific date or a random day. You can remove people or hide individual moments."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.39.2",
     "date": "2026-12-13",
     "sable": {
@@ -278,22 +297,5 @@
         ]
       }
     ]
-  },
-  {
-    "version": "0.31.1",
-    "date": "2026-12-07",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "d6a8da77b86688349013096a548314d7f2e351e7"
-    },
-    "zobel": [
-      {
-        "title": "Fixes",
-        "items": [
-          "\"Discord servers as spaces\" showed a server's categories as spaces too; now only the servers stand as spaces. Channels inside a category show their server's picture as well. On the start page, the cards under \"What would you like to do?\" go two or one to a row where three do not fit, instead of being squeezed."
-        ]
-      }
-    ],
-    "fromSable": []
   }
 ]

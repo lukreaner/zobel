@@ -1,5 +1,15 @@
 # Zobel Changelog
 
+## 0.40.0 (2026-12-15)
+
+### Features
+
+* Choose individual effects in Settings → Appearance → Living chats. Bubbles can flex as you scroll, join when messages arrive and ripple with reactions. Voice messages pulse with playback and images cast a soft glow. Automatic quality adjusts to scrolling performance on each device. Glass reflections follow the mouse or device tilt only when you turn them on.
+* Choose which settings to sync by category or individually in Settings → Account. You can now share chat layouts, liquid glass and message motion, or keep a different look on each device.
+* Open Time travel in your inbox to revisit messages from selected direct chats on an anniversary, a specific date or a random day. You can remove people or hide individual moments.
+
+Based on Sable 26.12.3.
+
 ## 0.39.2 (2026-12-13)
 
 ### Fixes
