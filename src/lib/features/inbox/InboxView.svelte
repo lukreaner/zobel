@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { untrack } from 'svelte';
   import { Tabs } from 'bits-ui';
+  import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwiseIcon';
   import BookmarkSimpleIcon from 'phosphor-svelte/lib/BookmarkSimpleIcon';
   import LinkButton from '#lib/ui/primitives/LinkButton.svelte';
   import { i18n } from '#lib/i18n.js';
@@ -75,6 +76,9 @@
       {i18n.t('inbox.bookmarks')}
     </LinkButton>
   {/snippet}
+  <a class="memories" href={resolve('/(app)/memories')}>
+    <ClockCounterClockwiseIcon size={20} />{i18n.t('zobel.trip.title')}
+  </a>
   <Tabs.Root bind:value={tab} onValueChange={selectTab} class="inbox">
     <Tabs.List class="inbox-tabs" aria-label={i18n.t('nav.inbox')}>
       <Tabs.Trigger value="notifications" class="inbox-tab">
@@ -105,6 +109,34 @@
 </AppPageShell>
 
 <style>
+  .memories {
+    align-items: center;
+    background: linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--primary-main), midnightblue 65%),
+      rebeccapurple
+    );
+    border-radius: 1rem;
+    color: white;
+    display: flex;
+    font-weight: 550;
+    gap: var(--space-250);
+    margin-bottom: var(--space-300);
+    min-height: 2.8rem;
+    padding: var(--space-250) var(--space-400);
+    text-decoration: none;
+  }
+
+  .memories::after {
+    color: wheat;
+    content: '✧  ✦';
+    margin-inline-start: auto;
+  }
+
+  .memories:hover {
+    text-decoration: underline;
+  }
+
   :global(.inbox) {
     display: grid;
     gap: var(--space-300);

@@ -1,6 +1,6 @@
 import type { SearchFilter, SearchHitView, SearchOrder, Rpc } from '#src/generated/protocol';
 
-const EMPTY_SEARCH_FILTER: SearchFilter = {
+export const EMPTY_SEARCH_FILTER: SearchFilter = {
   rooms: [],
   senders: [],
   mentions: [],

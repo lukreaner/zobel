@@ -317,6 +317,7 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     icon: ChecksIcon,
     links: [{ setting: 'chatListStatus' }],
   },
+  { id: 'timeTravel', since: '0.40.0', group: 'chats', icon: ClockCounterClockwiseIcon, links: [] },
   { id: 'searchChats', since: '0.7.0', group: 'chats', icon: MagnifyingGlassIcon, links: [] },
   { id: 'updateNotes', since: '0.21.0', group: 'more', icon: GiftIcon, links: [] },
   {
