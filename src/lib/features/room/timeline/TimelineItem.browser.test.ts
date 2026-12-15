@@ -702,3 +702,72 @@ test('the mobile thread header covers the chat actions while the chat stays moun
     Number(getComputedStyle(chat).zIndex)
   );
 });
+
+test('live effects only play for updates to the mounted message and never copy deleted text', async () => {
+  await commands.emulateReducedMotion('no-preference');
+  onTestFinished(async () => {
+    await commands.emulateReducedMotion('reduce');
+    setPreference('liveChatQuality', 'auto');
+  });
+  setPreference('reducedMotion', false);
+  setPreference('zobelMotion', true);
+  setPreference('liveChatQuality', 'standard');
+  const item = message('live', profile.user_id, 'Alice');
+  item.reactions = [{ key: '👍', senders: ['@bob:example.test'] }];
+  const { container, rerender } = await mountItem(item, 'bubble');
+  const effect = () => container.querySelector('[data-zobel-effect]');
+  expect(effect()).toBeNull();
+  const update = (next: TimelineItemView) =>
+    rerender({ item: { item: next, collapsed: false, layout: 'bubble' } });
+  await update({
+    ...item,
+    reactions: [{ key: '👍', senders: ['@bob:example.test', '@eve:example.test'] }],
+  });
+  expect(effect()?.getAttribute('aria-hidden')).toBe('true');
+  await expect.poll(effect).toBeNull();
+  await update(item);
+  expect(effect()).toBeNull();
+  await update({
+    ...item,
+    content: {
+      kind: 'redacted',
+      reason: null,
+      redacted_by: null,
+      redaction_id: null,
+      pruned: false,
+    },
+    reactions: [],
+  });
+  expect(effect()?.textContent).toBe('');
+  expect(container.textContent).not.toContain('Message from Alice');
+  await expect.poll(effect).toBeNull();
+  await update({ ...item, id: 'history' });
+  expect(effect()).toBeNull();
+});
+
+test('a cancelled swipe to reply releases the bubble without opening a reply', async () => {
+  await commands.emulateReducedMotion('no-preference');
+  onTestFinished(async () => {
+    await commands.emulateReducedMotion('reduce');
+  });
+  setPreference('reducedMotion', false);
+  setPreference('zobelMotion', true);
+  const onReply = vi.fn();
+  const { container } = await mountItem(message('pull', profile.user_id, 'Alice'), 'bubble', {
+    onReply,
+  });
+  const row = container.querySelector('article.message');
+  const bubble = container.querySelector<HTMLElement>('.message-main');
+  if (!row || !bubble) throw new Error('Missing bubble');
+  const touch = (type: string, x: number) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'touches', { value: [{ clientX: x, clientY: 0 }] });
+    row.dispatchEvent(event);
+  };
+  touch('touchstart', 200);
+  touch('touchmove', 140);
+  await expect.poll(() => Number.parseFloat(bubble.style.scale)).toBeGreaterThan(1);
+  touch('touchcancel', 140);
+  await expect.poll(() => bubble.style.scale).toBe('');
+  expect(onReply).not.toHaveBeenCalled();
+});

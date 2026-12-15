@@ -110,12 +110,14 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .composer {
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   .timeline
   > .room-header:has(+ .chat-column) {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--surface-container) calc(var(--zobel-glass-tint) * 1.4%), transparent)
-      40%,
-    transparent
-  );
+  background:
+    var(--zobel-reflection, none),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--surface-container) calc(var(--zobel-glass-tint) * 1.4%), transparent)
+        40%,
+      transparent
+    );
   border-bottom-color: transparent;
   mask-image: linear-gradient(to bottom, black 62%, transparent);
   padding-block-end: var(--space-300);
@@ -126,11 +128,13 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
 html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   .room-nav-top:has(> .room-nav-header:not(.on-banner, .collapsed)) {
   backdrop-filter: var(--zobel-glass-filter);
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--bg-container) 82%, var(--primary-main) 5%),
-    color-mix(in srgb, var(--bg-container) calc(var(--zobel-glass-tint) * 1%), transparent)
-  );
+  background:
+    var(--zobel-reflection, none),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--bg-container) 82%, var(--primary-main) 5%),
+      color-mix(in srgb, var(--bg-container) calc(var(--zobel-glass-tint) * 1%), transparent)
+    );
   box-shadow:
     inset 0 -1px var(--zobel-glass-edge),
     var(--zobel-glass-shine);
@@ -318,4 +322,9 @@ html[data-zobel-glass='all'] .settings-shell .settings-rows + .settings-rows {
 
 html[data-zobel-glass='all'] .settings-rows + .settings-rows .setting-row:first-child {
   box-shadow: none;
+}
+
+html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+  :is(.composer, .thread-header)[style*='--zobel-reflection'] {
+  background-image: var(--zobel-reflection);
 }

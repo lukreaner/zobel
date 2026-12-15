@@ -132,6 +132,11 @@ test.each([0, 800])('messages swing on the way to %i and return to rest', async 
   preferences.reducedMotion = false;
   preferences.zobelMotion = true;
   preferences.messagePhysics = 'medium';
+  preferences.liveChatQuality = 'standard';
+  preferences.elasticScroll = true;
+  onTestFinished(() => {
+    preferences.liveChatQuality = 'auto';
+  });
   const view = document.createElement('div');
   view.style.cssText = 'height:400px;width:320px;overflow:auto;position:fixed;top:0';
   const list = document.createElement('div');
@@ -141,7 +146,7 @@ test.each([0, 800])('messages swing on the way to %i and return to rest', async 
     const row = document.createElement('div');
     row.style.height = '100px';
     const message = document.createElement('div');
-    message.className = 'message';
+    message.className = 'message layout-bubble';
     const bubble = document.createElement('div');
     bubble.className = 'message-content';
     bubble.textContent = 'Message';
@@ -167,6 +172,7 @@ test.each([0, 800])('messages swing on the way to %i and return to rest', async 
     await frame();
   }
   expect(bubbles.some((bubble) => bubble.style.translate !== '')).toBe(true);
+  expect(bubbles.some((bubble) => bubble.style.scale !== '')).toBe(true);
   expect(view.dataset.zobelSwinging).toBeDefined();
   await vi.waitFor(
     () => {
@@ -175,6 +181,7 @@ test.each([0, 800])('messages swing on the way to %i and return to rest', async 
     { timeout: 3000 }
   );
   expect(bubbles.every((bubble) => bubble.style.translate === '')).toBe(true);
+  expect(bubbles.every((bubble) => bubble.style.scale === '')).toBe(true);
   expect(view.scrollTop).toBe(end);
 });
 

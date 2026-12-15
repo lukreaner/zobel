@@ -3,6 +3,7 @@ import type { Attachment } from 'svelte/attachments';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { shouldReduceMotion } from '#lib/ui/motion.js';
 
+import { joinBubbles } from './live-chats/bubbles.js';
 import { edgeStretch } from './edge-stretch.js';
 import { messagePhysics } from './message-physics.js';
 import { springCurve, SPRINGS } from './motion/spring.js';
@@ -130,6 +131,7 @@ const fadeInArrivals: Attachment<HTMLElement> = (viewport) => {
     const fromEnd = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
     if (fromEnd > newest.offsetHeight + 8) return;
     newest.animate(FADE_IN, { duration: ARRIVE_MS, easing: 'ease-out' });
+    if (before.last && joinBubbles(before.last, newest)) return;
     const bubble = newest.querySelector<HTMLElement>('.message > .message-content');
     if (!bubble) return;
     const own = bubble.parentElement?.classList.contains('align-own') ?? false;

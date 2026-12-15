@@ -12,8 +12,11 @@ import PaintBrushIcon from 'phosphor-svelte/lib/PaintBrushIcon';
 import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import SubtitlesIcon from 'phosphor-svelte/lib/SubtitlesIcon';
+import SparkleIcon from 'phosphor-svelte/lib/SparkleIcon';
+import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
 import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
 import { hasDeploymentTheme } from '#lib/deployment/theme.svelte.js';
+import { requestGlassTilt } from '#lib/zobel/live-chats/glass.js';
 import { chooseChatLook } from '#lib/zobel/chat-look.svelte.js';
 import type { SettingsCategory } from '../registry';
 
@@ -23,6 +26,7 @@ export const appearanceCategory: SettingsCategory = {
   icon: PaintBrushIcon,
   sections: [
     { id: 'look', name: 'zobel.chatLookSection' },
+    { id: 'live-chats', name: 'zobel.liveChats.title' },
     { id: 'themes', name: 'settings.groups.themes' },
     { id: 'font', name: 'settings.groups.font' },
     { id: 'room-header', name: 'settings.groups.roomHeader' },
@@ -159,6 +163,95 @@ export const appearanceCategory: SettingsCategory = {
         { value: 'strong', label: 'zobel.messagePhysicsStrong' },
       ],
       shownWhen: { key: 'zobelMotion', value: true },
+    },
+    {
+      key: 'liveChatQuality',
+      section: 'live-chats',
+      icon: WaveSineIcon,
+      name: 'zobel.liveChats.quality',
+      description: 'zobel.liveChats.qualityHint',
+      type: 'select',
+      options: [
+        { value: 'auto', label: 'zobel.liveChats.auto' },
+        { value: 'eco', label: 'zobel.liveChats.eco' },
+        { value: 'standard', label: 'zobel.liveChats.standard' },
+        { value: 'high', label: 'zobel.liveChats.high' },
+        { value: 'off', label: 'zobel.liveChats.off' },
+      ],
+      gatedBy: 'zobelMotion',
+    },
+    {
+      key: 'reactionWave',
+      section: 'live-chats',
+      icon: SmileyIcon,
+      name: 'zobel.liveChats.reactionWave',
+      description: 'zobel.liveChats.reactionWaveHint',
+      type: 'boolean',
+      gatedBy: 'zobelMotion',
+    },
+    {
+      key: 'elasticScroll',
+      section: 'live-chats',
+      icon: WaveSineIcon,
+      name: 'zobel.liveChats.elasticScroll',
+      description: 'zobel.liveChats.elasticScrollHint',
+      type: 'boolean',
+      gatedBy: 'zobelMotion',
+    },
+    {
+      key: 'replyStretch',
+      section: 'live-chats',
+      icon: HandTapIcon,
+      name: 'zobel.liveChats.replyStretch',
+      description: 'zobel.liveChats.replyStretchHint',
+      type: 'boolean',
+      gatedBy: 'zobelMotion',
+    },
+    {
+      key: 'bubbleJoin',
+      section: 'live-chats',
+      icon: ChatsCircleIcon,
+      name: 'zobel.liveChats.bubbleJoin',
+      description: 'zobel.liveChats.bubbleJoinHint',
+      type: 'boolean',
+      gatedBy: 'zobelMotion',
+    },
+    {
+      key: 'voicePulse',
+      section: 'live-chats',
+      icon: MicrophoneIcon,
+      name: 'zobel.liveChats.voicePulse',
+      description: 'zobel.liveChats.voicePulseHint',
+      type: 'boolean',
+      gatedBy: 'zobelMotion',
+    },
+    {
+      key: 'imageGlow',
+      section: 'live-chats',
+      icon: ImageIcon,
+      name: 'zobel.liveChats.imageGlow',
+      description: 'zobel.liveChats.imageGlowHint',
+      type: 'boolean',
+      gatedBy: 'zobelMotion',
+    },
+    {
+      key: 'deleteDust',
+      section: 'live-chats',
+      icon: SparkleIcon,
+      name: 'zobel.liveChats.deleteDust',
+      description: 'zobel.liveChats.deleteDustHint',
+      type: 'boolean',
+      gatedBy: 'zobelMotion',
+    },
+    {
+      key: 'glassTilt',
+      section: 'live-chats',
+      icon: DropHalfIcon,
+      name: 'zobel.liveChats.glassTilt',
+      description: 'zobel.liveChats.glassTiltHint',
+      type: 'boolean',
+      gatedBy: 'zobelMotion',
+      onChange: requestGlassTilt,
     },
     {
       key: 'theme',

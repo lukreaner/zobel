@@ -378,6 +378,57 @@
           "type": "boolean",
           "default": true
         },
+        "liveChatQuality": {
+          "title": "Effect quality",
+          "enum": [
+            "off",
+            "auto",
+            "eco",
+            "standard",
+            "high"
+          ],
+          "default": "auto"
+        },
+        "reactionWave": {
+          "title": "Reaction ripples",
+          "type": "boolean",
+          "default": true
+        },
+        "elasticScroll": {
+          "title": "Elastic bubbles",
+          "type": "boolean",
+          "default": true
+        },
+        "replyStretch": {
+          "title": "Magnetic replies",
+          "type": "boolean",
+          "default": true
+        },
+        "bubbleJoin": {
+          "title": "Merging bubbles",
+          "type": "boolean",
+          "default": true
+        },
+        "voicePulse": {
+          "title": "Voice pulse",
+          "type": "boolean",
+          "default": true
+        },
+        "imageGlow": {
+          "title": "Image glow",
+          "type": "boolean",
+          "default": true
+        },
+        "deleteDust": {
+          "title": "Dissolving messages",
+          "type": "boolean",
+          "default": true
+        },
+        "glassTilt": {
+          "title": "Moving glass highlights",
+          "type": "boolean",
+          "default": false
+        },
         "keyboardMotion": {
           "title": "Move with the keyboard",
           "type": "boolean",
@@ -2277,6 +2328,57 @@
           "title": "Motion and touch feedback like an app",
           "type": "boolean",
           "default": true
+        },
+        "liveChatQuality": {
+          "title": "Effect quality",
+          "enum": [
+            "off",
+            "auto",
+            "eco",
+            "standard",
+            "high"
+          ],
+          "default": "auto"
+        },
+        "reactionWave": {
+          "title": "Reaction ripples",
+          "type": "boolean",
+          "default": true
+        },
+        "elasticScroll": {
+          "title": "Elastic bubbles",
+          "type": "boolean",
+          "default": true
+        },
+        "replyStretch": {
+          "title": "Magnetic replies",
+          "type": "boolean",
+          "default": true
+        },
+        "bubbleJoin": {
+          "title": "Merging bubbles",
+          "type": "boolean",
+          "default": true
+        },
+        "voicePulse": {
+          "title": "Voice pulse",
+          "type": "boolean",
+          "default": true
+        },
+        "imageGlow": {
+          "title": "Image glow",
+          "type": "boolean",
+          "default": true
+        },
+        "deleteDust": {
+          "title": "Dissolving messages",
+          "type": "boolean",
+          "default": true
+        },
+        "glassTilt": {
+          "title": "Moving glass highlights",
+          "type": "boolean",
+          "default": false
         },
         "keyboardMotion": {
           "title": "Move with the keyboard",

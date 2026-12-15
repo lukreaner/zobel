@@ -5,6 +5,9 @@
   import SpeakerLowIcon from 'phosphor-svelte/lib/SpeakerLowIcon';
   import SpeakerXIcon from 'phosphor-svelte/lib/SpeakerXIcon';
 
+  import { preferences } from '#lib/settings/preferences.svelte.js';
+  import { watchVisible } from '#lib/zobel/live-chats/media.js';
+  import { liveQuality } from '#lib/zobel/live-chats/quality.svelte.js';
   import { i18n } from '#lib/i18n.js';
   import { playsNatively as sablePlaysNatively } from '#lib/platform/native-audio.svelte.js';
   // Zobel: one player for the whole app, so a voice message plays on in another chat.
@@ -46,6 +49,27 @@
   );
   let progress = $derived(duration > 0 ? Math.min(1, currentTime / duration) : 0);
   let bars = $derived(downsampleWaveform(waveform));
+  let visible = $state(false);
+  function watchPlayback(element: HTMLElement) {
+    const stop = watchVisible(element, (state) => {
+      visible = state;
+    });
+    return () => {
+      stop();
+      visible = false;
+    };
+  }
+  const pulsing = $derived(
+    playing && waveform.length > 0 && preferences.voicePulse && liveQuality() >= 2
+  );
+  // Keep the original time resolution on longer recordings. Compute the
+  // normalisation once, only for a voice message that starts playing.
+  const peak = $derived(waveform.reduce((maximum, sample) => Math.max(maximum, sample), 0));
+  const amplitude = $derived.by(() => {
+    if (!pulsing || !visible || !peak) return;
+    const index = Math.min(waveform.length - 1, Math.floor(progress * waveform.length));
+    return Math.max(0, waveform[index] / peak);
+  });
   let activeBars = $derived(Math.round(progress * bars.length));
 
   function toggle(): void {
@@ -91,7 +115,14 @@
   }
 </script>
 
-<div class="voice-message-player">
+<div
+  class="voice-message-player"
+  class:pulsing={amplitude !== undefined}
+  {@attach pulsing ? watchPlayback : undefined}
+  style:--pulse={amplitude === undefined
+    ? undefined
+    : String(amplitude * (liveQuality() === 3 ? 0.8 : 0.5))}
+>
   <IconButton
     variant="ghost"
     size="small"
@@ -183,6 +214,29 @@
 </div>
 
 <style>
+  .voice-message-player.pulsing {
+    position: relative;
+  }
+
+  .voice-message-player.pulsing::after {
+    border: 2px solid currentcolor;
+    border-radius: 2rem;
+    content: '';
+    inset: -4px;
+    opacity: var(--pulse);
+    pointer-events: none;
+    position: absolute;
+    scale: 1 calc(1 + var(--pulse) * 0.12);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .voice-message-player.pulsing::after {
+      transition:
+        opacity 120ms ease-out,
+        scale 120ms ease-out;
+    }
+  }
+
   .voice-message-player {
     align-items: center;
     display: flex;

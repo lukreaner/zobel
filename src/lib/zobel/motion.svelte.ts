@@ -9,6 +9,8 @@ import { tabOf } from './mobile-navigation.js';
 
 import { watchDrawer } from './drawer-motion.js';
 import './motion.css';
+import { watchFrameBudget } from './live-chats/quality.svelte.js';
+import { watchGlass } from './live-chats/glass.js';
 import { followBackGesture } from './motion/back-gesture.js';
 import { rideKeyboard } from './motion/keyboard-ride.js';
 import { pagePush } from './motion/page-push.js';
@@ -25,6 +27,8 @@ import { endChatLeave, listenForTaps } from './tap-feedback.js';
  */
 export function trackMotion(): void {
   motionTracking.start();
+  $effect(watchFrameBudget);
+  $effect(watchGlass);
   $effect(() => watchPressPoint());
   $effect(() => {
     document.documentElement.dataset.zobelMotion = preferences.zobelMotion ? 'on' : 'off';

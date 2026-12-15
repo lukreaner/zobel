@@ -189,6 +189,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'keyboardMotion' }],
   },
   {
+    id: 'liveChats',
+    since: '0.40.0',
+    group: 'motion',
+    icon: WaveSineIcon,
+    links: [{ setting: 'liveChatQuality' }, { setting: 'glassTilt' }],
+  },
+  {
     id: 'messagePhysics',
     since: '0.7.0',
     group: 'motion',

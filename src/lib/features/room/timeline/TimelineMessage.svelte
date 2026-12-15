@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { messageChanged } from '#lib/zobel/live-chats/bubbles.js';
+  import { liveQuality } from '#lib/zobel/live-chats/quality.svelte.js';
   import type { ReplyView } from '#src/generated/protocol';
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 
@@ -124,6 +127,36 @@
     onSwipeMembers,
     onCancelSend,
   }));
+
+  // Compare updates of the same mounted event only. Mounting old history
+  // or reusing a virtual row must never replay reactions or deletions.
+  let previous: { id: string; reactions: number; deleted: boolean } | undefined;
+  $effect.pre(() => {
+    if (placeholder || preview) {
+      previous = undefined;
+      return;
+    }
+    const id = item.id;
+    const reactions = item.reactions.reduce((sum, reaction) => sum + reaction.senders.length, 0);
+    const deleted = item.content.kind === 'redacted';
+    if (previous?.id === id && !previous.deleted && (deleted || reactions > previous.reactions)) {
+      untrack(() => messageChanged(row.element, deleted));
+    }
+    previous = { id, reactions, deleted };
+  });
+
+  const stretch = $derived.by(() => {
+    if (
+      !row.swipe.offset ||
+      layout !== 'bubble' ||
+      row.swipeIndicator?.key !== 'reply' ||
+      !preferences.replyStretch
+    )
+      return;
+    const level = liveQuality();
+    if (!level) return;
+    return String(1 + Math.min(Math.abs(row.swipe.offset) / 80, 1) * level * 0.012);
+  });
 
   let defaultEmoteSize = $derived(preferences.timelineEmoteSize === 'default');
   let timelineEmoteSize = $derived(defaultEmoteSize ? '1lh' : `${preferences.timelineEmoteSize}px`);
@@ -484,7 +517,17 @@
           </div>
         </header>
       {/if}
-      <div class="message-main" id={`${labelId}-body`}>
+      <div
+        class="message-main"
+        class:stretching={stretch !== undefined}
+        style:scale={stretch ? stretch + ' 1' : undefined}
+        style:transform-origin={stretch
+          ? row.swipe.side === 'start'
+            ? 'calc(50% + 50% * var(--inline-sign))'
+            : 'calc(50% - 50% * var(--inline-sign))'
+          : undefined}
+        id={`${labelId}-body`}
+      >
         {#if layout === 'compact' || (collapsed && layout !== 'bubble')}
           {@render actions()}
         {/if}
@@ -965,6 +1008,12 @@
 
   .message-content > header {
     grid-column: 1 / -1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-reduced-motion='on'])) .message-main:not(.stretching) {
+      transition: scale var(--motion-normal) var(--ease-smooth-out);
+    }
   }
 
   .message-main {

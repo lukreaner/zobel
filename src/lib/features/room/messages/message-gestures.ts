@@ -5,7 +5,9 @@ import type { MessageSwipeAction } from '#lib/settings/definitions.js';
 
 import { messageMenuRows, type MessageActions, type MessageMenuRow } from './message-menu-items';
 
-export type MessageGesture = Pick<MessageMenuRow, 'icon' | 'mirrored' | 'run'>;
+export type MessageGesture = Pick<MessageMenuRow, 'icon' | 'mirrored' | 'run'> & {
+  key?: MessageMenuRow['key'];
+};
 
 export interface MessageGestureContext {
   actions: MessageActions;

@@ -72,6 +72,15 @@ accepts the same settings except those marked deployment only.
 - `fileBubble` (Bubbles around files): `true` or `false`. Default `true`.
 - `fileCaptionBubble` (Bubbles around a file's text): `true` or `false`. Default `true`.
 - `zobelMotion` (Motion and touch feedback like an app): `true` or `false`. Default `true`.
+- `liveChatQuality` (Effect quality): One of `off`, `auto`, `eco`, `standard`, `high`. Default `auto`. Deployment only.
+- `reactionWave` (Reaction ripples): `true` or `false`. Default `true`. Deployment only.
+- `elasticScroll` (Elastic bubbles): `true` or `false`. Default `true`. Deployment only.
+- `replyStretch` (Magnetic replies): `true` or `false`. Default `true`. Deployment only.
+- `bubbleJoin` (Merging bubbles): `true` or `false`. Default `true`. Deployment only.
+- `voicePulse` (Voice pulse): `true` or `false`. Default `true`. Deployment only.
+- `imageGlow` (Image glow): `true` or `false`. Default `true`. Deployment only.
+- `deleteDust` (Dissolving messages): `true` or `false`. Default `true`. Deployment only.
+- `glassTilt` (Moving glass highlights): `true` or `false`. Default `false`. Deployment only.
 - `keyboardMotion` (Move with the keyboard): `true` or `false`. Default `true`.
 - `messagePhysics` (Messages swing when scrolling): One of `off`, `light`, `medium`, `strong`. Default `medium`.
 - `theme` (Light or dark): One of `system`, `dark`, `light`. Default `system`.

@@ -1,5 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
 
+import { liveQuality } from './live-chats/quality.svelte.js';
 import { clamp } from '#lib/clamp.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { shouldReduceMotion } from '#lib/ui/motion.js';
@@ -118,6 +119,7 @@ interface Part {
   element: HTMLElement;
   base: number;
   lined: boolean;
+  bubble?: boolean;
 }
 
 interface Row {
@@ -126,6 +128,7 @@ interface Row {
   parts: Part[];
   lag: Lag;
   shown: number;
+  compression: number;
 }
 
 const MOVED = ':scope > .message-content, :scope > .sender-avatar-button, :scope > .avatar-root';
@@ -152,7 +155,12 @@ function partsOf(row: Element): Part[] {
       // Sable nudges the sender's picture with `translate` itself; the lag comes on top of that.
       const own = getComputedStyle(element).translate;
       const base = own === 'none' ? 0 : Number.parseFloat(own.split(' ')[1] ?? '0');
-      parts.push({ element, base: Number.isFinite(base) ? base : 0, lined: false });
+      parts.push({
+        element,
+        base: Number.isFinite(base) ? base : 0,
+        lined: false,
+        bubble: element.matches('.layout-bubble > .message-content'),
+      });
     }
   }
   return parts;
@@ -226,10 +234,12 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
 
   const reset = (row: Row): void => {
     row.shown = 0;
-    for (const { element, lined } of row.parts) {
+    for (const { element, lined, bubble } of row.parts) {
+      if (bubble && row.compression) element.style.scale = '';
       if (lined) element.style.removeProperty('--zobel-lag');
       else element.style.translate = '';
     }
+    row.compression = 0;
   };
 
   const measure = (): void => {
@@ -250,6 +260,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
         parts: partsOf(element),
         lag: AT_REST,
         shown: 0,
+        compression: 0,
       };
       row.top = element.offsetTop;
       row.height = element.offsetHeight;
@@ -269,12 +280,22 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   // Written in half pixels: a change of a tenth of one is nothing anyone sees, and every write
   // makes the browser style the message anew. Written every frame for some thirty messages, that
   // was most of what a frame of swinging cost on a phone.
-  const show = (row: Row, offset: number): void => {
+  const show = (row: Row, offset: number, quality: number): void => {
     const rounded = Math.round(offset * 2) / 2;
-    if (rounded === row.shown) return;
+    // Use the spring's existing displacement. Limit the squeeze to four pixels
+    // even for tall media, and quantize it to avoid a style write every frame.
+    const compression =
+      quality < 2
+        ? 0
+        : Math.floor(Math.min(quality === 3 ? 6 : 3, Math.abs(rounded) / 3, 800 / row.height));
+    const changed = compression !== row.compression;
+    if (rounded === row.shown && !changed) return;
+    row.compression = compression;
     row.shown = rounded;
     moved.add(row);
-    for (const { element, base, lined } of row.parts) {
+    for (const { element, base, lined, bubble } of row.parts) {
+      if (bubble && changed)
+        element.style.scale = compression ? '1 ' + String(1 - compression * 0.005) : '';
       if (lined) element.style.setProperty('--zobel-lag', `${String(rounded)}px`);
       else element.style.translate = `0 ${String(base + rounded)}px`;
     }
@@ -357,8 +378,9 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
       return row.lag.offset;
     });
     const shown = withoutOverlap(lags, nearest, SQUEEZE_PX);
+    const quality = preferences.elasticScroll ? liveQuality() : 0;
     swinging.forEach((row, index) => {
-      show(row, shown[index] ?? 0);
+      show(row, shown[index] ?? 0, quality);
     });
     if (moving) {
       if (moved.size > 0) markSwinging(true);
