@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { edgeStretch } from './edge-stretch.js';
+import * as quality from './live-chats/quality.svelte.js';
 import { messagePhysics } from './message-physics.js';
 
 vi.mock('#lib/settings/preferences.svelte.js', () => ({
@@ -244,6 +245,33 @@ test('intense changes normal travel, preserving the original spring when switche
   const intense = distance('high');
   expect(original).toBeGreaterThan(0);
   expect(standard).toBeGreaterThan(original);
-  expect(intense).toBeGreaterThan(original * 1.6);
+  expect(intense).toBeGreaterThan(standard * 1.75);
+  stop?.();
+});
+
+test('intense rebounds much further than standard at the same approach speed', () => {
+  const { scroll, step, wheel, displacement, pending, stop } = mountedChat(800);
+  function rebound(level: 'standard' | 'high' | 'auto') {
+    preferences.liveChatQuality = level;
+    scroll(700);
+    wheel(400);
+    scroll(795);
+    step();
+    scroll(800);
+    let overshoot = 0;
+    for (let i = 0; i < 80; i++) {
+      step();
+      overshoot = Math.max(overshoot, -displacement());
+    }
+    expect(pending()).toBe(false);
+    return overshoot;
+  }
+  const standard = rebound('standard');
+  const intense = rebound('high');
+  expect(standard).toBeGreaterThan(5);
+  expect(intense).toBeGreaterThan(standard * 1.7);
+  expect(intense).toBeLessThan(32);
+  vi.spyOn(quality, 'liveQuality').mockReturnValue(3);
+  expect(rebound('auto')).toBe(standard);
   stop?.();
 });

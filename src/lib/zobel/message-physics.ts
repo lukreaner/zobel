@@ -39,7 +39,7 @@ const PROFILES = [
   { pull: ROW_SPRING, reach: 1, travel: 1 },
   { pull: ROW_SPRING, reach: 1, travel: 1 },
   { pull: spring(ROW_SWINGS_PER_SECOND, 0.62), reach: 1.25, travel: 1.08 },
-  { pull: spring(ROW_SWINGS_PER_SECOND, 0.48), reach: 1.85, travel: 1.32 },
+  { pull: spring(ROW_SWINGS_PER_SECOND, 0.39), reach: 2.45, travel: 1.65 },
 ] as const;
 /**
  * How fast a message goes on toward its place when the chat stops at its end, as a multiple of
@@ -122,11 +122,11 @@ function impactSpeed(
   const limit = STRENGTH[strength].limit;
   const direction = Math.sign(approach);
   const carry = clamp((Math.abs(approach) - 200) / 2200, 0, 1);
-  const distance = Math.max(0, direction * offset, carry * limit * (quality === 3 ? 0.7 : 0.5));
-  const launch = quality === 3 ? 2.5 : 2.85;
-  return (
-    -direction * 2 * Math.PI * ROW_SWINGS_PER_SECOND * launch * Math.min(distance, limit * 1.12)
-  );
+  const intense = quality === 3;
+  const distance = Math.max(0, direction * offset, carry * limit * (intense ? 0.9 : 0.5));
+  const launch = intense ? 2.6 : 2.85;
+  const cap = limit * (intense ? 1.27 : 1.12);
+  return -direction * 2 * Math.PI * ROW_SWINGS_PER_SECOND * launch * Math.min(distance, cap);
 }
 
 /** The lag `seconds` later, with the spring pulling the row back to its place. */
@@ -377,7 +377,10 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
       measure();
     }
 
-    const quality = preferences.elasticScroll ? liveQuality() : 0;
+    // A faster device can afford more effects, but the larger swing is opt-in.
+    // Keep the spring consistent when Auto promotes rendering to the top tier.
+    const level = preferences.elasticScroll ? liveQuality() : 0;
+    const quality = level === 3 && preferences.liveChatQuality === 'auto' ? 2 : level;
     const scrolled = pending;
     const approach = impact;
     pending = impact = 0;
