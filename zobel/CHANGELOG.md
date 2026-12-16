@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.40.1 (2026-12-16)
+
+### Fixes
+
+* Swinging messages follow your scroll more visibly on Intense and bounce as you reach either end of a chat. Image glow appears with the preview or fades in with the picture and stays steady as you scroll back.
+
+Based on Sable 26.12.3.
+
 ## 0.40.0 (2026-12-15)
 
 ### Features
