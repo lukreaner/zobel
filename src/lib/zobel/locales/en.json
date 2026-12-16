@@ -48,7 +48,7 @@
       "reactionWave": "Reaction ripples",
       "reactionWaveHint": "New reactions send a ripple across the message.",
       "elasticScroll": "Elastic bubbles",
-      "elasticScrollHint": "Swinging bubbles flex slightly when scrolling fast.",
+      "elasticScrollHint": "Swinging bubbles follow your scroll with a slight delay. On Intense, they bounce more at both ends of a chat.",
       "replyStretch": "Magnetic replies",
       "replyStretchHint": "The bubble stretches towards your finger when you swipe to reply.",
       "bubbleJoin": "Merging bubbles",

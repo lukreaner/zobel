@@ -48,7 +48,7 @@
       "reactionWave": "Reaktionswellen",
       "reactionWaveHint": "Neue Reaktionen lösen eine kurze Welle in der Nachricht aus.",
       "elasticScroll": "Elastische Nachrichtenblasen",
-      "elasticScrollHint": "Beim schnellen Scrollen geben schwingende Blasen leicht nach.",
+      "elasticScrollHint": "Schwingende Blasen folgen dem Scrollen leicht versetzt. Bei „Intensiv“ federn sie am Chatanfang und -ende stärker nach.",
       "replyStretch": "Magnetische Antworten",
       "replyStretchHint": "Beim Wischen zum Antworten dehnt sich die Blase zum Finger hin.",
       "bubbleJoin": "Zusammenfließende Blasen",

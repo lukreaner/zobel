@@ -185,6 +185,50 @@ test.each([0, 800])('messages swing on the way to %i and return to rest', async 
   expect(view.scrollTop).toBe(end);
 });
 
+test('a strong fling leaves the scroll extent unchanged even with a small footer', async () => {
+  await commands.emulateReducedMotion('no-preference');
+  preferences.reducedMotion = false;
+  preferences.zobelMotion = true;
+  preferences.messagePhysics = 'strong';
+  preferences.liveChatQuality = 'high';
+  preferences.elasticScroll = true;
+  const view = document.createElement('div');
+  view.style.cssText = 'height:400px;width:320px;overflow:auto;position:fixed;top:0';
+  const list = document.createElement('div');
+  list.className = 'window-rows';
+  list.style.cssText = 'position:relative;padding-bottom:8px';
+  list.innerHTML =
+    '<div><div class="message layout-bubble"><div class="message-content" style="height:60px">Hi</div></div></div>'.repeat(
+      20
+    );
+  view.append(list);
+  document.body.append(view);
+  const height = view.scrollHeight;
+  const end = height - view.clientHeight;
+  view.scrollTop = end - 130;
+  const stop = messagePhysics(view);
+  onTestFinished(() => {
+    stop?.();
+    view.remove();
+    preferences.liveChatQuality = 'auto';
+  });
+  const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+  await frame();
+  await frame();
+  view.dispatchEvent(new WheelEvent('wheel', { clientY: 10, deltaY: 125 }));
+  view.scrollTop = end - 5;
+  await frame();
+  await frame();
+  const bubble = list.lastElementChild?.querySelector<HTMLElement>('.message-content');
+  if (!bubble) throw new Error('Missing bubble');
+  expect(bubble.style.translate).toBe('0px 8px');
+  expect(view.scrollHeight).toBe(height);
+  view.scrollTop = end;
+  await expect.poll(() => Number.parseFloat(bubble.style.translate.split(' ')[1])).toBeLessThan(-5);
+  expect(view.scrollTop).toBe(end);
+  expect(view.scrollHeight).toBe(height);
+});
+
 test('a second Back while the chat slides away does not pop two pages', async () => {
   visit('/rooms/one');
   route.state.mobileDrawerBack = true;

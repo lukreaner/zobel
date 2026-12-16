@@ -771,3 +771,68 @@ test('a cancelled swipe to reply releases the bubble without opening a reply', a
   await expect.poll(() => bubble.style.scale).toBe('');
   expect(onReply).not.toHaveBeenCalled();
 });
+
+test.each([true, false])(
+  'image glow follows the first available pixels and stays stable on scroll (BlurHash: %s)',
+  async (preview) => {
+    await commands.emulateReducedMotion('no-preference');
+    onTestFinished(async () => {
+      setPreference('liveChatQuality', 'auto');
+      setPreference('blurMedia', false);
+      await commands.emulateReducedMotion('reduce');
+    });
+    setPreference('reducedMotion', false);
+    setPreference('zobelMotion', true);
+    setPreference('liveChatQuality', 'high');
+    const pending = Promise.withResolvers<Uint8Array<ArrayBuffer>>();
+    Object.assign(core, { fetchMedia: vi.fn(() => pending.promise) });
+    const photo: TimelineItemView = {
+      ...message(preview ? 'lit-preview' : 'lit-image', profile.user_id, 'Alice'),
+      content: {
+        kind: 'image',
+        filename: 'blue.png',
+        source: JSON.stringify({
+          Plain: preview ? 'mxc://example.test/lit-preview' : 'mxc://example.test/lit-image',
+        }),
+        caption: null,
+        html: null,
+        external_url: null,
+        mime: 'image/png',
+        width: 600,
+        height: 40,
+        size: null,
+        blurhash: preview ? 'LEHV6nWB2yk8pyo0adR*.7kCMdnj' : null,
+        thumbnail: null,
+        spoiler: null,
+        animated: false,
+      },
+    };
+    const { container } = await mountItem(photo, 'bubble');
+    const media = container.querySelector<HTMLElement>('.media-image.image');
+    if (!media) throw new Error('Missing media frame');
+    const glow = () => media.style.getPropertyValue('--zobel-glow');
+    const first = glow();
+    if (preview) expect(first).toContain('rgb(');
+    else expect(first).toBe('');
+    expect(media.querySelector('img')).toBeNull();
+    pending.resolve(await widePng());
+    await expect.poll(() => media.classList.contains('painted')).toBe(true);
+    const tint = glow();
+    if (preview) expect(tint).toBe(first);
+    else expect(tint).toContain('rgb(51 102 204');
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    media.style.marginTop = '150vh';
+    await frame();
+    await frame();
+    await frame();
+    expect(glow()).toBe(tint);
+    media.style.marginTop = '';
+    expect(glow()).toBe(tint);
+    setPreference('blurMedia', true);
+    await expect.poll(glow).toBe('');
+    setPreference('blurMedia', false);
+    await expect.poll(glow).toBe(tint);
+    setPreference('liveChatQuality', 'eco');
+    await expect.poll(glow).toBe('');
+  }
+);

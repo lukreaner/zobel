@@ -3,6 +3,8 @@
   import { devicePixelRatio } from 'svelte/reactivity/window';
 
   import { useCoreClient } from '#lib/core/context.js';
+  import { glowColor } from '#lib/zobel/live-chats/media.js';
+  import { liveQuality } from '#lib/zobel/live-chats/quality.svelte.js';
   import { i18n } from '#lib/i18n.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
   import { windowActivity } from '#lib/platform/window-activity.js';
@@ -59,6 +61,7 @@
     animatedHint?: boolean | null;
     size?: number | null;
     blurhash?: string | null;
+    glow?: boolean;
     class?: string;
     style?: string;
     onclick?: () => void;
@@ -92,6 +95,7 @@
     animatedHint = null,
     size = null,
     blurhash = null,
+    glow = false,
     class: className = '',
     style,
     onclick,
@@ -287,6 +291,20 @@
       ? null
       : decodeBlurhashPixels(blurhash, BLURHASH_DECODE_WIDTH, blurhashDecodeHeight)
   );
+  // Keep the tint on this media element for its entire life in the virtual
+  // window. Crossing a viewport boundary requires no sampling or style writes.
+  const glowEnabled = $derived(glow && !spoilerHidden && !showUnavailable && liveQuality() >= 2);
+  const glowTint = $derived.by(() => {
+    if (!glowEnabled) return;
+    if (blurhashPixels) return glowColor(blurhashPixels);
+    if (painted) return glowColor(null, manualGif ? gifPreview : imageElement);
+  });
+  const shadow = $derived.by(() => {
+    if (!glowTint) return;
+    const high = liveQuality() === 3;
+    return `0 3px ${high ? '24px' : '14px'} rgb(${glowTint} / ${high ? '52%' : '34%'})`;
+  });
+
   let retryWait = $derived(Math.max(0, backoff.at - clock));
   const loading = mediaProgress(core, () => (!url && !failed ? requested : null));
   let sizeLabel = $derived(size !== null && size > 0 ? formatByteSize(size) : null);
@@ -761,9 +779,10 @@
         pixelated,
         painted,
       },
-      { spoilered: spoilerHidden && !showUnavailable },
+      { spoilered: spoilerHidden && !showUnavailable, glowing: !!shadow },
     ]}
     {style}
+    style:--zobel-glow={shadow}
     style:--media-ratio={aspectRatio}
     style:--media-width={intrinsicCssWidth}
     style:contain-intrinsic-inline-size="{width}px"
@@ -854,6 +873,16 @@
     display: block;
     overflow: hidden;
     position: relative;
+  }
+
+  .media-image.glowing {
+    box-shadow: var(--zobel-glow);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .media-image.glowing {
+      transition: box-shadow var(--motion-slow) var(--ease-smooth-out);
+    }
   }
 
   .media-image-visual {

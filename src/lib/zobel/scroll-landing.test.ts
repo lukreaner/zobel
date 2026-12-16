@@ -2,15 +2,22 @@
 
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { preferences } from '#lib/settings/preferences.svelte.js';
 import { edgeStretch } from './edge-stretch.js';
 import { messagePhysics } from './message-physics.js';
 
 vi.mock('#lib/settings/preferences.svelte.js', () => ({
-  preferences: { zobelMotion: true, messagePhysics: 'medium' },
+  preferences: {
+    zobelMotion: true,
+    messagePhysics: 'medium',
+    elasticScroll: true,
+    liveChatQuality: 'high',
+  },
 }));
 vi.mock('#lib/ui/motion.js', () => ({ shouldReduceMotion: () => false }));
 
 afterEach(() => {
+  preferences.liveChatQuality = 'high';
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   document.body.replaceChildren();
@@ -97,7 +104,7 @@ test('a remeasured bubble can return to zero before the scroll settles', () => {
   measure();
   scroll(10);
   expect(pending()).toBe(false);
-  view.dispatchEvent(new WheelEvent('wheel', { clientY: 100 }));
+  view.dispatchEvent(new MouseEvent('wheel', { clientY: 100 }));
   scroll(20);
   step();
   scroll(60);
@@ -144,5 +151,99 @@ test('scrolling a window of chats reads no heights until chats actually reorder'
     expect(animate).toHaveBeenCalledTimes(3);
   });
   expect(height).toHaveBeenCalledTimes(3);
+  stop?.();
+});
+
+function mountedChat(end: number) {
+  const ui = chat();
+  const { view, list } = ui;
+  vi.spyOn(list, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, -view.scrollTop, 320, 1600)
+  );
+  const row = document.createElement('div');
+  row.innerHTML =
+    '<article class="message layout-bubble"><div class="message-content"></div></article>';
+  list.append(row);
+  Object.defineProperties(row, { offsetTop: { value: end + 370 }, offsetHeight: { value: 60 } });
+  const bubble = row.querySelector<HTMLElement>('.message-content');
+  if (!bubble) throw new Error('Missing message');
+  let measure = () => {};
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(fn: () => void) {
+        measure = fn;
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+  const stop = messagePhysics(view);
+  measure();
+  const wheel = (y: number) => view.dispatchEvent(new MouseEvent('wheel', { clientY: y }));
+  const displacement = () => Number.parseFloat(bubble.style.translate.split(' ')[1] ?? '0');
+  return { ...ui, measure, bubble, displacement, wheel, stop };
+}
+
+test.each([0, 800])(
+  'the approach survives a clipped final step and a fresh measurement at %i',
+  (end) => {
+    const { scroll, step, measure, pending, wheel, displacement, view, bubble, stop } =
+      mountedChat(end);
+    const direction = end ? 1 : -1;
+    scroll(end - direction * 85);
+    wheel(400);
+    scroll(end - direction * 3);
+    step();
+    scroll(end);
+    measure();
+    const positions = [];
+    for (let i = 0; i < 80; i++) {
+      step();
+      positions.push(displacement() * direction);
+    }
+    expect(Math.min(...positions.slice(0, 12))).toBeLessThan(-10);
+    expect(Math.max(...positions.slice(15, 30))).toBeGreaterThan(1);
+    expect(view.scrollTop).toBe(end);
+    expect(bubble.style.translate).toBe('');
+    expect(bubble.style.scale).toBe('');
+    expect(pending()).toBe(false);
+    stop?.();
+  }
+);
+
+test('one wheel event can land a bubble but a programmatic jump cannot', () => {
+  const { scroll, step, pending, wheel, displacement, view, stop } = mountedChat(800);
+  scroll(750);
+  expect(pending()).toBe(false);
+  wheel(400);
+  scroll(800);
+  expect(view.dataset.zobelSwinging).toBeDefined();
+  step();
+  expect(displacement()).toBeLessThan(0);
+  scroll(0);
+  expect(pending()).toBe(false);
+  expect(view.dataset.zobelSwinging).toBeUndefined();
+  stop?.();
+});
+
+test('intense changes normal travel, preserving the original spring when switched off', () => {
+  const { scroll, step, wheel, displacement, stop } = mountedChat(0);
+  const distance = (level: 'off' | 'standard' | 'high') => {
+    preferences.liveChatQuality = level;
+    scroll(0);
+    wheel(100);
+    scroll(24);
+    step();
+    const result = displacement();
+    for (let i = 0; i < 80; i++) step();
+    return result;
+  };
+  const original = distance('off');
+  const standard = distance('standard');
+  const intense = distance('high');
+  expect(original).toBeGreaterThan(0);
+  expect(standard).toBeGreaterThan(original);
+  expect(intense).toBeGreaterThan(original * 1.6);
   stop?.();
 });

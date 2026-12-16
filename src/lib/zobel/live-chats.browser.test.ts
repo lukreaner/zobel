@@ -6,7 +6,7 @@ import VoiceMessagePlayer from '#lib/ui/VoiceMessagePlayer.svelte';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { joinBubbles, messageChanged } from './live-chats/bubbles.js';
 import { watchGlass } from './live-chats/glass.js';
-import { imageGlow } from './live-chats/media.js';
+import { glowColor } from './live-chats/media.js';
 import { liveQuality } from './live-chats/quality.svelte.js';
 
 declare module 'vitest/browser' {
@@ -92,30 +92,17 @@ test('only adjacent grouped messages join, without changing feed geometry', asyn
   expect(effect()).toBeNull();
 });
 
-test('glow samples loaded pixels only while visible and skips blurred media', async () => {
-  const view = feed();
-  const frame = document.createElement('div');
-  frame.className = 'image';
-  const image = new Image(40, 40);
-  image.className = 'media-image-content';
+test('glow is available with the placeholder and needs no timer or viewport event', () => {
+  const preview = new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 255, 0]);
+  expect(glowColor(preview)).toBe('255 0 0');
+  expect(glowColor(new Uint8ClampedArray([1, 2, 3, 0]))).toBeUndefined();
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas unavailable');
-  context.fillStyle = '#ff0000';
+  context.fillStyle = '#00ff00';
   context.fillRect(0, 0, canvas.width, canvas.height);
-  image.src = canvas.toDataURL();
-  await image.decode();
-  frame.append(image);
-  view.append(frame);
-  preferences.blurMedia = true;
-  expect(imageGlow(frame)).toBeUndefined();
-  preferences.blurMedia = false;
-  const stop = imageGlow(frame);
-  onTestFinished(() => stop?.());
-  const glow = () => frame.style.getPropertyValue('--zobel-glow');
-  await expect.poll(glow).toContain('255 0 0');
-  frame.style.marginTop = '500px';
-  await expect.poll(glow).toBe('');
+  expect(glowColor(null, canvas)).toBe('0 255 0');
+  expect(glowColor(preview, canvas)).toBe('255 0 0');
 });
 
 test('glass reflections require explicit opt-in and clean up on disconnect', async () => {

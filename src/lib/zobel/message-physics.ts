@@ -1,6 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
 
-import { liveQuality } from './live-chats/quality.svelte.js';
+import { liveQuality, type Quality } from './live-chats/quality.svelte.js';
 import { clamp } from '#lib/clamp.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { shouldReduceMotion } from '#lib/ui/motion.js';
@@ -33,6 +33,14 @@ export function spring(swingsPerSecond: number, damping: number): Spring {
 /** The spring that pulls a row back: about two and a half swings a second, soon at rest. */
 const ROW_SWINGS_PER_SECOND = 2.4;
 const ROW_SPRING = spring(ROW_SWINGS_PER_SECOND, 0.72);
+// Preserve the original feel in Eco and when elastic bubbles are switched off.
+// At higher levels let the rows travel further and cross their resting point twice.
+const PROFILES = [
+  { pull: ROW_SPRING, reach: 1, travel: 1 },
+  { pull: ROW_SPRING, reach: 1, travel: 1 },
+  { pull: spring(ROW_SWINGS_PER_SECOND, 0.62), reach: 1.25, travel: 1.08 },
+  { pull: spring(ROW_SWINGS_PER_SECOND, 0.48), reach: 1.85, travel: 1.32 },
+] as const;
 /**
  * How fast a message goes on toward its place when the chat stops at its end, as a multiple of
  * its spring's frequency times how far it lags. Left at rest there, the messages stood still for
@@ -43,6 +51,8 @@ const ROW_SPRING = spring(ROW_SWINGS_PER_SECOND, 0.72);
 const LANDING: Record<PhysicsStrength, number> = { off: 0, light: 1.5, medium: 3, strong: 4 };
 /** A scroll this soon after one that a finger or a wheel made is still that glide. */
 const STILL_GLIDING_MS = 160;
+// The last sample is often clipped by an edge. Ignore speed from an earlier gesture.
+const SPEED_WINDOW_MS = 90;
 const LONGEST_STEP_S = 0.008;
 /** A scroll counts as going on for this long after the browser last reported one. */
 const STILL_SCROLLING_MS = 150;
@@ -78,10 +88,16 @@ export function scrollLag(
   lag: Lag,
   scrolledPx: number,
   distancePx: number,
-  strength: PhysicsStrength
+  strength: PhysicsStrength,
+  quality: Quality = 0
 ): Lag {
+  const { reach, travel } = PROFILES[quality];
   const { gain, limit } = STRENGTH[strength];
-  const offset = clamp(lag.offset + scrolledPx * shareBehind(distancePx) * gain, -limit, limit);
+  const offset = clamp(
+    lag.offset + scrolledPx * shareBehind(distancePx * reach) * gain,
+    -limit * travel,
+    limit * travel
+  );
   return { offset, speed: lag.speed };
 }
 
@@ -91,6 +107,26 @@ export function scrollLag(
  */
 export function landing(offset: number, strength: PhysicsStrength): number {
   return -LANDING[strength] * 2 * Math.PI * ROW_SWINGS_PER_SECOND * offset;
+}
+
+/** At an edge, the last few pixels may say little about the speed of a fling.
+ * Let the approach carry even newly mounted rows through their resting point.
+ * Cap the launch speed independently of the spring's lower damping. */
+function impactSpeed(
+  offset: number,
+  approach: number,
+  strength: PhysicsStrength,
+  quality: Quality
+): number {
+  if (quality < 2) return landing(offset, strength);
+  const limit = STRENGTH[strength].limit;
+  const direction = Math.sign(approach);
+  const carry = clamp((Math.abs(approach) - 200) / 2200, 0, 1);
+  const distance = Math.max(0, direction * offset, carry * limit * (quality === 3 ? 0.7 : 0.5));
+  const launch = quality === 3 ? 2.5 : 2.85;
+  return (
+    -direction * 2 * Math.PI * ROW_SWINGS_PER_SECOND * launch * Math.min(distance, limit * 1.12)
+  );
 }
 
 /** The lag `seconds` later, with the spring pulling the row back to its place. */
@@ -217,13 +253,15 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   /** Set when the list changed and has not been measured since. */
   let stale = true;
   let staleAt = -Infinity;
-  /** A change of what is in the list also moves the scroll position, without anything moving. */
-  let skip = true;
+  // Capture real motion before the virtual timeline replaces or repositions
+  // rows. A resize can change the baseline but cannot erase a queued impact.
+  let pending = 0;
+  let impact = 0;
+  let velocity = 0;
   let finger: number | null = null;
   let frame = 0;
-  let lastTop = top;
   let lastTime = 0;
-  let scrolledAt = 0;
+  let scrolledAt = -Infinity;
   let end = viewport.scrollHeight - view;
   let touching = false;
   /** When the list last moved because of a finger or a wheel, a glide after them included. */
@@ -312,6 +350,7 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   };
 
   const rest = (): void => {
+    pending = impact = velocity = 0;
     markSwinging(false);
     for (const row of swinging) row.lag = AT_REST;
     for (const row of moved) reset(row);
@@ -326,11 +365,6 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     }
     const seconds = clamp((now - lastTime) / 1000, 0, LONGEST_FRAME_S);
     lastTime = now;
-    // A jump or a list that changed: the position is another, but nothing scrolled.
-    const jumped = skip || Math.abs(top - lastTop) > view * 0.9;
-    const scrolled = jumped ? 0 : top - lastTop;
-    lastTop = top;
-    skip = false;
     // Rows came or went: the resize observer measures them once the browser has laid them out,
     // which costs nothing then. Measured here, before that, the browser would lay the chat out
     // for it alone. Only a change the observer misses, the list keeping its size, is measured
@@ -343,12 +377,10 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
       measure();
     }
 
-    // Arriving at the start or the end of the chat, the browser stops the list dead, with the
-    // messages still behind it by as much as the speed put them. They carry on toward their
-    // places at once (`landing`), which is what makes the stop look like one.
-    const landed =
-      scrolled !== 0 &&
-      ((top <= 0.5 && top - scrolled > 0.5) || (top >= end - 0.5 && top - scrolled < end - 0.5));
+    const quality = preferences.elasticScroll ? liveQuality() : 0;
+    const scrolled = pending;
+    const approach = impact;
+    pending = impact = 0;
     const from = finger ?? view / 2;
     // The scroll itself keeps this going: a frame that sees no movement must not end it, or the
     // next one would start over with nothing to compare its position to.
@@ -368,17 +400,34 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
         closest = Math.abs(distance);
         nearest = index;
       }
-      const pushed = scrolled === 0 ? row.lag : scrollLag(row.lag, scrolled, distance, strength);
+      const pushed =
+        scrolled === 0 ? row.lag : scrollLag(row.lag, scrolled, distance, strength, quality);
       row.lag = springBack(
-        landed ? { offset: pushed.offset, speed: landing(pushed.offset, strength) } : pushed,
-        seconds
+        approach
+          ? {
+              offset: pushed.offset,
+              speed: impactSpeed(pushed.offset, approach, strength, quality),
+            }
+          : pushed,
+        seconds,
+        PROFILES[quality].pull
       );
       if (resting(row.lag)) row.lag = scrolled === 0 ? AT_REST : row.lag;
       else moving = true;
       return row.lag.offset;
     });
     const shown = withoutOverlap(lags, nearest, SQUEEZE_PX);
-    const quality = preferences.elasticScroll ? liveQuality() : 0;
+    // A translated last message can extend scrollHeight and turn a real
+    // landing into an apparent resize. Keep it inside the existing footer,
+    // carrying the same spacing constraint back through its neighbours.
+    const last = swinging.at(-1);
+    if (last) {
+      let room = Math.max(0, Math.floor(end + view - listTop - last.top - last.height));
+      for (let i = shown.length - 1; i >= 0 && shown[i] > room; i--) {
+        shown[i] = room;
+        room += SQUEEZE_PX;
+      }
+    }
     swinging.forEach((row, index) => {
       show(row, shown[index] ?? 0, quality);
     });
@@ -400,16 +449,34 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
     const now = performance.now();
     const height = viewport.scrollHeight - viewport.clientHeight;
     const driven = touching || now - drivenAt < STILL_GLIDING_MS;
-    if (!driven || height !== end) skip = true;
-    else drivenAt = now;
-    end = height;
+    const before = top;
     top = viewport.scrollTop;
-    // Following new messages or correcting the window at rest needs no spring frames.
-    if (!driven && frame === 0) return;
-    if (driven) scrolledAt = now;
+    const delta = top - before;
+    const resized = height !== end;
+    end = height;
+    // Virtual-window corrections can change both height and scrollTop.
+    // They neither add an impulse nor interrupt a return already in flight.
+    if (!driven || resized || !delta) return;
+    if (Math.abs(delta) > view * 0.9 || shouldReduceMotion()) {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      rest();
+      return;
+    }
+    drivenAt = now;
+    const elapsed = now - scrolledAt;
+    const previous = elapsed < SPEED_WINDOW_MS && velocity * delta > 0 ? velocity : 0;
+    velocity =
+      (delta * 1000) / (elapsed > 0 && elapsed < SPEED_WINDOW_MS ? Math.max(8, elapsed) : 24);
+    scrolledAt = now;
+    pending += delta;
+    const landed = (top <= 1 && before > 1) || (top >= end - 1 && before < end - 1);
+    if (landed) impact = Math.abs(previous) > Math.abs(velocity) ? previous : velocity;
+    else if (top > 1 && top < end - 1) impact = 0;
+    // edgeStretch sees this event after the capture phase. Give a one-frame
+    // fling a single owner even if the spring hasn't drawn its first frame yet.
+    if (landed && swinging.length) markSwinging(true);
     if (frame !== 0) return;
-    // The first move of a scroll is lost to this, a few pixels that nothing would show.
-    lastTop = top;
     lastTime = now;
     frame = requestAnimationFrame(step);
   };
@@ -446,14 +513,10 @@ export const messagePhysics: Attachment<HTMLElement> = (viewport) => {
   const changed = new MutationObserver(() => {
     if (!stale) staleAt = performance.now();
     stale = true;
-    skip = true;
   });
   changed.observe(list, { childList: true });
   // Runs right after the browser has laid the page out, so measuring here asks for nothing extra.
-  const resized = new ResizeObserver(() => {
-    measure();
-    skip = true;
-  });
+  const resized = new ResizeObserver(measure);
   resized.observe(list);
   resized.observe(viewport);
 

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { imageGlow } from '#lib/zobel/live-chats/media.js';
   import { on } from 'svelte/events';
   import type { TimelineItemView, MemberView } from '#src/generated/protocol';
 
@@ -177,12 +176,10 @@
       {item.content.body}
     </p>{/if}
 {:else if item.content.kind === 'image'}
-  <div
-    class={['captioned', `caption-${preferences.captionPosition}`]}
-    {@attach imageSpoilerHidden ? undefined : imageGlow}
-  >
+  <div class={['captioned', `caption-${preferences.captionPosition}`]}>
     <MediaImage
       class="image privacy-media"
+      glow={preferences.imageGlow && !preferences.blurMedia}
       source={item.content.source}
       thumbnail={item.content.thumbnail}
       alt={item.content.caption ?? item.content.filename}
@@ -286,10 +283,6 @@
 {/if}
 
 <style>
-  .captioned :global(.image[style*='--zobel-glow']) {
-    box-shadow: var(--zobel-glow);
-  }
-
   .body {
     line-height: var(--line-height-body);
     margin: 0;
