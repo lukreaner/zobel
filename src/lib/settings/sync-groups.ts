@@ -23,6 +23,7 @@ const extra: Record<string, Choice[]> = {
   ],
   timeline: [
     { key: 'doubleTapReaction', name: 'settings.doubleTapReaction' },
+    { key: 'trustedLinkDomains', name: 'settings.trustedLinkDomains' },
     { key: 'memberSort', name: 'zobel.sync.memberSort' },
   ],
   composer: [{ key: 'composerButtonOrder', name: 'zobel.sync.composerOrder' }],

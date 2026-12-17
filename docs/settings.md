@@ -59,8 +59,8 @@ accepts the same settings except those marked deployment only.
 - `showPronounPills` (Show pronoun pills): `true` or `false`. Default `true`.
 - `pronounPillLimit` (Pronoun pills per message): One of `1`, `2`, `3`, `all`. Default `3`.
 - `pronounPillLength` (Pronoun pill length): One of `12`, `16`, `24`, `all`. Default `all`.
-- `typingBelowSeen` (Typing below “Seen”): `true` or `false`. Default `false`.
 - `confirmExternalLinks` (Ask before opening links): `true` or `false`. Default `false`. Deployment only.
+- `typingBelowSeen` (Typing below “Seen”): `true` or `false`. Default `false`.
 
 ## Appearance
 
