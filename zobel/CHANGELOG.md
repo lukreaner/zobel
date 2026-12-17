@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.40.2 (2026-12-17)
+
+### Fixes
+
+* Android retries interrupted notification lookups after reconnecting. A delayed read check no longer clears a newer message, and the push history omits personal identifiers.
+
+Based on Sable 26.12.3.
+
 ## 0.40.1 (2026-12-16)
 
 ### Fixes
