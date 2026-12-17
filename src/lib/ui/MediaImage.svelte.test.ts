@@ -246,6 +246,17 @@ test('does not re-request media that the homeserver cannot provide', async () =>
   expect(core.fetchMedia).toHaveBeenCalledTimes(1);
 });
 
+test('an empty source shows the placeholder without fetching', async () => {
+  core.fetchMedia.mockRejectedValue(new Error('media unavailable'));
+  render(MediaImage, { props: { source: '', alt: '', width: 56, height: 56, original: true } });
+
+  await settle();
+
+  expect(core.fetchMedia).not.toHaveBeenCalled();
+  expect(document.querySelector('.media-image-placeholder')).not.toBeNull();
+  expect(document.querySelector('.media-image-unavailable')).toBeNull();
+});
+
 test('shows an unavailable state instead of a blank image', async () => {
   core.fetchMedia
     .mockRejectedValueOnce(new Error('media unavailable'))
@@ -1523,6 +1534,16 @@ test('a frozen image that is not animated keeps its source', async () => {
 
   expect(image()?.getAttribute('src')).toBe('blob:mxc://example.org/static-avatar');
   expect(vi.spyOn(HTMLCanvasElement.prototype, 'toBlob')).not.toHaveBeenCalled();
+});
+
+test('a hidden animated image holds a still frame', async () => {
+  const { image } = await mountLoadedEmote('mxc://example.org/hidden-gif', {
+    spoilerHidden: true,
+  });
+
+  await vi.waitFor(() => {
+    expect(image()?.getAttribute('src')).toBe(STILL);
+  });
 });
 
 test('an emoticon keeps animating when stickers and emoji autoplay', async () => {

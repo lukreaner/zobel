@@ -31,6 +31,13 @@ object ZobelBackGesture {
     /** The activity the callback is registered for. A callback goes with its activity. */
     private var registeredFor: WeakReference<ComponentActivity>? = null
 
+    private var registeredCallback: WeakReference<OnBackPressedCallback>? = null
+
+    // Both callbacks must yield to Android when the page is already at home.
+    fun setEnabled(activity: ComponentActivity, enabled: Boolean) {
+        if (registeredFor?.get() === activity) registeredCallback?.get()?.isEnabled = enabled
+    }
+
     fun install(activity: ComponentActivity, webView: WebView) {
         webView.addJavascriptInterface(Bridge(activity, webView), "__zobelBackNative")
     }
@@ -48,7 +55,7 @@ object ZobelBackGesture {
         registeredFor = WeakReference(activity)
         activity.onBackPressedDispatcher.addCallback(
             activity,
-            object : OnBackPressedCallback(true) {
+            object : OnBackPressedCallback((activity as? MainActivity)?.handlesWebBack ?: true) {
                 override fun handleOnBackStarted(backEvent: BackEventCompat) =
                     tell(webView, "start(${place(webView, backEvent)})")
 
@@ -64,7 +71,7 @@ object ZobelBackGesture {
                         if (consumed != "true") activity.moveTaskToBack(true)
                     }
                 }
-            },
+            }.also { registeredCallback = WeakReference(it) },
         )
     }
 

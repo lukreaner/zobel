@@ -15,6 +15,7 @@
     closeLabel: string;
     handleColor?: string;
     handleOpacity?: number;
+    transparent?: boolean;
     background?: string;
     contentInset?: boolean;
     fullHeight?: boolean;
@@ -27,6 +28,7 @@
 
   let {
     open = $bindable(false),
+    transparent,
     label,
     closeLabel,
     handleColor = 'var(--surface-on-container)',
@@ -119,6 +121,7 @@
 
   function startContentDrag(event: PointerEvent): void {
     if (event.pointerType === 'touch') return;
+    if (event.target instanceof Element && event.target.closest(NO_DRAG)) return;
     startDrag(event);
   }
 
@@ -267,15 +270,20 @@
     : dismissing
       ? 'sheet-dismissing'
       : 'sheet-settling'}
-  contentStyle={`${background ? `background: ${background};` : ''} ${fullHeight || expanded ? 'height: calc(100dvh - var(--safe-top) - var(--keyboard-overlap) - var(--space-300) * 2);' : liftedHeight !== null ? `height: ${String(liftedHeight)}px;` : ''} transform: translateY(${dismissing ? '100%' : `${String(dragOffset)}px`}); ${motion.style}`}
+  contentStyle={`${transparent ? 'border-color: transparent; box-shadow: none;' : ''} ${background || transparent ? `background: ${transparent ? 'transparent' : background};` : ''} ${fullHeight || expanded ? 'height: calc(100dvh - var(--safe-top) - var(--keyboard-overlap) - var(--space-300) * 2);' : liftedHeight !== null ? `height: ${String(liftedHeight)}px;` : ''} transform: translateY(${dismissing ? '100%' : `${String(dragOffset)}px`}); ${motion.style}`}
   {onOpenChange}
   {onOpenAutoFocus}
 >
   <div
     bind:this={body}
+    data-sable="bottom-sheet"
     class={[
       'sheet-body',
-      { 'content-inset': contentInset, expanded: expanded || liftedHeight !== null },
+      {
+        'content-inset': contentInset,
+        expanded: expanded || liftedHeight !== null,
+        collapsed: expandable && !expanded,
+      },
     ]}
     role="presentation"
     onclickcapture={contentClick}
@@ -299,7 +307,7 @@
       <span
         class="bottom-sheet-pill"
         aria-hidden="true"
-        style:background={handleColor}
+        style:background={transparent ? 'transparent' : handleColor}
         style:opacity={handleOpacity}
       ></span>
     </button>

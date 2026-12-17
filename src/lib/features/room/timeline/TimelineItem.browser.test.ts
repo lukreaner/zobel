@@ -124,8 +124,8 @@ function mountItem(
   layout: 'modern' | 'compact' | 'bubble' = 'modern',
   extra: Record<string, unknown> = {}
 ) {
-  core.userProfile.mockImplementation((userId: string) =>
-    Promise.resolve(userId === profile.user_id ? profile : { ...profile, user_id: userId })
+  core.profile.mockImplementation((userId: string) =>
+    userId === profile.user_id ? profile : { ...profile, user_id: userId }
   );
   return render(TimelineItemHarness, {
     core,
@@ -234,6 +234,15 @@ test('a mobile connected reply aligns its preview text with the sender name', as
   const nameTop = range.getBoundingClientRect().top;
   range.selectNodeContents(body);
   expect(Math.abs(nameTop - range.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+});
+
+test('a connected reply dims its text without filtering inline images', async () => {
+  setPreference('replyPreviewStyle', 'connected');
+  await mountItem(replyToAlice('undimmed-reply', '@bob:example.test', 'Bob'));
+
+  const body = document.querySelector('.reply-connected .reply-body');
+  if (!body) throw new Error('Missing reply text');
+  expect(getComputedStyle(body).filter).toBe('none');
 });
 
 async function parkPointer(): Promise<void> {
@@ -459,6 +468,37 @@ for (const [name, width] of [
     expect(gallery.y).toBeGreaterThanOrEqual(label.y + label.height);
   });
 }
+
+test('an emote in the bubble layout has no bubble around its text', async () => {
+  const emote = message('bubble-emote', '@alice:example.test', 'Alice');
+  if (emote.content.kind !== 'message') throw new Error('expected a message');
+  emote.content = { ...emote.content, msgtype: 'emote', html: 'waves' };
+  await mountItem(emote, 'bubble');
+
+  const body = document.querySelector('.emote .formatted-body');
+  if (!body) throw new Error('the emote body is not rendered');
+  const style = getComputedStyle(body);
+  expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  expect(style.display).toBe('inline');
+});
+
+test('your own action in the bubble layout sits on the right', async () => {
+  await page.viewport(1280, 900);
+  const poke = withRowFields({
+    ...message('bubble-poke', '@e2e:example.test', 'E2E User'),
+    content: { kind: 'cute', cute_type: 'poke', body: '👉' },
+    is_own: true,
+  });
+  await mountItem(poke, 'bubble');
+
+  const row = document.querySelector('.state');
+  const icon = row?.querySelector('.state-icon');
+  const time = row?.querySelector('.state-time');
+  if (!row || !icon || !time) throw new Error('the action row is not rendered');
+  const bounds = row.getBoundingClientRect();
+  expect(icon.getBoundingClientRect().right).toBeCloseTo(bounds.right, 0);
+  expect(time.getBoundingClientRect().left).toBeCloseTo(bounds.left, 0);
+});
 
 test('an edited message keeps its marker on the body line', async () => {
   await page.viewport(1280, 900);

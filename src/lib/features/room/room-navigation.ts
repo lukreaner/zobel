@@ -1,5 +1,6 @@
 import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
-import { afterOverlayPops } from '#lib/platform/overlay-back.svelte.js';
+import { afterOverlayPops, overlayBackDepth } from '#lib/platform/overlay-back.svelte.js';
+import { supportsKeyboardShortcuts } from '#lib/platform/os.js';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { tick } from 'svelte';
@@ -70,6 +71,17 @@ export function backToRoomList(): void {
   setMobileDrawerOpen(true);
 }
 
+export function revealRoomListOnBack(): boolean {
+  const revealable =
+    !matchesAppLayout() &&
+    ROOM_PATH.test(page.url.pathname) &&
+    overlayBackDepth(page.state) === 0 &&
+    !page.state.settings &&
+    page.state.mobileDrawer !== 'open';
+  if (revealable) setMobileDrawerOpen(true);
+  return revealable;
+}
+
 export function setMobileDrawerOpen(open: boolean): void {
   if (open && hasListBehind(page.state)) {
     history.back();
@@ -111,7 +123,7 @@ export function trackRouteFocus(): (href: string) => Promise<void> {
     if (
       to &&
       ROOM_PATH.test(to.pathname) &&
-      (shortcut || (fromTree && focusComposerOnOpen())) &&
+      ((shortcut && supportsKeyboardShortcuts()) || (fromTree && focusComposerOnOpen())) &&
       matchesAppLayout()
     ) {
       const focusComposer = () => {

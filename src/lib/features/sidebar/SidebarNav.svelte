@@ -324,6 +324,7 @@
           {spaceId}
           {roomId}
           {onNavigate}
+          mobile
           callRoomId={call.active ? call.roomId : null}
           {callParticipants}
           callVoiceStates={call.voiceStates}

@@ -18,7 +18,7 @@ import { deviceDisplayName, oauthClientName, registrationEnabled } from './polic
 
 const build = vi.hoisted(() => ({ nightly: false }));
 vi.mock('#lib/platform/build-channel.js', () => ({ isNightlyBuild: () => build.nightly }));
-vi.mock('#lib/platform/diagnostics.js', () => ({ devicePlatformLabel: () => 'Android' }));
+vi.mock('#lib/platform/diagnostics.js', () => ({ deviceLabel: () => Promise.resolve('Android') }));
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: vi.fn(() => false) }));
 vi.mock('@tauri-apps/plugin-os', () => ({ type: vi.fn(() => 'ios') }));
 
@@ -35,19 +35,19 @@ const acme = parseRuntimeConfig({
   auth: { disableRegistration: true },
 });
 
-test('an unbranded deployment is Zobel', () => {
+test('an unbranded deployment is Zobel', async () => {
   expect(appName(sable)).toBe('Zobel');
   expect(pageTitle('Settings', sable)).toBe('Settings - Zobel');
   expect(pageTitle('', sable)).toBe('Zobel');
-  expect(deviceDisplayName(sable)).toBe('Zobel on Android');
+  await expect(deviceDisplayName(sable)).resolves.toBe('Zobel on Android');
   expect(privacyUrl(sable)).toBe(SABLE_PRIVACY_URL);
   expect(registrationEnabled(sable)).toBe(true);
 });
 
-test('a branded deployment names itself everywhere', () => {
+test('a branded deployment names itself everywhere', async () => {
   expect(pageTitle('Settings', acme)).toBe('Settings - Acme');
   expect(pageTitle('Acme', acme)).toBe('Acme');
-  expect(deviceDisplayName(acme)).toBe('Acme on Android');
+  await expect(deviceDisplayName(acme)).resolves.toBe('Acme on Android');
   expect(oauthClientName(acme)).toBe('Acme');
   expect(privacyUrl(acme)).toBe('https://acme.example/privacy');
   expect(registrationEnabled(acme)).toBe(false);
@@ -80,9 +80,9 @@ test('a problem is reported in the support room, else at the bug report link, el
   expect(reportTarget(parseRuntimeConfig({ hideCommunityLinks: true }))).toBeNull();
 });
 
-test('a nightly build says so in the device name', () => {
+test('a nightly build says so in the device name', async () => {
   build.nightly = true;
-  expect(deviceDisplayName(sable)).toBe('Zobel (Nightly) on Android');
+  await expect(deviceDisplayName(sable)).resolves.toBe('Zobel (Nightly) on Android');
   expect(oauthClientName(sable)).toBe('Zobel (Nightly)');
   build.nightly = false;
 });

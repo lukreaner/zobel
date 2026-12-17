@@ -93,6 +93,16 @@
         }
       }
     },
+    "geocoding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "serviceUrl": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
     "supporterAwards": {
       "type": [
         "object",
@@ -150,6 +160,20 @@
       "properties": {
         "livekitServiceUrl": {
           "type": "string"
+        }
+      }
+    },
+    "codeHighlight": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grammarsUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https?://",
+          "default": "https://cdn.jsdelivr.net/npm"
         }
       }
     },
@@ -294,6 +318,7 @@
             "fr",
             "hu",
             "it",
+            "ja",
             "mi",
             "nl",
             "pl",
@@ -554,6 +579,11 @@
           "title": "Show profile name colours",
           "type": "boolean",
           "default": true
+        },
+        "nameColorsEverywhere": {
+          "title": "Colour names in mentions and typing",
+          "type": "boolean",
+          "default": false
         },
         "reducedMotion": {
           "title": "Reduce motion",
@@ -1432,6 +1462,15 @@
           "type": "boolean",
           "default": false
         },
+        "confirmExternalLinks": {
+          "title": "Ask before opening links",
+          "type": "boolean",
+          "default": false
+        },
+        "trustedLinkDomains": {
+          "type": "string",
+          "default": ""
+        },
         "imageMetadata": {
           "title": "Image metadata",
           "enum": [
@@ -1542,6 +1581,49 @@
           "title": "Online status",
           "type": "boolean",
           "default": true
+        },
+        "streamerMode": {
+          "title": "Streamer mode",
+          "type": "boolean",
+          "default": false
+        },
+        "streamerModeAuto": {
+          "title": "Turn on automatically",
+          "type": "boolean",
+          "default": true
+        },
+        "streamerHidePersonalInfo": {
+          "title": "Hide personal information",
+          "type": "boolean",
+          "default": true
+        },
+        "streamerNotifications": {
+          "title": "Notifications",
+          "enum": [
+            "hide",
+            "suppress"
+          ],
+          "default": "hide"
+        },
+        "streamerMuteSounds": {
+          "title": "Mute notification sounds",
+          "type": "boolean",
+          "default": true
+        },
+        "appLock": {
+          "title": "Lock the app",
+          "type": "boolean",
+          "default": false
+        },
+        "appLockGrace": {
+          "title": "Lock after",
+          "enum": [
+            "immediate",
+            "1m",
+            "5m",
+            "15m"
+          ],
+          "default": "immediate"
         },
         "blurMedia": {
           "title": "Blur media until hovered",
@@ -1723,6 +1805,14 @@
           "type": "boolean",
           "default": true
         },
+        "notificationChime": {
+          "enum": [
+            "default",
+            "none",
+            "custom"
+          ],
+          "default": "default"
+        },
         "notifyOnce": {
           "title": "One alert per room",
           "type": "boolean",
@@ -1799,7 +1889,6 @@
           "title": "Call mode",
           "enum": [
             "auto",
-            "legacy",
             "compatibility",
             "matrix_2"
           ],
@@ -2048,6 +2137,12 @@
           "default": 1
         },
         "soundsCallLeaveVolume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
+        "soundsCallReactionVolume": {
           "type": "number",
           "minimum": 0,
           "maximum": 2,
@@ -2245,6 +2340,7 @@
             "fr",
             "hu",
             "it",
+            "ja",
             "mi",
             "nl",
             "pl",
@@ -2505,6 +2601,11 @@
           "title": "Show profile name colours",
           "type": "boolean",
           "default": true
+        },
+        "nameColorsEverywhere": {
+          "title": "Colour names in mentions and typing",
+          "type": "boolean",
+          "default": false
         },
         "reducedMotion": {
           "title": "Reduce motion",
@@ -3383,6 +3484,15 @@
           "type": "boolean",
           "default": false
         },
+        "confirmExternalLinks": {
+          "title": "Ask before opening links",
+          "type": "boolean",
+          "default": false
+        },
+        "trustedLinkDomains": {
+          "type": "string",
+          "default": ""
+        },
         "imageMetadata": {
           "title": "Image metadata",
           "enum": [
@@ -3493,6 +3603,49 @@
           "title": "Online status",
           "type": "boolean",
           "default": true
+        },
+        "streamerMode": {
+          "title": "Streamer mode",
+          "type": "boolean",
+          "default": false
+        },
+        "streamerModeAuto": {
+          "title": "Turn on automatically",
+          "type": "boolean",
+          "default": true
+        },
+        "streamerHidePersonalInfo": {
+          "title": "Hide personal information",
+          "type": "boolean",
+          "default": true
+        },
+        "streamerNotifications": {
+          "title": "Notifications",
+          "enum": [
+            "hide",
+            "suppress"
+          ],
+          "default": "hide"
+        },
+        "streamerMuteSounds": {
+          "title": "Mute notification sounds",
+          "type": "boolean",
+          "default": true
+        },
+        "appLock": {
+          "title": "Lock the app",
+          "type": "boolean",
+          "default": false
+        },
+        "appLockGrace": {
+          "title": "Lock after",
+          "enum": [
+            "immediate",
+            "1m",
+            "5m",
+            "15m"
+          ],
+          "default": "immediate"
         },
         "blurMedia": {
           "title": "Blur media until hovered",
@@ -3674,6 +3827,14 @@
           "type": "boolean",
           "default": true
         },
+        "notificationChime": {
+          "enum": [
+            "default",
+            "none",
+            "custom"
+          ],
+          "default": "default"
+        },
         "notifyOnce": {
           "title": "One alert per room",
           "type": "boolean",
@@ -3750,7 +3911,6 @@
           "title": "Call mode",
           "enum": [
             "auto",
-            "legacy",
             "compatibility",
             "matrix_2"
           ],
@@ -3999,6 +4159,12 @@
           "default": 1
         },
         "soundsCallLeaveVolume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
+        "soundsCallReactionVolume": {
           "type": "number",
           "minimum": 0,
           "maximum": 2,

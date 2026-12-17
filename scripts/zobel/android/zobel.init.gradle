@@ -20,6 +20,9 @@ gradle.beforeProject { project ->
         // variants are created from them.
         components.finalizeDsl({ android ->
             android.defaultConfig.applicationId = applicationId
+            // Sable creates its launcher shortcut targets before this application ID override.
+            android.defaultConfig.resValue('string', 'shortcut_target_package', applicationId)
+            android.buildTypes.getByName('debug').resValue('string', 'shortcut_target_package', applicationId + '.debug')
             android.defaultConfig.resValue('string', 'app_name', appName)
             android.defaultConfig.resValue('string', 'main_activity_title', appName)
             // Zobel's main icon, written by scripts/zobel/app-icons.mjs with the names of Sable's

@@ -2,6 +2,7 @@
   import type { MemberView, RoomListItemView } from '#src/generated/protocol';
 
   import { useCoreClient } from '#lib/core/context.js';
+  import { roomMentionAudience } from '#lib/features/composer/room-mention.js';
   import ScheduledMessages from '#lib/features/composer/ScheduledMessages.svelte';
   import { scheduleChoice, serverScheduling } from '#lib/zobel/scheduled/choices.svelte.js';
 
@@ -109,6 +110,11 @@
       {conversation}
       {roomId}
       roomMembers={members}
+      roomMentionAudience={roomMentionAudience(
+        roomSession.powerLevels,
+        roomSession.permissions?.own_power_level ?? 0,
+        members
+      )}
       onSchedule={(target, body, formatted, dueTs, choice) =>
         conversation.zobelSchedule(
           target,

@@ -7,6 +7,8 @@ mod android_secrets;
 #[cfg(target_os = "android")]
 mod cold_push;
 mod debug_log;
+#[cfg(any(mobile, test))]
+mod device;
 #[cfg(target_os = "ios")]
 // Objective-C bindings expose PhotoKit calls as unsafe; keep that exception out
 // of the Rust-only application code.
@@ -552,6 +554,7 @@ fn setup(app: &mut tauri::App<tauri::Wry>) -> Result<(), Box<dyn std::error::Err
     if let Some(window) = app.get_webview_window("main") {
         ios::hide_form_accessory_bar(&window);
         ios::relayout_on_keyboard_hide(&window);
+        ios::render_at_display_rate(&window);
     }
 
     map_tiles::cleanup_cache(app.handle());
@@ -656,7 +659,12 @@ async fn set_open_conversation(
 ) {
     #[cfg(target_os = "android")]
     notifications::set_open_conversation(&app, user_id.as_deref(), room_id.as_deref()).await;
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "ios")]
+    {
+        let _ = user_id;
+        ios::set_handoff_room(&app, room_id);
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let _ = (app, user_id, room_id);
 }
 
@@ -731,6 +739,14 @@ fn spawn_event_pump<R: tauri::Runtime>(
                     sentry::capture_failure(log_id, context, report);
                 }
             }
+            #[cfg(target_os = "android")]
+            if let Some(uploads) = batch.iter().rev().find_map(|event| match event {
+                CoreEvent::UploadsChanged { uploads } => Some(*uploads),
+                _ => None,
+            }) && let Err(error) = mobile::keep_uploads_alive(uploads)
+            {
+                tracing::warn!(%error, "upload service not updated");
+            }
             event_sink.send(std::mem::take(&mut batch));
 
             if showing.is_empty() {
@@ -795,6 +811,7 @@ fn with_platform_plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<
     let builder = builder.plugin(tauri_plugin_geolocation::init());
 
     let builder = builder
+        .plugin(tauri_plugin_biometric::init())
         .plugin(tauri_plugin_sharekit::init())
         .plugin(tauri_plugin_native_audio::init());
 
@@ -932,6 +949,14 @@ pub fn run() {
             ios::share_url,
             #[cfg(target_os = "ios")]
             ios::top_bar_insets,
+            #[cfg(target_os = "ios")]
+            ios::reverse_geocode,
+            #[cfg(target_os = "ios")]
+            ios::search_places,
+            #[cfg(target_os = "android")]
+            mobile::reverse_geocode,
+            #[cfg(target_os = "android")]
+            mobile::search_places,
             #[cfg(target_os = "android")]
             mobile::open_in_app_auth_url,
             #[cfg(target_os = "android")]
@@ -948,6 +973,8 @@ pub fn run() {
             ios::set_keep_screen_on,
             #[cfg(target_os = "ios")]
             ios::set_badge_count,
+            #[cfg(target_os = "ios")]
+            ios::set_app_lock_cover,
             #[cfg(target_os = "android")]
             mobile::copy_image_to_clipboard,
             #[cfg(target_os = "android")]
@@ -963,7 +990,11 @@ pub fn run() {
             #[cfg(target_os = "android")]
             mobile::set_keep_screen_on,
             #[cfg(target_os = "android")]
-            mobile::set_window_background
+            mobile::set_window_background,
+            #[cfg(target_os = "android")]
+            mobile::set_app_lock_cover,
+            #[cfg(mobile)]
+            device::device_model
         ])
         .build(tauri::generate_context!())
     {
@@ -998,7 +1029,10 @@ fn hang_up_before_exit(app: &AppHandle<tauri::Wry>) {
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };
-    let core = state.core.clone();
+    hang_up_calls(&state.core);
+}
+
+fn hang_up_calls(core: &Arc<Core>) {
     let ended = tauri::async_runtime::block_on(async {
         tokio::time::timeout(EXIT_HANGUP_TIMEOUT, core.end_all_calls()).await
     });

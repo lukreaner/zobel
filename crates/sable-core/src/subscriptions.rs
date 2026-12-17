@@ -43,9 +43,7 @@ use crate::room_list_rows::{DmSpaceLinks, RoomListRows};
 use crate::room_sections::RoomSections;
 use crate::space_parents::{ParentResult, ParentTracker};
 use crate::timeline_overlay::{BanRedaction, LiveRedaction, ReplyFallback, TimelineOverlay};
-use crate::timelines::{
-    AggregationScope, aggregation_items, build_room_timeline, fill_sender_profiles,
-};
+use crate::timelines::{AggregationScope, aggregation_items, build_room_timeline};
 use crate::view;
 use crate::{Core, SignedIn, Subscription, SubscriptionKind, Task};
 
@@ -124,10 +122,13 @@ impl RoomListWorker {
         mpsc::UnboundedReceiver<ParentStateChange>,
     ) {
         let (sender, receiver) = mpsc::unbounded_channel();
+        // Sliding sync sends a room's state again whenever its subscription changes.
+        let seen = Arc::new(parking_lot::Mutex::new(HashSet::new()));
         let handle = self.client.add_event_handler(
             move |raw: ruma::serde::Raw<ruma::events::AnySyncStateEvent>,
                   room: matrix_sdk::Room| {
                 let sender = sender.clone();
+                let seen = seen.clone();
                 async move {
                     let Ok(event) = raw.deserialize_as_unchecked::<serde_json::Value>() else {
                         return;
@@ -151,7 +152,11 @@ impl RoomListWorker {
                     } else {
                         None
                     };
-                    if let Some(change) = change {
+                    let fresh = event
+                        .get("event_id")
+                        .and_then(serde_json::Value::as_str)
+                        .is_none_or(|id| seen.lock().insert(id.to_owned()));
+                    if let Some(change) = change.filter(|_| fresh) {
                         let _ = sender.send(change);
                     }
                 }
@@ -561,6 +566,7 @@ struct TimelineWorker {
 impl TimelineWorker {
     async fn run(mut self, stream: impl Stream<Item = Vec<VectorDiff<Arc<TimelineItem>>>>) {
         pin_mut!(stream);
+        let mut highlights = view::KnownHighlights::default();
         loop {
             let wake = {
                 let update = next_queue_update(&mut self.queue_updates);
@@ -571,7 +577,7 @@ impl TimelineWorker {
                 }
             };
             match wake {
-                Wake::Diffs(Some(diffs)) => self.on_diffs(diffs).await,
+                Wake::Diffs(Some(diffs)) => self.on_diffs(diffs, &mut highlights).await,
                 Wake::Diffs(None) => break,
                 Wake::Queue(Ok(update)) => self.on_queue_update(&update).await,
                 Wake::Queue(Err(RecvError::Lagged(_))) => self.resync_queue().await,
@@ -642,7 +648,11 @@ impl TimelineWorker {
         }
     }
 
-    async fn on_diffs(&mut self, diffs: Vec<VectorDiff<Arc<TimelineItem>>>) {
+    async fn on_diffs(
+        &mut self,
+        diffs: Vec<VectorDiff<Arc<TimelineItem>>>,
+        highlights: &mut view::KnownHighlights,
+    ) {
         let mut lagged = false;
         if let Some(updates) = self.queue_updates.as_mut() {
             loop {
@@ -659,8 +669,7 @@ impl TimelineWorker {
         if lagged {
             self.resync_queue().await;
         }
-        let push = self.room.push_context().await.ok().flatten();
-        let highlights = view::Highlights::for_diffs(push.as_ref(), &diffs).await;
+        let highlights = highlights.for_diffs(&self.room, &diffs).await;
         let diffs: Vec<_> = diffs
             .into_iter()
             .map(|diff| {
@@ -802,7 +811,7 @@ impl SignedIn {
         let timeline = self
             .open_timeline(&room, &room_id, &focus, hidden_events)
             .await?;
-        fill_sender_profiles(&room, &timeline);
+        self.fill_sender_profiles(&room, &timeline);
         let overlay = core.new_overlay();
 
         let _subscribed = self
@@ -1467,7 +1476,7 @@ async fn snapshot_items(
         .collect()
 }
 
-async fn due(wait: Option<Duration>) {
+pub(crate) async fn due(wait: Option<Duration>) {
     match wait {
         Some(wait) => matrix_sdk::sleep::sleep(wait).await,
         None => std::future::pending().await,

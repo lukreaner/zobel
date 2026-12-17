@@ -105,6 +105,9 @@ pub fn room_list_item<S: BuildHasher>(
         item.room_id(),
         crate::notifications::uses_direct_push_rules(rules, item),
     );
+    let topic = item.topic();
+    let topic_html = item.topic_content().as_ref().and_then(topic_html);
+    let topic_preview = topic_preview(topic.as_deref(), topic_html.as_deref());
     let mut view = RoomListItemView {
         room_id: item.room_id().to_owned(),
         canonical_alias: info.and_then(|info| info.canonical_alias.clone()),
@@ -112,8 +115,9 @@ pub fn room_list_item<S: BuildHasher>(
             .name()
             .or_else(|| info.and_then(|info| info.direct_name.clone()))
             .or_else(|| item.cached_display_name().map(|name| name.to_string())),
-        topic: item.topic(),
-        topic_html: item.topic_content().as_ref().and_then(topic_html),
+        topic,
+        topic_html,
+        topic_preview,
         avatar_url: info.map_or_else(
             || item.avatar_url().map(|url| url.to_string()),
             |info| info.avatar_url.clone(),
@@ -265,7 +269,7 @@ pub(crate) fn notifying_count(
     }
 }
 
-const fn join_rule_view(rule: Option<&JoinRule>) -> RoomJoinRuleView {
+pub(super) const fn join_rule_view(rule: Option<&JoinRule>) -> RoomJoinRuleView {
     match rule {
         Some(JoinRule::Public) => RoomJoinRuleView::Public,
         Some(JoinRule::Invite) => RoomJoinRuleView::Invite,
@@ -415,12 +419,10 @@ pub(super) fn latest_event(item: &RoomListItem) -> Option<LatestEventView> {
             event.event_id().map(ToOwned::to_owned),
         )),
 
-        LatestEventValue::RemoteInvite {
-            timestamp, inviter, ..
-        } => Some(view(
+        LatestEventValue::RemoteInvite { inviter, .. } => Some(view(
             inviter,
             Some(Preview::text("invited you")),
-            Some(timestamp.0.into()),
+            None,
             false,
             None,
         )),
@@ -905,6 +907,10 @@ fn room_tags(room: &Room) -> Vec<RoomTag> {
         tags.push(RoomTag::Favourite);
     }
     tags
+}
+
+pub(crate) fn topic_preview(topic: Option<&str>, html: Option<&str>) -> Option<String> {
+    topic.map(|topic| crate::matrix_html::preview_body(topic, html))
 }
 
 fn topic_html(content: &PossiblyRedactedRoomTopicEventContent) -> Option<String> {

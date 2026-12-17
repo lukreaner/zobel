@@ -134,6 +134,10 @@ export function parseMatrixLink(href: string, linkHost: string): MatrixLink | nu
   return JSON.parse(wasm.parseMatrixLink(href, linkHost)) as MatrixLink | null;
 }
 
+export function nativeMatrixUri(href: string, linkHost: string): string | null {
+  return wasm.nativeMatrixUri(href, linkHost) ?? null;
+}
+
 export function parseJoinAddress(input: string, linkHost: string): JoinAddress | null {
   return JSON.parse(wasm.parseJoinAddress(input, linkHost)) as JoinAddress | null;
 }
@@ -639,10 +643,11 @@ export function reactionKey(content: unknown): string | null {
 export function markdownToContent(
   markdown: string,
   pills: readonly ComposerPill[],
-  linkHost: string
+  linkHost: string,
+  convertMatrixLinks = true
 ): ComposerContent {
   return JSON.parse(
-    wasm.markdownToContent(markdown, JSON.stringify(pills), linkHost)
+    wasm.markdownToContent(markdown, JSON.stringify(pills), linkHost, convertMatrixLinks)
   ) as ComposerContent;
 }
 

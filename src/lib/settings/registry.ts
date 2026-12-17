@@ -86,6 +86,8 @@ interface BaseSetting extends SettingsTargetDefinition {
   unavailable?: true;
   /** Zobel: a feature still being tried out, marked "Experimental" beside its name. */
   experimental?: true;
+  /** Rendered disabled with this message key in place of the description. */
+  unavailableReason?: () => string | undefined;
   /** Rendered disabled unless the homeserver supports this. */
   serverSupport?: keyof ServerSupportView;
   requiresReload?: true;

@@ -278,12 +278,13 @@ impl SignedIn {
                 || serde_json::json!({}),
                 |user_id| serde_json::json!({ "user_id": user_id }),
             );
-            let raw = ruma::serde::Raw::new(&content)
-                .or_failed(self.core(), "set_direct_partner")?
-                .cast_unchecked();
-            room.set_account_data_raw(view::DIRECT_PARTNER_EVENT.into(), raw)
-                .await
-                .or_failed(self.core(), "set_direct_partner")?;
+            self.put_room_account_data(
+                &room,
+                view::DIRECT_PARTNER_EVENT,
+                &content,
+                "set_direct_partner",
+            )
+            .await?;
         }
 
         if direct {
@@ -366,21 +367,22 @@ impl SignedIn {
         }
     }
 
-    pub(crate) async fn after_sync_running(&self, generation: u64, rules_cleaned: &AtomicBool) {
+    pub(crate) async fn after_sync_running(&self, rules_cleaned: &AtomicBool) {
         self.core()
             .until_stores_close(async {
                 self.resubscribe_timeline_rooms().await;
                 self.reconcile_memberships().await;
                 self.fill_own_members().await;
+                let _ = self.client().load_or_fetch_max_upload_size().await;
                 if !rules_cleaned.load(Ordering::SeqCst) {
-                    self.retry_rule_cleanup(generation, rules_cleaned).await;
+                    self.retry_rule_cleanup(rules_cleaned).await;
                 }
             })
             .await;
     }
 
-    pub(crate) async fn retry_rule_cleanup(&self, generation: u64, completed: &AtomicBool) {
-        while self.core().is_current(generation) && !self.core().sync_paused() {
+    pub(crate) async fn retry_rule_cleanup(&self, completed: &AtomicBool) {
+        while self.is_current() && !self.core().sync_paused() {
             if self.cleanup_notification_rules().await {
                 completed.store(true, Ordering::SeqCst);
                 return;
@@ -1140,6 +1142,7 @@ impl Core {
         let mut seen = std::collections::HashSet::new();
         servers.retain(|server| seen.insert(server.clone()));
         servers.truncate(MAX_JOIN_SERVERS);
+        tracing::info!(context, room = %room_id, via = ?servers, "joining through");
         Ok((room_id, servers))
     }
 }

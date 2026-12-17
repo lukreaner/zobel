@@ -10,6 +10,7 @@ export const APP_NAME_KEYS: readonly string[] = [
   'auth.serverSignInIntro',
   'bugReport.descriptionPage',
   'bugReport.openOnForge',
+  'externalLink.webDescription',
   'home.resourcesLabel',
   'qrLogin.chooseLogin',
   'room.appearanceHideBridgesHint',
@@ -24,6 +25,7 @@ export const APP_NAME_KEYS: readonly string[] = [
   'settings.searchPeerNoAnswer',
   'settings.searchPeerNoAnswerRetrying',
   'settings.searchPeerPausedBackground',
+  'viewer.copyInterrupted',
 ];
 
 /** Strings about the Sable project, its services, its donors or its themes: these stay. */
@@ -34,6 +36,7 @@ export const UPSTREAM_NAME_KEYS: readonly string[] = [
   'settings.customThemesErrorHeader',
   'settings.encryptedClientEmbedsHint',
   'settings.notificationRulesCleanupHint',
+  'settings.quickCssHint',
   'settings.supporterBegTitle',
   'settings.supporterThanksTitle',
   'settings.supporterWaiting',

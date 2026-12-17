@@ -132,6 +132,14 @@ export const timelineCategory: SettingsCategory = {
       ],
     },
     {
+      key: 'confirmExternalLinks',
+      section: 'messages',
+      icon: ShieldIcon,
+      name: 'settings.confirmExternalLinks',
+      description: 'settings.confirmExternalLinksHint',
+      type: 'boolean',
+    },
+    {
       key: 'openRoomsAtUnread',
       section: 'messages',
       icon: ArrowLineDownIcon,

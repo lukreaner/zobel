@@ -625,7 +625,7 @@ describe('Android enter', () => {
     expect(editor.doc()?.firstChild?.lastChild?.type.name).toBe('hard_break');
   });
 
-  test('submits on insertLineBreak when Enter makes newlines', () => {
+  test('breaks the line on insertLineBreak when Enter makes newlines too', () => {
     setUserAgent(androidUserAgent);
     preferences.enterForNewline = 'newline';
     const submit = vi.fn();
@@ -634,9 +634,9 @@ describe('Android enter', () => {
 
     const event = beforeInput(surface(), 'insertLineBreak');
 
-    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(true);
-    expect(editor.doc()?.textContent).toBe('hi');
+    expect(editor.doc()?.firstChild?.lastChild?.type.name).toBe('hard_break');
   });
 
   test('leaves the paragraph to ProseMirror off Android', () => {
@@ -651,8 +651,9 @@ describe('Android enter', () => {
   });
 });
 
-describe('iOS keyboard context', () => {
+describe('mobile keyboard context', () => {
   const iosUserAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
+  const androidUserAgent = 'Mozilla/5.0 (Linux; Android 14; Pixel 8)';
   let frames: FrameRequestCallback[] = [];
 
   beforeEach(() => {
@@ -675,21 +676,24 @@ describe('iOS keyboard context', () => {
     return element;
   }
 
-  test('clearing a focused composer hands focus to another element for a frame', () => {
-    setUserAgent(iosUserAgent);
-    const editor = open();
-    editor.setText('hello');
-    editor.focus();
+  test.each([iosUserAgent, androidUserAgent])(
+    'clearing a focused composer hands focus to another element for a frame on %s',
+    (userAgent) => {
+      setUserAgent(userAgent);
+      const editor = open();
+      editor.setText('hello');
+      editor.focus();
 
-    editor.clear();
-    expect(document.activeElement).toBe(proxy());
+      editor.clear();
+      expect(document.activeElement).toBe(proxy());
 
-    nextFrame();
-    expect(document.activeElement).toBe(proxy());
+      nextFrame();
+      expect(document.activeElement).toBe(proxy());
 
-    nextFrame();
-    expect(document.activeElement).toBe(surface());
-  });
+      nextFrame();
+      expect(document.activeElement).toBe(surface());
+    }
+  );
 
   test('keeps what was typed while focus was away', () => {
     setUserAgent(iosUserAgent);
@@ -706,7 +710,7 @@ describe('iOS keyboard context', () => {
     expect(proxy().value).toBe('');
   });
 
-  test('leaves focus alone off iOS', () => {
+  test('leaves focus alone on desktop', () => {
     setUserAgent(defaultUserAgent);
     const editor = open();
     editor.setText('hello');
@@ -1209,6 +1213,21 @@ test('newline breaks the line without submitting', () => {
   expect(submit).not.toHaveBeenCalled();
   expect(editor.doc()?.firstChild?.lastChild?.type.name).toBe('hard_break');
 });
+
+test.each(['send', 'newline'] as const)(
+  'shift+enter breaks the line when enter is set to %s',
+  (setting) => {
+    preferences.enterForNewline = setting;
+    const submit = vi.fn();
+    const editor = openWith({ onSubmit: submit });
+    editor.setText('hi');
+
+    press(editor, 'Enter', true);
+
+    expect(submit).not.toHaveBeenCalled();
+    expect(editor.doc()?.firstChild?.lastChild?.type.name).toBe('hard_break');
+  }
+);
 
 test('the enter key hint follows the preference', () => {
   const editor = open();
@@ -1770,7 +1789,7 @@ describe('rich formatting shortcuts', () => {
     const onSpoilerRequest = vi.fn();
     const editor = openWith({ onSpoilerRequest });
 
-    press(editor, 'h', { mod: true });
+    press(editor, 'l', { mod: true });
 
     expect(onSpoilerRequest).toHaveBeenCalledOnce();
   });
@@ -1797,7 +1816,7 @@ test('markdown spoiler shortcut inserts syntax without requesting a reason', () 
   const target = view(editor);
   target.dispatch(target.state.tr.setSelection(new AllSelection(target.state.doc)));
 
-  press(editor, 'h', { mod: true });
+  press(editor, 'l', { mod: true });
 
   expect(editor.text()).toBe('||secret||');
   expect(onSpoilerRequest).not.toHaveBeenCalled();
@@ -1824,7 +1843,7 @@ test('source spoiler shortcut inserts syntax without requesting a reason', () =>
   const target = view(editor);
   target.dispatch(target.state.tr.setSelection(new AllSelection(target.state.doc)));
 
-  press(editor, 'h', { mod: true });
+  press(editor, 'l', { mod: true });
 
   expect(editor.text()).toBe('||secret||');
   expect(onSpoilerRequest).not.toHaveBeenCalled();

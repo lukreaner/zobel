@@ -12,7 +12,7 @@ accepts the same settings except those marked deployment only.
 
 ## Language & region
 
-- `language` (Language): One of `system`, `ar`, `bg`, `ca`, `cs`, `de`, `en`, `es`, `fi`, `fr`, `hu`, `it`, `mi`, `nl`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `th`, `tok`, `tr`, `uk`, `zh-Hans`. Default `system`.
+- `language` (Language): One of `system`, `ar`, `bg`, `ca`, `cs`, `de`, `en`, `es`, `fi`, `fr`, `hu`, `it`, `ja`, `mi`, `nl`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `th`, `tok`, `tr`, `uk`, `zh-Hans`. Default `system`.
 - `clockFormat` (Clock format): One of `system`, `12`, `24`. Default `system`.
 - `dateFormat` (Date format): One of `auto`, `dmy`, `mdy`, `ymd`. Default `auto`.
 - `timeZone` (Time zone): An IANA time zone name or `auto`. Default `auto`.
@@ -60,6 +60,7 @@ accepts the same settings except those marked deployment only.
 - `pronounPillLimit` (Pronoun pills per message): One of `1`, `2`, `3`, `all`. Default `3`.
 - `pronounPillLength` (Pronoun pill length): One of `12`, `16`, `24`, `all`. Default `all`.
 - `typingBelowSeen` (Typing below “Seen”): `true` or `false`. Default `false`.
+- `confirmExternalLinks` (Ask before opening links): `true` or `false`. Default `false`. Deployment only.
 
 ## Appearance
 
@@ -94,6 +95,7 @@ accepts the same settings except those marked deployment only.
 - `underlineLinks` (Always underline links): `true` or `false`. Default `true`.
 - `renderRoomColors` (Use room colours instead of profile colours): `true` or `false`. Default `true`.
 - `renderProfileColors` (Show profile name colours): `true` or `false`. Default `true`.
+- `nameColorsEverywhere` (Colour names in mentions and typing): `true` or `false`. Default `false`.
 - `reducedMotion` (Reduce motion): `true` or `false`. The default depends on the platform.
 - `pageZoom` (Interface scale): Number from 0.75 to 1.5. Default `1`.
 - `textScale` (Text size): Number from 0.75 to 1.5. Default `1`.
@@ -231,6 +233,13 @@ accepts the same settings except those marked deployment only.
 - `manualReadReceipts` (Mark chats as read by hand): `true` or `false`. Default `false`.
 - `keepDeletedMessages` (Keep deleted messages readable): `true` or `false`. Default `true`. Deployment only.
 - `sendPresence` (Online status): `true` or `false`. Default `true`.
+- `streamerMode` (Streamer mode): `true` or `false`. Default `false`. Deployment only.
+- `streamerModeAuto` (Turn on automatically): `true` or `false`. Default `true`. Deployment only.
+- `streamerHidePersonalInfo` (Hide personal information): `true` or `false`. Default `true`. Deployment only.
+- `streamerNotifications` (Notifications): One of `hide`, `suppress`. Default `hide`. Deployment only.
+- `streamerMuteSounds` (Mute notification sounds): `true` or `false`. Default `true`. Deployment only.
+- `appLock` (Lock the app): `true` or `false`. Default `false`. Deployment only.
+- `appLockGrace` (Lock after): One of `immediate`, `1m`, `5m`, `15m`. Default `immediate`. Deployment only.
 - `blurMedia` (Blur media until hovered): `true` or `false`. Default `false`.
 - `blurAvatars` (Blur profile pictures until hovered): `true` or `false`. Default `false`.
 - `blurEmotes` (Blur emotes until hovered): `true` or `false`. Default `false`.
@@ -260,7 +269,7 @@ accepts the same settings except those marked deployment only.
 - `alwaysShowCallButton` (Show call button in rooms with more than 10 members): `true` or `false`. Default `false`.
 - `confirmCallSwitch` (Ask before leaving a call to join another): `true` or `false`. Default `true`.
 - `callScreenPreview` (Show a shared screen outside the call): `true` or `false`. Default `true`.
-- `callMode` (Call mode): One of `auto`, `legacy`, `compatibility`, `matrix_2`. Default `auto`. Deployment only.
+- `callMode` (Call mode): One of `auto`, `compatibility`, `matrix_2`. Default `auto`. Deployment only.
 - `incomingCallSound` (In-app incoming call sound): `true` or `false`. Default `true`.
 - `outgoingRingback` (Play a ringing tone while calling): `true` or `false`. Default `true`.
 - `callInputMode` (Input mode): One of `voice-activity`, `push-to-talk`. Default `voice-activity`. Deployment only.
@@ -320,6 +329,7 @@ accepts the same settings except those marked deployment only.
 - `directSort`: One of `recent`, `unread-first`, `name-asc`, `name-desc`. Default `recent`.
 - `spaceSort`: One of `canonical`, `recent`, `unread-first`, `name-asc`, `name-desc`. Default `canonical`.
 - `composerButtonOrder`: List of `gif`, `sticker`, `emoticon`, `persona`, `format`, `separator:0`, `separator:1`, `separator:2`, `separator:3`, `separator:4`, `separator:5`, `separator:6`, `separator:7`, `separator:8`. Default `["gif","sticker","emoticon","separator:0","persona","format"]`.
+- `trustedLinkDomains`: Text. Default empty. Deployment only.
 - `personaGrid`: `true` or `false`. Default `true`.
 - `personaAlternateAvatar`: `true` or `false`. Default `false`.
 - `presence`: One of `online`, `unavailable`, `busy`, `offline`. Default `online`. Deployment only.
@@ -327,6 +337,7 @@ accepts the same settings except those marked deployment only.
 - `loadingAnimal`: Text. Default empty.
 - `badgeDefaultDirect`: One of `all`, `mentions`, `quiet`. Default `all`.
 - `badgeDefaultGroup`: One of `all`, `mentions`, `quiet`. Default `mentions`.
+- `notificationChime`: One of `default`, `none`, `custom`. Default `default`. Deployment only.
 - `callServiceUrl`: Text. Default empty. Deployment only.
 - `callMicrophoneMuted`: `true` or `false`. Default `false`. Deployment only.
 - `audioInputDevice`: Text. Default empty. Deployment only.
@@ -347,6 +358,7 @@ accepts the same settings except those marked deployment only.
 - `soundsScreenshareStopVolume`: Number from 0 to 2. Default `1`. Deployment only.
 - `soundsCallJoinVolume`: Number from 0 to 2. Default `1`. Deployment only.
 - `soundsCallLeaveVolume`: Number from 0 to 2. Default `1`. Deployment only.
+- `soundsCallReactionVolume`: Number from 0 to 2. Default `1`. Deployment only.
 - `soundsIncomingCallVolume`: Number from 0 to 2. Default `1`. Deployment only.
 - `soundsOutgoingCallVolume`: Number from 0 to 2. Default `1`. Deployment only.
 - `telemetryAsked`: `true` or `false`. Default `false`. Deployment only.

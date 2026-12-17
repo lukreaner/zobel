@@ -15,6 +15,7 @@
   import { DEFAULT_FRAME_MS, openGifPlayback, type GifPlayback } from '#lib/ui/gif-frames.js';
   import { mediaProgress } from '#lib/ui/media-progress.svelte.js';
   import { pixelatedImage } from '#lib/ui/pixelated.js';
+  import { viewportPresence } from '#lib/ui/viewport-presence.js';
   import { mediaFailureHold, mediaRetryDelay } from '#lib/ui/media-retry.js';
   import { CoreError } from '#src/transport';
   import {
@@ -141,6 +142,7 @@
   let previewUrl = $state<string | null>(null);
   let playingUrl = $state<string | null>(null);
   let gifFrames = $state<GifPlayback | null>(null);
+  let inView = $state(true);
   /* Not `$state`: the loop would restart on every step if it tracked these. */
   let gifFrameIndex = 0;
   let gifFrameMs = DEFAULT_FRAME_MS;
@@ -259,7 +261,9 @@
   let paused = $derived(
     freeze ||
       ((animated || original) &&
-        (animationsPaused() || (emoticon && !preferences.autoplayStickers)))
+        (animationsPaused() ||
+          spoilerHidden === true ||
+          (emoticon && !preferences.autoplayStickers)))
   );
   let heldFrame = $state<{ url: string; still: string } | null>(null);
   let heldUrl = $derived(paused && heldFrame && heldFrame.url === url ? heldFrame.still : url);
@@ -395,6 +399,7 @@
     const requestSource = requested;
     const requestWidth = requestedWidth;
     const requestHeight = requestedHeight;
+    if (requestSource === '') return;
     const release = holdMediaUrl(core, requestSource, requestWidth, requestHeight);
     if (
       outcome?.key === key ||
@@ -491,7 +496,7 @@
 
   $effect(() => {
     const playback = gifFrames;
-    if (!playback || !gifPlaying || paused) return;
+    if (!playback || !gifPlaying || paused || !inView) return;
     let running = true;
     // Read through a call: the flag is cleared from the teardown closure.
     const stopped = (): boolean => !running;
@@ -712,8 +717,11 @@
   {#if url && manualGif}
     <canvas
       bind:this={gifPreview}
-      class={['media-image-content', 'gif-preview', { ready: showCanvas }]}>{alt}</canvas
+      class={['media-image-content', 'gif-preview', { ready: showCanvas }]}
+      {@attach viewportPresence((visible) => (inView = visible))}
     >
+      {alt}
+    </canvas>
     {#if !steppedGif || !gifPreviewReady}
       {#if title}
         <Tooltip label={title} multiline>

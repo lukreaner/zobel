@@ -153,6 +153,44 @@ test.each([
   expect(screen.getByRole('link', { name: expected })).toHaveAttribute('data-matrix-link', 'user');
 });
 
+test('colours a user mention with the name colour only when asked to', async () => {
+  core.profile.mockReturnValue({
+    user_id: '@casey:example.org',
+    display_name: 'Casey',
+    avatar_url: null,
+    bio: null,
+    hero_color: null,
+    hero_brightness: null,
+    banner_url: null,
+    status: null,
+    pronouns: [],
+    timezone: null,
+    name_color_light: '#4f7a3a',
+    name_color_dark: '#9fd07c',
+    animal: null,
+    extra: [],
+  });
+  onTestFinished(() => {
+    preferences.nameColorsEverywhere = false;
+    core.profile.mockReset();
+    core.profile.mockReturnValue(null);
+  });
+  const html = '<a href="https://matrix.to/#/@casey:example.org">@casey</a>';
+  const view = render(FormattedBody, { props: { html } });
+  await tick();
+  expect(screen.getByRole('link', { name: '@casey' })).not.toHaveClass('tinted');
+  view.unmount();
+
+  preferences.nameColorsEverywhere = true;
+  render(FormattedBody, { props: { html } });
+
+  const mention = screen.getByRole('link', { name: '@casey' });
+  await vi.waitFor(() => {
+    expect(mention).toHaveClass('mention-name', 'tinted');
+  });
+  expect(mention.style.getPropertyValue('--name-color-on-light')).not.toBe('');
+});
+
 test('keeps the author text on a user mention when asked to', async () => {
   render(FormattedBody, {
     props: {
@@ -713,7 +751,9 @@ test('shows a room abbreviation definition in a tooltip on hover', async () => {
   render(FormattedBodyHarness, {
     props: {
       html: '<p>a foss build</p>',
-      entries: [{ term: 'FOSS', definition: 'Free and open source software', cased: false }],
+      entries: [
+        { term: 'FOSS', definition: 'Free and open source software', cased: false, link: null },
+      ],
     },
   });
   await tick();
@@ -723,6 +763,32 @@ test('shows a room abbreviation definition in a tooltip on hover', async () => {
   expect(abbr.tagName).toBe('ABBR');
 
   await user.hover(abbr);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(document.querySelector('.tooltip')?.textContent.trim()).toBe(
+    'Free and open source software'
+  );
+});
+
+test('keyboard focus on a linked abbreviation shows its definition', async () => {
+  render(FormattedBodyHarness, {
+    props: {
+      html: '<p>a foss build</p>',
+      entries: [
+        {
+          term: 'FOSS',
+          definition: 'Free and open source software',
+          cased: false,
+          link: 'https://fsfe.org',
+        },
+      ],
+    },
+  });
+  await tick();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole('link', { name: 'foss' }));
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   expect(document.querySelector('.tooltip')?.textContent.trim()).toBe(
@@ -744,6 +810,18 @@ test('names a custom emoji by its shortcode and describes it by its alt text on 
 
   expect(document.querySelector('.emote-card-name')?.textContent).toBe(':pulexFoxPrideMonth:');
   expect(document.querySelector('.emote-card-description')?.textContent).toBe('😈');
+});
+
+test('names a unicode emoji by its shortcode on hover', async () => {
+  render(FormattedBody, {
+    props: { html: '<p>nice <span data-emoji>👍❤</span></p>' },
+  });
+  await tick();
+
+  await user.hover(screen.getByText('👍❤'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(document.querySelector('.tooltip')?.textContent.trim()).toBe(':thumbsup: :heart:');
 });
 
 test('leaves out the description when an emoji alt text is just its shortcode', async () => {

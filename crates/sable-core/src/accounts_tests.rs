@@ -732,7 +732,7 @@ async fn unlocking_an_account_keeps_a_background_sync_paused() {
         .ok_json(serde_json::json!({"pos": "p", "lists": {}, "rooms": {}}))
         .mount()
         .await;
-    session.lock_account(core.lifecycle.current());
+    session.lock_account();
     core.update_app_active(false).await;
 
     tokio::time::timeout(Duration::from_secs(35), async {
@@ -2481,4 +2481,23 @@ async fn an_encrypted_room_schedules_unencrypted_only_when_allowed() {
         )
         .await;
     assert_eq!(allowed.unwrap(), "plain");
+}
+
+#[tokio::test]
+async fn a_running_sync_reads_as_live_only_after_a_response() {
+    use crate::protocol::SyncStatus;
+    use matrix_sdk_ui::sync_service::State;
+
+    let (_store, _server, core, _room) = core_with_room().await;
+
+    assert!(matches!(
+        core.shown_sync_status(State::Running),
+        SyncStatus::Syncing
+    ));
+    core.sync_fresh
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(matches!(
+        core.shown_sync_status(State::Running),
+        SyncStatus::Live
+    ));
 }
