@@ -39,7 +39,7 @@ internal object PushPayloadDecryptor {
         if (!rich && PROFILE_KEYS.none(content::has)) return body
         if (!available(context)) return null
         return runCatching { nativePreviewBody(content.toString()) }
-            .onFailure { Log.i(TAG, "Push preview unavailable: ${it.message}") }
+            .onFailure { Log.i(TAG, "Push preview unavailable") }
             .getOrNull()
             ?.takeIf { it.isNotEmpty() }
     }
@@ -98,7 +98,7 @@ internal object PushPayloadDecryptor {
         try {
             nativeSyncOnPush(context.dataDir.absolutePath, userId, deviceId, roomId, eventId, enabled)
         } catch (error: Throwable) {
-            Log.i(TAG, "Sync on push unavailable: ${error.message}")
+            Log.i(TAG, "Sync on push unavailable")
         }
     }
 
@@ -114,7 +114,7 @@ internal object PushPayloadDecryptor {
         return try {
             nativeActiveElsewhere(context.dataDir.absolutePath, userId, deviceId, roomId)
         } catch (error: Throwable) {
-            Log.i(TAG, "Device activity unavailable: ${error.message}")
+            Log.i(TAG, "Device activity unavailable")
             false
         }
     }
@@ -144,7 +144,7 @@ internal object PushPayloadDecryptor {
                 JSONArray(roomIds).toString(),
             )
         } catch (error: Throwable) {
-            Log.i(TAG, "Read rooms unavailable: ${error.message}")
+            Log.i(TAG, "Read rooms unavailable")
             null
         }
         if (json.isNullOrEmpty()) return null
@@ -183,7 +183,7 @@ internal object PushPayloadDecryptor {
                 content?.toString().orEmpty(),
             )
         } catch (error: Throwable) {
-            Log.i(TAG, "Push media unavailable: ${error.message}")
+            Log.i(TAG, "Push media unavailable")
             null
         }
         return json?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -217,7 +217,7 @@ internal object PushPayloadDecryptor {
                 context.dataDir.absolutePath, action.userId, deviceId, action.roomId,
                 action.text.orEmpty(), action.id, action.eventId, privateReceipt,
             )?.let(::sentReply)
-        }.onFailure { Log.i(TAG, "Reply not sent: ${it.message}") }.getOrNull()
+        }.onFailure { Log.i(TAG, "Reply not sent") }.getOrNull()
     }
 
     internal fun sentReply(json: String): SentReply {
@@ -234,7 +234,7 @@ internal object PushPayloadDecryptor {
                 context.dataDir.absolutePath, action.userId, deviceId, action.roomId,
                 action.eventId, privateReceipt,
             )
-        }.onFailure { Log.i(TAG, "Receipt not sent: ${it.message}") }.getOrDefault(false)
+        }.onFailure { Log.i(TAG, "Receipt not sent") }.getOrDefault(false)
 
     private fun available(context: Context): Boolean {
         loaded?.let { return it }
@@ -244,7 +244,7 @@ internal object PushPayloadDecryptor {
             Secrets.install(context)
             true
         } catch (error: UnsatisfiedLinkError) {
-            Log.i(TAG, "No native decryptor in this build: ${error.message}")
+            Log.i(TAG, "No native decryptor in this build")
             false
         }
         loaded = result
@@ -277,7 +277,7 @@ internal object PushPayloadDecryptor {
         val clear = try {
             native(context.dataDir.absolutePath)
         } catch (error: Throwable) {
-            Log.i(TAG, "Push payload not decryptable: ${error.message}")
+            Log.i(TAG, "Push payload not decryptable")
             null
         }
 

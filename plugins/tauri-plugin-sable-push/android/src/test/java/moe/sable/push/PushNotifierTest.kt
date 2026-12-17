@@ -319,9 +319,7 @@ class PushNotifierTest {
         val outcomes = (0 until PushDiagnostics.history(context).length())
             .map { PushDiagnostics.history(context).getJSONObject(it) }
         val posted = outcomes.single { it.getString("outcome") == "POSTED" }
-        assertEquals("!traced:example.org", posted.getString("roomId"))
-        assertEquals("${'$'}traced", posted.getString("eventId"))
-        assertEquals("@alice:example.org", posted.getString("userId"))
+        assertFalse(posted.has("roomId") || posted.has("eventId") || posted.has("userId"))
     }
 
     @Test
@@ -1765,7 +1763,7 @@ class PushNotifierTest {
         PushNotifier.showFromPush(context, pushPayload(room, "\$two", "second"))
         val posted = (0 until PushDiagnostics.history(context).length())
             .map { PushDiagnostics.history(context).getJSONObject(it) }
-            .filter { it.optString("outcome") == "POSTED" && it.optString("roomId") == room }
+            .filter { it.optString("outcome") == "POSTED" }
             .map { it.optString("detail") }
         assertTrue(posted[0].contains("path=push") && posted[0].contains("quiet=none"))
         assertTrue(posted[1].contains("quiet=notify-once") && posted[1].contains("onlyAlertOnce=true"))

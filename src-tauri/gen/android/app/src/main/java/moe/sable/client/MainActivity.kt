@@ -47,6 +47,7 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import moe.sable.push.CallAnswer
 import moe.sable.push.ConversationShortcuts
+import moe.sable.push.PushNotifier
 import moe.sable.push.Secrets
 import java.lang.ref.WeakReference
 import org.json.JSONArray
@@ -132,7 +133,13 @@ class MainActivity : TauriActivity() {
   // A callback missed while the process was frozen would leave sync waiting for a network that is back.
   override fun onResume() {
     super.onResume()
+    PushNotifier.activityResumed(true)
     runCatching { reportActiveNetwork() }
+  }
+
+  override fun onPause() {
+    PushNotifier.activityResumed(false)
+    super.onPause()
   }
 
   private fun startNetworkMonitor() {

@@ -10,6 +10,28 @@ import android.util.Log
 internal object AlertLog {
     private const val TAG = "SableAlert"
 
+    fun submit(context: Context, channel: String, id: Int, notification: Notification): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val blocked = when {
+            !manager.areNotificationsEnabled() -> PushOutcome.NOTIFICATIONS_BLOCKED
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE ->
+                PushOutcome.CHANNEL_BLOCKED
+            else -> null
+        }
+        if (blocked != null) {
+            PushDiagnostics.record(context, blocked)
+            return false
+        }
+        return try {
+            manager.notify(id, notification)
+            true
+        } catch (_: SecurityException) {
+            PushDiagnostics.record(context, PushOutcome.NOTIFICATIONS_BLOCKED)
+            false
+        }
+    }
+
     fun posted(
         context: Context,
         path: String,
@@ -47,11 +69,11 @@ internal object AlertLog {
             extras.getString(ConversationHistory.ROOM_KEY).orEmpty(),
             "",
         )
-        write(context, outcome, trace, "id=${shown.id}")
+        write(context, outcome, trace, "dismissal")
     }
 
     private fun write(context: Context, outcome: PushOutcome, trace: PushTrace, detail: String) {
-        Log.i(TAG, "${outcome.name} room=${trace.roomId} event=${trace.eventId} $detail")
+        Log.i(TAG, "${outcome.name} $detail")
         PushDiagnostics.record(context, outcome, trace, detail)
     }
 }

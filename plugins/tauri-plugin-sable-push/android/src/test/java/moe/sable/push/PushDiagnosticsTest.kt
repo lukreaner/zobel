@@ -24,13 +24,13 @@ class PushDiagnosticsTest {
     @Test
     fun theHistoryKeepsOnlyTheNewestEntries() {
         repeat(PushDiagnostics.HISTORY_LIMIT + 5) { index ->
-            PushDiagnostics.record(context, PushOutcome.POSTED, PushTrace("@a:b", "!r:b", "${'$'}$index"))
+            PushDiagnostics.record(context, PushOutcome.POSTED, PushTrace("@a:b", "!r:b", "secret"), "step=$index")
         }
 
         val history = PushDiagnostics.history(context)
         assertEquals(PushDiagnostics.HISTORY_LIMIT, history.length())
-        assertEquals("${'$'}5", history.getJSONObject(0).getString("eventId"))
-        assertEquals("${'$'}${PushDiagnostics.HISTORY_LIMIT + 4}", history.getJSONObject(history.length() - 1).getString("eventId"))
+        assertEquals("step=5", history.getJSONObject(0).getString("detail"))
+        assertEquals("step=${PushDiagnostics.HISTORY_LIMIT + 4}", history.getJSONObject(history.length() - 1).getString("detail"))
     }
 
     @Test

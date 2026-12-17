@@ -1,6 +1,5 @@
 package moe.sable.push
 
-import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -66,19 +65,20 @@ object PushNotifier {
         val encrypted = notification.optBoolean(ENCRYPTED_FLAG)
         val allowed = policy.showContent && (!encrypted || policy.showEncryptedContent)
         val body = if (allowed) PushPayloadDecryptor.previewBody(context, notification.optJSONObject("content")) else null
-        val revision = PushNotificationGate.revision(context, id)
+        val revision = PushNotificationGate.revision(context, id, userId)
         attachMedia(context, notification, roomId,
             content = notification.optJSONObject("content")?.takeIf { allowed })
-        PushNotificationGate.post(context, id, revision) {
+        PushNotificationGate.post(context, id, revision, userId) {
             post(context, notification, body ?: "New message")
         }
     }
 
-    fun showFromPush(
+    internal fun showFromPush(
         context: Context,
         rawMessage: String,
         queuedRevision: String? = null,
         receivedAt: Long = System.currentTimeMillis(),
+        retry: ((RenderRetry) -> Unit)? = null,
     ) {
         val notification = MatrixPushPayload.parse(rawMessage) ?: run {
             PushDiagnostics.record(context, PushOutcome.INVALID_PAYLOAD)
@@ -107,7 +107,7 @@ object PushNotifier {
                     return
                 }
                 PushDiagnostics.record(context, PushOutcome.ACCOUNT_READ_DISMISSED, trace)
-                dismissAccount(context, userId)
+                PushNotificationGate.dismissAccount(context, userId) { dismissAccount(context, userId) }
                 return
             }
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -121,12 +121,19 @@ object PushNotifier {
             PushDiagnostics.record(context, if (userId.isEmpty()) PushOutcome.MISSING_RECIPIENT else PushOutcome.WRONG_RECIPIENT, trace)
             return
         }
+        val id = if (userId.isNotEmpty()) roomNotificationId(userId, roomId) else fallbackNotificationId(roomId)
+        val revision = queuedRevision ?: PushNotificationGate.revision(context, id, userId)
+        if (queuedRevision != null && queuedRevision != PushNotificationGate.revision(context, id, userId)) {
+            PushDiagnostics.record(context, PushOutcome.SUPERSEDED, trace)
+            return
+        }
+        val defer = if (deviceId == null || retry == null) null else {
+            { retry(RenderRetry(revision, receivedAt, userId, deviceId)) }
+        }
         val manager = context.getSystemService(NotificationManager::class.java)
         if (store.clearOnRead && deviceId != null && reconcileRead(context, manager, userId, deviceId, roomId)) {
             PushDiagnostics.record(context, PushOutcome.READ_DISMISSED, trace)
         }
-        val id = if (userId.isNotEmpty()) roomNotificationId(userId, roomId) else fallbackNotificationId(roomId)
-        val revision = queuedRevision ?: PushNotificationGate.revision(context, id)
         if (eventId.isEmpty() && dismissReadUpdate(context, notification, id)) return
         if (eventId.isEmpty()) {
             PushDiagnostics.record(context, PushOutcome.NO_CONTENT, trace)
@@ -147,6 +154,7 @@ object PushNotifier {
             return
         }
         if ((notification.optString("type").isEmpty() || notification.optJSONObject("content") == null || rtcInvite) && deviceId != null) {
+            PushDiagnostics.record(context, PushOutcome.FETCH_STARTED, trace)
             when (val fetched = PushPayloadDecryptor.fetch(context, userId, deviceId, roomId, eventId)) {
                 PushDecryptResult.Discard -> {
                     PushDiagnostics.record(context, PushOutcome.DISCARDED, trace)
@@ -154,6 +162,7 @@ object PushNotifier {
                 }
                 PushDecryptResult.DiscardUnevaluated -> {
                     PushDiagnostics.record(context, PushOutcome.RULES_UNEVALUATED, trace)
+                    if (!rtcInvite) defer?.invoke()
                     return
                 }
                 is PushDecryptResult.Success -> {
@@ -173,6 +182,10 @@ object PushNotifier {
                 else -> {
                     PushDiagnostics.record(context, PushOutcome.FETCH_FAILED, trace)
                     if (rtcInvite) return
+                    if (defer != null && fetched is PushDecryptResult.Failure && fetched.outcome != PushOutcome.NO_NATIVE_LIB) {
+                        defer()
+                        return
+                    }
                 }
             }
         }
@@ -181,7 +194,7 @@ object PushNotifier {
             if (!isRtcInvite(notification) && dismissReadUpdate(context, notification, id)) return
             if (isRing(notification)) {
                 attachMedia(context, notification, roomId, content = null)
-                PushNotificationGate.post(context, id, revision) { postIncomingCall(context, notification, notification) }
+                PushNotificationGate.post(context, id, revision, userId) { postIncomingCall(context, notification, notification) }
                 return
             }
             quietOutcome(context, store, notification)?.let {
@@ -192,10 +205,11 @@ object PushNotifier {
                 (store.showEncryptedContent || !notification.optBoolean(ENCRYPTED_FLAG))
             attachMedia(context, notification, roomId,
                 content = notification.optJSONObject("content")?.takeIf { previews })
-            PushNotificationGate.post(context, id, revision) { post(context, notification, null) }
+            PushNotificationGate.post(context, id, revision, userId) { post(context, notification, null) }
             return
         }
         val event = encryptedEvent(notification)
+        PushDiagnostics.record(context, PushOutcome.DECRYPT_STARTED, trace)
         val local = if (deviceId != null && event != null) {
             PushPayloadDecryptor.decryptLocally(context, userId, deviceId, roomId, event)
         } else null
@@ -206,6 +220,7 @@ object PushNotifier {
             }
             PushDecryptResult.DiscardUnevaluated -> {
                 PushDiagnostics.record(context, PushOutcome.RULES_UNEVALUATED, trace)
+                defer?.invoke()
                 return
             }
             is PushDecryptResult.Success -> {
@@ -218,7 +233,7 @@ object PushNotifier {
                 if (clear == null) {
                     if (dismissReadUpdate(context, notification, id)) return
                     attachMedia(context, notification, roomId, content = null)
-                    PushNotificationGate.post(context, id, revision) { post(context, notification, "Encrypted message") }
+                    PushNotificationGate.post(context, id, revision, userId) { post(context, notification, "Encrypted message") }
                     return
                 }
                 showDecrypted(context, notification, clear, id, revision)
@@ -227,10 +242,22 @@ object PushNotifier {
             else -> {}
         }
         val quietly = local is PushDecryptResult.NeedsKey && local.quietly
+        // When every encrypted event is pushed, the SDK can return Discard for
+        // a failed key request as well as a real mute. Defer before that request.
+        if (local is PushDecryptResult.NeedsKey && defer != null && !PushRenderWorker.validated(context)) {
+            PushDiagnostics.record(context, PushOutcome.NETWORK_UNVALIDATED, trace)
+            defer()
+            return
+        }
         val (clear, outcome) = if (deviceId != null) {
             decryptedEvent(context, notification, userId, deviceId)
         } else null to PushOutcome.DECRYPT_FAILED
         PushDiagnostics.record(context, outcome, trace)
+        if (defer != null &&
+            (outcome == PushOutcome.DECRYPT_FAILED || outcome == PushOutcome.RULES_UNEVALUATED)) {
+            defer()
+            return
+        }
         if (clear != null) {
             showDecrypted(context, notification, clear, id, revision)
         } else if (!quietly && outcome != PushOutcome.DISCARDED && outcome != PushOutcome.RULES_UNEVALUATED) {
@@ -240,7 +267,7 @@ object PushNotifier {
                 return
             }
             attachMedia(context, notification, roomId, content = null)
-            PushNotificationGate.post(context, id, revision) { post(context, notification, "Encrypted message") }
+            PushNotificationGate.post(context, id, revision, userId) { post(context, notification, "Encrypted message") }
         }
     }
 
@@ -251,17 +278,21 @@ object PushNotifier {
         else -> null
     }
 
-    internal fun appInForeground(): Boolean {
-        val state = ActivityManager.RunningAppProcessInfo()
-        ActivityManager.getMyMemoryState(state)
-        return state.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-    }
+    // A receiver or service can raise process importance without a visible Activity.
+    @Volatile private var resumed = false
+
+    fun activityResumed(value: Boolean) { resumed = value }
+
+    internal fun appInForeground(): Boolean = resumed
 
     private fun quietForActiveElsewhere(context: Context, store: PushPolicy, notification: JSONObject): Boolean {
         if (isInvite(notification) || !store.quietWhenActiveElsewhere) return false
         val userId = notification.optString("user_id")
         val deviceId = store.deviceIdFor(userId) ?: return false
-        return PushPayloadDecryptor.activeElsewhere(context, userId, deviceId, notification.optString("room_id"))
+        PushDiagnostics.record(context, PushOutcome.ACTIVITY_CHECK, traceOf(notification))
+        val active = PushPayloadDecryptor.activeElsewhere(context, userId, deviceId, notification.optString("room_id"))
+        if (!active) PushDiagnostics.record(context, PushOutcome.NO_ACTIVE_REPORT, traceOf(notification))
+        return active
     }
 
     private fun dismissReadUpdate(context: Context, notification: JSONObject, id: Int): Boolean {
@@ -285,6 +316,7 @@ object PushNotifier {
         revision: String,
     ) {
         val store = PushPolicy(context)
+        val userId = notification.optString("user_id")
         if (!store.notificationsEnabled) return
         if (isRedacted(clear)) {
             PushDiagnostics.record(context, PushOutcome.DISCARDED, traceOf(notification))
@@ -293,7 +325,7 @@ object PushNotifier {
         if (!isRtcInvite(clear) && dismissReadUpdate(context, notification, id)) return
         if (isRing(clear)) {
             attachMedia(context, notification, notification.optString("room_id"), content = null)
-            PushNotificationGate.post(context, id, revision) {
+            PushNotificationGate.post(context, id, revision, userId) {
                 postIncomingCall(context, notification, clear)
             }
             return
@@ -308,7 +340,7 @@ object PushNotifier {
             content = clear.optJSONObject("content")?.takeIf { allowed })
         val text = if (allowed) PushPayloadDecryptor.previewBody(context, clear.optJSONObject("content")) else null
         if (text == null && allowed) PushDiagnostics.record(context, PushOutcome.EMPTY_BODY, traceOf(notification))
-        PushNotificationGate.post(context, id, revision) {
+        PushNotificationGate.post(context, id, revision, userId) {
             post(context, notification, text ?: "Encrypted message")
         }
     }
@@ -358,7 +390,7 @@ object PushNotifier {
         val path = notification.optString(IMAGE_KEY).takeIf { it.isNotEmpty() } ?: return null
         val uri = runCatching {
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(path))
-        }.onFailure { Logger.warn(Logger.tags(TAG), "Push image not shareable: ${it.message}") }
+        }.onFailure { Logger.warn(Logger.tags(TAG), "Push image not shareable") }
             .getOrNull() ?: return null
         return notification.optString(IMAGE_TYPE_KEY) to uri
     }
@@ -453,10 +485,11 @@ object PushNotifier {
         val read = PushPayloadDecryptor.readRooms(context, userId, deviceId, rooms.first(), rooms)
             ?: return false
         val readRooms = read.toSet()
-        val dismissed = shown.filter { it.notification.extras.getString(ROOM_KEY) in readRooms }
-        dismissed.forEach { active -> PushNotificationGate.dismiss(context, active.id) { manager.cancel(active.id) } }
+        val dismissed = shown.count {
+            it.notification.extras.getString(ROOM_KEY) in readRooms && AppDismissals.cancelUnchanged(manager, it)
+        }
         cancelOrphanedSummary(context)
-        return dismissed.isNotEmpty()
+        return dismissed > 0
     }
 
     private fun post(
@@ -472,7 +505,10 @@ object PushNotifier {
             .ifEmpty { notification.optString("sender") }
         val isInvite = isInvite(notification)
         val userId = notification.optString("user_id")
-        if (!isInvite && "$userId $roomId" in state.mutedRoomTags) return
+        if (!isInvite && "$userId $roomId" in state.mutedRoomTags) {
+            PushDiagnostics.record(context, PushOutcome.MUTED, traceOf(notification))
+            return
+        }
         val roomName = notification.optString("room_name")
         val title = if (isInvite) {
             "New Invitation"
@@ -550,7 +586,10 @@ object PushNotifier {
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE)
             val messages = ConversationHistory.read(context, notifId).toMutableList()
             val index = messages.indexOfFirst { eventId.isNotEmpty() && it.extras.getString(EVENT_KEY) == eventId }
-            if (index >= 0 && state.showContent && state.showEncryptedContent) return
+            if (index >= 0 && state.showContent && state.showEncryptedContent) {
+                PushDiagnostics.record(context, PushOutcome.REPLAY_DROPPED, traceOf(notification))
+                return
+            }
             if (index >= 0) builder.setSilent(true)
             repeat = index >= 0
             val stamp = if (!cooling && index < 0) now else alertedAt
@@ -564,7 +603,10 @@ object PushNotifier {
                 it.extras.putString(EVENT_KEY, eventId)
                 it.extras.putBoolean(ENCRYPTED_KEY, notification.optString("type") == "m.room.encrypted" || notification.optBoolean(ENCRYPTED_FLAG))
             }
-            if (ConversationHistory.shows(context, notifId, eventId.ifEmpty { null }, incoming.text.toString())) return
+            if (ConversationHistory.shows(context, notifId, eventId.ifEmpty { null }, incoming.text.toString())) {
+                PushDiagnostics.record(context, PushOutcome.REPLAY_DROPPED, traceOf(notification))
+                return
+            }
             if (index < 0) messages.add(incoming)
             messages.sortBy { it.timestamp }
             val style = NotificationCompat.MessagingStyle(self(userId, notification))
@@ -612,9 +654,9 @@ object PushNotifier {
         }
 
         val built = builder.build()
-        NotificationManagerCompat.from(context).notify(notifId, built)
-        postSummary(context, iconId)
+        if (!AlertLog.submit(context, channelId, notifId, built)) return
         NotificationReceipts.record(context, notifId, eventId)
+        postSummary(context, iconId)
         AlertLog.posted(
             context, "push", traceOf(notification), built,
             listOfNotNull(
@@ -625,8 +667,7 @@ object PushNotifier {
                 "noisy=${isNoisy(notification)}",
                 "notifyOnce=${state.notifyOnce}",
                 "alertedAgoMs=${alertedAt?.let { now - it }}",
-                "senderAvatar=${if (notification.has(SENDER_AVATAR_KEY)) "shown" else
-                    notification.optString(SENDER_AVATAR_ISSUE_KEY).ifEmpty { "unresolved" }}",
+                "senderAvatar=${if (notification.has(SENDER_AVATAR_KEY)) "shown" else "unresolved"}",
             ),
         )
     }
@@ -702,7 +743,7 @@ object PushNotifier {
         val incoming = builder.build().apply {
             this.flags = this.flags or Notification.FLAG_INSISTENT
         }
-        NotificationManagerCompat.from(context).notify(notifId, incoming)
+        if (!AlertLog.submit(context, CALLS_CHANNEL_ID, notifId, incoming)) return
         NotificationReceipts.record(context, roomNotificationId(userId, roomId), eventId)
         PushDiagnostics.record(context, PushOutcome.POSTED, traceOf(notification))
     }

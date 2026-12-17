@@ -8,14 +8,23 @@ internal object PushNotificationGate {
         context.getSharedPreferences("push-dismissals", Context.MODE_PRIVATE)
 
     @Synchronized
-    fun revision(context: Context, id: Int): String {
+    fun revision(context: Context, id: Int, userId: String = ""): String {
         val preferences = preferences(context)
-        return "${preferences.getString("all", "")}:${preferences.getString(id.toString(), "")}"
+        val account = preferences.getString("account:$userId", "")
+        return "$account${preferences.getString("all", "")}:${preferences.getString(id.toString(), "")}"
     }
 
     @Synchronized
-    fun post(context: Context, id: Int, revision: String, action: () -> Unit) {
-        if (revision(context, id) == revision) action()
+    fun post(context: Context, id: Int, revision: String, userId: String = "", action: () -> Unit) {
+        if (revision(context, id, userId) == revision) action()
+        else PushDiagnostics.record(context, PushOutcome.SUPERSEDED)
+    }
+
+    @Synchronized
+    fun dismissAccount(context: Context, userId: String, action: () -> Unit) {
+        // The account may have queued pushes even when no room is visible yet.
+        preferences(context).edit().putString("account:$userId", UUID.randomUUID().toString()).apply()
+        action()
     }
 
     @Synchronized

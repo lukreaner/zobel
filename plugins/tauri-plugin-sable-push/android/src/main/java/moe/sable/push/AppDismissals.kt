@@ -103,19 +103,23 @@ internal object AppDismissals {
                 }
                 for (alert in alerts) {
                     // The revision stays, so a message still rendering when the server answered still posts.
-                    val cleared = room(alert) in read && synchronized(PushNotificationGate) {
-                        val unchanged = manager.activeNotifications.any {
-                            it.id == alert.id && it.tag == null && it.postTime == alert.postTime && events(it) == events(alert)
-                        }
-                        if (unchanged) manager.cancel(alert.id)
-                        unchanged
-                    }
+                    val cleared = room(alert) in read && cancelUnchanged(manager, alert)
                     val outcome = if (cleared) PushOutcome.READ_DISMISSED else PushOutcome.APP_DISMISS_IGNORED
                     AlertLog.dismissal(context, outcome, alert)
                 }
             }
         PushNotifier.cancelOrphanedSummary(context)
     }
+
+    // A server snapshot predates any replacement or still-rendering push. Keep its revision valid.
+    fun cancelUnchanged(manager: NotificationManager, alert: StatusBarNotification): Boolean =
+        synchronized(PushNotificationGate) {
+            val unchanged = manager.activeNotifications.any {
+                it.id == alert.id && it.tag == null && it.postTime == alert.postTime && events(it) == events(alert)
+            }
+            if (unchanged) manager.cancel(alert.id)
+            unchanged
+        }
 
     private fun events(alert: StatusBarNotification): List<String?> =
         NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(alert.notification)

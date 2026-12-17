@@ -5,6 +5,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class PushOutcome {
+    RECEIVED,
+    RENDER_STARTED,
+    FETCH_STARTED,
+    DECRYPT_STARTED,
+    ACTIVITY_CHECK,
+    NO_ACTIVE_REPORT,
+    NETWORK_UNVALIDATED,
+    RETRY_SCHEDULED,
+    RETRY_STARTED,
+    RENDER_FAILED,
+    SUPERSEDED,
+    MUTED,
+    CHANNEL_BLOCKED,
+    NOTIFICATIONS_BLOCKED,
     DISABLED,
     INVALID_PAYLOAD,
     MISSING_ROOM,
@@ -60,7 +74,7 @@ internal object PushDiagnostics {
     private const val KEY_PREFIX = "push-outcome-"
     private const val KEY_LAST = "push-outcome-last"
     private const val KEY_LAST_AT = "push-outcome-last-at"
-    private const val KEY_HISTORY = "push-history"
+    private const val KEY_HISTORY = "push-history-anonymous"
     const val HISTORY_LIMIT = 200
 
     @Synchronized
@@ -71,15 +85,14 @@ internal object PushDiagnostics {
         val entry = JSONObject()
             .put("at", at)
             .put("outcome", outcome.name)
-        trace?.let {
-            if (it.userId.isNotEmpty()) entry.put("userId", it.userId)
-            if (it.roomId.isNotEmpty()) entry.put("roomId", it.roomId)
-            if (it.eventId.isNotEmpty()) entry.put("eventId", it.eventId)
-        }
+        // Only the synthetic loopback probe requires its random nonce for matching.
+        if (outcome == PushOutcome.DIAGNOSTIC_RECEIVED && trace != null &&
+            trace.eventId.startsWith(PushNotifier.DIAGNOSTIC_EVENT_PREFIX)) entry.put("eventId", trace.eventId)
         detail?.let { entry.put("detail", it) }
         val history = readHistory(prefs.getString(KEY_HISTORY, null))
         history.put(entry)
         prefs.edit()
+            .remove("push-history")
             .putInt(key, prefs.getInt(key, 0) + 1)
             .putString(KEY_LAST, outcome.name)
             .putLong(KEY_LAST_AT, at)
@@ -95,7 +108,7 @@ internal object PushDiagnostics {
 
     @Synchronized
     fun clearHistory(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_HISTORY).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("push-history").remove(KEY_HISTORY).apply()
     }
 
     private fun readHistory(stored: String?): JSONArray =
