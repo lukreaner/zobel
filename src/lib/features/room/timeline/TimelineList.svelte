@@ -1933,7 +1933,11 @@
     z-index: 4;
   }
 
-  .jump-to-mention-motion {
+  .jump-to-mention-motion,
+  .jump-to-latest-motion {
+    backdrop-filter: var(--timeline-overlay-backdrop, none);
+    background: var(--timeline-overlay-container, var(--surface-container));
+    border-radius: var(--radii-pill);
     pointer-events: auto;
     position: relative;
   }
@@ -1946,7 +1950,6 @@
   }
 
   .jump-to-latest-motion {
-    position: relative;
     opacity: 0;
     pointer-events: none;
     translate: 0 0.25rem;

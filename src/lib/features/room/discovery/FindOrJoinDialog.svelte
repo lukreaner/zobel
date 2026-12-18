@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { onDestroy, untrack } from 'svelte';
+  import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 
   import type { RoomPreviewView, UserDirectoryEntryView } from '#src/generated/protocol';
 
@@ -19,6 +20,7 @@
   import Alert from '#lib/ui/primitives/Alert.svelte';
   import Avatar from '#lib/ui/primitives/Avatar.svelte';
   import Button from '#lib/ui/primitives/Button.svelte';
+  import IconButton from '#lib/ui/primitives/IconButton.svelte';
   import ResponsiveDialog from '#lib/ui/primitives/ResponsiveDialog.svelte';
   import Spinner from '#lib/ui/primitives/Spinner.svelte';
   import TextInput from '#lib/ui/primitives/TextInput.svelte';
@@ -40,6 +42,8 @@
   let previewing = $state(false);
   let busy = $state(false);
   let failed = $state<string | null>(null);
+  let topicClipped = $state(false);
+  let topicOpen = $state(false);
   let suggestionList = $state<UserSuggestionList>();
   // Zobel: whether a new conversation starts encrypted (DirectEncryptionChoice.svelte).
   let encrypted = $state<boolean>();
@@ -83,6 +87,8 @@
     const key = roomKey;
     preview = null;
     failed = null;
+    topicClipped = false;
+    topicOpen = false;
     previewing = key !== null;
     if (key === null) return;
 
@@ -139,6 +145,14 @@
     } finally {
       busy = false;
     }
+  }
+
+  async function viewDetails(): Promise<void> {
+    if (room) await leaveTo(knockPagePath(room.address, room.via));
+  }
+
+  function measureTopic(node: HTMLElement): void {
+    topicClipped = node.scrollWidth > node.clientWidth;
   }
 
   async function message(userId: string): Promise<void> {
@@ -207,7 +221,25 @@
                   {i18n.t('join.members', { count: preview.num_joined_members })}
                 </span>
               {/if}
-              {#if preview.topic_preview}<span class="topic">{preview.topic_preview}</span>{/if}
+              {#if preview.topic_preview}
+                <span class={['topic', { open: topicOpen }]} {@attach measureTopic}>
+                  {preview.topic_preview}
+                </span>
+                {#if topicClipped || topicOpen}
+                  <IconButton
+                    class={['topic-toggle', { open: topicOpen }]}
+                    size="small"
+                    variant="ghost"
+                    label={i18n.t(topicOpen ? 'findOrJoin.hideTopic' : 'findOrJoin.showTopic')}
+                    aria-expanded={topicOpen}
+                    onclick={() => {
+                      topicOpen = !topicOpen;
+                    }}
+                  >
+                    <CaretDownIcon />
+                  </IconButton>
+                {/if}
+              {/if}
             </div>
           {:else}
             <p class="note">{i18n.t('findOrJoin.previewUnavailable', { address: room.address })}</p>
@@ -239,6 +271,17 @@
 
       {#if room}
         <footer>
+          {#if preview && !joined}
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onclick={() => {
+                void viewDetails();
+              }}
+            >
+              {i18n.t('findOrJoin.viewDetails')}
+            </Button>
+          {/if}
           <Button
             variant="primary"
             loading={busy}
@@ -298,6 +341,21 @@
     white-space: nowrap;
   }
 
+  .topic.open {
+    max-height: 30dvh;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    white-space: pre-line;
+  }
+
+  .identity :global(.topic-toggle) {
+    justify-self: center;
+  }
+
+  .identity :global(.topic-toggle.open svg) {
+    transform: rotate(180deg);
+  }
+
   .name {
     font-weight: var(--font-weight-500);
   }
@@ -315,5 +373,7 @@
 
   footer {
     align-self: flex-end;
+    display: flex;
+    gap: var(--space-200);
   }
 </style>
