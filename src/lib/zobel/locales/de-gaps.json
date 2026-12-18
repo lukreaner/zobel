@@ -75,6 +75,22 @@
     "searchBaseEvents": "Ereignisse bis zur langsamen Indexierung",
     "searchMaxEvents": "Obergrenze für die Indexierung pro Sitzung"
   },
+  "join": {
+    "details": "Raumdetails",
+    "detailsRoomId": "Raum-ID",
+    "detailsClickedAlias": "Geöffnet über",
+    "detailsCanonicalAlias": "Hauptadresse",
+    "detailsEncryption": "Verschlüsselung",
+    "detailsEncrypted": "Verschlüsselt",
+    "detailsNotEncrypted": "Nicht verschlüsselt",
+    "detailsJoinRule": "Beitrittsregel",
+    "detailsRoomVersion": "Raumversion"
+  },
+  "findOrJoin": {
+    "viewDetails": "Raumdetails anzeigen",
+    "showTopic": "Vollständiges Raumthema anzeigen",
+    "hideTopic": "Raumthema einklappen"
+  },
   "timeline": {
     "viewRedacted": "Inhalt anzeigen",
     "hideRedacted": "Inhalt ausblenden",
