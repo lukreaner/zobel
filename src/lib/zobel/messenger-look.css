@@ -184,6 +184,15 @@ html[data-zobel-look='messenger'] .message.layout-bubble.own .formatted-body a {
   color: inherit;
 }
 
+/* Match Sable's scoped rule for standalone text, including its :not(.emote > *).
+   Keep the text colour paired with the glass fill even on a dark theme. */
+html[data-zobel-look='messenger'][data-zobel-glass='all']
+  .message.layout-bubble
+  .formatted-body:not(.content-bubble *) {
+  background: var(--zobel-glass-bubble-fill);
+  color: var(--zobel-glass-bubble-text);
+}
+
 /*
  * Pictures, videos, stickers and voice messages stand on their own, without a bubble behind
  * them, as in Signal and WhatsApp (an audio file keeps Sable's card of its own). A caption gets a bubble of its own under (or above) the picture, as wide as its
@@ -214,10 +223,14 @@ html[data-zobel-look='messenger'][data-zobel-file-bubble='off']:not(
   > .captioned.captioned.captioned
   > :is(.body, .formatted-body) {
   align-self: var(--zobel-caption-side, flex-start);
-  background: var(--zobel-caption-background, var(--bg-container-active));
+  background: var(
+    --zobel-glass-bubble-fill,
+    var(--zobel-caption-background, var(--bg-container-active))
+  );
   border-radius: var(--zobel-bubble-radius);
+  box-shadow: var(--zobel-glass-bubble-shadow, none);
   box-sizing: border-box;
-  color: var(--zobel-caption-color, var(--bg-on-container));
+  color: var(--zobel-glass-bubble-text, var(--zobel-caption-color, var(--bg-on-container)));
   max-width: 100%;
   padding: var(--space-200) var(--space-300);
   text-align: start;

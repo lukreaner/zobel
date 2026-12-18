@@ -630,6 +630,95 @@ async function messengerLook() {
   await page.viewport(320, 720);
 }
 
+test.each([
+  { own: true, width: 1280, html: null, tails: 'off' },
+  { own: false, width: 390, html: '<strong>Caption</strong>', tails: 'last' },
+])(
+  'a separate caption matches the glass of a text bubble (own $own)',
+  async ({ own, width, html, tails }) => {
+    await messengerLook();
+    await page.viewport(width, 800);
+    await commands.emulateColorScheme(own ? 'dark' : 'light');
+    const root = document.documentElement.dataset;
+    root.zobelTails = tails;
+    root.zobelFileBubble = 'off';
+    onTestFinished(() => {
+      delete root.zobelTails;
+      delete root.zobelFileBubble;
+      delete root.zobelFileCaptionBubble;
+    });
+    Object.assign(core, { fetchMedia: vi.fn(widePng) });
+    const row = (id: string) => ({ ...message(id, profile.user_id, 'Alice'), is_own: own });
+    const attachment = {
+      source: JSON.stringify({ Plain: 'mxc://example.test/attachment' }),
+      caption: 'Caption',
+      html,
+      external_url: null,
+      size: null,
+    };
+    const text = await mountItem(row('text'), 'bubble');
+    const photo = await mountItem(
+      {
+        ...row('photo'),
+        content: {
+          ...attachment,
+          kind: 'image',
+          filename: 'photo.png',
+          mime: 'image/png',
+          width: 600,
+          height: 40,
+          blurhash: null,
+          thumbnail: null,
+          spoiler: null,
+          animated: false,
+        },
+      },
+      'bubble'
+    );
+    const file = await mountItem(
+      {
+        ...row('file'),
+        content: { ...attachment, kind: 'file', filename: 'data.zip', mime: 'application/zip' },
+      },
+      'bubble'
+    );
+    const paint = (node: Element | null) => {
+      if (!node) throw new Error('Missing bubble');
+      const { backgroundColor, boxShadow } = getComputedStyle(node);
+      return { backgroundColor, boxShadow };
+    };
+    const body = text.container.querySelector('.formatted-body');
+    if (!body) throw new Error('Missing text bubble');
+    const bubble = () => paint(body);
+    const caption = '.captioned > :is(.body, .formatted-body)';
+    const clear = { backgroundColor: 'rgba(0, 0, 0, 0)', boxShadow: 'none' };
+    const checkGlass = () => {
+      expect(bubble().boxShadow).toContain('inset');
+      for (const { container } of [photo, file]) {
+        expect(paint(container.querySelector('.content-bubble'))).toEqual(clear);
+        const label = container.querySelector(caption);
+        if (!label) throw new Error('Missing attachment caption');
+        expect(paint(label)).toEqual(bubble());
+        expect(getComputedStyle(label).color).toBe(getComputedStyle(body).color);
+      }
+    };
+    checkGlass();
+    document.body.style.setProperty('--zobel-glass-bubble-tint', '42');
+    const tinted = bubble().backgroundColor;
+    expect(tinted).toContain(own ? '/ 0.54' : '/ 0.42');
+    document.body.style.setProperty(own ? '--zobel-bubble-own' : '--zobel-bubble-other', '#433080');
+    expect(bubble().backgroundColor).not.toBe(tinted);
+    checkGlass();
+    root.zobelFileBubble = 'on';
+    expect(paint(file.container.querySelector('.content-bubble'))).toEqual(bubble());
+    expect(paint(file.container.querySelector(caption))).toEqual(clear);
+    root.zobelFileCaptionBubble = 'off';
+    expect(paint(file.container.querySelector(caption))).toEqual(clear);
+    root.zobelGlass = 'bars';
+    expect(paint(photo.container.querySelector(caption)).boxShadow).toBe('none');
+  }
+);
+
 test.each([true, false])(
   'a grouped bubble gives the short clock its own line (own %s)',
   async (own) => {
