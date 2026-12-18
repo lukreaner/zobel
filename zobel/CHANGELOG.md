@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.40.3 (2026-12-18)
+
+### Fixes
+
+* With Liquid Glass set to Everywhere, separate captions on attachments now match the colour, transparency and highlights of regular message bubbles.
+
+Based on Sable 26.12.3.
+
 ## 0.40.2 (2026-12-17)
 
 ### Fixes

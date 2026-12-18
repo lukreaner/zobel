@@ -1,5 +1,44 @@
 [
   {
+    "version": "0.40.3",
+    "date": "2026-12-18",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "84fa58d173240b786d4966e67d25d07be3534e40"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "With Liquid Glass set to Everywhere, separate captions on attachments now match the colour, transparency and highlights of regular message bubbles."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Features",
+            "items": [
+              "# Fix hovering a topic in dms being different from a status",
+              "The /join command opens a preview of the room before joining it.",
+              "Find or join can open a room's details page and expand a long topic. The room preview page has a collapsed Room details section with the room ID, aliases, encryption, join rule and room version."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Editing a forum post keeps its title instead of sending it empty",
+              "The jump to latest and jump to mention buttons stay readable over messages on themes with see-through accent colours such as Catppuccin"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.40.2",
     "date": "2026-12-17",
     "sable": {
@@ -360,23 +399,6 @@
         "title": "Fixes",
         "items": [
           "Native animations: turning or folding the phone in a chat no longer goes back to the chat list."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.33.1",
-    "date": "2026-12-10",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
-    },
-    "zobel": [
-      {
-        "title": "Fixes",
-        "items": [
-          "Liquid glass: the tab bar floats in the same place on every tab, and the other tabs run on under it as the chat list does."
         ]
       }
     ],
