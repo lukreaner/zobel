@@ -127,6 +127,8 @@
     useTranslationAccount,
   } from '#lib/zobel/ai/translate/translations.svelte.js';
   import { sealing } from '#lib/zobel/sealing.svelte.js';
+  import { peopleDocument, usePeopleAccount } from '#lib/zobel/people/people.svelte.js';
+  import PersonSheet from '#lib/features/zobel/people/PersonSheet.svelte';
   import HomeWidget from '#lib/features/zobel/home/HomeWidget.svelte';
   import ZobelReminders from '#lib/features/zobel/reminders/ZobelReminders.svelte';
   import { sendMessage } from '#lib/core/api/messages.svelte.js';
@@ -576,6 +578,7 @@
     untrack(() => {
       useReminderAccount(user);
       useTranslationAccount(user);
+      usePeopleAccount(user);
     });
   });
   $effect.pre(() => {
@@ -614,6 +617,7 @@
     chatInboxDocument,
     remindersDocument,
     translationsDocument,
+    peopleDocument,
   ]);
 
   $effect(() => {
@@ -1689,6 +1693,7 @@
     {/if}
     <ZobelWelcome />
     {#if isAndroid()}<HomeWidget />{/if}
+    <PersonSheet />
     <ZobelReminders
       onOpen={(roomId, eventId) => void openNotification(roomId, eventId, () => true)}
     />

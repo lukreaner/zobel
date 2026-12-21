@@ -45,6 +45,7 @@ import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
 import SquareSplitHorizontalIcon from 'phosphor-svelte/lib/SquareSplitHorizontalIcon';
 import TranslateIcon from 'phosphor-svelte/lib/TranslateIcon';
+import UsersThreeIcon from 'phosphor-svelte/lib/UsersThreeIcon';
 import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
 
 import {
@@ -298,6 +299,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'chats',
     icon: ChecksIcon,
     links: [{ setting: 'typingBelowSeen' }],
+  },
+  {
+    id: 'people',
+    since: '0.41.0',
+    group: 'chats',
+    icon: UsersThreeIcon,
+    links: [],
   },
   {
     id: 'reminders',

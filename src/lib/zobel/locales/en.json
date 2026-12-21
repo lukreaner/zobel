@@ -534,7 +534,9 @@
       "translate": "Translate messages",
       "translateHint": "Hold a message to translate it. The translation stays under it, and can be shared with your other devices, encrypted.",
       "widget": "Chats on your home screen",
-      "widgetHint": "A widget with your newest, unread or favourite chats, in your phone's colours. A tap opens the chat."
+      "widgetHint": "A widget with your newest, unread or favourite chats, in your phone's colours. A tap opens the chat.",
+      "people": "One person, one chat",
+      "peopleHint": "Join the WhatsApp, Signal and Matrix chats with the same person from a chat's menu: one entry, one history, and you choose the network when you write."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -1117,6 +1119,20 @@
       "favourites": "Favourites",
       "previews": "Show messages in the widget",
       "previewsHint": "Never shown while the app lock is on or notifications hide their text."
+    },
+    "people": {
+      "title": "One person, one chat",
+      "menu": "Join with their other chats …",
+      "manage": "Joined chats …",
+      "hint": "Which of these chats are also {{name}}? They become one chat with one history, and you choose the network when you write. Nothing changes for the other side.",
+      "find": "Find a chat",
+      "sameName": "same name",
+      "none": "No other chats with one person.",
+      "join": "Join",
+      "apart": "Take apart",
+      "joined": "{{name}}: joined into one chat",
+      "via": "via {{network}}",
+      "writeVia": "Write via"
     }
   }
 }

@@ -88,6 +88,13 @@
   import RoomReadReceipts from './timeline/RoomReadReceipts.svelte';
   import ChatBackground from './timeline/ChatBackground.svelte';
   import TimelineList from './timeline/TimelineList.svelte';
+  import { windowActivity } from '#lib/platform/window-activity.js';
+  import NetworkSwitcher from '../zobel/people/NetworkSwitcher.svelte';
+  import {
+    PersonChat,
+    providePersonChat,
+    replyElsewhere,
+  } from '../zobel/people/person-chat.svelte.js';
   import type { TimelineCallbacks } from './timeline/timeline-row.svelte.js';
   import { tagForLevel } from './settings/power-level-tags.js';
   import { memberListChanges } from './settings/member-list.svelte.js';
@@ -167,6 +174,24 @@
         ? (timelineList?.resumeLive() ?? resumeLive())
         : Promise.resolve(),
     afterSend: (id) => donateSentMessage(core, roomList.byId(id)),
+  });
+  // Zobel: one person, one chat (src/lib/zobel/people).
+  const person = providePersonChat(
+    new PersonChat({ core, personas, rooms: roomList, roomId: () => resolvedRoomId, timeline })
+  );
+  $effect(() => {
+    if (!person.unread || !windowActivity.active || !timelineAtBottom || drawerCovered) return;
+    const timer = setTimeout(() => person.markRead(false), 800);
+    return () => clearTimeout(timer);
+  });
+  $effect(() => {
+    if (replyElsewhere.roomId !== resolvedRoomId || !timeline.hasSnapshot) return;
+    const eventId = replyElsewhere.eventId;
+    if (!eventId || !timeline.items.some((item) => item.event_id === eventId)) return;
+    untrack(() => {
+      replyElsewhere.roomId = null;
+      conversation.reply(eventId);
+    });
   });
   let settingsOpen = $state(false);
   let topicOpen = $state(false);
@@ -960,7 +985,10 @@
         onReturnedToLatest={returnedToLatest}
         onRequestHistory={requestHistory}
         onRequestFuture={requestFuture}
-        onRead={readActions.markRead}
+        onRead={async (eventId, fullyRead) => {
+          await readActions.markRead(eventId, fullyRead);
+          person.markRead(true);
+        }}
         onFullyRead={readActions.setFullyRead}
         hasUnread={resolvedRoom === undefined || roomHasUnread}
         mentionEventIds={unreadMentions.ids}
@@ -1007,6 +1035,7 @@
       onkeydown={(event) => timelineList?.composerKeydown(event)}
       {@attach publishComposerClearance}
     >
+      <NetworkSwitcher {person} roomId={resolvedRoomId} />
       <RoomComposerArea
         bind:composer
         {conversation}

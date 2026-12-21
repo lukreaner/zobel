@@ -34,7 +34,8 @@
   import { isDeclining } from '#lib/rooms/invites.svelte.js';
   import { dismissedInvites } from '#lib/rooms/dismissed-invites.svelte.js';
   import { usePresenceStore } from '#lib/rooms/presence.svelte.js';
-  import { hasUnread, NO_UNREAD } from '#lib/rooms/unread.js';
+  import { hasUnread, NO_UNREAD, type UnreadCount } from '#lib/rooms/unread.js';
+  import { addUnread } from '#lib/rooms/spaces.js';
   import { resolveUserStatus } from '#lib/rooms/user-status.js';
   import { whenVisible } from '#lib/ui/when-visible.js';
   import Avatar from '#lib/ui/primitives/Avatar.svelte';
@@ -96,6 +97,7 @@
   import ChatInboxSections from '#lib/zobel/ChatInboxSections.svelte';
   import { comingReminders } from '#lib/zobel/reminders/reminders.svelte.js';
   import ComingReminders from '../zobel/reminders/ComingReminders.svelte';
+  import { joinRows } from '#lib/zobel/people/people.svelte.js';
   import DueReminders from '../zobel/reminders/DueReminders.svelte';
   import { VirtualWindow } from '#lib/ui/virtual-window.svelte.js';
   import { publishVisibleRoomOrder } from './visible-rooms.svelte.js';
@@ -375,9 +377,21 @@
     }));
   }
 
-  let favourites = $derived(sectionRows(navSection?.favourites, false));
+  // Zobel: a person's chats on several networks are one row (src/lib/zobel/people).
+  let openRoomId = $derived(findRoomByPathId(roomList.rooms, roomId)?.room_id ?? null);
+  function peopleRows(rows: RoomNavRow[]): RoomNavRow[] {
+    return joinRows(rows, openRoomId, (id) => roomList.byId(id));
+  }
+  function rowCounts(item: RoomNavRow): UnreadCount {
+    if (!item.joined) return item.room ? roomList.badgeUnreadFor(item.room) : NO_UNREAD;
+    return item.joined.reduce<UnreadCount>((total, id) => {
+      const room = roomList.byId(id);
+      return room ? addUnread(total, roomList.badgeUnreadFor(room)) : total;
+    }, NO_UNREAD);
+  }
+  let favourites = $derived(peopleRows(sectionRows(navSection?.favourites, false)));
   // Zobel: archived chats and those of low priority go under the list (chat-inbox.svelte.ts).
-  let inbox = $derived(sortIntoInbox(sectionRows(navSection?.rooms, true)));
+  let inbox = $derived(sortIntoInbox(peopleRows(sectionRows(navSection?.rooms, true))));
   let rooms = $derived(inbox.main);
   let listedIds = $derived(
     new Set([...(navSection?.favourites ?? []), ...(navSection?.rooms ?? [])])
@@ -574,7 +588,7 @@
     {@const soleFaceOfRoom = soleFace(room)}
     {@const href = roomHref(item)}
     {@const active = pathname === href}
-    {@const counts = room ? roomList.badgeUnreadFor(room) : NO_UNREAD}
+    {@const counts = rowCounts(item)}
     {@const mentions = counts.highlight}
     {@const unread = counts.unread}
     {@const marked = counts.marked ?? false}

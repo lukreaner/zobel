@@ -534,7 +534,9 @@
       "translate": "Nachrichten übersetzen",
       "translateHint": "Halte eine Nachricht gedrückt, um sie zu übersetzen. Die Übersetzung bleibt darunter stehen und lässt sich verschlüsselt mit deinen anderen Geräten teilen.",
       "widget": "Chats auf dem Startbildschirm",
-      "widgetHint": "Ein Widget mit deinen neuesten, ungelesenen oder favorisierten Chats, in den Farben deines Handys. Ein Tipp öffnet den Chat."
+      "widgetHint": "Ein Widget mit deinen neuesten, ungelesenen oder favorisierten Chats, in den Farben deines Handys. Ein Tipp öffnet den Chat.",
+      "people": "Eine Person, ein Chat",
+      "peopleHint": "Lege die Chats mit derselben Person auf WhatsApp, Signal und Matrix über das Menü eines Chats zusammen: ein Eintrag, ein Verlauf, und beim Schreiben wählst du das Netzwerk."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -1117,6 +1119,20 @@
       "favourites": "Favoriten",
       "previews": "Nachrichten im Widget anzeigen",
       "previewsHint": "Bei aktiver App-Sperre oder wenn Benachrichtigungen keinen Text zeigen, bleibt der Text immer verborgen."
+    },
+    "people": {
+      "title": "Eine Person, ein Chat",
+      "menu": "Mit anderen Chats zusammenlegen …",
+      "manage": "Zusammengelegte Chats …",
+      "hint": "Welche dieser Chats sind auch {{name}}? Sie werden ein Chat mit einem Verlauf, und beim Schreiben wählst du das Netzwerk. Für die andere Seite ändert sich nichts.",
+      "find": "Chat suchen",
+      "sameName": "gleicher Name",
+      "none": "Keine weiteren Chats mit einer Person.",
+      "join": "Zusammenlegen",
+      "apart": "Wieder trennen",
+      "joined": "{{name}}: zu einem Chat zusammengelegt",
+      "via": "über {{network}}",
+      "writeVia": "Schreiben über"
     }
   }
 }

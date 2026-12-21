@@ -93,6 +93,9 @@
   import HiddenBridgeNotes from '#lib/features/zobel/HiddenBridgeNotes.svelte';
   import { rememberMessages } from '#lib/zobel/kept-messages.svelte.js';
   import HoldVisibleReceipt from '#lib/zobel/HoldVisibleReceipt.svelte';
+  import { foreignOf } from '#lib/zobel/people/merge.js';
+  import ForeignMessage from '../../zobel/people/ForeignMessage.svelte';
+  import { hasPersonChat, usePersonChat } from '../../zobel/people/person-chat.svelte.js';
   import { timelineMotion } from '#lib/zobel/list-motion.js';
   import {
     estimatedColumnPx,
@@ -246,12 +249,15 @@
   let seenShown = $state(false);
   let typingBelowSeen = $derived(preferences.typingBelowSeen && seenShown);
   let manualReceipts = $derived(usesManualReadReceipts(roomId));
+  // Zobel: one person, one chat. Their other chats' messages stand among these.
+  const person = hasPersonChat() && untrack(() => threadRootId) === null ? usePersonChat() : null;
   const rowModel = new TimelineRows({
     timeline: () => timeline,
     readOnly: () => readOnly,
     threadRootId: () => threadRootId,
     readMarkerBefore: () => unread.firstEventId,
     followingRead: () => followingRead,
+    others: () => person?.histories ?? [],
   });
   const eventItems = $derived(rowModel.eventItems);
   const visibleItems = $derived(rowModel.visibleItems);
@@ -572,7 +578,7 @@
         }
         abandonLanding();
       },
-      isAnchor: ({ item }) => item.event_id !== null,
+      isAnchor: ({ item }) => item.event_id !== null || foreignOf(item) !== undefined,
       estimateSize: ({ item }) => estimateRowSize(item.content, mediaColumn),
       sizes: viewScope ? timelineSizes(viewScope) : undefined,
       canFollowLatest: () => untrack(() => timeline.reachesLatest),
@@ -727,6 +733,9 @@
       refillPending = false;
     }
   }
+  $effect(() => {
+    if (person && revealed && windowState.start === 0) person.loadOlder();
+  });
   let sentEcho: string | null | undefined;
   $effect(() => {
     const engine = controller;
@@ -1512,6 +1521,14 @@
                     {members}
                     onSenderProfile={callbacks.onSenderProfile}
                     renderItem={timelineItem}
+                  />
+                {:else if person && foreignOf(item)}
+                  <ForeignMessage
+                    foreign={foreignOf(item) ?? { roomId: '', item }}
+                    {collapsed}
+                    onSenderProfile={callbacks.onSenderProfile}
+                    onMatrixLink={callbacks.onMatrixLink}
+                    onMenuOpenChange={setMenuOpen}
                   />
                 {:else}
                   {@render timelineItem(item, collapsed, row.value.unreadCount)}

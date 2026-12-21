@@ -10,6 +10,8 @@ export type RoomNavRow = {
   kind: 'room';
   key: string;
   threads?: Thread[];
+  /** Zobel: the chats of one person this row stands for. */
+  joined?: readonly string[];
 };
 
 const roomRows = new WeakMap<RoomListItemView, RoomNavRow>();
