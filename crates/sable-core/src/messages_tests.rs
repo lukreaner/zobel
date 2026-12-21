@@ -1916,6 +1916,80 @@ async fn a_preview_image_prepared_in_the_composer_is_not_uploaded_again_on_send(
 }
 
 #[tokio::test]
+async fn a_message_sent_while_an_earlier_one_waits_for_preview_images_is_queued_after_it() {
+    let server = MatrixMockServer::new().await;
+    let client = server.client_builder().build().await;
+    client.send_queue().set_enabled(false).await;
+    let room_id = room_id!("!ordered:example.org");
+    let room = server.sync_joined_room(&client, room_id).await;
+    server
+        .mock_authenticated_media_config()
+        .ok_default()
+        .mount()
+        .await;
+    server.mock_room_state_encryption().plain().mount().await;
+    Mock::given(method("GET"))
+        .and(path(
+            "/_matrix/client/v1/media/download/example.org/temporary",
+        ))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_bytes(b"preview thumbnail".as_slice())
+                .set_delay(std::time::Duration::from_millis(500)),
+        )
+        .mount(server.server())
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/_matrix/media/v3/upload"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "content_uri": "mxc://example.org/persistent",
+        })))
+        .mount(server.server())
+        .await;
+    let core = core(&server, client).await;
+    let preview = crate::link_previews::url_preview(
+        "https://example.org".to_owned(),
+        &json!({"og:title": "Example", "og:image": "mxc://example.org/temporary"}),
+    )
+    .unwrap();
+    let first = serde_json::from_value::<crate::api::messages::SendParams>(json!({
+        "room_id": room_id,
+        "body": "https://example.org",
+        "link_previews": [preview],
+    }))
+    .unwrap();
+    let second = serde_json::from_value::<crate::api::messages::SendParams>(json!({
+        "room_id": room_id,
+        "body": "second",
+    }))
+    .unwrap();
+
+    let first = tokio::spawn({
+        let core = core.clone();
+        async move { core.run(first).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    core.run(second).await.unwrap();
+    first.await.unwrap().unwrap();
+
+    let (echoes, _updates) = room.send_queue().subscribe().await.unwrap();
+    let bodies: Vec<_> = echoes
+        .iter()
+        .map(|echo| {
+            let matrix_sdk::send_queue::LocalEchoContent::Event {
+                serialized_event, ..
+            } = &echo.content
+            else {
+                panic!("expected a queued message")
+            };
+            let content: Value = serialized_event.raw().0.deserialize_as_unchecked().unwrap();
+            content["body"].as_str().unwrap().to_owned()
+        })
+        .collect();
+    assert_eq!(bodies, ["https://example.org", "second"]);
+}
+
+#[tokio::test]
 async fn sending_previews_validates_the_whitelist_and_honors_optout() {
     for opt_out in [false, true] {
         let server = MatrixMockServer::new().await;
@@ -1997,9 +2071,9 @@ async fn editing_a_pending_reply_updates_the_queue_and_keeps_the_relation() {
         vec![user_id!("@bob:example.org").to_owned()],
         false,
     ));
-    content.relates_to = Some(Relation::Reply(Reply::with_event_id(
-        event_id!("$reply").to_owned(),
-    )));
+    #[expect(clippy::disallowed_methods, reason = "an incoming reply fixture")]
+    let relation = Reply::with_event_id(event_id!("$reply").to_owned());
+    content.relates_to = Some(Relation::Reply(relation));
     timeline
         .send_with_extra_content(
             content.into(),
@@ -2383,8 +2457,9 @@ async fn reply_to_an_unloadable_event_falls_back_to_a_plain_relation() {
         .with_reply(
             &room.to_owned(),
             RoomMessageEventContent::text_plain("hi"),
-            crate::outgoing::thread_reply(Some(event_id!("$gone").to_owned()), None, false),
-            None,
+            Some(crate::outgoing::OutgoingReply::to(
+                event_id!("$gone").to_owned(),
+            )),
             "test",
         )
         .await
@@ -2405,8 +2480,9 @@ async fn an_uncached_reply_target_becomes_a_plain_relation_without_a_fetch() {
 
     let (reply, relation) = crate::outgoing::cached_reply(
         &room,
-        crate::outgoing::thread_reply(Some(event_id!("$gone").to_owned()), None, false),
-        None,
+        Some(crate::outgoing::OutgoingReply::to(
+            event_id!("$gone").to_owned(),
+        )),
     )
     .await;
 
@@ -2426,4 +2502,67 @@ async fn an_uncached_reply_target_becomes_a_plain_relation_without_a_fetch() {
             .iter()
             .all(|request| !request.url.path().contains("/event/"))
     );
+}
+
+#[tokio::test]
+async fn a_thread_message_falls_back_to_the_latest_thread_event() {
+    use matrix_sdk::ruma::events::room::message::{Relation, RoomMessageEventContent};
+    use matrix_sdk_test::{JoinedRoomBuilder, User, event_factory::EventFactory};
+
+    let server = MatrixMockServer::new().await;
+    let client = server.client_builder().build().await;
+    let room_id = room_id!("!thread:example.org");
+    let root = event_id!("$root");
+    let factory = EventFactory::new().room(room_id).sender(User::Alice);
+    server.mock_room_state_encryption().plain().mount().await;
+    server
+        .sync_room(
+            &client,
+            JoinedRoomBuilder::new(room_id)
+                .add_timeline_event(factory.text_msg("root").event_id(root))
+                .add_timeline_event(
+                    factory
+                        .text_msg("first")
+                        .event_id(event_id!("$first"))
+                        .in_thread(root, root),
+                )
+                .add_timeline_event(
+                    factory
+                        .text_msg("latest")
+                        .event_id(event_id!("$latest"))
+                        .in_thread(root, event_id!("$first")),
+                )
+                .add_timeline_event(
+                    factory
+                        .reaction(event_id!("$latest"), "👍")
+                        .event_id(event_id!("$reaction")),
+                ),
+        )
+        .await;
+    let core = core(&server, client).await;
+    let session = core.signed_in().unwrap();
+    let room_id = room_id.to_owned();
+    let root = root.to_owned();
+
+    let reply = session
+        .outgoing_reply(&room_id, None, Some(&root), false)
+        .await
+        .unwrap();
+    let content = session
+        .with_reply(
+            &room_id,
+            RoomMessageEventContent::text_plain("hi"),
+            reply,
+            "test",
+        )
+        .await
+        .unwrap();
+
+    assert!(matches!(
+        content.relates_to,
+        Some(Relation::Thread(thread))
+            if thread.event_id == root
+                && thread.is_falling_back
+                && thread.in_reply_to.as_ref().is_some_and(|reply| reply.event_id == event_id!("$latest"))
+    ));
 }

@@ -23,6 +23,7 @@ vi.mock('@tauri-apps/api/core', () => ({ isTauri: vi.fn(() => false) }));
 vi.mock('@tauri-apps/plugin-os', () => ({ type: vi.fn(() => 'ios') }));
 
 afterEach(() => {
+  build.nightly = false;
   vi.clearAllMocks();
   vi.mocked(isTauri).mockReturnValue(false);
 });

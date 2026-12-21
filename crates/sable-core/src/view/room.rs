@@ -158,7 +158,10 @@ pub fn room_list_item<S: BuildHasher>(
         highlight,
         marked_unread,
         notification,
-        counts: room_counts(notification, unread, notifying, highlight, marked_unread),
+        counts: RoomUnreadView {
+            partial: unread_count_is_partial(item, unread),
+            ..room_counts(notification, unread, notifying, highlight, marked_unread)
+        },
         latest_event,
         display_name: String::new(),
         display_avatar_url: None,
@@ -191,6 +194,7 @@ pub const fn room_counts(
             notifying: 0,
             highlight: 0,
             marked,
+            partial: false,
         };
     }
     RoomUnreadView {
@@ -206,6 +210,7 @@ pub const fn room_counts(
         },
         highlight,
         marked,
+        partial: false,
     }
 }
 
@@ -244,6 +249,15 @@ pub(crate) fn unread_counts(
     } else {
         (local.0.max(server.0), local.1.max(server.1))
     }
+}
+
+/// A count above the server's came from loaded events, so a gap after the
+/// receipt makes it a lower bound.
+pub(crate) fn unread_count_is_partial(item: &RoomListItem, unread: u32) -> bool {
+    let receipts = item.read_receipts();
+    receipts.latest_active.is_some()
+        && receipts.has_incomplete_unread_count
+        && u64::from(unread) > item.unread_notification_counts().notification_count
 }
 
 pub(crate) fn notifying_count(

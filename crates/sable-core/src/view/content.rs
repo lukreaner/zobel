@@ -197,6 +197,7 @@ fn message_type_content(
                 filename: image.filename().to_owned(),
                 caption,
                 html: caption_html,
+                edited,
                 source: media_source(&image.source),
                 external_url: raw.external_url(),
                 mime: image.info.as_ref().and_then(|info| info.mimetype.clone()),
@@ -216,6 +217,7 @@ fn message_type_content(
                 filename: video.filename().to_owned(),
                 caption,
                 html: caption_html,
+                edited,
                 source: media_source(&video.source),
                 external_url: raw.external_url(),
                 mime: video.info.as_ref().and_then(|info| info.mimetype.clone()),
@@ -234,6 +236,7 @@ fn message_type_content(
                 filename: audio.filename().to_owned(),
                 caption,
                 html: caption_html,
+                edited,
                 source: media_source(&audio.source),
                 external_url: raw.external_url(),
                 mime: audio.info.as_ref().and_then(|info| info.mimetype.clone()),
@@ -250,6 +253,7 @@ fn message_type_content(
                 filename: file.filename().to_owned(),
                 caption,
                 html: caption_html,
+                edited,
                 source: media_source(&file.source),
                 external_url: raw.external_url(),
                 mime: file.info.as_ref().and_then(|info| info.mimetype.clone()),
@@ -539,11 +543,17 @@ pub(super) fn content(
 
 pub(super) fn formatted_body(msgtype: &MessageType) -> Option<String> {
     match msgtype {
-        MessageType::Text(content) => content.formatted.as_ref().map(|f| f.body.clone()),
-        MessageType::Notice(content) => content.formatted.as_ref().map(|f| f.body.clone()),
-        MessageType::Emote(content) => content.formatted.as_ref().map(|f| f.body.clone()),
+        MessageType::Text(content) => content.formatted.as_ref(),
+        MessageType::Notice(content) => content.formatted.as_ref(),
+        MessageType::Emote(content) => content.formatted.as_ref(),
+        MessageType::Image(content) => content.formatted.as_ref(),
+        MessageType::Video(content) => content.formatted.as_ref(),
+        MessageType::Audio(content) => content.formatted.as_ref(),
+        MessageType::File(content) => content.formatted.as_ref(),
+        MessageType::Gallery(content) => content.formatted.as_ref(),
         _ => None,
     }
+    .map(|formatted| formatted.body.clone())
 }
 
 pub(super) fn raw_formatted_body(content: Option<&serde_json::Value>) -> Option<&str> {

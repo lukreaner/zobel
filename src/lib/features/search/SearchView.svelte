@@ -483,6 +483,7 @@
     void goto(encoded === '' ? page.url.pathname : `${page.url.pathname}?${encoded}`, {
       replace: true,
       shallow: true,
+      state: page.state,
     });
   }
 

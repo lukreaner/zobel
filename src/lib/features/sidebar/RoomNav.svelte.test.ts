@@ -37,12 +37,18 @@ const roomsFixture = vi.hoisted(() => {
         subspaces: [],
         calendars: [],
         invites: [],
-        unread: { unread: 0, notifying: 0, highlight: 0, marked: false },
+        unread: { unread: 0, notifying: 0, highlight: 0, marked: false, partial: false },
         unread_rooms: [],
         descendants: [],
       },
     badgeUnreadFor: (room: RoomListItemView): RoomUnreadView =>
-      fixture.badges.get(room.room_id) ?? { unread: 0, notifying: 0, highlight: 0, marked: false },
+      fixture.badges.get(room.room_id) ?? {
+        unread: 0,
+        notifying: 0,
+        highlight: 0,
+        marked: false,
+        partial: false,
+      },
     quietRoomIds: new Set<string>(),
     notificationsFor: (room: RoomListItemView) => roomNotifications(room),
   };
@@ -173,7 +179,9 @@ beforeEach(() => {
 afterEach(() => {
   threadRows.clear();
   setPreference('sidebarThreadLimit', 3);
+  vi.useRealTimers();
   mediaViewerState.close();
+  setPreference('showBridgeBadges', true);
   setPreference('showHome', false);
   setPreference('roomSort', 'recent');
   setPreference('directSort', 'recent');
@@ -1579,7 +1587,6 @@ test('hovering a collapsed room row shows its full name in a tooltip', async () 
   expect(document.querySelector('.tooltip')?.textContent.trim()).toBe(
     'A very long room name that truncates'
   );
-  vi.useRealTimers();
 });
 
 test('hovering a room row with a published address shows the address in a tooltip', async () => {
@@ -1601,7 +1608,6 @@ test('hovering a room row with a published address shows the address in a toolti
   await tick();
 
   expect(document.querySelector('.tooltip')?.textContent.trim()).toBe('#lobby:example.org');
-  vi.useRealTimers();
 });
 
 test('a muted room marked unread by hand keeps its dot and no count', async () => {
@@ -1821,7 +1827,6 @@ test('bridge badges leave the room icons when the preference is off', async () =
 
   expect(screen.getByText('Friend')).toBeInTheDocument();
   expect(screen.queryByRole('img', { name: 'nav.bridgedFrom:Discord' })).toBeNull();
-  setPreference('showBridgeBadges', true);
 });
 
 test('a space can hide bridge badges on its rooms for every member', async () => {

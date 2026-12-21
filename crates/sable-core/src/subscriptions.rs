@@ -10,6 +10,7 @@ use std::{
 use crate::tasks::JoinHandleExt;
 use futures_util::future::{self, Either};
 use futures_util::{Stream, StreamExt, pin_mut};
+use matrix_sdk::SendOutsideWasm;
 use matrix_sdk::event_cache::{PaginationStatus, RoomEventCacheUpdate};
 use matrix_sdk::executor::spawn;
 use matrix_sdk::ruma::events::StateEventType;
@@ -814,8 +815,7 @@ impl SignedIn {
         self.fill_sender_profiles(&room, &timeline);
         let overlay = core.new_overlay();
 
-        let _subscribed = self
-            .register_timeline(subscription, &room, &focus, &timeline, &overlay)
+        self.register_timeline(subscription, &room, &focus, &timeline, &overlay)
             .await?;
         let (items, stream) = timeline.subscribe().await;
         let (echoes, queue_updates) = match room.send_queue().subscribe().await {
@@ -860,21 +860,9 @@ impl SignedIn {
             .run(stream),
         )
         .abort_on_drop();
-        let (initial_status, status_task) = pagination.map_or((None, None), |(status, stream)| {
-            let core = Arc::clone(core);
-            (
-                Some(status),
-                Some(
-                    spawn(async move {
-                        let mut status = Box::pin(stream);
-                        while let Some(status) = status.next().await {
-                            core.emit(timeline_pagination_event(subscription, status));
-                        }
-                    })
-                    .abort_on_drop(),
-                ),
-            )
-        });
+        let (latest_status, status_task) = pagination
+            .map(|pagination| spawn_pagination_forward(core, subscription, pagination))
+            .unzip();
         let (aggregations, aggregation_task) = self
             .watch_aggregations(
                 subscription,
@@ -898,7 +886,8 @@ impl SignedIn {
             .chain(threads_task)
             .chain([task])
             .collect();
-        if let Some(status) = initial_status {
+        if let Some(latest) = latest_status {
+            let status = *latest.lock();
             core.emit(timeline_pagination_event(subscription, status));
         }
 
@@ -978,15 +967,14 @@ impl SignedIn {
         focus: &TimelineFocusView,
         timeline: &Arc<Timeline>,
         overlay: &Arc<parking_lot::Mutex<TimelineOverlay>>,
-    ) -> Result<tokio::sync::OwnedMutexGuard<std::collections::BTreeSet<OwnedRoomId>>, RpcError>
-    {
+    ) -> Result<(), RpcError> {
         let live = matches!(focus, TimelineFocusView::Live);
         let room_id = &room.room_id().to_owned();
         // The SDK replaces its explicit-room set wholesale. Register before
         // computing the union so concurrent live subscriptions see each other.
         tracing::debug!(%room_id, "subscribe_timeline: waiting for room_subscriptions");
         let session_state = self.state();
-        let mut subscribed = session_state.room_subscriptions.clone().lock_owned().await;
+        let mut subscribed = session_state.room_subscriptions.lock().await;
         tracing::debug!(%room_id, "subscribe_timeline: holding room_subscriptions");
         if self.has_ended() {
             return Err(RpcCode::NotLoggedIn.into());
@@ -1017,7 +1005,7 @@ impl SignedIn {
             return Err(error);
         }
         tracing::debug!(%room_id, "subscribe_timeline: subscriptions synced");
-        Ok(subscribed)
+        Ok(())
     }
 
     /// Sliding sync never asks for bridge state, so the store only has it when
@@ -1497,6 +1485,42 @@ fn diff_events(diff: VectorDiff<Event>) -> Vec<Event> {
         | VectorDiff::PopBack
         | VectorDiff::Remove { .. }
         | VectorDiff::Truncate { .. } => Vec::new(),
+    }
+}
+
+/// Forwards status changes and records the newest, because the client drops pagination events
+/// that arrive before the subscribe reply and the reply's own status must not be older than a
+/// change forwarded meanwhile.
+fn spawn_pagination_forward(
+    core: &Arc<Core>,
+    subscription: SubscriptionId,
+    (status, stream): (
+        PaginationStatus,
+        impl Stream<Item = PaginationStatus> + SendOutsideWasm + 'static,
+    ),
+) -> (Arc<parking_lot::Mutex<PaginationStatus>>, Task) {
+    let core = Arc::clone(core);
+    let latest = Arc::new(parking_lot::Mutex::new(status));
+    let task = spawn(forward_pagination(
+        subscription,
+        stream,
+        Arc::clone(&latest),
+        move |event| core.emit(event),
+    ))
+    .abort_on_drop();
+    (latest, task)
+}
+
+pub(crate) async fn forward_pagination(
+    subscription: SubscriptionId,
+    stream: impl Stream<Item = PaginationStatus>,
+    latest: Arc<parking_lot::Mutex<PaginationStatus>>,
+    emit: impl Fn(CoreEvent),
+) {
+    pin_mut!(stream);
+    while let Some(status) = stream.next().await {
+        *latest.lock() = status;
+        emit(timeline_pagination_event(subscription, status));
     }
 }
 

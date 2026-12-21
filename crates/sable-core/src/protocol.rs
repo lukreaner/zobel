@@ -1107,6 +1107,8 @@ pub struct RoomUnreadView {
     pub highlight: u32,
     /// Set by hand, so it survives a mute.
     pub marked: bool,
+    /// The counts may be too low: events after the read receipt aren't loaded.
+    pub partial: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -2383,6 +2385,7 @@ pub enum TimelineItemContentView {
         caption: Option<String>,
         /// Sanitised display HTML for a formatted caption, when present.
         html: Option<String>,
+        edited: bool,
         source: String,
         external_url: Option<String>,
         mime: Option<String>,
@@ -2403,6 +2406,7 @@ pub enum TimelineItemContentView {
         caption: Option<String>,
         /// Sanitised display HTML for a formatted caption, when present.
         html: Option<String>,
+        edited: bool,
         source: String,
         external_url: Option<String>,
         mime: Option<String>,
@@ -2420,6 +2424,7 @@ pub enum TimelineItemContentView {
         caption: Option<String>,
         /// Sanitised display HTML for a formatted caption, when present.
         html: Option<String>,
+        edited: bool,
         source: String,
         external_url: Option<String>,
         mime: Option<String>,
@@ -2435,6 +2440,7 @@ pub enum TimelineItemContentView {
         caption: Option<String>,
         /// Sanitised display HTML for a formatted caption, when present.
         html: Option<String>,
+        edited: bool,
         source: String,
         external_url: Option<String>,
         mime: Option<String>,

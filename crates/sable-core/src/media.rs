@@ -25,7 +25,7 @@ use crate::ResultExt;
 use crate::SignedIn;
 use crate::media_health::Admission;
 use crate::messages::outgoing_mentions;
-use crate::outgoing::{cached_reply, thread_reply, with_relation};
+use crate::outgoing::{cached_reply, with_relation};
 use crate::personas::profile_extra_content;
 use crate::protocol::{
     AttachmentInfoView, AudioMetadataView, CoreEvent, PerMessageProfileView, RpcCode, RpcError,
@@ -359,6 +359,7 @@ impl SignedIn {
         request: SendAttachmentRequest,
         payload: Vec<u8>,
     ) -> Result<(), RpcError> {
+        let _order = self.send_order(&request.room_id).await;
         let mut body = payload.as_slice();
         let (bytes, thumbnail) = attachment_data(&mut body)?;
         if !body.is_empty() {
@@ -370,16 +371,15 @@ impl SignedIn {
         }
         let mime: Mime = request.mime.parse().map_err(|_| RpcCode::InvalidMedia)?;
         let room = self.room(&request.room_id)?;
-        let (reply, relation) = cached_reply(
-            &room,
-            thread_reply(
+        let reply = self
+            .outgoing_reply(
+                &request.room_id,
                 request.outgoing.in_reply_to.clone(),
-                request.outgoing.thread_root.clone(),
+                request.outgoing.thread_root.as_ref(),
                 request.outgoing.silent_reply,
-            ),
-            request.outgoing.thread_root.clone(),
-        )
-        .await;
+            )
+            .await?;
+        let (reply, relation) = cached_reply(&room, reply).await;
 
         let (caption, formatted_caption, persona) = match request.outgoing.persona {
             Some(persona) => match request.caption {
@@ -446,6 +446,7 @@ impl SignedIn {
         request: SendGalleryRequest,
         bytes: Vec<u8>,
     ) -> Result<(), RpcError> {
+        let _order = self.send_order(&request.room_id).await;
         if request.attachments.len() < 2 {
             return Err(RpcCode::InvalidMedia.into());
         }
@@ -472,16 +473,15 @@ impl SignedIn {
             .as_ref()
             .map(|profile| attachment_profile(&crate::personas::without_fallback(profile)));
         let room = self.room(&request.room_id)?;
-        let (reply, relation) = cached_reply(
-            &room,
-            thread_reply(
+        let reply = self
+            .outgoing_reply(
+                &request.room_id,
                 request.outgoing.in_reply_to,
-                request.outgoing.thread_root.clone(),
+                request.outgoing.thread_root.as_ref(),
                 request.outgoing.silent_reply,
-            ),
-            request.outgoing.thread_root.clone(),
-        )
-        .await;
+            )
+            .await?;
+        let (reply, relation) = cached_reply(&room, reply).await;
         let mut gallery = GalleryConfig::new()
             .extra_content(with_relation(extra, relation))
             .caption(attachment_caption(

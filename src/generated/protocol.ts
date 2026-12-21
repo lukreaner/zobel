@@ -1683,6 +1683,8 @@ export type RoomUnreadView = {
 	highlight: number,
 	/**  Set by hand, so it survives a mute. */
 	marked: boolean,
+	/**  The counts may be too low: events after the read receipt aren't loaded. */
+	partial: boolean,
 };
 
 export type RoomVersionView = {
@@ -2286,13 +2288,13 @@ msgtype: MessageKind; edited: boolean;
  */
 jumbo: number | null } | { kind: "image"; filename: string; caption: string | null;
 /**  Sanitised display HTML for a formatted caption, when present. */
-html: string | null; source: string; external_url: string | null; mime: string | null; width: number | null; height: number | null; size: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; animated: boolean | null } | { kind: "video"; filename: string; caption: string | null;
+html: string | null; edited: boolean; source: string; external_url: string | null; mime: string | null; width: number | null; height: number | null; size: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; animated: boolean | null } | { kind: "video"; filename: string; caption: string | null;
 /**  Sanitised display HTML for a formatted caption, when present. */
-html: string | null; source: string; external_url: string | null; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; playback: VideoPlaybackView | null } | { kind: "audio"; filename: string; caption: string | null;
+html: string | null; edited: boolean; source: string; external_url: string | null; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; playback: VideoPlaybackView | null } | { kind: "audio"; filename: string; caption: string | null;
 /**  Sanitised display HTML for a formatted caption, when present. */
-html: string | null; source: string; external_url: string | null; mime: string | null; duration_ms: number | null; waveform: number[] | null; voice: boolean; metadata: AudioMetadataView | null } | { kind: "file"; filename: string; caption: string | null;
+html: string | null; edited: boolean; source: string; external_url: string | null; mime: string | null; duration_ms: number | null; waveform: number[] | null; voice: boolean; metadata: AudioMetadataView | null } | { kind: "file"; filename: string; caption: string | null;
 /**  Sanitised display HTML for a formatted caption, when present. */
-html: string | null; source: string; external_url: string | null; mime: string | null; size: number | null } | { kind: "sticker"; body: string; source: string; mime: string | null; width: number | null; height: number | null } |
+html: string | null; edited: boolean; source: string; external_url: string | null; mime: string | null; size: number | null } | { kind: "sticker"; body: string; source: string; mime: string | null; width: number | null; height: number | null } |
 /**
  *  The coordinates are absent for a `geo:` URI we cannot read; `geo_uri` is
  *  passed through as sent either way.
@@ -2679,6 +2681,7 @@ export type Rpc = {
     setPresence: (params: {
 	presence: PresenceView,
 	status_message?: string | null,
+	keep_status_message?: boolean,
 }) => Promise<null>;
     setDeviceActivity: (params: {
 	active: boolean,
@@ -3267,6 +3270,9 @@ export type Rpc = {
 	 *  has been told and agreed.
 	 */
 	allow_unencrypted?: boolean,
+	in_reply_to?: string | null,
+	silent_reply?: boolean,
+	thread_root?: string | null,
 }) => Promise<string>;
     scheduleAttachment: (params: {
 	room_id: string,
@@ -3278,6 +3284,9 @@ export type Rpc = {
 	spoiler?: boolean,
 	delay_ms: number,
 	persona?: PerMessageProfileView | null,
+	in_reply_to?: string | null,
+	silent_reply?: boolean,
+	thread_root?: string | null,
 }) => Promise<string>;
     scheduled: (params: {
 	room_id?: string | null,

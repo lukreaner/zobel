@@ -78,6 +78,7 @@ import { relaunchOptions } from './relaunch';
 import { closeAction, DesktopTray, hideToTray } from './tray';
 import { waitForTrayHost } from './tray-host';
 import { registerUpdater, supportsAutoUpdate } from './updater';
+import { attachMediaServer, MEDIA_SCHEME, serveMedia } from './media-scheme';
 import { registerZobelAi, zobelAiArguments } from './zobel-ai';
 import {
   MIN_HEIGHT,
@@ -192,6 +193,10 @@ if (process.platform === 'win32') {
 }
 
 protocol.registerSchemesAsPrivileged([
+  {
+    scheme: MEDIA_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  },
   {
     scheme: SCHEME,
     privileges: {
@@ -434,6 +439,8 @@ function startCore(): UtilityProcess {
       }),
     },
   });
+
+  attachMediaServer(child);
 
   child.on('message', (message: unknown) => {
     if (typeof message !== 'object' || message === null || !('keyringUnavailable' in message))
@@ -1109,6 +1116,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     core = startCore();
     protocol.handle(SCHEME, serveApp);
+    protocol.handle(MEDIA_SCHEME, serveMedia);
     enforcePermissions(
       session.defaultSession,
       join(app.getPath('userData'), 'permissions.json'),
