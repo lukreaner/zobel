@@ -66,7 +66,7 @@
 </script>
 
 {#if transcript}
-  <div class="voice-transcript">
+  <div class="voice-transcript card">
     <button
       type="button"
       class="transcript-toggle"
@@ -147,9 +147,44 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-100) var(--space-200);
+
+    /* Set in under the player, which it belongs to. */
+    margin-inline-start: var(--space-300);
+
     /* The message already leaves a gap above; the button's own height adds enough. */
     margin-top: calc(-1 * var(--space-100));
-    max-width: 100%;
+    max-width: calc(100% - var(--space-300));
+    text-align: start;
+  }
+
+  /* Your own messages on the right: under the player there, set in from that side. */
+  :global(.message.layout-bubble.own.align-own) .voice-transcript {
+    align-self: flex-end;
+    margin-inline: 0 var(--space-300);
+  }
+
+  .voice-transcript.working {
+    box-sizing: border-box;
+    inline-size: 20rem;
+  }
+
+  /* The transcript is a card with a bar, like the quote of a reply, so it reads as part of the
+     voice message rather than as a text of its own. */
+  .voice-transcript.card {
+    align-self: flex-start;
+    background: var(
+      --zobel-transcript-background,
+      color-mix(in srgb, currentcolor 8%, transparent)
+    );
+    border-inline-start: 3px solid var(--primary-main);
+    border-radius: calc(var(--zobel-bubble-radius, var(--radius)) * 0.6);
+    box-sizing: border-box;
+    padding: var(--space-050) var(--space-300) var(--space-050) var(--space-200);
+    row-gap: 0;
+  }
+
+  :global(.message.layout-bubble.own.align-own) .voice-transcript.card {
+    align-self: flex-end;
   }
 
   .transcript-toggle {
@@ -179,6 +214,10 @@
     }
   }
 
+  .card .transcript-toggle {
+    color: color-mix(in srgb, currentcolor 78%, transparent);
+  }
+
   .transcribe {
     color: var(--primary-main);
   }
@@ -197,6 +236,7 @@
     line-height: var(--line-height-body);
     margin: 0;
     overflow-wrap: anywhere;
+    padding-block-end: var(--space-100);
     unicode-bidi: plaintext;
     user-select: text;
     white-space: pre-wrap;

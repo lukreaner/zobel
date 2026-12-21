@@ -82,7 +82,7 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/deployment/links.ts` (`bugReportUrl`)                                         | "Report a problem" leads to Zobel's GitHub issues, as there is no support room                                                                                                             |
 | `electron/src/updater.ts`                                                              | The desktop app updates from Zobel's latest GitHub release, one feed for both channels (`scripts/zobel/desktop-build.mjs`)                                                                 |
 | `src/lib/features/feedback/report-problem.svelte.ts`                                   | A report to a support room names the app by `appName()`, not as Sable                                                                                                                      |
-| `src/lib/ui/SableBrandMark.svelte`                                                     | Shows the picture chosen as one's own logo, else Zobel's Wink icon, cut round, unless a deployment sets its own                                                                   |
+| `src/lib/ui/SableBrandMark.svelte`                                                     | Shows the picture chosen as one's own logo, else Zobel's Wink icon, cut round, unless a deployment sets its own                                                                            |
 | `src/lib/platform/updates.ts` (and its test)                                           | `supportsDesktopUpdateChecks()` also on a Mac, which cannot update itself (`src/lib/zobel/mac-update.ts`)                                                                                  |
 | `src/lib/features/sidebar/DesktopUpdateAlert.svelte`, `AboutSettings.svelte`           | On a Mac the note of a new release offers its disk image instead of the package manager                                                                                                    |
 | `electron/src/preload.ts`, `src/lib/platform/electron.ts`                              | `sableElectron.zobelArch`, so a Mac is offered its own disk image                                                                                                                          |
@@ -103,9 +103,9 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/ui/breakpoints.ts`, `src/lib/ui/media.css`, `src/lib/ui/app-layout.svelte.ts` | Touch screens from 37rem wide get the split view (foldables in portrait), also while the keyboard is open                                                                                  |
 | `src/lib/ui/breakpoints.test.ts`                                                       | Expects that breakpoint in the CSS                                                                                                                                                         |
 | `src/lib/settings/definitions.ts`                                                      | Also adds the settings `chatLook` and `focusComposerOnOpen`                                                                                                                                |
-| `src/lib/features/sidebar/RoomNav.svelte`, `src/lib/settings/registry/sidebar.ts` | Limit the thread preview per room with `sidebarThreadLimit` and expand it in place. `SettingsCategorySections.svelte` supports counts alongside percentages. |
-| `src/lib/features/room/timeline/TimelineMessage.svelte` | Keep grouped timestamps above bubbles and wrap the sender and action in one bubble for emotes, including call notices. |
-| `src/lib/zobel/liquid-glass.css`, `src/lib/zobel/motion.css` | Let the room list scroll under its header, tint settings groups and isolate the mobile thread from the covered chat. |
+| `src/lib/features/sidebar/RoomNav.svelte`, `src/lib/settings/registry/sidebar.ts`      | Limit the thread preview per room with `sidebarThreadLimit` and expand it in place. `SettingsCategorySections.svelte` supports counts alongside percentages.                               |
+| `src/lib/features/room/timeline/TimelineMessage.svelte`                                | Keep grouped timestamps above bubbles and wrap the sender and action in one bubble for emotes, including call notices.                                                                     |
+| `src/lib/zobel/liquid-glass.css`, `src/lib/zobel/motion.css`                           | Let the room list scroll under its header, tint settings groups and isolate the mobile thread from the covered chat.                                                                       |
 | `src/lib/settings/registry/appearance.ts`                                              | Lists `chatLook` under Appearance, in a section of its own                                                                                                                                 |
 | `src/lib/settings/registry/composer.ts`                                                | Lists `focusComposerOnOpen` under Composer                                                                                                                                                 |
 | `src/lib/features/room/room-navigation.ts`                                             | Asks `focusComposerOnOpen()` before focusing the message field of a chat opened from the list                                                                                              |
@@ -851,12 +851,18 @@ in the table above.
   Clearing an index while sync is enabled publishes a deletion timestamp. Search quality
   depends on how closely the subject matches the query and on the image crop.
 
+- **Bars above the tab bar.** On a phone the bar of a running call and the voice message that
+  plays on sit in `.zobel-bands` (`SidebarNav.svelte`). Without liquid glass that element is
+  `display: contents`, and they are Sable's bands between the list and the tab bar. With it
+  (`liquid-glass.css`) they float as capsules over the list; the element's measured height
+  (`--zobel-bands-height`) keeps the list's end and its floating menu clear of them.
+
 - **AI: voice messages to text.** Settings → AI (`src/lib/zobel/ai/AiSettings.svelte`) is
   Zobel's page for AI features. The first: with an engine chosen, voice messages get a
   "Transcribe" button (`VoiceTranscript.svelte`, under the player in `MessageBody.svelte`).
   Bridges do not always mark voice messages (mautrix-signal sends Signal's voice notes as plain
   audio files), so `speech.ts` offers the button for every audio message without a title or
-  artist. The transcript shows under the message, folds away and is kept on this device in
+  artist. The transcript shows as a card under the message, folds away and is kept on this device in
   `localStorage`
   (`zobel.ai.transcripts:<user_id>`, keyed by event ID, the latest 500). Old unscoped entries
   are adopted when their messages appear in an account. The settings are in

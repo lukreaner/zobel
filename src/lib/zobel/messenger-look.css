@@ -207,6 +207,10 @@ html[data-zobel-look='messenger']
   background: none;
   border-color: transparent;
   box-shadow: none;
+
+  /* No bubble, so not the text colour of one either: on your own messages that is made for the
+     accent colour, and all but vanished on the chat. */
+  color: var(--bg-on-container);
   padding: 0;
 }
 
@@ -682,6 +686,11 @@ html[data-zobel-look='messenger']
     --zobel-voice-own-background,
     color-mix(in srgb, var(--zobel-bubble-own, var(--primary-main)) 22%, var(--bg-container-active))
   );
+}
+
+/* A transcript is a card like the quote of a reply, the same under everybody's messages. */
+html[data-zobel-look='messenger'] .message.layout-bubble .voice-transcript {
+  --zobel-transcript-background: color-mix(in srgb, var(--bg-container-active) 65%, transparent);
 }
 
 html[data-zobel-look='messenger'] .message.layout-bubble .media-frame-audio .voice-bar {

@@ -151,6 +151,8 @@
       var(--surface-container) calc(var(--zobel-glass-menu-tint) * 1%),
       transparent
     );
+    border-color: transparent;
+    box-shadow: var(--zobel-glass-rim), var(--zobel-glass-lift);
   }
 
   .zobel-voice-dock-room {

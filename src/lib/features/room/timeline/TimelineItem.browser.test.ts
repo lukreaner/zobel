@@ -779,6 +779,50 @@ test.each([
   }
 );
 
+test('a transcript reads the same under your own voice message as under others', async () => {
+  await messengerLook();
+  const { rememberTranscript } = await import('#lib/zobel/ai/transcripts.svelte.js');
+  const paint = async (own: boolean) => {
+    const id = own ? 'own-voice' : 'other-voice';
+    const item: TimelineItemView = {
+      ...message(id, own ? profile.user_id : '@bob:example.test', own ? 'Alice' : 'Bob'),
+      is_own: own,
+      content: {
+        kind: 'audio',
+        filename: 'voice.ogg',
+        source: JSON.stringify({ Plain: `mxc://example.test/${id}` }),
+        caption: null,
+        html: null,
+        external_url: null,
+        mime: 'audio/ogg',
+        size: null,
+        duration_ms: 1500,
+        waveform: [1, 2, 3],
+        metadata: null,
+      },
+    };
+    rememberTranscript(item.event_id ?? '', {
+      text: 'Heard',
+      language: null,
+      engine: 'api',
+      at: Date.now(),
+    });
+    const { container } = await mountItem(item, 'bubble');
+    const card = container.querySelector('.voice-transcript.card');
+    const text = card?.querySelector('.transcript-text');
+    if (!card || !text) throw new Error('Missing transcript');
+    return {
+      color: getComputedStyle(text).color,
+      align: getComputedStyle(text).textAlign,
+      background: getComputedStyle(card).backgroundColor,
+    };
+  };
+  const other = await paint(false);
+  expect(await paint(true)).toEqual(other);
+  expect(other.align).toBe('start');
+  expect(other.background).not.toBe('rgba(0, 0, 0, 0)');
+});
+
 test.each([true, false])(
   'a grouped bubble gives the short clock its own line (own %s)',
   async (own) => {

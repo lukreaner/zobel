@@ -98,8 +98,16 @@ test('a voice message plays on in another chat, with a bar to control it', async
   const bar = page.locator('.zobel-voice-dock.bar');
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Wanderung');
-  // The list ends above the bar, so its floating menu sits just above it, as above the tab bar
-  // otherwise (it rose by the tab bar twice before).
+  // With liquid glass the bar is a capsule over the list, above the tab bar and as wide, and the
+  // list's floating menu sits just above it.
+  await expect(bar).toHaveCSS('backdrop-filter', /blur/);
+  const tabs = await page.locator('.mobile-navigation .mobile-tools').boundingBox();
+  await expect
+    .poll(async () => {
+      const box = await bar.boundingBox();
+      return box && tabs ? [box.x - tabs.x, tabs.y - (box.y + box.height)].map(Math.round) : null;
+    })
+    .toEqual([0, 8]);
   const menu = page.locator('.mobile-navigation .zobel-floating-bar');
   await expect
     .poll(async () => {

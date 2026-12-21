@@ -62,6 +62,8 @@
   const core = useCoreClient();
   const roomList = useRoomList();
   const call = useCallSession();
+  /** Zobel: how high the bars of a call and a voice message are together, floating as glass. */
+  let bandsHeight = $state(0);
   let pathname = $state(page.url.pathname === '/create-room' ? '/rooms' : page.url.pathname);
   let spaceId = $state(page.params.spaceId);
   let roomId = $state(page.params.roomId);
@@ -299,7 +301,11 @@
 
 <aside class="sidebar">
   {#if mobile}
-    <nav class="mobile-navigation" aria-label={i18n.t('nav.primary')}>
+    <nav
+      class="mobile-navigation"
+      style:--zobel-bands-height={`${String(bandsHeight)}px`}
+      aria-label={i18n.t('nav.primary')}
+    >
       <CoreHealthBanner />
       <div class="navigation-main">
         {#if spaceBarShown()}
@@ -335,8 +341,11 @@
           <SectionSwitcher floating {onNavigate} />
         {/if}
       </div>
-      {@render callBar()}
-      <VoiceDock variant="bar" />
+      <!-- Zobel: with liquid glass these float over the list (liquid-glass.css). -->
+      <div class="zobel-bands" bind:offsetHeight={bandsHeight}>
+        {@render callBar()}
+        <VoiceDock variant="bar" />
+      </div>
       <UserQuickTools mobile {onNavigate} />
     </nav>
   {:else}
@@ -436,6 +445,10 @@
     display: flex;
     flex-direction: column;
     width: 100%;
+  }
+
+  .zobel-bands {
+    display: contents;
   }
 
   .navigation-main {

@@ -197,8 +197,8 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   /* The chat list: its bar lies over the end of the list, which keeps room for its last rows and
      its floating menu. */
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-navigation {
-    /* How much of the list's end lies under the tab bar. */
-    --zobel-list-under-bar: var(--zobel-tab-bar-space);
+    /* How much of the list's end lies under the tab bar and what floats above it. */
+    --zobel-list-under-bar: calc(var(--zobel-tab-bar-space) + var(--zobel-bands-height, 0px));
 
     position: relative;
   }
@@ -211,20 +211,61 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     );
   }
 
+  /* The bar of spaces beside the list scrolls clear of them too. */
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-navigation .rail-scroll {
+    padding-block-end: var(--zobel-list-under-bar);
+  }
+
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     .mobile-navigation
     .zobel-floating-bar {
     translate: 0 calc(-1 * var(--zobel-list-under-bar));
   }
 
-  /* A call's bar or the voice dock between the list and its tab bar stays above the capsule. The
-     list then ends above that band, so its last rows and its floating menu need no room for the
-     tab bar any more: before, the menu rose by the tab bar twice. */
-  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
-    .mobile-navigation:not(:has(> .navigation-main + .mobile-tools)) {
-    --zobel-list-under-bar: 0px;
+  /* A running call and the voice message that plays on: capsules of the same glass above the tab
+     bar, with the list running on under them too. `SidebarNav.svelte` measures how high they
+     are together (`--zobel-bands-height`), for the list's end and its floating menu. */
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-navigation > .zobel-bands {
+    display: flex;
+    flex-direction: column;
+    inset-block-end: var(--zobel-tab-bar-space);
+    inset-inline: var(--zobel-tab-bar-gap);
+    pointer-events: none;
+    position: absolute;
+    z-index: 2;
+  }
 
-    padding-block-end: var(--zobel-tab-bar-space);
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+    .zobel-bands
+    > :is(.call-bar, .zobel-voice-dock) {
+    backdrop-filter: var(--zobel-glass-filter);
+    background-color: color-mix(
+      in srgb,
+      var(--surface-container) calc(var(--zobel-glass-menu-tint) * 1%),
+      transparent
+    );
+    border: 0;
+    border-radius: calc(var(--zobel-tab-bar-height) / 2);
+    box-shadow: var(--zobel-glass-rim), var(--zobel-glass-lift);
+    margin-block-end: var(--space-200);
+    padding: var(--space-100) var(--space-200);
+    pointer-events: auto;
+  }
+
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .zobel-bands > .call-bar {
+    padding: var(--space-200) var(--space-300);
+  }
+
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
+    .zobel-bands
+    > .call-bar
+    :is(.call-room, .group, .btn) {
+    border-radius: var(--radius-pill);
+  }
+
+  html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .zobel-bands .zobel-voice-dock-room {
+    border-radius: var(--radius-pill);
+    padding-inline: var(--space-200);
   }
 
   /* The other tabs: the same bar over the end of their page, which scrolls on under it. */

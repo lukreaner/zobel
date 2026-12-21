@@ -5,8 +5,9 @@ import { render } from 'vitest-browser-svelte';
 vi.mock('$app/state', () => import('#lib/test-support/app-state.js'));
 vi.mock('$app/navigation', () => import('#lib/test-support/app-navigation.js'));
 vi.mock('#lib/core/context.js', () => import('#lib/core/__mocks__/context.js'));
+const call = vi.hoisted(() => ({ session: { active: false, roomId: null } as object }));
 vi.mock('#lib/features/call/call-session.svelte.js', () => ({
-  useCallSession: () => ({ active: false, roomId: null }),
+  useCallSession: () => call.session,
 }));
 vi.mock('#lib/spaces/sidebar-layout.svelte.js', () => ({
   useSpaceSidebar: () => ({ items: [], openFolders: new Set() }),
@@ -156,6 +157,49 @@ test.each(['light', 'dark'])(
     expect(parseFloat(getComputedStyle(list).paddingTop)).toBeGreaterThanOrEqual(bar.height);
   }
 );
+
+test('with liquid glass a running call floats above the tab bar, over the list', async () => {
+  await page.viewport(390, 790);
+  await import('#lib/zobel/liquid-glass.css');
+  const root = document.documentElement;
+  const idle = call.session;
+  root.dataset.zobelGlass = 'all';
+  call.session = {
+    active: true,
+    roomId: '!call:example.test',
+    lifecycle: 'active',
+    mediaReady: true,
+    members: [{}, {}],
+    voiceStates: new Map(),
+    transport: { connection: 'connected' },
+  };
+  onTestFinished(() => {
+    delete root.dataset.zobelGlass;
+    call.session = idle;
+  });
+  visit('/direct');
+  const screen = await render(Harness, { core: shellCore });
+  const box = (selector: string) => {
+    const element = screen.container.querySelector(`.mobile-navigation ${selector}`);
+    if (!element) throw new Error(`Missing ${selector}`);
+    return element.getBoundingClientRect();
+  };
+  const bar = box('.call-bar');
+  const tabs = box('.mobile-tools');
+  expect(bar.bottom).toBeLessThan(tabs.top);
+  expect(bar.left).toBeCloseTo(tabs.left);
+  expect(bar.right).toBeCloseTo(tabs.right);
+  // The list runs on under both, and keeps room for them at its end.
+  const list = screen.container.querySelector('.mobile-navigation .room-nav-content');
+  if (!list) throw new Error('Missing chat list');
+  expect(list.getBoundingClientRect().bottom).toBeGreaterThan(tabs.top);
+  await expect
+    .poll(() => parseFloat(getComputedStyle(list).paddingBottom))
+    .toBeGreaterThan(list.getBoundingClientRect().bottom - bar.top);
+
+  delete root.dataset.zobelGlass;
+  await expect.poll(() => box('.call-bar').left).toBe(0);
+});
 
 test('the room navigation width set from the keyboard is restored on the next load', async () => {
   await page.viewport(1280, 900);
