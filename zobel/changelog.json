@@ -1,5 +1,80 @@
 [
   {
+    "version": "0.40.4",
+    "date": "2026-12-21",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "d1889a856d6a87be044ce7ee06618e39b140cab5"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "With Liquid Glass on, the floating menu of the chat list no longer jumps far up while a voice message plays on in the bar above the tab bar (or a call's bar is shown there); it stays just above that bar."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Features",
+            "items": [
+              "The avatar of the rooms in the \"Find or Join\" dialog, in the \"JoinBefore\" and in the room directory are now openable.",
+              "The phone emoji sheet shows what was just added, keeps recent emoji in place while it is open, and a setting closes it after each pick.",
+              "Unread badges show a plus, like 12+, when some messages after your read marker haven't loaded yet."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Starting a call again soon after the previous one ended rings the room again on homeservers with sticky events.",
+              "Replies to an image, video, audio file or file with a formatted caption quote the caption without its markdown symbols.",
+              "Images, videos, audio and files whose caption was edited now show the \"(edited)\" marker, including when the caption was added or removed.",
+              "Open links from inside an embedded player in the system browser on Android instead of navigating the whole app away.",
+              "A forum thread list no longer shows its loading spinner forever after switching rooms.",
+              "The forum post list now honors the setting to hide the count on single reactions.",
+              "The inbox no longer lists room state changes such as topic edits or joins as messages.",
+              "Tapping inside the inline message editor on touch devices no longer opens the message menu.",
+              "Record the app's memory use on iOS memory warnings and search sharing changes, so crash reporting shows what led up to a low memory kill.",
+              "iOS loads the app model from downloaded bytes, and the \"Unable to load the app\" screen shows the error behind it.",
+              "On iOS, direct messages no longer break through Focus as time sensitive, only mentions and keywords do.",
+              "In a space lobby on a phone, the Ask to join button stays on the same row as the room name instead of dropping below it.",
+              "Marking a whole section or space as read no longer pushes recently opened rooms out of the timeline cache.",
+              "Load images in the desktop and mobile apps from a URL the app serves instead of an in-memory copy, which iOS never freed and which could close the app after scrolling through many images.",
+              "A link to a message that itself starts with a message link now shows that inner link as the room name instead of the raw address.",
+              "The Nix flake builds on macOS again, since its pnpm dependencies now hash the same there as on Linux.",
+              "The offline and connection banner no longer slides under the iOS status bar on the mobile layout.",
+              "Keep consecutive spaces in plain messages sent with a per-message profile",
+              "The persona swipe menu no longer opens together with the persona picker sheet.",
+              "Jumping to an old edited message, such as from the pinned list, shows its latest edit instead of an older one.",
+              "Fix link previews of posts losing their images when the message is sent before the images finish uploading.",
+              "Stop putting back an old status message over one set from another client on servers without the newer presence support.",
+              "Ask about sharing online status only once in a DM, about the other person, instead of first about the room and then about them.",
+              "A room you leave right after its newest messages come into view is now marked as read.",
+              "Stickers sent as a reply inside a thread are no longer marked as a reply fallback, and scheduling a message while replying keeps the reply.",
+              "Starting the app no longer reopens a room you left on another device, it opens the room list instead.",
+              "Switching rooms quickly no longer waits for the previous room to finish opening.",
+              "On phones, the back arrow on a search opened from a room now returns to that room instead of opening the room list.",
+              "Fix the search index crawler stopping at a page of history the server returned empty, which left older encrypted messages unindexed until the next restart.",
+              "Room badges update as soon as you read a room instead of waiting for the next sync, and replies to long reply chains no longer crash the app.",
+              "On Android, focusing a field in settings no longer makes the keyboard open and close in a loop in landscape.",
+              "Dragging a phone sheet taller follows the finger smoothly, even with many animated emotes on screen.",
+              "The avatar of the rooms that appear in the lobby are now openable.",
+              "Room setup and settings changes no longer raise a \"sent a message\" alert when a room notifies every event.",
+              "On iPhone and iPad, the bottom bar's highlight no longer jumps back and slides twice when you leave the Messages tab.",
+              "Thread messages that aren't replies now point their reply fallback at the latest message in the thread instead of the thread root, so clients without thread support show the right context.",
+              "Retry a video a few times after a playback error before saying its format can't be played.",
+              "Voice suppression for others no longer mangles screen share audio from iOS, which arrives mixed into the microphone."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.40.3",
     "date": "2026-12-18",
     "sable": {
@@ -373,32 +448,6 @@
         "title": "Features",
         "items": [
           "Scrolling through a chat stutters much less: the chat no longer restyles all its messages when a few are added, builds new and older messages a few at a time instead of dozens at once, and keeps the \"jump to the newest message\" button in place instead of building it anew. \"Measure motion\" now also records how long the app worked on each frame, Liquid glass and Native animations."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.34.0",
-    "date": "2026-12-10",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "\"Measure motion\" can record all the time in the background (the last five minutes, measured only while something happens), and a recording can be saved as a file on the phone.",
-          "Native animations now also carry sheets from below, the picture viewer, the preview of files to send, the tabs of a chat's details and of its media, banners swiped away and the steps of sign-in and setup: the browser follows the finger itself, and what moves without a finger glides in the compositor.",
-          "Native animations now also carry a page of the settings over their list: the browser follows the swipe back, and the back arrow and back gesture glide in the compositor.",
-          "Native animations now also carry a thread over its chat: the browser follows the swipe back to the chat, and opening, the back arrow and the back gesture glide in the compositor on Zobel's spring."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "Native animations: turning or folding the phone in a chat no longer goes back to the chat list."
         ]
       }
     ],

@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.40.4 (2026-12-21)
+
+### Fixes
+
+* With Liquid Glass on, the floating menu of the chat list no longer jumps far up while a voice message plays on in the bar above the tab bar (or a call's bar is shown there); it stays just above that bar.
+
+Based on Sable 26.12.3.
+
 ## 0.40.3 (2026-12-18)
 
 ### Fixes
