@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.40.5",
+    "date": "2026-12-21",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "d1889a856d6a87be044ce7ee06618e39b140cab5"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "With Liquid Glass on, the bars of a voice message that plays on and of a running call float above the tab bar as glass capsules on phones, with the chat list running on under them. The last spaces in the bar at the left no longer hide behind the tab bar.",
+          "Transcripts of your own voice messages are as easy to read as everybody else's again. A transcript is now a card set in under its voice message, so it is clear which message it belongs to."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.40.4",
     "date": "2026-12-21",
     "sable": {
@@ -431,23 +449,6 @@
         "title": "Features",
         "items": [
           "With Native animations, a chat you open grows out of its row in the list and goes back into it, and if you go back while it is still opening it turns round from where it is, without starting over."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.35.0",
-    "date": "2026-12-11",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "Scrolling through a chat stutters much less: the chat no longer restyles all its messages when a few are added, builds new and older messages a few at a time instead of dozens at once, and keeps the \"jump to the newest message\" button in place instead of building it anew. \"Measure motion\" now also records how long the app worked on each frame, Liquid glass and Native animations."
         ]
       }
     ],

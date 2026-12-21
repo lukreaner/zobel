@@ -1,5 +1,14 @@
 # Zobel Changelog
 
+## 0.40.5 (2026-12-21)
+
+### Fixes
+
+* With Liquid Glass on, the bars of a voice message that plays on and of a running call float above the tab bar as glass capsules on phones, with the chat list running on under them. The last spaces in the bar at the left no longer hide behind the tab bar.
+* Transcripts of your own voice messages are as easy to read as everybody else's again. A transcript is now a card set in under its voice message, so it is clear which message it belongs to.
+
+Based on Sable 26.12.3.
+
 ## 0.40.4 (2026-12-21)
 
 ### Fixes
