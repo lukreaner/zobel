@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name="io.github.lukreaner.zobel.home.ChatsWidget"
+            android:exported="false"
+            android:label="@string/zobel_widget_chats">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zobel_widget_chats" />
+        </receiver>
+        <service
+            android:name="io.github.lukreaner.zobel.home.ChatsWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <!-- Told by the push plugin of what arrives while the app is closed. -->
+        <receiver
+            android:name="io.github.lukreaner.zobel.home.NewsReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

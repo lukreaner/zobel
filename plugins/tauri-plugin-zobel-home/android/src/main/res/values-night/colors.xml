@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zobel_widget_background">#FF1F1E25</color>
+    <color name="zobel_widget_text">#FFECEAF4</color>
+    <color name="zobel_widget_soft">#FFA9A6B8</color>
+    <color name="zobel_widget_accent">#FFB8A9F0</color>
+    <color name="zobel_widget_on_accent">#FF1F1A35</color>
+</resources>

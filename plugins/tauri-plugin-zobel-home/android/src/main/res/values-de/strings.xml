@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zobel_widget_chats">Chats</string>
+    <string name="zobel_widget_chats_description">Deine Chats mit ihren neuesten Nachrichten. Ein Tipp öffnet einen.</string>
+    <string name="zobel_widget_empty">Öffne Zobel einmal, um diese Liste zu füllen.</string>
+    <string name="zobel_widget_sample_name">Lena</string>
+    <string name="zobel_widget_sample_said">Morgen ins Kino?</string>
+</resources>

@@ -102,6 +102,7 @@ object PushNotifier {
         val deviceId = store.deviceIdFor(userId)
         if (roomId.isEmpty()) {
             if (deviceId != null && notification.optJSONObject("counts")?.optInt("unread", -1) == 0) {
+                ZobelWidgetNews.allRead(context, userId)
                 if (!store.clearOnRead) {
                     PushDiagnostics.record(context, PushOutcome.READ_KEPT, trace)
                     return
@@ -656,6 +657,7 @@ object PushNotifier {
         val built = builder.build()
         if (!AlertLog.submit(context, channelId, notifId, built)) return
         NotificationReceipts.record(context, notifId, eventId)
+        if (!isInvite && !repeat) ZobelWidgetNews.message(context, userId, roomId, title, if (direct) text.orEmpty() else body, now)
         postSummary(context, iconId)
         AlertLog.posted(
             context, "push", traceOf(notification), built,

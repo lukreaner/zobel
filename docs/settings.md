@@ -140,6 +140,8 @@ accepts the same settings except those marked deployment only.
 - `showSpaceEvents` (Show today’s events in spaces): `true` or `false`. Default `true`.
 - `showActiveThreadsInSidebar` (Show recent threads in the sidebar): `true` or `false`. Default `true`.
 - `sidebarThreadLimit` (Threads per room in the chat list): Number from 0 to 20. Default `3`.
+- `widgetChats` (Chats in the widget): One of `recent`, `unread`, `favourites`. Default `recent`. Deployment only.
+- `widgetPreviews` (Show messages in the widget): `true` or `false`. Default `true`. Deployment only.
 
 ## Search
 

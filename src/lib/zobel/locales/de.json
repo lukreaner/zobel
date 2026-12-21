@@ -532,7 +532,9 @@
       "transcriptSearch": "Sprachnachrichten durchsuchen",
       "transcriptSearchHint": "Die Nachrichtensuche findet auch Sprachnachrichten nach dem, was darin gesagt wurde, sobald sie ein Transkript haben.",
       "translate": "Nachrichten übersetzen",
-      "translateHint": "Halte eine Nachricht gedrückt, um sie zu übersetzen. Die Übersetzung bleibt darunter stehen und lässt sich verschlüsselt mit deinen anderen Geräten teilen."
+      "translateHint": "Halte eine Nachricht gedrückt, um sie zu übersetzen. Die Übersetzung bleibt darunter stehen und lässt sich verschlüsselt mit deinen anderen Geräten teilen.",
+      "widget": "Chats auf dem Startbildschirm",
+      "widgetHint": "Ein Widget mit deinen neuesten, ungelesenen oder favorisierten Chats, in den Farben deines Handys. Ein Tipp öffnet den Chat."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -1104,6 +1106,17 @@
       "remove": "Übersetzung entfernen",
       "into": "Übersetzung · {{language}}",
       "working": "Wird übersetzt …"
+    },
+    "widget": {
+      "title": "Widget auf dem Startbildschirm",
+      "chats": "Chats im Widget",
+      "chatsHint": "Halte auf dem Startbildschirm eine freie Stelle gedrückt und wähle „Widgets“ und dann Zobel, um es hinzuzufügen.",
+      "terms": "Widget Startbildschirm Launcher Homescreen",
+      "recent": "Neueste",
+      "unread": "Ungelesene",
+      "favourites": "Favoriten",
+      "previews": "Nachrichten im Widget anzeigen",
+      "previewsHint": "Bei aktiver App-Sperre oder wenn Benachrichtigungen keinen Text zeigen, bleibt der Text immer verborgen."
     }
   }
 }

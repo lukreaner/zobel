@@ -532,7 +532,9 @@
       "transcriptSearch": "Search voice messages",
       "transcriptSearchHint": "Message search also finds voice messages by what was said in them, once they have a transcript.",
       "translate": "Translate messages",
-      "translateHint": "Hold a message to translate it. The translation stays under it, and can be shared with your other devices, encrypted."
+      "translateHint": "Hold a message to translate it. The translation stays under it, and can be shared with your other devices, encrypted.",
+      "widget": "Chats on your home screen",
+      "widgetHint": "A widget with your newest, unread or favourite chats, in your phone's colours. A tap opens the chat."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -1104,6 +1106,17 @@
       "remove": "Remove translation",
       "into": "Translation · {{language}}",
       "working": "Translating…"
+    },
+    "widget": {
+      "title": "Home screen widget",
+      "chats": "Chats in the widget",
+      "chatsHint": "Hold an empty spot on your home screen, choose Widgets and then Zobel to add it.",
+      "terms": "widget home screen launcher",
+      "recent": "Newest",
+      "unread": "Unread",
+      "favourites": "Favourites",
+      "previews": "Show messages in the widget",
+      "previewsHint": "Never shown while the app lock is on or notifications hide their text."
     }
   }
 }

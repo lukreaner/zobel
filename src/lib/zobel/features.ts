@@ -42,6 +42,7 @@ import PlugsIcon from 'phosphor-svelte/lib/PlugsIcon';
 import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
 import ShareFatIcon from 'phosphor-svelte/lib/ShareFatIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
+import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
 import SquareSplitHorizontalIcon from 'phosphor-svelte/lib/SquareSplitHorizontalIcon';
 import TranslateIcon from 'phosphor-svelte/lib/TranslateIcon';
 import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
@@ -434,6 +435,14 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'phone',
     icon: KeyboardIcon,
     links: [{ setting: 'focusComposerOnOpen' }],
+  },
+  {
+    id: 'widget',
+    since: '0.41.0',
+    group: 'phone',
+    icon: SquaresFourIcon,
+    android: true,
+    links: [{ setting: 'widgetChats' }],
   },
   { id: 'splitView', since: '0.1.0', group: 'phone', icon: SquareSplitHorizontalIcon, links: [] },
   {

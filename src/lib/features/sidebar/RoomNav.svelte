@@ -106,6 +106,7 @@
     type SpaceTreeRoom,
     type SpaceTreeSpace,
   } from './space-tree.js';
+  import { previewText } from './preview-text';
   import { unreadLabel } from './unread-label.js';
 
   const ESTIMATED_ROW_HEIGHT = 36;
@@ -261,17 +262,6 @@
     return peers.length === 1 ? peers[0] : null;
   }
 
-  const PREVIEW_LABELS = {
-    image: 'nav.previewImage',
-    video: 'nav.previewVideo',
-    audio: 'nav.previewAudio',
-    voice: 'nav.previewVoice',
-    file: 'nav.previewFile',
-    sticker: 'nav.previewSticker',
-    location: 'nav.previewLocation',
-    poll: 'nav.previewPoll',
-  } as const;
-
   function messagePreview(room: RoomListItemView): RoomPreview | null {
     const mode = preferences.messagePreviews;
     const shown = room.is_direct
@@ -279,11 +269,7 @@
       : mode === 'rooms' || mode === 'all';
     const event = room.latest_event;
     if (!shown || !event) return null;
-    let text = event.body;
-    if (event.kind !== 'text') {
-      const label = i18n.t(PREVIEW_LABELS[event.kind]);
-      text = text ? i18n.t('nav.previewCaption', { label, caption: text }) : label;
-    }
+    const text = previewText(event);
     if (!text) return null;
     const sender = event.own ? i18n.t('nav.previewYou') : event.sender_label;
     return { sender, text, emotes: event.emotes };
