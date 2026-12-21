@@ -398,7 +398,9 @@
       },
       "keep": "Cancel",
       "confirmClear": "Delete everywhere",
-      "forgetSynced": "Delete transcripts here and on all synced devices"
+      "forgetSynced": "Delete transcripts here and on all synced devices",
+      "searchMatches_one": "{{count}} voice message",
+      "searchMatches_other": "{{count}} voice messages"
     },
     "features": {
       "title": "New in Zobel",

@@ -47,6 +47,7 @@
   import SearchRetryAlert from './SearchRetryAlert.svelte';
   import ImageMatches from '#lib/zobel/ai/vision/ImageMatches.svelte';
   import { vision } from '#lib/zobel/ai/vision/search.svelte.js';
+  import TranscriptMatches from '../zobel/search/TranscriptMatches.svelte';
   import SearchStarter from './SearchStarter.svelte';
   import { SenderDirectory, type SenderIdentity } from './sender-directory.svelte.js';
   import { focusSearchWhenOpened } from '#lib/zobel/search-focus.js';
@@ -637,6 +638,12 @@
       aria-busy={search.refining}
       bind:this={results}
     >
+      <TranscriptMatches
+        query={search.parsed.text}
+        filter={search.resolved.filter}
+        nameOf={(userId) => senders.identity(userId).displayName}
+        onOpen={(room_id, event_id) => void openHit({ room_id, event_id })}
+      />
       {#if includeImages}
         <ImageMatches
           query={search.parsed.text}

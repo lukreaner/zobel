@@ -398,7 +398,9 @@
       },
       "keep": "Abbrechen",
       "confirmClear": "Überall löschen",
-      "forgetSynced": "Transkripte hier und auf allen synchronisierten Geräten löschen"
+      "forgetSynced": "Transkripte hier und auf allen synchronisierten Geräten löschen",
+      "searchMatches_one": "{{count}} Sprachnachricht",
+      "searchMatches_other": "{{count}} Sprachnachrichten"
     },
     "features": {
       "title": "Neu in Zobel",
