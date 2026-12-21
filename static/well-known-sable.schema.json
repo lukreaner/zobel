@@ -1005,6 +1005,11 @@
           "type": "boolean",
           "default": true
         },
+        "tapDates": {
+          "title": "Tap times in messages",
+          "type": "boolean",
+          "default": true
+        },
         "voiceKeepsPlaying": {
           "title": "Keep voice messages playing",
           "type": "boolean",
@@ -2235,6 +2240,11 @@
         },
         "cleanBridgedForwards": {
           "title": "Clean forwards to bridged chats",
+          "type": "boolean",
+          "default": true
+        },
+        "tapDates": {
+          "title": "Tap times in messages",
           "type": "boolean",
           "default": true
         },

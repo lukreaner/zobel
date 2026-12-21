@@ -1,5 +1,6 @@
 <!--
-  Under the list of chats: "Low priority", open, and the "Archive", closed until opened
+  Under the list of chats: "Low priority", open, and what comes back later (chats put off and
+  reminders of messages, reminders.svelte.ts) and the "Archive", closed until opened
   (chat-inbox.svelte.ts). Their rows are drawn by the list's own snippet, so they look and act
   like the others.
 -->
@@ -13,6 +14,10 @@
 
   interface Props {
     low: Row[];
+    snoozed: Row[];
+    /** How many reminders of messages in these chats are to come, and how they are drawn. */
+    comingCount: number;
+    coming: Snippet;
     archive: Row[];
     /** The list's own row, as it draws its chats. */
     row: Snippet<[Row, boolean]>;
@@ -24,7 +29,18 @@
     listId: string;
   }
 
-  let { low, archive, row, heading, collapsed, rooms, listId }: Props = $props();
+  let {
+    low,
+    snoozed,
+    comingCount,
+    coming,
+    archive,
+    row,
+    heading,
+    collapsed,
+    rooms,
+    listId,
+  }: Props = $props();
 
   function toggleLow(): void {
     lowClosed = !lowClosed;
@@ -34,7 +50,12 @@
     archiveClosed = !archiveClosed;
   }
 
+  function toggleLater(): void {
+    laterClosed = !laterClosed;
+  }
+
   let lowClosed = $state(false);
+  let laterClosed = $state(true);
   let archiveClosed = $state(true);
 
   $effect(() => {
@@ -54,6 +75,23 @@
   <div id={`${listId}-low`} class={['room-list zobel-low-priority', { collapsed }]}>
     {#if !lowClosed || collapsed}
       {#each low as item (item.key)}
+        {@render row(item, false)}
+      {/each}
+    {/if}
+  </div>
+{/if}
+
+{#if !collapsed && snoozed.length + comingCount > 0}
+  {@render heading(
+    i18n.t('zobel.reminders.laterSection', { count: snoozed.length + comingCount }),
+    laterClosed,
+    `${listId}-later`,
+    toggleLater
+  )}
+  <div id={`${listId}-later`} class="room-list zobel-later">
+    {#if !laterClosed}
+      {@render coming()}
+      {#each snoozed as item (item.key)}
         {@render row(item, false)}
       {/each}
     {/if}

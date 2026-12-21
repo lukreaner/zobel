@@ -15,6 +15,8 @@ import { NO_UNREAD, type RoomUnread, type UnreadCount } from '#lib/rooms/unread.
 import type { SyncedDocument } from '#lib/settings/account-sync.svelte.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 
+import { isSnoozed } from './reminders/reminders.svelte.js';
+
 const STORAGE_KEY = 'zobel-chat-inbox';
 const DOCUMENT_VERSION = 1;
 
@@ -157,19 +159,21 @@ export function sidebarUnread(
   }, NO_UNREAD);
 }
 
-/** The rows of a list, sorted into the list itself, low priority and the archive. */
+/** The rows of a list, sorted into the list itself, low priority, chats put off and the archive. */
 export function sortIntoInbox<Row extends { roomId: string; room?: RoomListItemView }>(
   rows: readonly Row[]
-): { main: Row[]; low: Row[]; archive: Row[] } {
+): { main: Row[]; low: Row[]; snoozed: Row[]; archive: Row[] } {
   const main: Row[] = [];
   const low: Row[] = [];
+  const snoozed: Row[] = [];
   const archive: Row[] = [];
   for (const row of rows) {
-    if (isArchived(row.room, row.roomId)) archive.push(row);
+    if (isSnoozed(row.room, row.roomId)) snoozed.push(row);
+    else if (isArchived(row.room, row.roomId)) archive.push(row);
     else if (lowPriority.has(row.roomId)) low.push(row);
     else main.push(row);
   }
-  return { main, low, archive };
+  return { main, low, snoozed, archive };
 }
 
 /** Forgets archive entries of chats that came back with a new message. */

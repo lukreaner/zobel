@@ -641,6 +641,7 @@
       <TranscriptMatches
         query={search.parsed.text}
         filter={search.resolved.filter}
+        indexed={core.searchCoverage?.documents ?? 0}
         nameOf={(userId) => senders.identity(userId).displayName}
         onOpen={(room_id, event_id) => void openHit({ room_id, event_id })}
       />

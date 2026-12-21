@@ -121,6 +121,8 @@
   import { manualReadReceiptsDocument } from '#lib/zobel/manual-read-receipts.svelte.js';
   import { threadReadsDocument } from '#lib/zobel/thread-reads.svelte.js';
   import { runScheduler, scheduledChanged } from '#lib/zobel/scheduled/device-scheduled.svelte.js';
+  import { remindersDocument, useReminderAccount } from '#lib/zobel/reminders/reminders.svelte.js';
+  import ZobelReminders from '#lib/features/zobel/reminders/ZobelReminders.svelte';
   import { sendMessage } from '#lib/core/api/messages.svelte.js';
   import { roomLinkPreviewsDocument } from '#lib/zobel/room-link-previews.svelte.js';
   import { chatInboxDocument, lowPriorityNotificationTags } from '#lib/zobel/chat-inbox.svelte.js';
@@ -563,6 +565,10 @@
     untrack(() => useTranscriptAccount(user));
   });
   onDestroy(() => useTranscriptAccount(null));
+  $effect.pre(() => {
+    const user = core.session?.user_id ?? null;
+    untrack(() => useReminderAccount(user));
+  });
   $effect(() => {
     const user = core.session?.user_id;
     void core.accountRevision;
@@ -594,6 +600,7 @@
     threadReadsDocument,
     roomLinkPreviewsDocument,
     chatInboxDocument,
+    remindersDocument,
   ]);
 
   $effect(() => {
@@ -1668,6 +1675,9 @@
       />
     {/if}
     <ZobelWelcome />
+    <ZobelReminders
+      onOpen={(roomId, eventId) => void openNotification(roomId, eventId, () => true)}
+    />
     <VoiceDock variant="float" />
     <CommandPalette bind:open={paletteState.open} />
     <FindOrJoinDialog />

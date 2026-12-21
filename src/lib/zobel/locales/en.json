@@ -524,7 +524,13 @@
       "transcriptSync": "Sync transcripts",
       "transcriptSyncHint": "Read transcripts from your computer on your phone and tablet. Enable encrypted sync on each device.",
       "imageSearch": "AI image search",
-      "imageSearchHint": "Search images by content, such as “car” or “dog on a beach”. Image search runs on your device."
+      "imageSearchHint": "Search images by content, such as “car” or “dog on a beach”. Image search runs on your device.",
+      "reminders": "Remind me and snooze",
+      "remindersHint": "Hold a message to be reminded of it, or put a whole chat off from its menu. What is due waits above your chats, on all your devices.",
+      "tapDates": "Appointments in messages",
+      "tapDatesHint": "\"Tomorrow at 3pm?\" can be tapped: be reminded, or put it straight into your calendar.",
+      "transcriptSearch": "Search voice messages",
+      "transcriptSearchHint": "Message search also finds voice messages by what was said in them, once they have a transcript."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -1033,6 +1039,45 @@
       "searching": "Finding matching images…",
       "searchError": "Image search unavailable. Check the search model in Settings → AI.",
       "noText": "No matching text messages."
+    },
+    "tapDates": "Tap times in messages",
+    "tapDatesHint": "Times such as \"tomorrow at 3pm\" are underlined. A tap reminds you or puts them in a calendar. Recognised on the device, in German and English.",
+    "tapDatesTerms": "date time appointment calendar reminder underline",
+    "reminders": {
+      "title": "Remind me",
+      "menu": "Remind me",
+      "menuChange": "Change reminder",
+      "snooze": "Snooze",
+      "unsnooze": "Bring back now",
+      "snoozeTitle": "Snooze chat",
+      "snoozeHint": "{{name}} leaves the list until then, or until a new message arrives.",
+      "snoozedUntil": "Snoozed until {{time}}",
+      "setFor": "Reminder: {{time}}",
+      "named": "The time in the message",
+      "confirm": "Remind me",
+      "remove": "Remove",
+      "done": "Done",
+      "due": "Due reminders",
+      "chatBack": "You put this chat off until now.",
+      "later": "Remind me again later",
+      "tickOff": "Tick off",
+      "change": "Change reminder for {{name}}, {{time}}",
+      "laterSection": "Later · {{count}}",
+      "you": "You",
+      "notification": "Reminder · {{name}}",
+      "channel": "Reminders"
+    },
+    "dates": {
+      "untitled": "Appointment",
+      "remindThen": "Remind me then",
+      "remindHour": "Remind me an hour before",
+      "remindMorning": "Remind me that morning",
+      "remindEve": "Remind me the evening before",
+      "remindOther": "Remind me at another time …",
+      "toDevice": "Add to calendar",
+      "toFile": "Save for a calendar (.ics)",
+      "toCalendar": "Add to “{{name}}”",
+      "added": "Added to “{{name}}”"
     }
   }
 }

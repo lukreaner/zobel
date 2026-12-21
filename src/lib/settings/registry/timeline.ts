@@ -1,6 +1,7 @@
 import { accountDisablesReadReceipts } from '../preferences.svelte.js';
 import ArrowsOutLineVerticalIcon from 'phosphor-svelte/lib/ArrowsOutLineVerticalIcon';
 import ArrowLineDownIcon from 'phosphor-svelte/lib/ArrowLineDownIcon';
+import CalendarPlusIcon from 'phosphor-svelte/lib/CalendarPlusIcon';
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
 import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
@@ -137,6 +138,15 @@ export const timelineCategory: SettingsCategory = {
       icon: ShieldIcon,
       name: 'settings.confirmExternalLinks',
       description: 'settings.confirmExternalLinksHint',
+      type: 'boolean',
+    },
+    {
+      key: 'tapDates',
+      section: 'messages',
+      icon: CalendarPlusIcon,
+      name: 'zobel.tapDates',
+      description: 'zobel.tapDatesHint',
+      terms: ['zobel.tapDatesTerms'],
       type: 'boolean',
     },
     {

@@ -1,5 +1,6 @@
 import type { Component } from 'svelte';
 
+import BellIcon from 'phosphor-svelte/lib/BellRingingIcon';
 import BookmarkIcon from 'phosphor-svelte/lib/BookmarkSimpleIcon';
 import CheckSquareIcon from 'phosphor-svelte/lib/CheckSquareIcon';
 import CodeIcon from 'phosphor-svelte/lib/CodeIcon';
@@ -57,6 +58,9 @@ export type MessageActions = {
   onShareHref?: () => void;
   onPin?: () => void;
   onBookmark?: () => void;
+  /** Zobel: to be reminded of the message (src/lib/zobel/reminders). */
+  onRemind?: () => void;
+  reminded?: boolean;
   onForward?: () => void;
   onRemoveLinkPreviews?: () => void;
   onDownload?: () => void;
@@ -171,6 +175,14 @@ export function messageMenuRows(actions: MessageActions): MessageMenuRow[] {
       label: actions.bookmarked ? 'timeline.unbookmarkMessage' : 'timeline.bookmarkMessage',
       icon: BookmarkIcon,
       run: actions.onBookmark,
+    });
+  }
+  if (actions.onRemind) {
+    rows.push({
+      key: 'remind',
+      label: actions.reminded ? 'zobel.reminders.menuChange' : 'zobel.reminders.menu',
+      icon: BellIcon,
+      run: actions.onRemind,
     });
   }
   if (actions.onForward) {

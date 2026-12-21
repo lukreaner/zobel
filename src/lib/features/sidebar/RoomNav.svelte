@@ -94,6 +94,9 @@
   import { roomRow, type RoomNavRow } from './nav-rows.js';
   import { mutedByPriority, sortIntoInbox } from '#lib/zobel/chat-inbox.svelte.js';
   import ChatInboxSections from '#lib/zobel/ChatInboxSections.svelte';
+  import { comingReminders } from '#lib/zobel/reminders/reminders.svelte.js';
+  import ComingReminders from '../zobel/reminders/ComingReminders.svelte';
+  import DueReminders from '../zobel/reminders/DueReminders.svelte';
   import { VirtualWindow } from '#lib/ui/virtual-window.svelte.js';
   import { publishVisibleRoomOrder } from './visible-rooms.svelte.js';
   import { navSectionKind, navSectionLabels, type NavSectionKind } from './nav-section.js';
@@ -390,6 +393,9 @@
   // Zobel: archived chats and those of low priority go under the list (chat-inbox.svelte.ts).
   let inbox = $derived(sortIntoInbox(sectionRows(navSection?.rooms, true)));
   let rooms = $derived(inbox.main);
+  let listedIds = $derived(
+    new Set([...(navSection?.favourites ?? []), ...(navSection?.rooms ?? [])])
+  );
   let sectionRooms = $derived([...favourites, ...rooms]);
   let invites = $derived(
     listedRooms(navSection?.invites).filter(
@@ -999,6 +1005,7 @@
       />
     {/if}
 
+    {#if !collapsed}<DueReminders {onNavigate} />{/if}
     <RoomInvites {collapsed} {invites} />
 
     {#if !collapsed && activeSpaceId}
@@ -1125,8 +1132,12 @@
       )}
         <RoomListHeading {label} {closed} {controls} {onToggle} />
       {/snippet}
+      {#snippet coming()}<ComingReminders roomIds={listedIds} />{/snippet}
       <ChatInboxSections
         low={inbox.low}
+        snoozed={inbox.snoozed}
+        comingCount={comingReminders((id) => listedIds.has(id)).length}
+        {coming}
         archive={inbox.archive}
         row={navRoom}
         heading={inboxHeading}

@@ -484,6 +484,7 @@ const SETTINGS = {
   inlineEditing: toggle(false, { account: true }),
   mentionInReplies: toggle(true, { account: true }),
   cleanBridgedForwards: toggle(true, { account: true }),
+  tapDates: toggle(true, { account: true }),
   voiceKeepsPlaying: toggle(true, { account: true }),
   formattingToolbar: toggle(false, { account: true }),
   composerFormatButton: toggle(true, { account: true }),

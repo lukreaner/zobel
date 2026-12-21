@@ -23,6 +23,9 @@ import type { Bookmarks } from '#lib/rooms/bookmarks.svelte.js';
 import { meowlnirFor } from '#lib/rooms/meowlnir-registry.svelte.js';
 import { serverSupport } from '#lib/core/server-support.svelte.js';
 import { hasKeptCopy, keptContent } from '#lib/zobel/kept-messages.svelte.js';
+import { reminderFor } from '#lib/zobel/reminders/reminders.svelte.js';
+import { askReminder } from '#lib/zobel/reminders/sheet.svelte.js';
+import { reminderTarget } from '../../zobel/reminders/target';
 import { isCoreError } from '#src/transport';
 import type { MessageDialogs } from './message-dialogs.svelte.js';
 import type { ReplyVersion } from './reply-preview';
@@ -430,6 +433,12 @@ export class MessageActionExecutor {
       bookmarked: policy.bookmarked,
       onPin: policy.pin ? () => void togglePin(policy.eventId) : undefined,
       onBookmark: policy.bookmark ? () => void toggleBookmark(policy.eventId) : undefined,
+      reminded: reminderFor(policy.eventId) !== undefined,
+      onRemind: policy.bookmark
+        ? () => {
+            askReminder(reminderTarget(item, roomId, policy.eventId));
+          }
+        : undefined,
       onRemoveLinkPreviews: policy.removeLinkPreviews
         ? () => void removeLinkPreviews(policy.eventId)
         : undefined,

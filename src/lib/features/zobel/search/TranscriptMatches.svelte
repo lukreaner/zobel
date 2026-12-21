@@ -26,14 +26,19 @@
   interface Props {
     query: string;
     filter: SearchFilter;
+    /** How many messages the search index knows: grows while it is being built. */
+    indexed: number;
     /** The name shown for a sender. */
     nameOf: (userId: string) => string;
     onOpen: (room: string, event: string) => void;
   }
 
-  let { query, filter, nameOf, onOpen }: Props = $props();
+  let { query, filter, indexed, nameOf, onOpen }: Props = $props();
 
   const SHOWN = 5;
+  /** An index being built changes all the time. */
+  const AGAIN_MS = 1500;
+  let looked = false;
   const core = useCoreClient();
   const rooms = useRoomList();
 
@@ -53,23 +58,31 @@
   let terms = $derived([...queryWords(query), ...filter.phrases]);
 
   // Where the voice messages are is only looked up once somebody searches, and again only for
-  // transcripts that came since.
+  // transcripts that came since, or that the index did not know yet.
   $effect(() => {
     if (!asked) return;
+    void indexed;
     const missing = new Set(
       transcripts.map(([event]) => event).filter((event) => !untrack(() => places).has(event))
     );
     if (missing.size === 0) return;
     let active = true;
-    void placesOf(core, missing, () => active)
-      .then((found) => {
-        if (active && found.size > 0) places = new Map([...untrack(() => places), ...found]);
-      })
-      .catch((error: unknown) => {
-        console.debug('[zobel ai] the voice messages could not be looked up', error);
-      });
+    const timer = setTimeout(
+      () => {
+        looked = true;
+        void placesOf(core, missing, () => active)
+          .then((found) => {
+            if (active && found.size > 0) places = new Map([...untrack(() => places), ...found]);
+          })
+          .catch((error: unknown) => {
+            console.debug('[zobel ai] the voice messages could not be looked up', error);
+          });
+      },
+      looked ? AGAIN_MS : 0
+    );
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   });
 
