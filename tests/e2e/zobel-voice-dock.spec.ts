@@ -50,7 +50,7 @@ test('a voice message plays on in another chat, with a bar to control it', async
   await page.addInitScript(() => {
     localStorage.setItem(
       'sable-preferences',
-      JSON.stringify({ bubbleTails: 'last', voiceBubble: true })
+      JSON.stringify({ bubbleTails: 'last', voiceBubble: true, glassLook: 'bars' })
     );
   });
   const me = await freshLogin();
@@ -98,6 +98,15 @@ test('a voice message plays on in another chat, with a bar to control it', async
   const bar = page.locator('.zobel-voice-dock.bar');
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Wanderung');
+  // The list ends above the bar, so its floating menu sits just above it, as above the tab bar
+  // otherwise (it rose by the tab bar twice before).
+  const menu = page.locator('.mobile-navigation .zobel-floating-bar');
+  await expect
+    .poll(async () => {
+      const [menuBox, barBox] = await Promise.all([menu.boundingBox(), bar.boundingBox()]);
+      return menuBox && barBox ? Math.round(barBox.y - (menuBox.y + menuBox.height)) : null;
+    })
+    .toBe(16);
 
   await page.locator('.room-row-wrap').filter({ hasText: 'Andere' }).first().click();
   await expect(page.locator('.message').filter({ hasText: 'Hallo hier' })).toBeVisible({

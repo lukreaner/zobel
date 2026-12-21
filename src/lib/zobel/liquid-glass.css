@@ -197,6 +197,9 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
   /* The chat list: its bar lies over the end of the list, which keeps room for its last rows and
      its floating menu. */
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all']) .mobile-navigation {
+    /* How much of the list's end lies under the tab bar. */
+    --zobel-list-under-bar: var(--zobel-tab-bar-space);
+
     position: relative;
   }
 
@@ -204,19 +207,23 @@ html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     .mobile-navigation
     .room-nav-content {
     padding-block-end: calc(
-      var(--zobel-tab-bar-space) + var(--zobel-list-menu-space, var(--space-400))
+      var(--zobel-list-under-bar) + var(--zobel-list-menu-space, var(--space-400))
     );
   }
 
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     .mobile-navigation
     .zobel-floating-bar {
-    translate: 0 calc(-1 * var(--zobel-tab-bar-space));
+    translate: 0 calc(-1 * var(--zobel-list-under-bar));
   }
 
-  /* A call's bar or the voice dock between the list and its tab bar stays above the capsule. */
+  /* A call's bar or the voice dock between the list and its tab bar stays above the capsule. The
+     list then ends above that band, so its last rows and its floating menu need no room for the
+     tab bar any more: before, the menu rose by the tab bar twice. */
   html:is([data-zobel-glass='bars'], [data-zobel-glass='all'])
     .mobile-navigation:not(:has(> .navigation-main + .mobile-tools)) {
+    --zobel-list-under-bar: 0px;
+
     padding-block-end: var(--zobel-tab-bar-space);
   }
 
