@@ -75,27 +75,29 @@
     {/if}
   </div>
 </SettingsRow>
-<SettingsRow
-  id="zobel-ai-model"
-  title={i18n.t('zobel.ai.apiModel')}
-  description={i18n.t('zobel.ai.apiModelHint', { model: provider.defaultModel })}
-  wide
->
-  <TextInput
-    autocomplete="off"
-    spellcheck={false}
-    list={modelsId}
-    placeholder={provider.defaultModel}
-    aria-label={i18n.t('zobel.ai.apiModel')}
-    value={aiSettings.models[aiSettings.provider] ?? ''}
-    oninput={(event) => setModel(event.currentTarget.value)}
-  />
-  <datalist id={modelsId}>
-    {#each provider.models as model (model)}<option value={model}></option>{/each}
-  </datalist>
-</SettingsRow>
+{#if aiSettings.engine === 'api'}
+  <SettingsRow
+    id="zobel-ai-model"
+    title={i18n.t('zobel.ai.apiModel')}
+    description={i18n.t('zobel.ai.apiModelHint', { model: provider.defaultModel })}
+    wide
+  >
+    <TextInput
+      autocomplete="off"
+      spellcheck={false}
+      list={modelsId}
+      placeholder={provider.defaultModel}
+      aria-label={i18n.t('zobel.ai.apiModel')}
+      value={aiSettings.models[aiSettings.provider] ?? ''}
+      oninput={(event) => setModel(event.currentTarget.value)}
+    />
+    <datalist id={modelsId}>
+      {#each provider.models as model (model)}<option value={model}></option>{/each}
+    </datalist>
+  </SettingsRow>
+{/if}
 <li class="settings-form privacy-note">
-  {i18n.t('zobel.ai.apiPrivacy', {
+  {i18n.t(aiSettings.engine === 'api' ? 'zobel.ai.apiPrivacy' : 'zobel.translate.privacy', {
     provider: aiSettings.provider === 'custom' ? i18n.t('zobel.ai.customProvider') : provider.name,
   })}
 </li>

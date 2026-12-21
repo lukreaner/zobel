@@ -23,9 +23,16 @@ import type { Bookmarks } from '#lib/rooms/bookmarks.svelte.js';
 import { meowlnirFor } from '#lib/rooms/meowlnir-registry.svelte.js';
 import { serverSupport } from '#lib/core/server-support.svelte.js';
 import { hasKeptCopy, keptContent } from '#lib/zobel/kept-messages.svelte.js';
+import { transcriptOf } from '#lib/zobel/ai/transcripts.svelte.js';
 import { reminderFor } from '#lib/zobel/reminders/reminders.svelte.js';
 import { askReminder } from '#lib/zobel/reminders/sheet.svelte.js';
-import { reminderTarget } from '../../zobel/reminders/target';
+import {
+  forgetTranslation,
+  translateMessage,
+  translates,
+  translationOf,
+} from '#lib/zobel/ai/translate/translations.svelte.js';
+import { messageText, reminderTarget } from '../../zobel/reminders/target';
 import { isCoreError } from '#src/transport';
 import type { MessageDialogs } from './message-dialogs.svelte.js';
 import type { ReplyVersion } from './reply-preview';
@@ -36,6 +43,15 @@ import {
   setRevealState,
   type RevealState,
 } from './revealed-redactions.svelte.js';
+
+/** Text, a caption, or a voice message with a transcript: not the name of a file. */
+function canTranslate(item: TimelineItemView): boolean {
+  if (!translates() || item.event_id === null) return false;
+  const { content } = item;
+  if (content.kind === 'message') return content.body.trim() !== '';
+  if ('caption' in content && content.caption) return true;
+  return content.kind === 'audio' && transcriptOf(item.event_id) !== undefined;
+}
 
 export interface MessageCallbacks {
   onToggleReaction?: (
@@ -433,6 +449,14 @@ export class MessageActionExecutor {
       bookmarked: policy.bookmarked,
       onPin: policy.pin ? () => void togglePin(policy.eventId) : undefined,
       onBookmark: policy.bookmark ? () => void toggleBookmark(policy.eventId) : undefined,
+      translated: translationOf(policy.eventId, messageText(item)) !== undefined,
+      onTranslate: canTranslate(item)
+        ? () => {
+            const text = messageText(item);
+            if (translationOf(policy.eventId, text)) forgetTranslation(policy.eventId);
+            else void translateMessage(policy.eventId, text);
+          }
+        : undefined,
       reminded: reminderFor(policy.eventId) !== undefined,
       onRemind: policy.bookmark
         ? () => {

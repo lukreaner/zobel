@@ -43,6 +43,7 @@ import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
 import ShareFatIcon from 'phosphor-svelte/lib/ShareFatIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import SquareSplitHorizontalIcon from 'phosphor-svelte/lib/SquareSplitHorizontalIcon';
+import TranslateIcon from 'phosphor-svelte/lib/TranslateIcon';
 import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
 
 import {
@@ -310,6 +311,13 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'chats',
     icon: CalendarPlusIcon,
     links: [{ setting: 'tapDates' }],
+  },
+  {
+    id: 'translate',
+    since: '0.41.0',
+    group: 'ai',
+    icon: TranslateIcon,
+    links: [{ page: 'ai', name: 'zobel.ai.title' }],
   },
   {
     id: 'transcriptSearch',

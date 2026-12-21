@@ -17,6 +17,9 @@ export const AUTO_TRANSCRIBE = ['off', 'others', 'all'] as const;
 /** Which voice messages are transcribed without a tap: none, other people's, or all. */
 export type AutoTranscribe = (typeof AUTO_TRANSCRIBE)[number];
 
+export const TRANSLATORS = ['off', 'api'] as const;
+export type Translator = (typeof TRANSLATORS)[number];
+
 export type AiSettings = {
   engine: Engine;
   dictation: boolean;
@@ -30,6 +33,12 @@ export type AiSettings = {
   models: Partial<Record<ProviderId, string>>;
   /** For the OpenAI-compatible "custom" provider. */
   baseUrl: string;
+  /** What translates messages: nothing, or the provider above. */
+  translator: Translator;
+  /** `auto` for the app's language, or an ISO 639-1 code. */
+  translateTo: string;
+  /** The provider's model that writes the translation. */
+  textModels: Partial<Record<ProviderId, string>>;
 };
 
 const STORAGE_KEY = 'zobel.ai';
@@ -44,6 +53,9 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   keys: {},
   models: {},
   baseUrl: '',
+  translator: 'off',
+  translateTo: 'auto',
+  textModels: {},
 };
 
 function isEngine(value: unknown): value is Engine {
@@ -89,6 +101,11 @@ export function parseAiSettings(text: string | null): AiSettings {
     keys: strings(stored.keys),
     models: strings(stored.models),
     baseUrl: typeof stored.baseUrl === 'string' ? stored.baseUrl : '',
+    translator: (TRANSLATORS as readonly unknown[]).includes(stored.translator)
+      ? (stored.translator as Translator)
+      : 'off',
+    translateTo: typeof stored.translateTo === 'string' ? stored.translateTo : 'auto',
+    textModels: strings(stored.textModels),
   };
 }
 

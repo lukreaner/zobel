@@ -530,7 +530,9 @@
       "tapDates": "Termine in Nachrichten",
       "tapDatesHint": "„Morgen um 15 Uhr?“ lässt sich antippen: erinnern lassen oder direkt in den Kalender eintragen.",
       "transcriptSearch": "Sprachnachrichten durchsuchen",
-      "transcriptSearchHint": "Die Nachrichtensuche findet auch Sprachnachrichten nach dem, was darin gesagt wurde, sobald sie ein Transkript haben."
+      "transcriptSearchHint": "Die Nachrichtensuche findet auch Sprachnachrichten nach dem, was darin gesagt wurde, sobald sie ein Transkript haben.",
+      "translate": "Nachrichten übersetzen",
+      "translateHint": "Halte eine Nachricht gedrückt, um sie zu übersetzen. Die Übersetzung bleibt darunter stehen und lässt sich verschlüsselt mit deinen anderen Geräten teilen."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -1078,6 +1080,30 @@
       "toFile": "Für einen Kalender speichern (.ics)",
       "toCalendar": "In „{{name}}“ eintragen",
       "added": "In „{{name}}“ eingetragen"
+    },
+    "translate": {
+      "title": "Nachrichten übersetzen",
+      "hint": "Halte eine Nachricht gedrückt und wähle „Übersetzen“: Die Übersetzung steht dann darunter. Sprachnachrichten mit Transkript lassen sich auch übersetzen.",
+      "engines": {
+        "off": "Aus",
+        "offHint": "Keine Übersetzungen.",
+        "api": "API eines Anbieters",
+        "apiHint": "Der Anbieter und Schlüssel von dieser Seite. Eine Nachricht verlässt das Gerät nur, wenn du sie übersetzt."
+      },
+      "to": "Übersetzen in",
+      "toApp": "Sprache der App",
+      "model": "Modell für Übersetzungen",
+      "modelHint": "Jedes Modell des Anbieters, das Text schreibt.",
+      "sync": "Übersetzungen synchronisieren",
+      "syncHint": "Schalte das auf jedem Gerät ein. Die neuesten Übersetzungen liegen verschlüsselt in deinem Matrix-Konto, so wird jede Nachricht nur einmal für alle übersetzt.",
+      "forget": "Übersetzungen vergessen",
+      "forgetHint_one": "{{count}} Übersetzung ist auf diesem Gerät gespeichert.",
+      "forgetHint_other": "{{count}} Übersetzungen sind auf diesem Gerät gespeichert.",
+      "privacy": "Beim Übersetzen geht die Nachricht an {{provider}}. In verschlüsselten Chats wird sie dafür vorher entschlüsselt. Der Anbieter rechnet nach Länge ab.",
+      "menu": "Übersetzen",
+      "remove": "Übersetzung entfernen",
+      "into": "Übersetzung · {{language}}",
+      "working": "Wird übersetzt …"
     }
   }
 }

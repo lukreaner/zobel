@@ -14,6 +14,8 @@ import { isRecord } from '#lib/guards.js';
 import { readJson, writeJson } from '#lib/platform/local-json.js';
 import type { SyncedDocument } from '#lib/settings/account-sync.svelte.js';
 
+import { sealing } from '../sealing.svelte.js';
+
 export interface Reminder {
   /** The event for a message, `chat:<room>` for a chat put off. */
   id: string;
@@ -227,6 +229,7 @@ function entriesOf(content: unknown): Map<string, Reminder> | null {
 export const remindersDocument: SyncedDocument = {
   eventType: REMINDERS_ACCOUNT_DATA_TYPE,
   sealed: true,
+  enabled: () => sealing.possible,
 
   snapshot: () => ({ content: { v: DOCUMENT_VERSION, reminders: allReminders() } }),
 

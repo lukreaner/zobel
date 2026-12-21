@@ -30,6 +30,7 @@ import ReplyIcon from 'phosphor-svelte/lib/ArrowBendUpLeftIcon';
 import ShareIcon from 'phosphor-svelte/lib/ShareNetworkIcon';
 import StealIcon from 'phosphor-svelte/lib/StickerIcon';
 import ThreadIcon from 'phosphor-svelte/lib/ScribbleLoopIcon';
+import TranslateIcon from 'phosphor-svelte/lib/TranslateIcon';
 import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 import UserSwitchIcon from 'phosphor-svelte/lib/UserSwitchIcon';
 
@@ -61,6 +62,9 @@ export type MessageActions = {
   /** Zobel: to be reminded of the message (src/lib/zobel/reminders). */
   onRemind?: () => void;
   reminded?: boolean;
+  /** Zobel: a translation under the message, or away with it (src/lib/zobel/ai/translate). */
+  onTranslate?: () => void;
+  translated?: boolean;
   onForward?: () => void;
   onRemoveLinkPreviews?: () => void;
   onDownload?: () => void;
@@ -175,6 +179,14 @@ export function messageMenuRows(actions: MessageActions): MessageMenuRow[] {
       label: actions.bookmarked ? 'timeline.unbookmarkMessage' : 'timeline.bookmarkMessage',
       icon: BookmarkIcon,
       run: actions.onBookmark,
+    });
+  }
+  if (actions.onTranslate) {
+    rows.push({
+      key: 'translate',
+      label: actions.translated ? 'zobel.translate.remove' : 'zobel.translate.menu',
+      icon: TranslateIcon,
+      run: actions.onTranslate,
     });
   }
   if (actions.onRemind) {

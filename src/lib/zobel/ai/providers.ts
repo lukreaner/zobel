@@ -15,6 +15,8 @@ export type Provider = {
   /** Model names offered as suggestions; any other can be typed. */
   models: readonly string[];
   defaultModel: string;
+  /** Models that write text, for translating; the first is the one used by default. */
+  textModels: readonly string[];
   /** Where to make a key. */
   keyUrl?: string;
   /** OpenAI-compatible base URL; `custom` takes the user's. */
@@ -27,6 +29,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
     name: 'OpenAI',
     models: ['gpt-4o-mini-transcribe', 'gpt-4o-transcribe', 'gpt-transcribe', 'whisper-1'],
     defaultModel: 'gpt-4o-mini-transcribe',
+    textModels: ['gpt-4o-mini', 'gpt-4o'],
     keyUrl: 'https://platform.openai.com/api-keys',
     baseUrl: 'https://api.openai.com/v1',
     kind: 'openai',
@@ -35,6 +38,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
     name: 'Mistral (Voxtral)',
     models: ['voxtral-mini-latest'],
     defaultModel: 'voxtral-mini-latest',
+    textModels: ['mistral-small-latest', 'mistral-large-latest'],
     keyUrl: 'https://console.mistral.ai/api-keys',
     baseUrl: 'https://api.mistral.ai/v1',
     kind: 'openai',
@@ -43,6 +47,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
     name: 'Google Gemini',
     models: ['gemini-3.5-transcribe', 'gemini-3-flash-preview', 'gemini-2.5-flash'],
     defaultModel: 'gemini-3.5-transcribe',
+    textModels: ['gemini-2.5-flash', 'gemini-3-flash-preview'],
     keyUrl: 'https://aistudio.google.com/apikey',
     kind: 'gemini',
   },
@@ -50,6 +55,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
     name: 'Groq',
     models: ['whisper-large-v3-turbo', 'whisper-large-v3'],
     defaultModel: 'whisper-large-v3-turbo',
+    textModels: ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b'],
     keyUrl: 'https://console.groq.com/keys',
     baseUrl: 'https://api.groq.com/openai/v1',
     kind: 'openai',
@@ -58,6 +64,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
     name: 'OpenAI-compatible',
     models: [],
     defaultModel: 'whisper-1',
+    textModels: [],
     kind: 'openai',
   },
 };
@@ -129,7 +136,8 @@ async function failure(response: Response): Promise<TranscriptionError> {
   return new TranscriptionError(code, `${String(response.status)} ${detail}`.trim());
 }
 
-async function send(url: string, init: RequestInit): Promise<Response> {
+/** Sends a request, with what goes wrong as a code the interface explains. */
+export async function send(url: string, init: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(url, init);
@@ -143,12 +151,20 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   return response;
 }
 
-async function viaOpenAi(request: ApiRequest): Promise<string> {
-  const provider = PROVIDERS[request.provider];
+/** The address of an OpenAI-compatible provider. */
+export function openAiBase({
+  provider,
+  baseUrl,
+}: Pick<ApiRequest, 'provider' | 'baseUrl'>): string {
   const base = normalizedBaseUrl(
-    request.provider === 'custom' ? request.baseUrl : (provider.baseUrl ?? '')
+    provider === 'custom' ? baseUrl : (PROVIDERS[provider].baseUrl ?? '')
   );
   if (!/^https?:\/\//.test(base)) throw new TranscriptionError('api_url');
+  return base;
+}
+
+async function viaOpenAi(request: ApiRequest): Promise<string> {
+  const base = openAiBase(request);
   const form = new FormData();
   form.append(
     'file',

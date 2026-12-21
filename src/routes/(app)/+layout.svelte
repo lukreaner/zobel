@@ -122,6 +122,11 @@
   import { threadReadsDocument } from '#lib/zobel/thread-reads.svelte.js';
   import { runScheduler, scheduledChanged } from '#lib/zobel/scheduled/device-scheduled.svelte.js';
   import { remindersDocument, useReminderAccount } from '#lib/zobel/reminders/reminders.svelte.js';
+  import {
+    translationsDocument,
+    useTranslationAccount,
+  } from '#lib/zobel/ai/translate/translations.svelte.js';
+  import { sealing } from '#lib/zobel/sealing.svelte.js';
   import ZobelReminders from '#lib/features/zobel/reminders/ZobelReminders.svelte';
   import { sendMessage } from '#lib/core/api/messages.svelte.js';
   import { roomLinkPreviewsDocument } from '#lib/zobel/room-link-previews.svelte.js';
@@ -567,7 +572,13 @@
   onDestroy(() => useTranscriptAccount(null));
   $effect.pre(() => {
     const user = core.session?.user_id ?? null;
-    untrack(() => useReminderAccount(user));
+    untrack(() => {
+      useReminderAccount(user);
+      useTranslationAccount(user);
+    });
+  });
+  $effect.pre(() => {
+    sealing.possible = Boolean(core.encryption?.account_data_key);
   });
   $effect(() => {
     const user = core.session?.user_id;
@@ -601,6 +612,7 @@
     roomLinkPreviewsDocument,
     chatInboxDocument,
     remindersDocument,
+    translationsDocument,
   ]);
 
   $effect(() => {

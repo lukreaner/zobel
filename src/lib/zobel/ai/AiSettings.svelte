@@ -39,6 +39,7 @@
     forgetAllTranscripts,
     transcriptCount,
   } from './transcripts.svelte.js';
+  import TranslationSettings from './translate/TranslationSettings.svelte';
   import ImageSettings from './vision/ImageSettings.svelte';
   import WhisperSettings from './WhisperSettings.svelte';
 
@@ -149,7 +150,7 @@
     >
       <ul class="settings-rows"><SystemSettings /></ul>
     </SettingsSection>
-  {:else if engine === 'api'}
+  {:else if engine === 'api' || aiSettings.translator === 'api'}
     <SettingsSection
       title={i18n.t('zobel.ai.engines.api')}
       description={i18n.t('zobel.ai.apiHint')}
@@ -197,11 +198,11 @@
       {/if}
       {#if transcriptSync.enabled && transcriptSync.status !== 'idle'}
         <li class="settings-form">
-          <span role="status"
-            >{i18n.t(`zobel.ai.syncStatus.${transcriptSync.status}`, {
+          <span role="status">
+            {i18n.t(`zobel.ai.syncStatus.${transcriptSync.status}`, {
               limit: transcriptSync.limitKb,
-            })}</span
-          >
+            })}
+          </span>
         </li>
       {/if}
       <SettingsRow
@@ -212,9 +213,9 @@
         description={i18n.t('zobel.ai.forgetTranscriptsHint', { count: stored })}
       >
         {#if transcriptSync.enabled && confirmingClear}
-          <Button size="small" onclick={() => (confirmingClear = false)}
-            >{i18n.t('zobel.ai.keep')}</Button
-          >
+          <Button size="small" onclick={() => (confirmingClear = false)}>
+            {i18n.t('zobel.ai.keep')}
+          </Button>
           <Button
             size="small"
             variant="danger"
@@ -240,5 +241,6 @@
       </SettingsRow>
     </ul>
   </SettingsSection>
+  <TranslationSettings />
   <ImageSettings />
 </AppPageShell>

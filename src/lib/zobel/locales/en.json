@@ -530,7 +530,9 @@
       "tapDates": "Appointments in messages",
       "tapDatesHint": "\"Tomorrow at 3pm?\" can be tapped: be reminded, or put it straight into your calendar.",
       "transcriptSearch": "Search voice messages",
-      "transcriptSearchHint": "Message search also finds voice messages by what was said in them, once they have a transcript."
+      "transcriptSearchHint": "Message search also finds voice messages by what was said in them, once they have a transcript.",
+      "translate": "Translate messages",
+      "translateHint": "Hold a message to translate it. The translation stays under it, and can be shared with your other devices, encrypted."
     },
     "updateNotes": {
       "kicker": "Zobel {{version}}",
@@ -1078,6 +1080,30 @@
       "toFile": "Save for a calendar (.ics)",
       "toCalendar": "Add to “{{name}}”",
       "added": "Added to “{{name}}”"
+    },
+    "translate": {
+      "title": "Translate messages",
+      "hint": "Hold a message and choose \"Translate\": the translation shows under it. Voice messages with a transcript can be translated too.",
+      "engines": {
+        "off": "Off",
+        "offHint": "No translations.",
+        "api": "Provider's API",
+        "apiHint": "The provider and key below. A message leaves the device only when you translate it."
+      },
+      "to": "Translate into",
+      "toApp": "The app's language",
+      "model": "Model for translations",
+      "modelHint": "Any model of the provider that writes text.",
+      "sync": "Sync translations",
+      "syncHint": "Turn this on on each device. The newest translations go to your Matrix account, encrypted, so a message is translated once for all of them.",
+      "forget": "Forget translations",
+      "forgetHint_one": "{{count}} translation is saved on this device.",
+      "forgetHint_other": "{{count}} translations are saved on this device.",
+      "privacy": "Translating sends the message to {{provider}}. In encrypted chats it is decrypted for that first. The provider charges by its length.",
+      "menu": "Translate",
+      "remove": "Remove translation",
+      "into": "Translation · {{language}}",
+      "working": "Translating…"
     }
   }
 }
