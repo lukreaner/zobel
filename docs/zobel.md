@@ -210,6 +210,18 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `src/lib/settings/definitions.ts`, `src/lib/settings/registry/panels.ts`               | Add the setting `bottomBarTabs` and its panel `zobel-bottom-bar` under Sidebar                                                                                                             |
 | `src/lib/features/settings/category-panels.ts`                                         | Maps that panel to `src/lib/zobel/BottomBarSettings.svelte`                                                                                                                                |
 | `src/lib/features/room/timeline/TimelineList.svelte`                                   | Under the "Seen" button, the note of what a bridge's bot wrote and the chat hides (`src/lib/features/zobel/HiddenBridgeNotes.svelte`)                                                      |
+| `src/lib/features/room/timeline/TimelineMessage.svelte`                                | Lets the times in a message be tapped (`tap-dates.ts`) and shows its translation (`MessageTranslation.svelte`)                                                                             |
+| `src/lib/features/room/timeline/timeline-rows.svelte.ts`, `TimelineList.svelte`        | Put the messages of a person's joined chats among the open chat's (`src/lib/zobel/people/merge.ts`)                                                                                        |
+| `src/lib/features/room/RoomView.svelte`                                                | Sets up the joined chats (`person-chat.svelte.ts`) and the choice of network above the message field                                                                                       |
+| `message-menu-items.ts`, `message-action-controller.svelte.ts`                         | Add "Remind me" and "Translate" to a message's menu                                                                                                                                        |
+| `src/lib/features/sidebar/RoomNav.svelte`                                              | Due and coming reminders around the list, joined chats as one row; `preview-text.ts` split out for the widget                                                                              |
+| `src/lib/features/search/SearchView.svelte`                                            | Shows the voice messages found by their transcript (`src/lib/features/zobel/search`)                                                                                                       |
+| `src/lib/features/calendar/CalendarEventDialog.svelte`                                 | Takes a new event's title and time from a message (`prefill`)                                                                                                                              |
+| `src/lib/settings/registry/timeline.ts`, `sidebar.ts`                                  | List `tapDates`, `widgetChats` and `widgetPreviews`                                                                                                                                        |
+| `src/routes/(app)/+layout.svelte`                                                      | Runs reminders and the widget, and syncs reminders, translations and joined chats                                                                                                          |
+| `crates/sable-core/src/sealed_account_data.rs`                                         | Never writes those three to the account unsealed                                                                                                                                           |
+| `plugins/tauri-plugin-sable-push/…/PushNotifier.kt`                                    | Tells the widget what a push brought (`ZobelWidgetNews.kt`)                                                                                                                                |
+| `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`                                         | Add `plugins/tauri-plugin-zobel-home`                                                                                                                                                      |
 
 ## Interface text
 
@@ -850,6 +862,50 @@ in the table above.
   history and the search model. Images and filenames never go into the sync document.
   Clearing an index while sync is enabled publishes a deletion timestamp. Search quality
   depends on how closely the subject matches the query and on the image crop.
+
+- **Reminders and chats put off.** `src/lib/zobel/reminders/reminders.svelte.ts` keeps them per
+  account in `localStorage` (`zobel-reminders:<user_id>`) and syncs them sealed
+  (`io.github.lukreaner.zobel.reminders`, merged entry by entry). A reminder quotes its message,
+  so it only syncs where the account has the key for its data (`src/lib/zobel/sealing.svelte.ts`);
+  the core refuses to write it otherwise. On Android `native-reminders.ts` hands them to the
+  notification plugin's alarms, which ring with the app closed and after a restart; without the
+  permission for exact alarms they may be a few minutes late. Elsewhere `ZobelReminders.svelte`
+  raises them while the app runs. A chat put off comes back with a new message, and its reminder
+  goes once the reader has answered. Test: `tests/e2e/zobel-reminders.spec.ts`.
+
+- **Times in messages.** `src/lib/zobel/dates/find-dates.ts` finds them on the device, in German
+  and English, counted from when the message was sent. A day alone and a bare "15:30" are left
+  alone: a wrong hit is worse than a missed one. `date-marks.ts` underlines them with the CSS
+  Custom Highlight API and tells a tap by its place, so the message's markup stays as it is.
+  A tap offers reminders, Sable's calendars and the device's (an `.ics` file, on Android the
+  calendar's own form). Setting: `tapDates`.
+
+- **Voice messages in search.** `src/lib/features/zobel/search` looks through the transcripts. They
+  only know their event, so chat, sender and time come from the search index (`has:audio`).
+
+- **Translating messages.** `src/lib/zobel/ai/translate` sends a message to the provider chosen
+  under Settings → AI (`/chat/completions`, or Gemini's `generateContent`) when the reader asks
+  for it, and shows the answer as plain text. Kept per account, the newest 500; an edited message
+  is translated anew. Syncing (`io.github.lukreaner.zobel.translations`) is opt-in on each device
+  and sealed only. Test: `tests/e2e/zobel-translate.spec.ts`.
+
+- **One person, one chat.** `src/lib/zobel/people/people.svelte.ts` keeps which rooms are one
+  person's (sealed only, `io.github.lukreaner.zobel.people`). The open chat stays one room, with
+  its own receipts, unread line and message field. `PersonChat` subscribes to the other rooms'
+  timelines and `merge.ts` puts their messages in as rows without an event id, so everything
+  that reads the open room's list passes them by; `ForeignMessage.svelte` gives them the actions
+  of their own room. Nothing older than the least loaded of the histories is shown, so there are
+  no silent gaps. The network is the core's `bridge`, or the prefix of the bridge's account names
+  (`network.ts`), as sliding sync does not ask for bridge state. Test:
+  `tests/e2e/zobel-people.spec.ts`.
+
+- **The widget.** `plugins/tauri-plugin-zobel-home` has the widget for Android's home screen and the
+  calendar's form. `HomeWidget.svelte` hands it up to 20 chats whenever the list changes and the
+  pictures it asks for; while the app is closed, the push plugin tells it of new messages by a
+  broadcast to a class by name. Text stays out with the app lock on, or where notifications hide
+  it. A tap carries the extras of a message's notification, so the app opens the chat the same
+  way. The Kotlin can be checked with `kotlinc` against `android.jar` and the resources with
+  `aapt2`.
 
 - **Bars above the tab bar.** On a phone the bar of a running call and the voice message that
   plays on sit in `.zobel-bands` (`SidebarNav.svelte`). Without liquid glass that element is
