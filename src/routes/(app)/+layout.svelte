@@ -89,7 +89,7 @@
   import { followExternalLink } from '#lib/platform/external-links.js';
   import { windowActivity } from '#lib/platform/window-activity.js';
   import { watchNetworkConditions } from '#lib/platform/network-conditions.js';
-  import { isNativeMobile } from '#lib/platform/os.js';
+  import { isAndroid, isNativeMobile } from '#lib/platform/os.js';
   import { setUnreadBadge } from '#lib/platform/badge.js';
   import { holdDisplayAwake } from '#lib/platform/display-awake.js';
   import { setShellMenu, watchShellActions } from '#lib/platform/shell-actions.js';
@@ -121,6 +121,16 @@
   import { manualReadReceiptsDocument } from '#lib/zobel/manual-read-receipts.svelte.js';
   import { threadReadsDocument } from '#lib/zobel/thread-reads.svelte.js';
   import { runScheduler, scheduledChanged } from '#lib/zobel/scheduled/device-scheduled.svelte.js';
+  import { remindersDocument, useReminderAccount } from '#lib/zobel/reminders/reminders.svelte.js';
+  import {
+    translationsDocument,
+    useTranslationAccount,
+  } from '#lib/zobel/ai/translate/translations.svelte.js';
+  import { sealing } from '#lib/zobel/sealing.svelte.js';
+  import { peopleDocument, usePeopleAccount } from '#lib/zobel/people/people.svelte.js';
+  import PersonSheet from '#lib/features/zobel/people/PersonSheet.svelte';
+  import HomeWidget from '#lib/features/zobel/home/HomeWidget.svelte';
+  import ZobelReminders from '#lib/features/zobel/reminders/ZobelReminders.svelte';
   import { sendMessage } from '#lib/core/api/messages.svelte.js';
   import { roomLinkPreviewsDocument } from '#lib/zobel/room-link-previews.svelte.js';
   import { chatInboxDocument, lowPriorityNotificationTags } from '#lib/zobel/chat-inbox.svelte.js';
@@ -563,6 +573,17 @@
     untrack(() => useTranscriptAccount(user));
   });
   onDestroy(() => useTranscriptAccount(null));
+  $effect.pre(() => {
+    const user = core.session?.user_id ?? null;
+    untrack(() => {
+      useReminderAccount(user);
+      useTranslationAccount(user);
+      usePeopleAccount(user);
+    });
+  });
+  $effect.pre(() => {
+    sealing.possible = Boolean(core.encryption?.account_data_key);
+  });
   $effect(() => {
     const user = core.session?.user_id;
     void core.accountRevision;
@@ -594,6 +615,9 @@
     threadReadsDocument,
     roomLinkPreviewsDocument,
     chatInboxDocument,
+    remindersDocument,
+    translationsDocument,
+    peopleDocument,
   ]);
 
   $effect(() => {
@@ -1668,6 +1692,11 @@
       />
     {/if}
     <ZobelWelcome />
+    {#if isAndroid()}<HomeWidget />{/if}
+    <PersonSheet />
+    <ZobelReminders
+      onOpen={(roomId, eventId) => void openNotification(roomId, eventId, () => true)}
+    />
     <VoiceDock variant="float" />
     <CommandPalette bind:open={paletteState.open} />
     <FindOrJoinDialog />

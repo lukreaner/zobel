@@ -18,6 +18,7 @@ import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
 import ThreadIcon from 'phosphor-svelte/lib/ScribbleLoopIcon';
 import TreeStructureIcon from 'phosphor-svelte/lib/TreeStructureIcon';
 import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
+import { isAndroid } from '#lib/platform/os.js';
 import { SUBSPACE_DEPTHS } from '../definitions';
 import type { SettingsCategory } from '../registry';
 
@@ -29,6 +30,7 @@ export const sidebarCategory: SettingsCategory = {
     { id: 'sidebar', name: 'settings.groups.roomList' },
     { id: 'room-icons', name: 'settings.groups.roomIcons' },
     { id: 'unread-badges', name: 'settings.groups.unreadBadges' },
+    { id: 'widget', name: 'zobel.widget.title' },
   ],
   items: [
     {
@@ -236,6 +238,31 @@ export const sidebarCategory: SettingsCategory = {
       description: 'zobel.quietLowPriorityHint',
       terms: ['zobel.quietLowPriorityTerms'],
       type: 'boolean',
+    },
+    {
+      key: 'widgetChats',
+      section: 'widget',
+      icon: SquaresFourIcon,
+      name: 'zobel.widget.chats',
+      description: 'zobel.widget.chatsHint',
+      terms: ['zobel.widget.terms'],
+      type: 'select',
+      options: [
+        { value: 'recent', label: 'zobel.widget.recent' },
+        { value: 'unread', label: 'zobel.widget.unread' },
+        { value: 'favourites', label: 'zobel.widget.favourites' },
+      ],
+      supported: isAndroid,
+    },
+    {
+      key: 'widgetPreviews',
+      section: 'widget',
+      icon: ChatTextIcon,
+      name: 'zobel.widget.previews',
+      description: 'zobel.widget.previewsHint',
+      terms: ['zobel.widget.terms'],
+      type: 'boolean',
+      supported: isAndroid,
     },
   ],
 };

@@ -908,6 +908,8 @@ fn app_builder(sentry_client: Option<&::sentry::Client>) -> tauri::Builder<tauri
         .plugin(tauri_plugin_notifications::init())
         // Zobel: voice messages to text (docs/zobel.md, "AI").
         .plugin(tauri_plugin_zobel_ai::init())
+        // Zobel: the widget and the calendar on Android (docs/zobel.md, "The widget").
+        .plugin(tauri_plugin_zobel_home::init())
         .register_asynchronous_uri_scheme_protocol(map_tiles::TILE_URI_SCHEME, map_tiles::respond)
         .register_asynchronous_uri_scheme_protocol(
             media_scheme::MEDIA_URI_SCHEME,

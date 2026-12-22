@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/zobel_widget_background"
+    android:theme="@android:style/Theme.DeviceDefault.DayNight">
+
+    <ListView
+        android:id="@+id/zobel_widget_list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:divider="@null"
+        android:paddingVertical="8dp"
+        android:scrollbars="none" />
+
+    <TextView
+        android:id="@+id/zobel_widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="@string/zobel_widget_empty"
+        android:textColor="@color/zobel_widget_soft"
+        android:textSize="14sp" />
+</FrameLayout>

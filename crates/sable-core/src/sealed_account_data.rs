@@ -324,6 +324,14 @@ impl SignedIn {
             event_type,
             "io.github.lukreaner.zobel.transcripts" | "io.github.lukreaner.zobel.clip.v1"
         );
+        // Reminders and translations quote messages, and people say who is who on other networks:
+        // neither must reach the server readable.
+        let sealed_only = matches!(
+            event_type,
+            "io.github.lukreaner.zobel.reminders"
+                | "io.github.lukreaner.zobel.translations"
+                | "io.github.lukreaner.zobel.people"
+        );
         if private_ai_data
             && !client.user_id().is_some_and(|user| {
                 content.get("owner").and_then(serde_json::Value::as_str) == Some(user.as_str())
@@ -339,7 +347,7 @@ impl SignedIn {
             Some(key) => key
                 .seal(event_type, content)
                 .or_failed(self.core(), "set_sealed_account_data_seal")?,
-            None if private_ai_data => return Err(RpcCode::Unsupported.into()),
+            None if private_ai_data || sealed_only => return Err(RpcCode::Unsupported.into()),
             None => content.clone(),
         };
         self.put_global_account_data(event_type.into(), &content, "set_sealed_account_data")

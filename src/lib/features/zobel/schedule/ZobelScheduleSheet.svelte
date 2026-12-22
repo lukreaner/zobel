@@ -1,18 +1,8 @@
 <script lang="ts">
-  import CalendarDotsIcon from 'phosphor-svelte/lib/CalendarDotsIcon';
-  import CalendarPlusIcon from 'phosphor-svelte/lib/CalendarPlusIcon';
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
-  import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
-  import CouchIcon from 'phosphor-svelte/lib/CouchIcon';
-  import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
-  import SunIcon from 'phosphor-svelte/lib/SunIcon';
-  import type { Component } from 'svelte';
 
-  import { currentLocale, i18n } from '#lib/i18n.js';
-  import { formatTime } from '#lib/ui/date-time.js';
+  import { i18n } from '#lib/i18n.js';
   import Alert from '#lib/ui/primitives/Alert.svelte';
-  import Button from '#lib/ui/primitives/Button.svelte';
-  import DateTimeField from '#lib/ui/primitives/DateTimeField.svelte';
   import ResponsiveDialog from '#lib/ui/primitives/ResponsiveDialog.svelte';
   import Switcher from '#lib/ui/primitives/Switcher.svelte';
   import {
@@ -23,13 +13,8 @@
     type ScheduleKeeper,
     type ServerScheduling,
   } from '#lib/zobel/scheduled/choices.svelte.js';
-  import {
-    schedulePresets,
-    type SchedulePresetId,
-    type SchedulePresetTime,
-  } from '#lib/zobel/scheduled/presets.js';
-
-  import { scheduleAt, scheduleInputs, scheduledTimeLabel } from '../../composer/schedule-time.js';
+  import { scheduleInputs } from '../../composer/schedule-time.js';
+  import TimeChoices from './TimeChoices.svelte';
 
   /**
    * Zobel's sheet for scheduling a message, after Beeper's: a tap on a time, or a time of one's
@@ -57,10 +42,7 @@
   }: Props = $props();
 
   let now = $state(Date.now());
-  let presets = $derived(schedulePresets(now));
-  let picking = $state(false);
   let moment = $state('');
-  let chosenAt = $derived(scheduleAt(moment.slice(0, 10), moment.slice(11, 16), now));
   let cancelOnNew = $state(scheduleChoice.cancelOnNew);
   let keeperValue = $state<string>(scheduleChoice.keeper);
   let serverPossible = $derived(server !== 'none');
@@ -74,7 +56,6 @@
     if (!open) return;
     now = Date.now();
     const kept = scheduleInputs(dueTs);
-    picking = false;
     moment = kept.date === '' ? '' : `${kept.date}T${kept.time}`;
     cancelOnNew = scheduleChoice.cancelOnNew;
     // Files wait on the server alone: where it can, it takes them.
@@ -83,21 +64,6 @@
         ? 'server'
         : keeperFor(scheduleChoice.keeper, serverPossible);
   });
-
-  const ICONS: Partial<Record<SchedulePresetId, Component>> = {
-    evening: MoonIcon,
-    tomorrow: SunIcon,
-    weekend: CouchIcon,
-    nextWeek: CalendarDotsIcon,
-  };
-  const GLYPHS: Partial<Record<SchedulePresetId, string>> = { hour: '+1', twoHours: '+2' };
-
-  function when(preset: SchedulePresetTime): string {
-    const time = formatTime(preset.at);
-    if (preset.id !== 'weekend' && preset.id !== 'nextWeek') return time;
-    const day = new Date(preset.at).toLocaleDateString(currentLocale(), { weekday: 'short' });
-    return `${day}, ${time}`;
-  }
 
   function choose(dueTs: number): void {
     if (blocked) return;
@@ -126,79 +92,16 @@
       </Alert>
     {/if}
 
-    <ul class="times">
-      {#if dueTs !== null && dueTs > now}
-        <li>
-          <button
-            type="button"
-            class="time"
-            disabled={blocked}
-            onclick={() => {
-              choose(dueTs);
-            }}
-          >
-            <span class="icon" aria-hidden="true"><ClockIcon /></span>
-            <span class="text">
-              <span class="name">{i18n.t('zobel.schedule.keepTime')}</span>
-              <span class="at">{scheduledTimeLabel(dueTs, now)}</span>
-            </span>
-          </button>
-        </li>
-      {/if}
-      {#each presets as preset (preset.id)}
-        {@const Icon = ICONS[preset.id]}
-        <li>
-          <button
-            type="button"
-            class="time"
-            disabled={blocked}
-            onclick={() => {
-              choose(preset.at);
-            }}
-          >
-            <span class="icon" aria-hidden="true">
-              {#if Icon}<Icon />{:else}<span class="glyph">{GLYPHS[preset.id]}</span>{/if}
-            </span>
-            <span class="text">
-              <span class="name">{i18n.t(`zobel.schedule.${preset.id}`)}</span>
-              <span class="at">{when(preset)}</span>
-            </span>
-          </button>
-        </li>
-      {/each}
-      <li>
-        <button
-          type="button"
-          class="time"
-          disabled={blocked}
-          aria-expanded={picking}
-          onclick={() => {
-            picking = !picking;
-          }}
-        >
-          <span class="icon" aria-hidden="true"><CalendarPlusIcon /></span>
-          <span class="text"><span class="name">{i18n.t('zobel.schedule.pick')}</span></span>
-        </button>
-      </li>
-    </ul>
-
-    {#if picking}
-      <div class="pick">
-        <DateTimeField label={i18n.t('common.dateAndTime')} bind:value={moment} />
-        {#if moment !== '' && chosenAt === null}
-          <Alert variant="critical" role="alert">{i18n.t('composer.schedulePast')}</Alert>
-        {/if}
-        <Button
-          type="button"
-          disabled={blocked || chosenAt === null}
-          onclick={() => {
-            if (chosenAt !== null) choose(chosenAt);
-          }}
-        >
-          {i18n.t('composer.scheduleConfirm')}
-        </Button>
-      </div>
-    {/if}
+    <TimeChoices
+      {now}
+      bind:moment
+      disabled={blocked}
+      first={dueTs !== null && dueTs > now
+        ? { label: i18n.t('zobel.schedule.keepTime'), at: dueTs }
+        : null}
+      confirm={i18n.t('composer.scheduleConfirm')}
+      onChoose={choose}
+    />
 
     <div class="options">
       <button
@@ -214,9 +117,9 @@
           <span class="name">{i18n.t('zobel.schedule.cancelOnNew')}</span>
           <span class="at">{i18n.t('zobel.schedule.cancelOnNewHint')}</span>
         </span>
-        <span class="check" aria-hidden="true"
-          >{#if cancelOnNew}<CheckIcon />{/if}</span
-        >
+        <span class="check" aria-hidden="true">
+          {#if cancelOnNew}<CheckIcon />{/if}
+        </span>
       </button>
 
       <div class="keeper">
@@ -267,14 +170,6 @@
     padding-inline: var(--space-300);
   }
 
-  .times {
-    display: grid;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .time,
   .option {
     align-items: center;
     background: none;
@@ -291,28 +186,8 @@
     width: 100%;
   }
 
-  .time:hover:not(:disabled),
   .option:hover {
     background: var(--surface-container-hover);
-  }
-
-  .time:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-
-  .icon {
-    align-items: center;
-    display: inline-flex;
-    flex: none;
-    font-size: 1.5rem;
-    justify-content: center;
-    width: 2rem;
-  }
-
-  .glyph {
-    font-size: var(--font-size-heading);
-    font-weight: var(--font-weight-600);
   }
 
   .text {
@@ -330,12 +205,6 @@
   .hint {
     color: var(--surface-var-on-container);
     font-size: var(--font-size-small);
-  }
-
-  .pick {
-    display: grid;
-    gap: var(--space-300);
-    padding-inline: var(--space-300);
   }
 
   .options {

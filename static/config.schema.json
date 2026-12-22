@@ -1367,6 +1367,11 @@
           "type": "boolean",
           "default": true
         },
+        "tapDates": {
+          "title": "Tap times in messages",
+          "type": "boolean",
+          "default": true
+        },
         "voiceKeepsPlaying": {
           "title": "Keep voice messages playing",
           "type": "boolean",
@@ -1619,6 +1624,20 @@
           "title": "Lock the app",
           "type": "boolean",
           "default": false
+        },
+        "widgetChats": {
+          "title": "Chats in the widget",
+          "enum": [
+            "recent",
+            "unread",
+            "favourites"
+          ],
+          "default": "recent"
+        },
+        "widgetPreviews": {
+          "title": "Show messages in the widget",
+          "type": "boolean",
+          "default": true
         },
         "appLockGrace": {
           "title": "Lock after",
@@ -3394,6 +3413,11 @@
           "type": "boolean",
           "default": true
         },
+        "tapDates": {
+          "title": "Tap times in messages",
+          "type": "boolean",
+          "default": true
+        },
         "voiceKeepsPlaying": {
           "title": "Keep voice messages playing",
           "type": "boolean",
@@ -3646,6 +3670,20 @@
           "title": "Lock the app",
           "type": "boolean",
           "default": false
+        },
+        "widgetChats": {
+          "title": "Chats in the widget",
+          "enum": [
+            "recent",
+            "unread",
+            "favourites"
+          ],
+          "default": "recent"
+        },
+        "widgetPreviews": {
+          "title": "Show messages in the widget",
+          "type": "boolean",
+          "default": true
         },
         "appLockGrace": {
           "title": "Lock after",

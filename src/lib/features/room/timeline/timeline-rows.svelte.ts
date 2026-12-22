@@ -14,6 +14,7 @@ import {
   withReadMarkerBefore,
 } from './timeline-format';
 import { TimelineIdentityTracker } from './timeline-identity';
+import { foreignOf, mergeHistories, type OtherHistory } from '#lib/zobel/people/merge.js';
 
 export interface RowValue {
   item: TimelineItemView;
@@ -33,6 +34,8 @@ interface RowsDependencies {
   threadRootId: () => string | null;
   readMarkerBefore: () => string | null;
   followingRead: () => boolean;
+  /** Zobel: the messages of the person's other chats, joined with this one. */
+  others?: () => readonly OtherHistory[];
 }
 
 export function holdsEvent({ item, group }: RowValue, eventId: string | null): boolean {
@@ -46,6 +49,7 @@ function sameRow(next: RowValue, previous: RowValue): boolean {
   const sameItem =
     next.item === previous.item ||
     (next.item.event_id === null &&
+      foreignOf(next.item) === undefined &&
       next.item.id === previous.item.id &&
       next.item.timestamp === previous.item.timestamp);
   const sameGroup =
@@ -76,19 +80,19 @@ export class TimelineRows {
     this.eventItems = $derived(
       visibleTimelineItems(deps.timeline().items, preferences, { readOnly: deps.readOnly() })
     );
-    this.#allItems = $derived(
-      withDateDividers(
-        mergeAggregations(
-          this.eventItems,
-          visibleAggregations(deps.timeline().aggregations, preferences),
-          {
-            start: deps.timeline().backwardPagination === 'end',
-            end:
-              deps.timeline().mode.kind === 'live' || deps.timeline().forwardPagination === 'end',
-          }
-        )
-      )
-    );
+    this.#allItems = $derived.by(() => {
+      const start = deps.timeline().backwardPagination === 'end';
+      const own = mergeAggregations(
+        this.eventItems,
+        visibleAggregations(deps.timeline().aggregations, preferences),
+        {
+          start,
+          end: deps.timeline().mode.kind === 'live' || deps.timeline().forwardPagination === 'end',
+        }
+      );
+      const others = deps.others?.() ?? [];
+      return withDateDividers(others.length > 0 ? mergeHistories(own, start, others) : own);
+    });
     this.visibleItems = $derived.by(() => {
       const readMarkerBefore = deps.readMarkerBefore();
       if (readMarkerBefore !== null) return withReadMarkerBefore(this.#allItems, readMarkerBefore);
@@ -110,6 +114,7 @@ export class TimelineRows {
             threadRootId &&
             (item.event_id === threadRootId || unitItems[index - 1]?.event_id === threadRootId)
           ) &&
+          foreignOf(item)?.roomId === foreignOf(unitItems[index - 1] ?? item)?.roomId &&
           isCollapsed(unitItems, index, preferences.replyPreviewStyle);
         const entry = {
           key: this.#identity.key(visibleItems, source),

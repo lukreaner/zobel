@@ -1,0 +1,4 @@
+"$schema" = "schemas/schema.json"
+[default]
+description = "Fills the widget with the chats, and opens the calendar's form for a new appointment."
+permissions = ["allow-update-widget", "allow-put-avatar", "allow-insert-appointment"]

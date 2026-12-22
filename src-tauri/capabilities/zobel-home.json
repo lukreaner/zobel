@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "zobel-home-capability",
+  "description": "Zobel: the widget on Android's home screen and appointments for its calendar (docs/zobel.md)",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["zobel-home:default"]
+}

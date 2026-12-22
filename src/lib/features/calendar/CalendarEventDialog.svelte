@@ -28,11 +28,13 @@
     open: boolean;
     item: CalendarItem | null;
     initialDay?: number | null;
+    /** Zobel: a new event from a time in a message (src/lib/zobel/dates). */
+    prefill?: Pick<CalendarDraft, 'title' | 'description' | 'start' | 'end' | 'allDay'> | null;
     onOpenChange: (open: boolean) => void;
     onSave: (draft: CalendarDraft) => Promise<void>;
   }
 
-  let { open, item, initialDay = null, onOpenChange, onSave }: Props = $props();
+  let { open, item, initialDay = null, prefill = null, onOpenChange, onSave }: Props = $props();
   const fieldId = $props.id();
 
   let title = $state('');
@@ -73,16 +75,17 @@
       const fresh = day
         ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9).getTime()
         : Math.ceil(Date.now() / HOUR_MS) * HOUR_MS;
-      const at = from ?? fresh;
-      const length = item ? item.duration_ms : HOUR_MS;
-      title = item?.title ?? '';
+      const at = from ?? prefill?.start ?? fresh;
+      const length = item ? item.duration_ms : prefill ? prefill.end - prefill.start : HOUR_MS;
+      const wholeDay = item?.all_day ?? prefill?.allDay ?? false;
+      title = item?.title ?? prefill?.title ?? '';
       start = epochToLocal(at).slice(0, 16);
-      end = epochToLocal(at + (item?.all_day ? Math.max(0, length - DAY_MS) : length)).slice(0, 16);
-      allDay = item?.all_day ?? false;
+      end = epochToLocal(at + (wholeDay ? Math.max(0, length - DAY_MS) : length)).slice(0, 16);
+      allDay = wholeDay;
       frequency = item?.recurrence?.frequency ?? NEVER;
       until = item?.recurrence?.until?.slice(0, 10) ?? '';
       location = item?.location ?? '';
-      description = item?.description ?? '';
+      description = item?.description ?? prefill?.description ?? '';
       failed = false;
     });
   });

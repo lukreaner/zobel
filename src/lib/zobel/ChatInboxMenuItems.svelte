@@ -1,7 +1,10 @@
-<!-- In a chat's menu: archive it, and give it low priority (chat-inbox.svelte.ts). -->
+<!-- In a chat's menu: put it off (reminders.svelte.ts), archive it, and give it low priority
+     (chat-inbox.svelte.ts). -->
 <script lang="ts">
   import ArchiveIcon from 'phosphor-svelte/lib/ArchiveIcon';
   import ArrowLineDownIcon from 'phosphor-svelte/lib/ArrowLineDownIcon';
+  import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
+  import UsersThreeIcon from 'phosphor-svelte/lib/UsersThreeIcon';
 
   import type { RoomListItemView } from '#src/generated/protocol';
   import { i18n } from '#lib/i18n.js';
@@ -9,12 +12,31 @@
   import { toasts } from '#lib/ui/toasts.svelte.js';
 
   import { isArchived, isLowPriority, setArchived, setLowPriority } from './chat-inbox.svelte.js';
+  import { isWithOne, personOf } from './people/people.svelte.js';
+  import { personSheet } from './people/sheet.svelte.js';
+  import { chatReminderId, dropReminder, isSnoozed } from './reminders/reminders.svelte.js';
+  import { askReminder } from './reminders/sheet.svelte.js';
 
   let { room }: { room: RoomListItemView } = $props();
 
   let archivedNow = $derived(isArchived(room));
   let low = $derived(isLowPriority(room.room_id));
+  let snoozed = $derived(isSnoozed(room));
 </script>
+
+<ActionMenuItem
+  onSelect={() => {
+    const id = chatReminderId(room.room_id);
+    if (snoozed) dropReminder(id);
+    else {
+      const name = room.display_name;
+      askReminder({ id, roomId: room.room_id, eventId: null, text: '', name, sent: null });
+    }
+  }}
+>
+  <ClockIcon weight={snoozed ? 'fill' : 'regular'} />
+  {i18n.t(snoozed ? 'zobel.reminders.unsnooze' : 'zobel.reminders.snooze')}
+</ActionMenuItem>
 
 <ActionMenuItem
   onSelect={() => {
@@ -40,3 +62,13 @@
   <ArrowLineDownIcon weight={low ? 'bold' : 'regular'} />
   {i18n.t(low ? 'zobel.inbox.normalPriority' : 'zobel.inbox.lowPriorityChat')}
 </ActionMenuItem>
+{#if isWithOne(room) || personOf(room.room_id)}
+  <ActionMenuItem
+    onSelect={() => {
+      personSheet.roomId = room.room_id;
+    }}
+  >
+    <UsersThreeIcon />
+    {i18n.t(personOf(room.room_id) ? 'zobel.people.manage' : 'zobel.people.menu')}
+  </ActionMenuItem>
+{/if}

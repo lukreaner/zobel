@@ -59,6 +59,7 @@ accepts the same settings except those marked deployment only.
 - `showPronounPills` (Show pronoun pills): `true` or `false`. Default `true`.
 - `pronounPillLimit` (Pronoun pills per message): One of `1`, `2`, `3`, `all`. Default `3`.
 - `pronounPillLength` (Pronoun pill length): One of `12`, `16`, `24`, `all`. Default `all`.
+- `tapDates` (Tap times in messages): `true` or `false`. Default `true`.
 - `confirmExternalLinks` (Ask before opening links): `true` or `false`. Default `false`. Deployment only.
 - `typingBelowSeen` (Typing below “Seen”): `true` or `false`. Default `false`.
 
@@ -139,6 +140,8 @@ accepts the same settings except those marked deployment only.
 - `showSpaceEvents` (Show today’s events in spaces): `true` or `false`. Default `true`.
 - `showActiveThreadsInSidebar` (Show recent threads in the sidebar): `true` or `false`. Default `true`.
 - `sidebarThreadLimit` (Threads per room in the chat list): Number from 0 to 20. Default `3`.
+- `widgetChats` (Chats in the widget): One of `recent`, `unread`, `favourites`. Default `recent`. Deployment only.
+- `widgetPreviews` (Show messages in the widget): `true` or `false`. Default `true`. Deployment only.
 
 ## Search
 

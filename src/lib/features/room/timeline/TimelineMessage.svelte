@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { messageChanged } from '#lib/zobel/live-chats/bubbles.js';
+  import { tapDates } from '../../zobel/reminders/tap-dates';
+  import MessageTranslation from '../../zobel/translate/MessageTranslation.svelte';
   import { liveQuality } from '#lib/zobel/live-chats/quality.svelte.js';
   import type { ReplyView } from '#src/generated/protocol';
   import BookmarkSimpleIcon from 'phosphor-svelte/lib/BookmarkSimpleIcon';
@@ -601,6 +603,7 @@
             ]}
             style:--receipt-reserve={inlineReceipts ? `${String(receiptWidth)}px` : undefined}
             {@attach inlineReceipts ? receiptReserve : undefined}
+            {@attach tapDates(item, roomId)}
           >
             <FormattedBody
               html={item.content.html}
@@ -650,7 +653,10 @@
             displayName={sender.name}
           />
         {:else}
-          <div class={{ 'content-bubble': layout === 'bubble' && nonTextContent }}>
+          <div
+            class={{ 'content-bubble': layout === 'bubble' && nonTextContent }}
+            {@attach tapDates(item, roomId)}
+          >
             <MessageBody
               {item}
               senderTimezone={row.senderTimezone}
@@ -669,6 +675,7 @@
           </div>
         {/if}
         {#if !editor}
+          {#if item.event_id}<MessageTranslation {item} />{/if}
           {#each linkPreviews.bundled as preview (preview.url)}
             <LinkEmbed url={preview.url} bundled={preview} {encrypted} />
           {/each}

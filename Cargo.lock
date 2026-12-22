@@ -411,6 +411,7 @@ dependencies = [
  "tauri-plugin-sentry",
  "tauri-plugin-sharekit",
  "tauri-plugin-zobel-ai",
+ "tauri-plugin-zobel-home",
  "tempfile",
  "tokio",
  "tracing",
@@ -10054,6 +10055,14 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "whisper-rs",
+]
+
+[[package]]
+name = "tauri-plugin-zobel-home"
+version = "0.1.0"
+dependencies = [
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

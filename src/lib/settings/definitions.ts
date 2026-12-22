@@ -37,6 +37,8 @@ export const STREAMER_NOTIFICATIONS = ['hide', 'suppress'] as const;
 export type StreamerNotifications = (typeof STREAMER_NOTIFICATIONS)[number];
 export const APP_LOCK_GRACE = ['immediate', '1m', '5m', '15m'] as const;
 export type AppLockGrace = (typeof APP_LOCK_GRACE)[number];
+export const WIDGET_CHATS = ['recent', 'unread', 'favourites'] as const;
+export type WidgetChats = (typeof WIDGET_CHATS)[number];
 export type PersonaPickerSortOrder = 'manual' | 'alphabetical-asc' | 'alphabetical-desc' | 'recent';
 
 export const SEARCH_INDEX_LIMITS: readonly SearchIndexLimit[] = [
@@ -484,6 +486,7 @@ const SETTINGS = {
   inlineEditing: toggle(false, { account: true }),
   mentionInReplies: toggle(true, { account: true }),
   cleanBridgedForwards: toggle(true, { account: true }),
+  tapDates: toggle(true, { account: true }),
   voiceKeepsPlaying: toggle(true, { account: true }),
   formattingToolbar: toggle(false, { account: true }),
   composerFormatButton: toggle(true, { account: true }),
@@ -542,6 +545,8 @@ const SETTINGS = {
   }),
   streamerMuteSounds: toggle(true, { device: true }),
   appLock: toggle(false, { device: true }),
+  widgetChats: choice<WidgetChats>(WIDGET_CHATS, 'recent', { device: true }),
+  widgetPreviews: toggle(true, { device: true }),
   appLockGrace: choice<AppLockGrace>(APP_LOCK_GRACE, 'immediate', { device: true }),
   blurMedia: toggle(false, { account: true }),
   blurAvatars: toggle(false, { account: true }),

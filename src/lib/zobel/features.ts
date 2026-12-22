@@ -14,6 +14,8 @@ import ArchiveIcon from 'phosphor-svelte/lib/ArchiveIcon';
 import ArrowsOutLineVerticalIcon from 'phosphor-svelte/lib/ArrowsOutLineVerticalIcon';
 import DiscordLogoIcon from 'phosphor-svelte/lib/DiscordLogoIcon';
 import BellIcon from 'phosphor-svelte/lib/BellIcon';
+import BellRingingIcon from 'phosphor-svelte/lib/BellRingingIcon';
+import CalendarPlusIcon from 'phosphor-svelte/lib/CalendarPlusIcon';
 import ChatCircleIcon from 'phosphor-svelte/lib/ChatCircleIcon';
 import ChatsCircleIcon from 'phosphor-svelte/lib/ChatsCircleIcon';
 import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
@@ -40,7 +42,10 @@ import PlugsIcon from 'phosphor-svelte/lib/PlugsIcon';
 import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
 import ShareFatIcon from 'phosphor-svelte/lib/ShareFatIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
+import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
 import SquareSplitHorizontalIcon from 'phosphor-svelte/lib/SquareSplitHorizontalIcon';
+import TranslateIcon from 'phosphor-svelte/lib/TranslateIcon';
+import UsersThreeIcon from 'phosphor-svelte/lib/UsersThreeIcon';
 import WaveSineIcon from 'phosphor-svelte/lib/WaveSineIcon';
 
 import {
@@ -296,6 +301,41 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     links: [{ setting: 'typingBelowSeen' }],
   },
   {
+    id: 'people',
+    since: '0.41.0',
+    group: 'chats',
+    icon: UsersThreeIcon,
+    links: [],
+  },
+  {
+    id: 'reminders',
+    since: '0.41.0',
+    group: 'chats',
+    icon: BellRingingIcon,
+    links: [],
+  },
+  {
+    id: 'tapDates',
+    since: '0.41.0',
+    group: 'chats',
+    icon: CalendarPlusIcon,
+    links: [{ setting: 'tapDates' }],
+  },
+  {
+    id: 'translate',
+    since: '0.41.0',
+    group: 'ai',
+    icon: TranslateIcon,
+    links: [{ page: 'ai', name: 'zobel.ai.title' }],
+  },
+  {
+    id: 'transcriptSearch',
+    since: '0.41.0',
+    group: 'ai',
+    icon: MagnifyingGlassIcon,
+    links: [],
+  },
+  {
     id: 'keepDeletedMessages',
     since: '0.24.0',
     group: 'chats',
@@ -403,6 +443,14 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
     group: 'phone',
     icon: KeyboardIcon,
     links: [{ setting: 'focusComposerOnOpen' }],
+  },
+  {
+    id: 'widget',
+    since: '0.41.0',
+    group: 'phone',
+    icon: SquaresFourIcon,
+    android: true,
+    links: [{ setting: 'widgetChats' }],
   },
   { id: 'splitView', since: '0.1.0', group: 'phone', icon: SquareSplitHorizontalIcon, links: [] },
   {
