@@ -1,6 +1,7 @@
 <!-- Settings → AI: what translates messages, into which language, and whether devices share it. -->
 <script lang="ts">
   import CloudIcon from 'phosphor-svelte/lib/CloudIcon';
+  import CpuIcon from 'phosphor-svelte/lib/CpuIcon';
   import ProhibitIcon from 'phosphor-svelte/lib/ProhibitIcon';
 
   import { i18n } from '#lib/i18n.js';
@@ -21,6 +22,7 @@
     updateAiSettings,
     type Translator,
   } from '../settings.svelte.js';
+  import DeviceLanguages from './DeviceLanguages.svelte';
   import {
     enableTranslationSync,
     forgetTranslations,
@@ -28,7 +30,7 @@
     translationSync,
   } from './translations.svelte.js';
 
-  const ICONS = { off: ProhibitIcon, api: CloudIcon };
+  const ICONS = { off: ProhibitIcon, device: CpuIcon, api: CloudIcon };
   const modelsId = $props.id();
   let models = $derived(PROVIDERS[aiSettings.provider].textModels);
   let stored = $derived(translationCount());
@@ -66,6 +68,7 @@
         />
       </SettingsRow>
     {/if}
+    {#if aiSettings.translator === 'device'}<DeviceLanguages />{/if}
     {#if aiSettings.translator === 'api'}
       <SettingsRow
         id="zobel-translate-model"

@@ -532,7 +532,7 @@
       "transcriptSearch": "Sprachnachrichten durchsuchen",
       "transcriptSearchHint": "Die Nachrichtensuche findet auch Sprachnachrichten nach dem, was darin gesagt wurde, sobald sie ein Transkript haben.",
       "translate": "Nachrichten übersetzen",
-      "translateHint": "Halte eine Nachricht gedrückt, um sie zu übersetzen. Die Übersetzung bleibt darunter stehen und lässt sich verschlüsselt mit deinen anderen Geräten teilen.",
+      "translateHint": "Halte eine Nachricht gedrückt, um sie zu übersetzen: auf dem Gerät mit der Übersetzung aus Firefox oder über einen Anbieter deiner Wahl. Sie bleibt darunter stehen und lässt sich verschlüsselt mit deinen anderen Geräten teilen.",
       "widget": "Chats auf dem Startbildschirm",
       "widgetHint": "Ein Widget mit deinen neuesten, ungelesenen oder favorisierten Chats, in den Farben deines Handys. Ein Tipp öffnet den Chat.",
       "people": "Eine Person, ein Chat",
@@ -1092,7 +1092,9 @@
         "off": "Aus",
         "offHint": "Keine Übersetzungen.",
         "api": "API eines Anbieters",
-        "apiHint": "Der Anbieter und Schlüssel von dieser Seite. Eine Nachricht verlässt das Gerät nur, wenn du sie übersetzt."
+        "apiHint": "Der Anbieter und Schlüssel von dieser Seite. Eine Nachricht verlässt das Gerät nur, wenn du sie übersetzt.",
+        "device": "Auf diesem Gerät",
+        "deviceHint": "Die Übersetzung aus Firefox. Funktioniert offline, sobald eine Sprache geladen ist, und nichts verlässt das Gerät."
       },
       "to": "Übersetzen in",
       "toApp": "Sprache der App",
@@ -1107,7 +1109,17 @@
       "menu": "Übersetzen",
       "remove": "Übersetzung entfernen",
       "into": "Übersetzung · {{language}}",
-      "working": "Wird übersetzt …"
+      "working": "Wird übersetzt …",
+      "from": "Sprache der Nachricht",
+      "needs": "{{from}} → {{to}} braucht einen Download von {{size}} MB.",
+      "download": "Herunterladen",
+      "downloading": "Wird geladen … {{percent}} %",
+      "downloadFailed": "Der Download ist fehlgeschlagen. {{from}} → {{to}}, {{size}} MB.",
+      "failedHere": "Der Download ist fehlgeschlagen. Bitte versuche es noch einmal.",
+      "unknown": "Welche Sprache ist das?",
+      "languages": "Sprache herunterladen",
+      "languagesHint": "Je Richtung 20 bis 50 MB, von Mozilla. Zwischen zwei anderen Sprachen als Englisch geht es über Englisch und braucht zwei davon.",
+      "size": "{{size}} MB"
     },
     "widget": {
       "title": "Widget auf dem Startbildschirm",

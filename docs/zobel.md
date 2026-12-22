@@ -883,11 +883,22 @@ in the table above.
 - **Voice messages in search.** `src/lib/features/zobel/search` looks through the transcripts. They
   only know their event, so chat, sender and time come from the search index (`has:audio`).
 
-- **Translating messages.** `src/lib/zobel/ai/translate` sends a message to the provider chosen
-  under Settings → AI (`/chat/completions`, or Gemini's `generateContent`) when the reader asks
-  for it, and shows the answer as plain text. Kept per account, the newest 500; an edited message
+- **Translating messages.** `src/lib/zobel/ai/translate` translates a message when the reader asks
+  for it, on the device or with the provider chosen under Settings → AI (`/chat/completions`, or
+  Gemini's `generateContent`), and shows the answer as plain text. Kept per account, the newest 500; an edited message
   is translated anew. Syncing (`io.github.lukreaner.zobel.translations`) is opt-in on each device
   and sealed only. Test: `tests/e2e/zobel-translate.spec.ts`.
+
+  On the device (`translate/device`) it is Firefox's translator: Bergamot
+  (`@browsermt/bergamot-translator`, MPL-2.0) in a classic worker, loaded with the first
+  translation and gone 45 seconds after the last, with at most two models at a time. The models
+  come from the catalogue Firefox uses (Mozilla's Remote Settings, collection
+  `translations-models`), 20 to 50 MB for each direction to or from English, after a tap that
+  names the size; other pairs go by way of English. `models.ts` checks size and SHA-256 against
+  the catalogue and keeps the files in IndexedDB. The models translate one language each, so
+  `detect-language.ts` guesses the message's by script, letters and common words, and the card
+  lets the reader correct it. The test for it runs with `ZOBEL_E2E_BERGAMOT` pointing at the
+  models.
 
 - **One person, one chat.** `src/lib/zobel/people/people.svelte.ts` keeps which rooms are one
   person's (sealed only, `io.github.lukreaner.zobel.people`). The open chat stays one room, with

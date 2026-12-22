@@ -9,12 +9,22 @@
   import type { TimelineItemView } from '#src/generated/protocol';
   import { i18n } from '#lib/i18n.js';
   import Button from '#lib/ui/primitives/Button.svelte';
+  import Select from '#lib/ui/primitives/Select.svelte';
   import { languageName } from '#lib/zobel/ai/languages.js';
   import { errorMessage } from '#lib/zobel/ai/messages.js';
+  import { aiSettings } from '#lib/zobel/ai/settings.svelte.js';
+  import { DETECTED } from '#lib/zobel/ai/translate/device/detect-language.js';
+  import {
+    cancelDownload,
+    deviceModels,
+    downloadLanguages,
+  } from '#lib/zobel/ai/translate/device/languages.svelte.js';
   import {
     cancelTranslation,
     foldTranslation,
     forgetTranslation,
+    neededFor,
+    targetLanguage,
     translateMessage,
     translating,
     translationFailure,
@@ -31,8 +41,38 @@
   let working = $derived(translating(eventId));
   let failure = $derived(translationFailure(eventId));
   let open = $derived(translation ? !translation.collapsed : false);
+  let needed = $derived(neededFor(eventId));
+  let onDevice = $derived(aiSettings.translator === 'device');
+  /** This message asked for the download that runs. */
+  let downloading = $state(false);
+  let sources = $derived(
+    DETECTED.filter((code) => code !== targetLanguage())
+      .map((code) => ({ value: code, label: languageName(code) }))
+      .sort((a, b) => a.label.localeCompare(b.label))
+  );
   const textId = $props.id();
+
+  async function download(from: string, keys: string[]): Promise<void> {
+    downloading = true;
+    const done = await downloadLanguages(keys);
+    downloading = false;
+    if (done) await translateMessage(eventId, text, from);
+  }
+
+  const megabytes = (bytes: number): number => Math.max(1, Math.round(bytes / 1e6));
 </script>
+
+{#snippet source(value: string)}
+  <span class="source">
+    <Select
+      {value}
+      items={sources}
+      aria-label={i18n.t('zobel.translate.from')}
+      placeholder={i18n.t('zobel.translate.from')}
+      onValueChange={(from: string) => void translateMessage(eventId, text, from)}
+    />
+  </span>
+{/snippet}
 
 {#if translation}
   <div class="zobel-translation">
@@ -47,7 +87,10 @@
       <span>{i18n.t('zobel.translate.into', { language: languageName(translation.to) })}</span>
       <CaretDownIcon class={open ? 'caret open' : 'caret'} aria-hidden="true" />
     </button>
-    {#if open}<p id={textId} dir="auto">{translation.text}</p>{/if}
+    {#if open}
+      {#if onDevice && translation.from}{@render source(translation.from)}{/if}
+      <p id={textId} dir="auto">{translation.text}</p>
+    {/if}
   </div>
 {:else if working}
   <div class="zobel-translation" role="status">
@@ -56,9 +99,42 @@
       {i18n.t('common.cancel')}
     </Button>
   </div>
+{:else if needed}
+  <div class="zobel-translation" role="status">
+    {#if downloading}
+      <span class="state">
+        {i18n.t('zobel.translate.downloading', { percent: deviceModels.percent })}
+      </span>
+      <Button size="small" variant="ghost" onclick={cancelDownload}>
+        {i18n.t('common.cancel')}
+      </Button>
+    {:else}
+      {@render source(needed.from)}
+      <span class="state">
+        {i18n.t(deviceModels.failed ? 'zobel.translate.downloadFailed' : 'zobel.translate.needs', {
+          from: languageName(needed.from),
+          to: languageName(targetLanguage()),
+          size: megabytes(needed.size ?? 0),
+        })}
+      </span>
+      <Button
+        size="small"
+        disabled={deviceModels.downloading}
+        onclick={() => void download(needed.from, needed.keys)}
+      >
+        {i18n.t('zobel.translate.download')}
+      </Button>
+      <Button size="small" variant="ghost" onclick={() => forgetTranslation(eventId)}>
+        {i18n.t('common.dismiss')}
+      </Button>
+    {/if}
+  </div>
 {:else if failure}
   <div class="zobel-translation" role="alert">
-    <span class="state failed">{errorMessage(failure)}</span>
+    <span class="state failed">
+      {failure.code === 'language' ? i18n.t('zobel.translate.unknown') : errorMessage(failure)}
+    </span>
+    {#if onDevice}{@render source('')}{/if}
     <Button size="small" variant="ghost" onclick={() => void translateMessage(eventId, text)}>
       {i18n.t('common.retry')}
     </Button>
@@ -132,6 +208,13 @@
 
   .state {
     font-size: var(--font-size-small);
+    margin-inline-end: var(--space-200);
+  }
+
+  .source {
+    display: inline-flex;
+    font-size: var(--font-size-small);
+    margin-block: var(--space-100);
     margin-inline-end: var(--space-200);
   }
 

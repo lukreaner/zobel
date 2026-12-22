@@ -17,7 +17,7 @@ export const AUTO_TRANSCRIBE = ['off', 'others', 'all'] as const;
 /** Which voice messages are transcribed without a tap: none, other people's, or all. */
 export type AutoTranscribe = (typeof AUTO_TRANSCRIBE)[number];
 
-export const TRANSLATORS = ['off', 'api'] as const;
+export const TRANSLATORS = ['off', 'device', 'api'] as const;
 export type Translator = (typeof TRANSLATORS)[number];
 
 export type AiSettings = {
@@ -33,7 +33,7 @@ export type AiSettings = {
   models: Partial<Record<ProviderId, string>>;
   /** For the OpenAI-compatible "custom" provider. */
   baseUrl: string;
-  /** What translates messages: nothing, or the provider above. */
+  /** What translates messages: nothing, the device (translate/device), or the provider above. */
   translator: Translator;
   /** `auto` for the app's language, or an ISO 639-1 code. */
   translateTo: string;

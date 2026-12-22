@@ -532,7 +532,7 @@
       "transcriptSearch": "Search voice messages",
       "transcriptSearchHint": "Message search also finds voice messages by what was said in them, once they have a transcript.",
       "translate": "Translate messages",
-      "translateHint": "Hold a message to translate it. The translation stays under it, and can be shared with your other devices, encrypted.",
+      "translateHint": "Hold a message to translate it, on the device with Firefox's translator or with a provider of your choice. The translation stays under it, and can be shared with your other devices, encrypted.",
       "widget": "Chats on your home screen",
       "widgetHint": "A widget with your newest, unread or favourite chats, in your phone's colours. A tap opens the chat.",
       "people": "One person, one chat",
@@ -1092,7 +1092,9 @@
         "off": "Off",
         "offHint": "No translations.",
         "api": "Provider's API",
-        "apiHint": "The provider and key below. A message leaves the device only when you translate it."
+        "apiHint": "The provider and key below. A message leaves the device only when you translate it.",
+        "device": "On this device",
+        "deviceHint": "Firefox's translator. Works offline once a language is downloaded, and nothing leaves the device."
       },
       "to": "Translate into",
       "toApp": "The app's language",
@@ -1107,7 +1109,17 @@
       "menu": "Translate",
       "remove": "Remove translation",
       "into": "Translation · {{language}}",
-      "working": "Translating…"
+      "working": "Translating…",
+      "from": "Language of the message",
+      "needs": "{{from}} → {{to}} needs a download of {{size}} MB.",
+      "download": "Download",
+      "downloading": "Downloading… {{percent}} %",
+      "downloadFailed": "The download failed. {{from}} → {{to}}, {{size}} MB.",
+      "failedHere": "The download failed. Please try again.",
+      "unknown": "Which language is this?",
+      "languages": "Download a language",
+      "languagesHint": "20 to 50 MB for each direction, from Mozilla. Between two languages other than English it goes by way of English and takes two.",
+      "size": "{{size}} MB"
     },
     "widget": {
       "title": "Home screen widget",

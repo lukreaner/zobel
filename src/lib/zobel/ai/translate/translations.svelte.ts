@@ -15,11 +15,14 @@ import { TranscriptionError } from '../errors.js';
 import { PROVIDERS } from '../providers.js';
 import { aiSettings } from '../settings.svelte.js';
 import { translateWithApi } from './api.js';
+import { guessLanguages } from './device/detect-language.js';
 
 export interface Translation {
   text: string;
   /** The language it was translated into. */
   to: string;
+  /** The one it was taken to be in, where the device had to know. */
+  from?: string;
   at: number;
   /** A mark of the text it was made from: an edited message is translated anew. */
   of: string;
@@ -53,6 +56,14 @@ interface Job {
 }
 const jobs = new SvelteMap<string, Job>();
 const failures = new SvelteMap<string, TranscriptionError>();
+/** Messages whose language the device has no model for yet. */
+export interface Needed {
+  from: string;
+  keys: string[];
+  /** In bytes; null while not known. */
+  size: number | null;
+}
+const needed = new SvelteMap<string, Needed>();
 let account = $state<string | null>(null);
 let clearedAt = $state(0);
 export const translationSync = $state({ enabled: false });
@@ -72,6 +83,7 @@ export function useTranslationAccount(userId: string | null): void {
   for (const { controller } of jobs.values()) controller.abort();
   jobs.clear();
   failures.clear();
+  needed.clear();
   translations.clear();
   account = userId;
   if (userId === null) return;
@@ -117,6 +129,10 @@ export function translationFailure(eventId: string): TranscriptionError | undefi
   return failures.get(eventId);
 }
 
+export function neededFor(eventId: string): Needed | undefined {
+  return needed.get(eventId);
+}
+
 export function foldTranslation(eventId: string, collapsed: boolean): void {
   const entry = translations.get(eventId);
   if (!entry) return;
@@ -126,6 +142,7 @@ export function foldTranslation(eventId: string, collapsed: boolean): void {
 
 export function forgetTranslation(eventId: string): void {
   failures.delete(eventId);
+  needed.delete(eventId);
   if (translations.delete(eventId)) save();
 }
 
@@ -143,29 +160,75 @@ export function cancelTranslation(eventId: string): void {
   jobs.get(eventId)?.controller.abort();
 }
 
-export async function translateMessage(eventId: string, text: string): Promise<void> {
+async function viaApi(text: string, to: string, signal: AbortSignal): Promise<string> {
+  const { provider } = aiSettings;
+  return translateWithApi({
+    provider,
+    key: aiSettings.keys[provider]?.trim() ?? '',
+    model: aiSettings.textModels[provider]?.trim() || (PROVIDERS[provider].textModels[0] ?? ''),
+    baseUrl: aiSettings.baseUrl,
+    text,
+    to,
+    signal,
+  });
+}
+
+/** Translates on the device, or says which models it takes. */
+async function viaDevice(text: string, from: string, to: string): Promise<string | Needed> {
+  const [{ routeFor }, { missingFrom, sizeOf }] = await Promise.all([
+    import('./device/models.js'),
+    import('./device/languages.svelte.js'),
+  ]);
+  const route = routeFor(from, to);
+  if (route.length === 0) return text;
+  const keys = await missingFrom(route);
+  if (keys.length > 0) {
+    const size = await sizeOf(keys).catch((error: unknown) => {
+      throw new TranscriptionError('network', String(error));
+    });
+    if (size === null) throw new TranscriptionError('language');
+    return { from, keys, size };
+  }
+  const { translateOnDevice } = await import('./device/bergamot.js');
+  return translateOnDevice(text, route);
+}
+
+/** `from` is the reader's word for the message's language, over the device's guess. */
+export async function translateMessage(
+  eventId: string,
+  text: string,
+  from?: string
+): Promise<void> {
   if (!translates() || jobs.has(eventId) || text.trim() === '') return;
   const job: Job = { controller: new AbortController() };
+  const { signal } = job.controller;
   const owner = account;
   failures.delete(eventId);
+  needed.delete(eventId);
   jobs.set(eventId, job);
   const to = targetLanguage();
-  const { provider } = aiSettings;
+  const device = aiSettings.translator === 'device';
+  const source = device ? (from ?? guessLanguages(text, to).at(0)) : undefined;
   try {
-    const translated = await translateWithApi({
-      provider,
-      key: aiSettings.keys[provider]?.trim() ?? '',
-      model: aiSettings.textModels[provider]?.trim() || (PROVIDERS[provider].textModels[0] ?? ''),
-      baseUrl: aiSettings.baseUrl,
-      text,
+    if (device && source === undefined) throw new TranscriptionError('language');
+    const result = await (source === undefined
+      ? viaApi(text, to, signal)
+      : viaDevice(text, source, to));
+    if (signal.aborted || owner !== account) return;
+    if (typeof result !== 'string') {
+      needed.set(eventId, result);
+      return;
+    }
+    translations.set(eventId, {
+      text: result,
       to,
-      signal: job.controller.signal,
+      ...(source ? { from: source } : {}),
+      at: Date.now(),
+      of: markOf(text),
     });
-    if (job.controller.signal.aborted || owner !== account) return;
-    translations.set(eventId, { text: translated, to, at: Date.now(), of: markOf(text) });
     save();
   } catch (error) {
-    if (job.controller.signal.aborted || owner !== account) return;
+    if (signal.aborted || owner !== account) return;
     failures.set(
       eventId,
       error instanceof TranscriptionError
@@ -183,7 +246,10 @@ function shared(): [string, Translation][] {
   return [...translations]
     .filter(([id, { at }]) => id.startsWith('$') && at > clearedAt)
     .sort(([a, x], [b, y]) => y.at - x.at || (a < b ? -1 : 1))
-    .map(([id, { text, to, at, of }]): [string, Translation] => [id, { text, to, at, of }])
+    .map(([id, { text, to, from, at, of }]): [string, Translation] => [
+      id,
+      { text, to, ...(from ? { from } : {}), at, of },
+    ])
     .filter((entry) => {
       bytes += encoder.encode(JSON.stringify(entry)).length + 1;
       return bytes <= SYNC_BYTES;
