@@ -1,5 +1,18 @@
 # Zobel Changelog
 
+## 0.41.0 (2026-12-22)
+
+### Features
+
+* One person, one chat: join the WhatsApp, Signal and Matrix chats with the same person from a chat's menu. They become one entry with one history, and you choose the network above the message field.
+* Hold a message to be reminded of it later, or snooze a whole chat. What is due waits above your chats, on all your devices, and on Android it arrives with the app closed too.
+* Times in messages such as "tomorrow at 3pm" or "Freitag um 18 Uhr" can be tapped: be reminded, or put them straight into your calendar.
+* Search finds voice messages by what was said in them, once they have a transcript.
+* Translate messages: hold a message, on the device with Firefox's translator (offline, once a language is downloaded) or with a provider of your choice. Switch it on under Settings → AI. The translation stays under the message and can be synced with your other devices, encrypted.
+* A widget with your chats for Android's home screen, in your phone's colours.
+
+Based on Sable 26.12.3.
+
 ## 0.40.5 (2026-12-21)
 
 ### Fixes

@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.41.0",
+    "date": "2026-12-22",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "d1889a856d6a87be044ce7ee06618e39b140cab5"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "One person, one chat: join the WhatsApp, Signal and Matrix chats with the same person from a chat's menu. They become one entry with one history, and you choose the network above the message field.",
+          "Hold a message to be reminded of it later, or snooze a whole chat. What is due waits above your chats, on all your devices, and on Android it arrives with the app closed too.",
+          "Times in messages such as \"tomorrow at 3pm\" or \"Freitag um 18 Uhr\" can be tapped: be reminded, or put them straight into your calendar.",
+          "Search finds voice messages by what was said in them, once they have a transcript.",
+          "Translate messages: hold a message, on the device with Firefox's translator (offline, once a language is downloaded) or with a provider of your choice. Switch it on under Settings → AI. The translation stays under the message and can be synced with your other devices, encrypted.",
+          "A widget with your chats for Android's home screen, in your phone's colours."
+        ]
+      }
+    ],
+    "fromSable": []
+  },
+  {
     "version": "0.40.5",
     "date": "2026-12-21",
     "sable": {
@@ -432,23 +454,6 @@
         "items": [
           "Arriving at the end of a chat after a fast swipe stutters less: the chat waits until the messages have stopped swinging and the end has sprung back before it rearranges itself.",
           "Messages still swing when you scroll fast. At either end they spring back without stretching the whole chat at the same time. Scrolling the chat list does less work. Quick tab changes and Android Back now ignore earlier taps and gestures that would take you to the wrong page."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.36.0",
-    "date": "2026-12-11",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "With Native animations, a chat you open grows out of its row in the list and goes back into it, and if you go back while it is still opening it turns round from where it is, without starting over."
         ]
       }
     ],
