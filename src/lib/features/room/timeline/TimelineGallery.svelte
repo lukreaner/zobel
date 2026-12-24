@@ -50,12 +50,12 @@
 </script>
 
 {#if body && preferences.captionPosition === 'above'}
-  <div class="caption caption-above">
+  <div data-copy-body class="caption caption-above">
     <FormattedBody {html} {senderTimezone} {onMatrixLink} />
   </div>
 {/if}
 {#snippet cell({ item, index }: GalleryEntry<GalleryItemView>)}
-  {@const spoiler = item.kind === 'image' || item.kind === 'video' ? item.spoiler : null}
+  {const spoiler = $derived(item.kind === 'image' || item.kind === 'video' ? item.spoiler : null)}
   <div class="cell">
     <div class="frame">
       {#if item.kind === 'video' && spoiler !== null && !revealed.has(item.source)}
@@ -67,7 +67,7 @@
           class="tile privacy-media"
           source={item.source}
           thumbnail={item.thumbnail}
-          alt={item.caption ?? item.filename}
+          alt={item.alt ?? item.caption ?? item.filename}
           title={item.caption ?? item.filename}
           width={800}
           height={600}
@@ -104,9 +104,10 @@
       {/if}
     </div>
     {#if item.caption}
-      <p class="item-caption">{item.caption}</p>
-    {:else if item.kind === 'image' && !imageHidden(item, index) && preferences.alwaysShowAltText}
-      <p class="item-caption">{item.filename}</p>
+      <p data-copy-body class="item-caption">{item.caption}</p>
+    {/if}
+    {#if item.kind === 'image' && !imageHidden(item, index) && preferences.alwaysShowAltText && (item.alt || !item.caption)}
+      <p class="item-caption">{item.alt ?? item.filename}</p>
     {/if}
   </div>
 {/snippet}
@@ -124,7 +125,7 @@
   {/each}
 </div>
 {#if body && preferences.captionPosition !== 'above' && preferences.captionPosition !== 'hidden'}
-  <div class="caption"><FormattedBody {html} {senderTimezone} {onMatrixLink} /></div>
+  <div data-copy-body class="caption"><FormattedBody {html} {senderTimezone} {onMatrixLink} /></div>
 {/if}
 
 <style>

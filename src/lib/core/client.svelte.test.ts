@@ -879,6 +879,7 @@ test('sending an attachment forwards its rich caption, mentions, reply, and thre
       animal_need: null,
     },
     spoiler: false,
+    alt: null,
   });
 });
 
@@ -1000,8 +1001,12 @@ test('scheduling an attachment uploads it before creating its delayed event', as
         gif: null,
       },
       spoiler: false,
+      alt: null,
       persona: null,
       delay_ms: 28_000,
+      in_reply_to: null,
+      silent_reply: false,
+      thread_root: null,
     },
   });
 });

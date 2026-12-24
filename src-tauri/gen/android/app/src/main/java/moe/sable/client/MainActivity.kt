@@ -58,6 +58,12 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.core.graphics.drawable.toDrawable
 
+internal fun launchedFromHome(intent: Intent): Boolean =
+  intent.action == Intent.ACTION_MAIN &&
+    intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
+    intent.extras?.isEmpty != false &&
+    intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+
 class MainActivity : TauriActivity() {
   private external fun nativeInitSystemBars()
   private external fun nativeSentryConsent(enabled: Boolean)
@@ -65,6 +71,7 @@ class MainActivity : TauriActivity() {
   private external fun nativeHangUpCalls()
   private external fun nativeProxyRelay(filesDir: String): String?
   private var networkCallback: ConnectivityManager.NetworkCallback? = null
+  private var systemMovesTaskToBack = false
   private var fullscreenClient: FullscreenChromeClient? = null
   private var mainWebView: WebView? = null
   private val authBrowser = AuthBrowser(this)
@@ -103,6 +110,7 @@ class MainActivity : TauriActivity() {
     NativeSentry.apply(this, reporting)
     ProcessExits.reportUnseen(this, reporting)
     UploadKeepAlive.attach(this)
+    systemMovesTaskToBack = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && launchedFromHome(intent)
     enableEdgeToEdge()
     val heldAnswer = intent.takeIf { CallAnswer.waitsForUnlock(this, it) }
     if (heldAnswer != null) setIntent(Intent(Intent.ACTION_MAIN))
@@ -227,7 +235,7 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun setHandled(handled: Boolean) {
       runOnUiThread {
-        webBackCallback.isEnabled = handled || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        webBackCallback.isEnabled = handled || !systemMovesTaskToBack
         ZobelBackGesture.setEnabled(this@MainActivity, webBackCallback.isEnabled)
       }
     }

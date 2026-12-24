@@ -61,6 +61,7 @@ class ConversationsArgs {
 class PolicyArgs {
     var mutedRoomTags: List<String> = emptyList()
     var enabled: Boolean = false
+    var names: Boolean = false
     var content: Boolean = false
     var encryptedContent: Boolean = false
     var sounds: Boolean = true
@@ -164,8 +165,9 @@ class SablePushPlugin(private val activity: Activity) : Plugin(activity) {
     fun setPolicy(invoke: Invoke) {
         val args = invoke.parseArgs(PolicyArgs::class.java)
         val policy = PushPolicy(activity)
-        val hides = AppDismissals.hidesShown(policy, args.enabled, args.content)
+        val hides = AppDismissals.hidesShown(policy, args.enabled, args.names, args.content)
         policy.notificationsEnabled = args.enabled
+        policy.showNames = args.names
         policy.showContent = args.content
         policy.showEncryptedContent = args.encryptedContent
         policy.notificationSounds = args.sounds

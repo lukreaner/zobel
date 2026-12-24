@@ -74,6 +74,7 @@ export async function dismissNativeReadRoomNotifications(
 export interface NativeNotificationPolicy {
   mutedRoomTags: string[];
   enabled: boolean;
+  names: boolean;
   content: boolean;
   encryptedContent: boolean;
   sounds: boolean;

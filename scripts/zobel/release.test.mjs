@@ -65,6 +65,7 @@ test('change files are read like Sable change sets', () => {
     type: 'minor',
     summary: 'A new thing.',
   });
+  assert.equal(parseChange('---\ndefault: fix\n---\n\nFixed sending.').type, 'patch');
   assert.throws(() => parseChange('A new thing.'), /front matter/);
   assert.throws(() => parseChange('---\ndefault: big\n---\n\nX'), /unknown type/);
   assert.throws(() => parseChange('---\ndefault: patch\n---\n\n'), /does not say/);

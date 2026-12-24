@@ -97,7 +97,6 @@ export type BotCommandInvocation = {
 export type BotCommandMatch = {
 	command: BotCommand,
 	args: string,
-	raw_args: string,
 };
 
 export type BotCommandParameter = {
@@ -443,9 +442,10 @@ export type GalleryAttachmentView = {
 	mime: string,
 	info: AttachmentInfoView | null,
 	spoiler: boolean,
+	alt: string | null,
 };
 
-export type GalleryItemView = { kind: "image"; filename: string; caption: string | null; source: string; mime: string | null; width: number | null; height: number | null; size: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null } | { kind: "video"; filename: string; caption: string | null; source: string; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null } | { kind: "audio"; filename: string; caption: string | null; source: string; mime: string | null; duration_ms: number | null; waveform: number[] | null } | { kind: "file"; filename: string; caption: string | null; source: string; mime: string | null; size: number | null };
+export type GalleryItemView = { kind: "image"; filename: string; caption: string | null; source: string; mime: string | null; width: number | null; height: number | null; size: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; alt: string | null } | { kind: "video"; filename: string; caption: string | null; source: string; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null } | { kind: "audio"; filename: string; caption: string | null; source: string; mime: string | null; duration_ms: number | null; waveform: number[] | null } | { kind: "file"; filename: string; caption: string | null; source: string; mime: string | null; size: number | null };
 
 export type GestureView = "hug" | "cuddle" | "wave" | "poke" | "headpat";
 
@@ -1413,7 +1413,7 @@ export type ResolvedQuery = {
 	matches_nothing: boolean,
 };
 
-export type RoomAttachmentContentView = { kind: "image"; filename: string; source: string; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null } | { kind: "video"; filename: string; source: string; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null } | { kind: "file"; filename: string; source: string; mime: string | null; size: number | null } | { kind: "link"; urls: string[]; body: string };
+export type RoomAttachmentContentView = { kind: "image"; filename: string; source: string; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; alt: string | null } | { kind: "video"; filename: string; source: string; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null } | { kind: "file"; filename: string; source: string; mime: string | null; size: number | null } | { kind: "link"; urls: string[]; body: string };
 
 export type RoomAttachmentKind = "media" | "file" | "link";
 
@@ -1683,8 +1683,6 @@ export type RoomUnreadView = {
 	highlight: number,
 	/**  Set by hand, so it survives a mute. */
 	marked: boolean,
-	/**  The counts may be too low: events after the read receipt aren't loaded. */
-	partial: boolean,
 };
 
 export type RoomVersionView = {
@@ -1799,6 +1797,9 @@ export type ScheduledMessageView = {
 	formatted: string | null,
 	delay_ms: number,
 	delivery_ts: number | null,
+	in_reply_to: string | null,
+	silent_reply: boolean,
+	thread_root: string | null,
 };
 
 export type SealStateView = "plain" | "sealed" | "locked";
@@ -2001,6 +2002,7 @@ export type SendAttachmentRequest = {
 	formatted_caption?: string | null,
 	info?: AttachmentInfoView | null,
 	spoiler?: boolean,
+	alt?: string | null,
 } & Outgoing;
 
 export type SendBlockView = { kind: "identity_changed"; user_ids: string[] } | { kind: "verify_this_device" };
@@ -2288,7 +2290,7 @@ msgtype: MessageKind; edited: boolean;
  */
 jumbo: number | null } | { kind: "image"; filename: string; caption: string | null;
 /**  Sanitised display HTML for a formatted caption, when present. */
-html: string | null; edited: boolean; source: string; external_url: string | null; mime: string | null; width: number | null; height: number | null; size: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; animated: boolean | null } | { kind: "video"; filename: string; caption: string | null;
+html: string | null; edited: boolean; source: string; external_url: string | null; mime: string | null; width: number | null; height: number | null; size: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; alt: string | null; animated: boolean | null } | { kind: "video"; filename: string; caption: string | null;
 /**  Sanitised display HTML for a formatted caption, when present. */
 html: string | null; edited: boolean; source: string; external_url: string | null; mime: string | null; width: number | null; height: number | null; blurhash: string | null; thumbnail: string | null; spoiler: string | null; playback: VideoPlaybackView | null } | { kind: "audio"; filename: string; caption: string | null;
 /**  Sanitised display HTML for a formatted caption, when present. */
@@ -2906,6 +2908,9 @@ export type Rpc = {
 	name: string,
 	sound?: string | null,
 }) => Promise<null>;
+    reactionSound: (params: {
+	source: string,
+}) => Promise<string>;
     ownKeyInUse: (params: {
 	session: CallSessionId,
 	key_index: number,
@@ -3282,6 +3287,7 @@ export type Rpc = {
 	size: number,
 	info?: AttachmentInfoView | null,
 	spoiler?: boolean,
+	alt?: string | null,
 	delay_ms: number,
 	persona?: PerMessageProfileView | null,
 	in_reply_to?: string | null,
@@ -3456,6 +3462,7 @@ export type Rpc = {
 }>;
     setOptions: (params: {
 	enabled: boolean,
+	names: boolean,
 	content: boolean,
 	encrypted_content: boolean,
 	sounds: boolean,
@@ -4304,6 +4311,7 @@ export type RpcMethods = {
   'calls.set_screen_sharing': Rpc['calls']['setScreenSharing'];
   'calls.set_deafened': Rpc['calls']['setDeafened'];
   'calls.send_reaction': Rpc['calls']['sendReaction'];
+  'calls.reaction_sound': Rpc['calls']['reactionSound'];
   'calls.own_key_in_use': Rpc['calls']['ownKeyInUse'];
   'calls.decline': Rpc['calls']['decline'];
   'encryption.status': Rpc['encryption']['status'];
@@ -4685,6 +4693,7 @@ export function createRpc(call: RpcCall): Rpc {
       setScreenSharing: (params) => call('calls.set_screen_sharing', params) as ReturnType<Rpc['calls']['setScreenSharing']>,
       setDeafened: (params) => call('calls.set_deafened', params) as ReturnType<Rpc['calls']['setDeafened']>,
       sendReaction: (params) => call('calls.send_reaction', params) as ReturnType<Rpc['calls']['sendReaction']>,
+      reactionSound: (params) => call('calls.reaction_sound', params) as ReturnType<Rpc['calls']['reactionSound']>,
       ownKeyInUse: (params) => call('calls.own_key_in_use', params) as ReturnType<Rpc['calls']['ownKeyInUse']>,
       decline: (params) => call('calls.decline', params) as ReturnType<Rpc['calls']['decline']>,
     },

@@ -124,8 +124,8 @@
   >
     <div class="mobile-tools-row">
       {#each mobileTools as item (item.label)}
-        {@const toolActive = isToolActive(item.href)}
-        {@const href = item.href}
+        {const toolActive = $derived(isToolActive(item.href))}
+        {const href = $derived(item.href)}
         <div class="mobile-tool-slot">
           <!-- eslint-disable svelte/no-navigation-without-resolve -- quick tool hrefs are built with resolve() -->
           <a
@@ -161,7 +161,7 @@
     <AlertListButton mode="compact" />
     {@render roomSwitcher('compact-tool nav-tab-side', 'right')}
     {#each desktopTools as item (item.href)}
-      {@const toolActive = isToolActive(item.href)}
+      {const toolActive = $derived(isToolActive(item.href))}
       {#snippet trigger({ props }: { props: Record<string, unknown> })}
         <!-- eslint-disable svelte/no-navigation-without-resolve -- quick tool hrefs are built with resolve() -->
         <a
@@ -197,7 +197,7 @@
       <AlertListButton mode="desktop" />
       {@render roomSwitcher('desktop-tool nav-tab-bottom', 'top')}
       {#each desktopTools as item (item.href)}
-        {@const toolActive = isToolActive(item.href)}
+        {const toolActive = $derived(isToolActive(item.href))}
         {#snippet trigger({ props }: { props: Record<string, unknown> })}
           <!-- eslint-disable svelte/no-navigation-without-resolve -- quick tool hrefs are built with resolve() -->
           <a
@@ -241,7 +241,9 @@
     box-sizing: border-box;
     color: var(--surface-on-container);
     display: flex;
-    flex: 0 0 calc(var(--sidebar-footer-height) + var(--edge-inset-bottom));
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-200) var(--space-300);
     justify-content: space-between;
     min-height: calc(var(--sidebar-footer-height) + var(--edge-inset-bottom));
     padding: 0 var(--space-300) var(--edge-inset-bottom);
@@ -249,7 +251,8 @@
 
   .desktop-tool-actions {
     display: flex;
-    gap: var(--space-300);
+    flex-wrap: wrap;
+    gap: var(--space-200) var(--space-300);
   }
 
   .compact-tools {

@@ -230,8 +230,7 @@
 
 <div
   class="drawer-viewport"
-  role="group"
-  aria-label={i18n.t('nav.primary')}
+  role="presentation"
   ontouchstart={handleTouchStart}
   {@attach (node) => on(node, 'touchmove', handleTouchMove, { passive: false })}
   ontouchend={() => {
@@ -253,7 +252,7 @@
     }}
     onkeydown={handleKeydown}
   ></button>
-  <p id="drawer-instructions" class="screen-reader-only">
+  <p id="drawer-instructions" hidden>
     {i18n.t('nav.mobilePanelInstructions')}
   </p>
   <div
@@ -267,9 +266,9 @@
       if (inertTimer !== undefined) settleInert();
     }}
   >
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <section
       class="drawer-panel navigation-panel"
+      role={panelsOpen && !appLayout.current ? 'main' : undefined}
       inert={!panelsOpen || appLayout.current}
       onclick={revealCurrentPage}
     >

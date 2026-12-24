@@ -30,6 +30,7 @@ pub struct Post {
 pub struct Policy {
     pub muted_room_tags: Vec<String>,
     pub enabled: bool,
+    pub names: bool,
     pub content: bool,
     pub encrypted_content: bool,
     pub sounds: bool,

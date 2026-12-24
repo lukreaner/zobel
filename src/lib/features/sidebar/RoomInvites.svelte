@@ -40,9 +40,9 @@
     </h3>
     <ul>
       {#each invites as invite (invite.room_id)}
-        {@const name = invite.name ?? invite.room_id}
-        {@const from = inviter(invite)}
-        {@const busy = answers.isAnswering(invite.room_id)}
+        {const name = $derived(invite.name ?? invite.room_id)}
+        {const from = $derived(inviter(invite))}
+        {const busy = $derived(answers.isAnswering(invite.room_id))}
         <li>
           <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- inviteHref() resolves the route itself -->
           <a class="invite-open" href={inviteHref(invite.room_id)}>
@@ -155,7 +155,8 @@
     align-items: center;
     border-radius: var(--radius);
     display: flex;
-    gap: var(--space-200);
+    flex-wrap: wrap;
+    gap: 0 var(--space-200);
     min-height: var(--control-height-medium);
     min-width: 0;
     padding: 0 var(--space-100) 0 var(--space-200);
@@ -170,7 +171,7 @@
     align-self: stretch;
     color: inherit;
     display: flex;
-    flex: 1;
+    flex: 1 1 5rem;
     gap: var(--space-200);
     min-width: 0;
     text-decoration: none;
@@ -180,6 +181,7 @@
     display: flex;
     flex: none;
     gap: var(--space-200);
+    margin-inline-start: auto;
   }
 
   .invite-actions :global(.icon-button:hover) {

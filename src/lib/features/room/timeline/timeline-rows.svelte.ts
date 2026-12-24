@@ -50,6 +50,7 @@ function sameRow(next: RowValue, previous: RowValue): boolean {
     next.item === previous.item ||
     (next.item.event_id === null &&
       foreignOf(next.item) === undefined &&
+      next.item.transaction_id === null &&
       next.item.id === previous.item.id &&
       next.item.timestamp === previous.item.timestamp);
   const sameGroup =

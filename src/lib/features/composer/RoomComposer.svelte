@@ -21,7 +21,7 @@
   import { onDestroy, tick, untrack } from 'svelte';
 
   import type { OutgoingMentions } from '#lib/core/client.svelte.js';
-  import type { SendAttachmentOptions } from '#lib/core/media.svelte.js';
+  import type { ScheduledAttachment, SendAttachmentOptions } from '#lib/core/media.svelte.js';
   import type { SendGalleryOptions } from '#lib/core/media.svelte.js';
   import { useCoreClient } from '#lib/core/context.js';
   import type { ConversationSendResult } from '#lib/features/room/conversation/conversation.svelte.js';
@@ -35,8 +35,6 @@
   import { capturesFromCamera, pickFiles, withResolvedMime } from '#lib/platform/files.js';
   import { isAndroid } from '#lib/platform/os.js';
   import { usePersonaStore } from '#lib/personas/personas.svelte.js';
-  import { outgoingPersona } from '#lib/personas/outgoing-persona.js';
-  import { personaSpaces } from './persona-spaces.js';
   import { findRoomByPathId, useRoomList } from '#lib/rooms/room-list.svelte.js';
   import { pendingReport } from '#lib/features/feedback/report-problem.svelte.js';
   import { matrixLinkHost } from '#lib/rooms/matrix-link.js';
@@ -94,6 +92,7 @@
     readEdit,
     writeBotCommand,
     writeDraft,
+    writeEdit,
     type BotCommandDraft,
   } from '#lib/composer/composer-drafts.svelte.js';
   import {
@@ -104,6 +103,7 @@
     setGif,
     setMetadata,
     toggleSpoiler,
+    setAlt,
     unstageFile,
     type StagedFile,
   } from '#lib/composer/composer-files.js';
@@ -143,6 +143,7 @@
     draftsFromText,
     matchBotCommand,
     prefillDrafts,
+    typedDrafts,
     type ArgumentDrafts,
     type BotCommand,
     type BotCommandInvocation,
@@ -202,7 +203,8 @@
       body: string,
       formatted: string | null,
       dueTs: number,
-      choice?: ScheduleChoice
+      choice?: ScheduleChoice,
+      attachments?: readonly ScheduledAttachment[]
     ) => Promise<void>;
     /** Zobel: what the server can do with a message scheduled in this chat (zobel/scheduled/). */
     scheduleServer?: ServerScheduling;
@@ -867,22 +869,15 @@
     const restore = () => restoreUnsent(targetKey, accountId, doc, []);
     editor.clear();
     expanded = false;
-    const built =
-      matched.command.parameters.length === 0 && matched.args !== ''
-        ? {
-            kind: 'built' as const,
-            body: `${typed.prefix}${matched.command.command}${matched.raw_args}`,
-            invocation: { command: matched.command.command, arguments: {} },
-          }
-        : buildInvocation(
-            matched.command,
-            draftsFromText(matched.command, matched.args),
-            typed.prefix,
-            matrixLinkHost()
-          );
+    const built = buildInvocation(
+      matched.command,
+      typedDrafts(matched.command, matched.args),
+      typed.prefix,
+      matrixLinkHost()
+    );
     if (built.kind !== 'built') {
       openBotCommand(matched.command, matched.args, typed.prefix);
-    } else if (!(await sendBotCommand(matched.command, built.body, built.invocation))) {
+    } else if (!(await sendBotCommand(matched.command, text, built.invocation))) {
       restore();
     }
     return true;
@@ -1078,6 +1073,7 @@
             formattedCaption: message.formatted,
             mentions: message.mentions,
             spoilers: unsent.map((item) => item.spoiler),
+            alts: unsent.map((item) => item.alt),
             gifs: unsent.map((item) => item.gif),
           });
           unsent = [];
@@ -1095,9 +1091,10 @@
                   formattedCaption: message.formatted,
                   mentions: message.mentions,
                   spoiler: next.spoiler,
+                  alt: next.alt,
                   gif: next.gif,
                 }
-              : { spoiler: next.spoiler, gif: next.gif }
+              : { spoiler: next.spoiler, alt: next.alt, gif: next.gif }
           );
           unsent = rest;
         }
@@ -1127,6 +1124,11 @@
         // The restored edit refills its original text.
         await tick();
         if (context?.kind === 'edit' && context.eventId === sentEdit) editor.clear();
+        const held = readEdit(targetKey, accountId);
+        if (targetKey !== draftKey() && held?.context.eventId === sentEdit) {
+          writeEdit(targetKey, { ...held, doc: doc?.toJSON() ?? null }, accountId);
+          return;
+        }
       }
       if (restoreUnsent(targetKey, accountId, doc, unsent)) {
         failRetryably(cause, () => void send());
@@ -1145,7 +1147,6 @@
     if (dueTs <= Date.now()) return;
 
     const attachments = staged;
-    const delayIds: string[] = [];
     const target = roomId;
     const targetKey = draftKey();
     const accountId = core.session?.account_id ?? '';
@@ -1155,29 +1156,19 @@
     typing.stop();
 
     try {
-      for (const attachment of attachments) {
-        delayIds.push(
-          await core.media.scheduleAttachment(
-            target,
-            await outgoingFile(attachment),
-            dueTs,
-            attachment.spoiler,
-            outgoingPersona(personas, target, personaSpaces(roomList, target, undefined).order)
-              .persona,
-            attachment.gif
-          )
-        );
-      }
-      if (message.body !== '') {
-        await onSchedule(target, message.body, message.formatted, dueTs, choice);
-      }
+      const files = await Promise.all(
+        attachments.map(async (attachment) => ({
+          file: await outgoingFile(attachment),
+          spoiler: attachment.spoiler,
+          alt: attachment.alt,
+          gif: attachment.gif,
+        }))
+      );
+      await onSchedule(target, message.body, message.formatted, dueTs, choice, files);
       editor.clearHistory();
       error = null;
     } catch (cause) {
       console.debug('[sable composer] schedule failed', cause);
-      await Promise.allSettled(
-        delayIds.map((delayId) => core.rpc.messages.cancelScheduled({ delay_id: delayId }))
-      );
       if (cause instanceof ScheduledOriginalKept) {
         if (target !== roomId) return;
         editor.clearHistory();
@@ -1717,6 +1708,9 @@
             }}
             onToggleSpoiler={(id: number) => {
               staged = toggleSpoiler(staged, id);
+            }}
+            onSetAlt={(id: number, alt: string) => {
+              staged = setAlt(staged, id, alt);
             }}
             onSetMetadata={(id: number, metadata: ImageMetadata) => {
               staged = setMetadata(staged, id, metadata);

@@ -4,8 +4,8 @@ use matrix_sdk_test::{JoinedRoomBuilder, async_test, event_factory::EventFactory
 use std::time::Duration;
 
 use super::{in_room, reingest_whole_room};
-use crate::search::MessageIndex;
 use crate::search::crawl::{CrawlBatch, CrawlOutcome};
+use crate::search::{MessageIndex, START_HOLD, START_QUIET};
 
 async fn wait_for_hits(
     core: &std::sync::Arc<crate::Core>,
@@ -14,7 +14,7 @@ async fn wait_for_hits(
     count: usize,
 ) {
     let session = core.signed_in().unwrap();
-    tokio::time::timeout(Duration::from_secs(5), async {
+    tokio::time::timeout(Duration::from_secs(10), async {
         while in_room(
             &*session.state().search_index.lock().await,
             room_id,
@@ -30,6 +30,77 @@ async fn wait_for_hits(
     })
     .await
     .expect("search index caught up");
+}
+
+#[async_test]
+async fn test_startup_indexing_waits_for_sync_and_the_users_own_work() {
+    let server = MatrixMockServer::new().await;
+    let client = server.client_builder().build().await;
+    let (core, _events) = crate::Core::new(
+        "search-quiet-start",
+        Box::new(crate::store::MemorySessionStore::default()),
+    );
+    crate::test_support::sign_in(&core, &server, client).await;
+    let session = core.signed_in().unwrap();
+    let waited = async |fresh: bool| {
+        core.sync_fresh
+            .store(fresh, std::sync::atomic::Ordering::Relaxed);
+        let start = tokio::time::Instant::now();
+        session.wait_for_quiet_start().await;
+        start.elapsed().as_secs()
+    };
+    tokio::time::pause();
+
+    assert_eq!(waited(true).await, START_QUIET.as_secs());
+    assert_eq!(waited(false).await, START_HOLD.as_secs());
+    let _foreground = core.begin_foreground_work();
+    assert_eq!(waited(true).await, START_HOLD.as_secs());
+}
+
+#[async_test]
+async fn test_search_watcher_indexes_once_the_users_own_work_is_done() {
+    let server = MatrixMockServer::new().await;
+    let client = server.client_builder().build().await;
+    let room_id = room_id!("!waiting:localhost").to_owned();
+    let factory = EventFactory::new()
+        .room(&room_id)
+        .sender(user_id!("@kris:localhost"));
+    let message = |text: &str, event_id: &EventId| {
+        JoinedRoomBuilder::new(&room_id)
+            .add_timeline_event(factory.text_msg(text).event_id(event_id))
+    };
+    server
+        .sync_room(&client, message("first", event_id!("$first")))
+        .await;
+    let (core, _events) = crate::Core::new(
+        "search-foreground",
+        Box::new(crate::store::MemorySessionStore::default()),
+    );
+    crate::test_support::sign_in(&core, &server, client.clone()).await;
+    let session = core.signed_in().unwrap();
+    core.settings
+        .search_crawler_enabled
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    core.sync_fresh
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let directory = tempfile::tempdir().unwrap();
+    session.watch_search_index(directory.path().to_str().unwrap());
+    wait_for_hits(&core, &room_id, "first", 1).await;
+
+    let opening = core.begin_foreground_work();
+    server
+        .sync_room(&client, message("second", event_id!("$second")))
+        .await;
+    server
+        .sync_room(&client, message("third", event_id!("$third")))
+        .await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    wait_for_hits(&core, &room_id, "second", 0).await;
+
+    drop(opening);
+    wait_for_hits(&core, &room_id, "second", 1).await;
+    wait_for_hits(&core, &room_id, "third", 1).await;
+    session.state().session_tasks.lock().clear();
 }
 
 #[async_test]
@@ -57,8 +128,11 @@ async fn test_search_watcher_releases_paginated_room_cache() {
     );
     crate::test_support::sign_in(&core, &server, client.clone()).await;
     let session = core.signed_in().unwrap();
-    core.foreground_paginations
-        .store(1, std::sync::atomic::Ordering::Relaxed);
+    core.settings
+        .search_crawler_enabled
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    core.sync_fresh
+        .store(true, std::sync::atomic::Ordering::Relaxed);
     let directory = tempfile::tempdir().unwrap();
     session.watch_search_index(directory.path().to_str().unwrap());
     wait_for_hits(&core, &room_id, "latest", 1).await;

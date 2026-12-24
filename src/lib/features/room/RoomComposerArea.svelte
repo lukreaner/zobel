@@ -115,14 +115,15 @@
         roomSession.permissions?.own_power_level ?? 0,
         members
       )}
-      onSchedule={(target, body, formatted, dueTs, choice) =>
+      onSchedule={(target, body, formatted, dueTs, choice, attachments) =>
         conversation.zobelSchedule(
           target,
           body,
           formatted,
           dueTs,
           choice ?? { ...scheduleChoice },
-          serverSchedule
+          serverSchedule,
+          attachments
         )}
       scheduleServer={serverSchedule}
       {canReact}

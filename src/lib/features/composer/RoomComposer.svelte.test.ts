@@ -106,8 +106,6 @@ const packs: ImagePackView[] = [
 
 const mediaConfig = vi.fn(() => Promise.resolve({ upload_size: 100 * 1024 * 1024 }));
 
-const scheduleAttachment = vi.fn(() => Promise.resolve('delayed'));
-
 const botCommands: BotCommand[] = [
   {
     sender: '@bot:example.org',
@@ -127,6 +125,25 @@ const botCommands: BotCommand[] = [
     sender_avatar: null,
     content: { command: 'register' },
   },
+  {
+    sender: '@bot:example.org',
+    sender_name: 'Bot',
+    sender_avatar: null,
+    content: {
+      command: 'screenshot',
+      aliases: ['shot'],
+      parameters: [
+        { key: 'url', schema: { schema_type: 'primitive', type: 'string' } },
+        ...['timeout', 'width'].map((key) => ({
+          key,
+          schema: { schema_type: 'primitive', type: 'integer' },
+          optional: true,
+          'fi.mau.default_value': 800,
+          'moe.sable.flag': `--${key}`,
+        })),
+      ],
+    },
+  },
 ]
   .map((view) => parseBotCommand(view))
   .filter((command): command is BotCommand => command !== null);
@@ -135,7 +152,6 @@ function core(): CoreClient {
   return {
     subscribeEvents: () => () => {},
     media: {
-      scheduleAttachment,
       fetchMedia: () => Promise.resolve(new Uint8Array()),
     },
     rpc: {
@@ -482,6 +498,7 @@ test('sends multiple staged files as one gallery', async () => {
     formattedCaption: null,
     mentions: { user_ids: [], room: false },
     spoilers: [false, false],
+    alts: [undefined, undefined],
     gifs: [undefined, undefined],
   });
   expect(attachment).not.toHaveBeenCalled();
@@ -511,6 +528,32 @@ test('keeps spoilered files in the gallery', async () => {
     );
   });
   expect(attachment).not.toHaveBeenCalled();
+});
+
+test('sends the description written for an image', async () => {
+  const attachment = vi.fn(async () => {});
+  setup({ roomId: '!room:example.org', onSendAttachment: attachment });
+  const file = new File(['one'], 'one.png', { type: 'image/png' });
+
+  await pick(file);
+  await user.click(screen.getByRole('button', { name: 'Describe one.png' }));
+  await user.type(
+    await screen.findByRole('textbox', { name: 'Image description' }),
+    'A cat asleep on a keyboard'
+  );
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(
+    await screen.findByRole('button', { name: 'Edit the description of one.png' })
+  ).toBeInTheDocument();
+  submit();
+
+  await vi.waitFor(() => {
+    expect(attachment).toHaveBeenCalledWith(
+      '!room:example.org',
+      file,
+      expect.objectContaining({ alt: 'A cat asleep on a keyboard' })
+    );
+  });
 });
 
 test('sends staged files on their own when one is not an image or video', async () => {
@@ -2007,10 +2050,10 @@ function sendButton(): HTMLButtonElement {
 }
 
 test('an attachment is scheduled in an unencrypted room', async () => {
-  scheduleAttachment.mockClear();
+  const schedule = vi.fn(async () => {});
   setup({
     roomId: '!room:example.org',
-    onSchedule: async () => {},
+    onSchedule: schedule,
     encrypted: false,
     // Zobel: files wait on the server, which can schedule here.
     scheduleServer: 'open',
@@ -2021,7 +2064,14 @@ test('an attachment is scheduled in an unencrypted room', async () => {
   await press(screen.getByRole('button', { name: /In an hour/ }));
   await flushed();
 
-  expect(scheduleAttachment).toHaveBeenCalledOnce();
+  expect(schedule).toHaveBeenCalledExactlyOnceWith(
+    '!room:example.org',
+    '',
+    null,
+    expect.any(Number),
+    expect.anything(),
+    [expect.objectContaining({ file: expect.objectContaining({ name: 'later.png' }) as unknown })]
+  );
   expect(stagedNames()).toEqual([]);
 });
 
@@ -2057,7 +2107,8 @@ test('an edited scheduled message loads its text and saves through its own time'
     'see you tomorrow',
     null,
     dueTs,
-    expect.objectContaining({ cancelOnNew: false })
+    expect.objectContaining({ cancelOnNew: false }),
+    []
   );
 });
 
@@ -2460,6 +2511,25 @@ test('a complete bot command typed in the composer is sent as a structured comma
   });
   expect(onSend).not.toHaveBeenCalled();
   expect(editorText()).toBe('');
+});
+
+test.each([
+  { line: '/screenshot example.org', args: { url: 'example.org' } },
+  { line: '/shot  example.org --width 640', args: { url: 'example.org', width: 640 } },
+])('a typed bot command is sent exactly as typed: $line', async ({ line, args }) => {
+  const onSendBotCommand = vi.fn(async () => {});
+  draftText(line);
+  setup({ roomId: '!room:example.org', onSendBotCommand });
+  await flushed();
+
+  submit();
+
+  await vi.waitFor(() => {
+    expect(onSendBotCommand).toHaveBeenCalledWith('!room:example.org', '@bot:example.org', line, {
+      command: 'screenshot',
+      arguments: args,
+    });
+  });
 });
 
 test('choosing a bot command suggestion opens its argument form', async () => {

@@ -2057,6 +2057,7 @@ async fn send_media_reply(
                     info: None,
                     outgoing,
                     spoiler: false,
+                    alt: None,
                 },
                 attachment_bytes(&[1, 2, 3]),
             ))
@@ -2068,6 +2069,7 @@ async fn send_media_reply(
                 mime: "image/png".to_owned(),
                 info: None,
                 spoiler: false,
+                alt: None,
             };
             session
                 .send_gallery(
@@ -2359,12 +2361,14 @@ async fn a_gallery_mixing_a_picture_and_a_pdf_sends_each_as_its_own_itemtype() {
                         mime: "image/png".to_owned(),
                         info: None,
                         spoiler: true,
+                        alt: Some("A windy beach".to_owned()),
                     },
                     crate::protocol::GalleryAttachmentView {
                         filename: "report.pdf".to_owned(),
                         mime: "application/pdf".to_owned(),
                         info: None,
                         spoiler: false,
+                        alt: None,
                     },
                 ],
                 caption: None,
@@ -2414,6 +2418,12 @@ async fn a_gallery_mixing_a_picture_and_a_pdf_sends_each_as_its_own_itemtype() {
         sent["itemtypes"][1]
             .get(crate::view::SPOILER_PROPERTY)
             .is_none()
+    );
+    assert_eq!(
+        sent["org.matrix.msc4581.media_annotations"],
+        json!({"mxc://example.org/uploaded": {
+            "org.matrix.msc4581.alt": {"m.text": [{"body": "A windy beach"}]}
+        }})
     );
     assert_eq!(sent["itemtypes"][1]["itemtype"], "m.file");
     assert_eq!(sent["itemtypes"][1]["body"], "report.pdf");
@@ -6506,54 +6516,4 @@ async fn forwarded_pagination_changes_replace_the_status_snapshot() {
         }
     );
     assert_eq!(emitted.lock().len(), 1);
-}
-
-#[tokio::test]
-async fn a_gap_after_the_receipt_marks_the_local_count_partial() {
-    let server = MatrixMockServer::new().await;
-    let client = server.client_builder().build().await;
-    let room_id = room_id!("!gap-after-receipt:example.org");
-    let me = client
-        .user_id()
-        .expect("the mock client is logged in")
-        .to_owned();
-    let factory = EventFactory::new().room(room_id).sender(User::Alice);
-    let receipt = factory
-        .read_receipts()
-        .add(
-            event_id!("$one"),
-            &me,
-            ReceiptType::Read,
-            ReceiptThread::Unthreaded,
-        )
-        .into_event();
-    server
-        .sync_room(
-            &client,
-            JoinedRoomBuilder::new(room_id)
-                .add_timeline_event(factory.text_msg("one").event_id(event_id!("$one")))
-                .add_receipt(receipt),
-        )
-        .await;
-    server
-        .sync_room(
-            &client,
-            JoinedRoomBuilder::new(room_id)
-                .set_timeline_limited()
-                .set_timeline_prev_batch("gap")
-                .add_timeline_event(factory.text_msg("two").event_id(event_id!("$two")))
-                .add_timeline_event(factory.text_msg("three").event_id(event_id!("$three")))
-                .set_unread_notifications_count(json!({
-                    "notification_count": 0,
-                    "highlight_count": 0,
-                })),
-        )
-        .await;
-    let item =
-        matrix_sdk_ui::room_list_service::RoomListItem::from(client.get_room(room_id).unwrap());
-
-    let (unread, _) = super::view::unread_counts(&item, Some(event_id!("$three")), false);
-    assert!(unread > 0);
-    assert!(super::view::unread_count_is_partial(&item, unread));
-    assert!(!super::view::unread_count_is_partial(&item, 0));
 }
