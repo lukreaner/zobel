@@ -32,6 +32,7 @@ export function installAndroidBack(options: {
   homePath: string;
   goHome: () => void;
   goUp?: () => boolean;
+  staysOpen?: () => boolean;
 }): () => void {
   if (!isAndroid()) return () => {};
 
@@ -49,7 +50,9 @@ export function installAndroidBack(options: {
     return next !== 'exit';
   };
   const report = (): void => {
-    window.__sableAndroidBackGesture?.setHandled(action() !== 'exit');
+    window.__sableAndroidBackGesture?.setHandled(
+      options.staysOpen?.() === true || action() !== 'exit'
+    );
   };
   // Zobel: a page that followed the back gesture is let go like any swipe (back-gesture.ts).
   const handler = (): boolean => endBackGesture(act) || act();

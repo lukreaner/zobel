@@ -59,7 +59,7 @@
       spoiler: content.spoiler,
     };
     return content.kind === 'image'
-      ? { ...shared, kind: 'image', size: null, animated: null }
+      ? { ...shared, kind: 'image', size: null, animated: null, alt: content.alt }
       : { ...shared, kind: 'video', playback: null };
   }
 
@@ -80,15 +80,15 @@
     if (content.kind === 'video') {
       return i18n.t('timeline.attachmentsVideoNamed', { name: content.filename });
     }
-    return content.filename;
+    return content.alt ?? content.filename;
   }
 </script>
 
 <RoomAttachmentFeed {pager} {roomId} layout="grid" empty="timeline.attachmentsMediaEmpty">
   {#snippet item(item: MediaAttachment, tile: TileProps | undefined)}
-    {@const content = item.content}
-    {@const hidden = content.spoiler !== null}
-    {@const preview = content.kind === 'image' ? content.source : content.thumbnail}
+    {const content = $derived(item.content)}
+    {const hidden = $derived(content.spoiler !== null)}
+    {const preview = $derived(content.kind === 'image' ? content.source : content.thumbnail)}
     <button
       {...tile}
       type="button"

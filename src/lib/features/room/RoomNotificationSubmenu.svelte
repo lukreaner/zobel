@@ -121,7 +121,7 @@
   {/snippet}
   <IconContext values={{ 'aria-hidden': 'true' }}>
     {#each options as option (option.key)}
-      {@const selected = isSelected(option)}
+      {const selected = $derived(isSelected(option))}
       <ActionMenuItem
         checked={selected}
         onSelect={() => {

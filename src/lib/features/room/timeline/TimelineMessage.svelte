@@ -94,7 +94,6 @@
   const onRetrySend = $derived(room.callbacks.onRetrySend);
   const onCancelSend = $derived(room.callbacks.onCancelSend);
   const reveal = $derived(revealState(roomId, item.event_id));
-  const named = $derived(layout === 'compact' || !collapsed);
   const ownBubble = $derived(layout === 'bubble' && item.is_own && alignOwn);
 
   const linkPreviews = new MessageLinkPreviews(() => item);
@@ -161,7 +160,6 @@
     messageSummary(
       {
         item,
-        replySender,
         linkPreviewTitles: linkPreviews.shown.map(
           (preview) => preview.title ?? preview.site_name ?? preview.url
         ),
@@ -272,6 +270,7 @@
 
 {#snippet replyPreview(reply: ReplyView)}
   <TimelineReplyPreview
+    labelId={`${labelId}-reply`}
     {reply}
     target={replyTarget}
     sender={replySender}
@@ -357,7 +356,7 @@
     {/if}
     <div class="message-content">
       {#if !collapsed && layout !== 'compact'}
-        <header id={`${labelId}-head`}>
+        <header>
           <Skeleton class="sender placeholder-name" />
           <div class="message-details">
             <time><Skeleton class="placeholder-time" /></time>
@@ -398,8 +397,8 @@
     data-copy-time={item.timestamp}
     data-selected={selected ? 'true' : undefined}
     data-multi-selected={row.multiSelected ? 'true' : undefined}
-    aria-labelledby={named ? `${labelId}-head` : undefined}
-    aria-describedby={summary === '' ? `${labelId}-body` : `${labelId}-body ${labelId}-summary`}
+    aria-labelledby={`${labelId}-sender ${item.in_reply_to ? `${labelId}-reply ` : ''}${labelId}-body ${labelId}-time`}
+    aria-describedby={summary === '' ? undefined : `${labelId}-summary`}
     style:--pmp-on-light={nameColorOnLight(sender.tint?.color_on_light) ?? undefined}
     style:--pmp-on-dark={nameColorOnDark(sender.tint?.color_on_dark) ?? undefined}
     style:--sender-name-color={row.senderColors.nameColor}
@@ -422,6 +421,10 @@
     oncontextmenu={row.openContextMenu}
     {@attach row.attach}
   >
+    <span hidden id={`${labelId}-sender`}>{sender.name}</span>
+    <span hidden id={`${labelId}-time`}>
+      {row.pending ? i18n.t('timeline.sending') : formatMessageTimestamp(item.timestamp)}
+    </span>
     {#if summary !== ''}
       <span hidden id={`${labelId}-summary`}>{summary}</span>
     {/if}
@@ -468,7 +471,7 @@
         <span class="bubble-time">{@render messageTime(formatTime)}</span>
       {/if}
       {#if layout === 'compact'}
-        <div class="compact-gutter" id={`${labelId}-head`}>
+        <div class="compact-gutter">
           {@render messageTime(formatTime)}
           <div class="compact-user">
             {#if avatarsInHeaders}
@@ -552,7 +555,6 @@
             ? 'calc(50% + 50% * var(--inline-sign))'
             : 'calc(50% - 50% * var(--inline-sign))'
           : undefined}
-        id={`${labelId}-body`}
       >
         {#if layout === 'compact' || (collapsed && layout !== 'bubble')}
           {@render actions()}
@@ -567,6 +569,7 @@
         {/if}
         {#if item.content.kind === 'message' && item.content.msgtype === 'emote'}
           <div
+            id={`${labelId}-body`}
             data-copy-body
             class={[
               'emote',
@@ -596,6 +599,7 @@
           {@render editor()}
         {:else if item.content.kind === 'message'}
           <div
+            id={`${labelId}-body`}
             data-copy-body
             class={[
               jumbo === null ? undefined : `jumbo jumbo-${String(jumbo)}`,
@@ -616,6 +620,7 @@
           </div>
         {:else if item.content.kind === 'redacted'}
           <div
+            id={`${labelId}-body`}
             class={[
               'redacted-row',
               { 'content-bubble': layout === 'bubble', 'has-receipts': inlineReceipts },
@@ -648,12 +653,14 @@
           </div>
         {:else if item.content.kind === 'unable_to_decrypt'}
           <UndecryptableNotice
+            id={`${labelId}-body`}
             cause={item.content.reason}
             userId={item.sender ?? ''}
             displayName={sender.name}
           />
         {:else}
           <div
+            id={`${labelId}-body`}
             class={{ 'content-bubble': layout === 'bubble' && nonTextContent }}
             {@attach tapDates(item, roomId)}
           >
@@ -684,7 +691,7 @@
           {/each}
         {/if}
         {#if threadTarget && onOpenThread}
-          {@const target = threadTarget}
+          {const target = $derived(threadTarget)}
           <TimelineThreadSummary
             summary={threadSummary}
             {roomId}
@@ -715,7 +722,10 @@
             failure={row.stalled}
             transactionId={item.transaction_id}
             {members}
-            {onRetrySend}
+            onRetrySend={(transactionId) => {
+              if (row.element?.contains(document.activeElement)) row.element.focus();
+              onRetrySend?.(transactionId);
+            }}
             {onCancelSend}
           />
         {/if}
@@ -1158,7 +1168,8 @@
   .message header {
     align-items: center;
     display: flex;
-    gap: var(--space-200);
+    flex-wrap: wrap;
+    gap: 0 var(--space-200);
     min-width: 0;
   }
 
@@ -1167,14 +1178,15 @@
   }
 
   .message header :global(.sender-identity) {
-    flex-shrink: 1;
+    flex: 999 1 6ch;
+    max-width: max-content;
   }
 
   .message header .message-details {
     align-items: center;
     display: flex;
     flex-grow: 1;
-    flex-shrink: 0;
+    flex-wrap: wrap;
     font-size: var(--font-size-small);
     justify-content: end;
     min-width: 0;

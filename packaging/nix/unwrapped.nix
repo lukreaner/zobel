@@ -26,7 +26,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   cargoDeps = rustPlatform.fetchCargoVendor {
     inherit (finalAttrs) src;
-    hash = "sha256-kh4umXuRPYktS3/XOPXl2n2z/7dhPWcCMv5dkowiOe8=";
+    hash = "sha256-KtDd5phSTroHBlDmf+icd1j/eICQr2kCPWMzeDCcirI=";
   };
 
   pnpmDeps = fetchPnpmDeps {
@@ -35,7 +35,7 @@ stdenv.mkDerivation (finalAttrs: {
     fetcherVersion = 4;
     # pnpm leaves an empty links folder on Darwin only, drop with https://github.com/NixOS/nixpkgs/pull/575633
     preFixup = "rm -rf $storePath/{v3,v10,v11}/links";
-    hash = "sha256-hM8KQn96lPwkPKYnUjh7nvhNmRsmmGHDBx71geJhsY8=";
+    hash = "sha256-dLJ+4yEkTPn09LxP3A/oV1f8ecrriq2UVSTA3G4qco4=";
   };
 
   nativeBuildInputs = [

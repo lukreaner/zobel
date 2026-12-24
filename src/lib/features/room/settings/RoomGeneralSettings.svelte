@@ -284,7 +284,7 @@
         {/if}
         <input
           bind:this={avatarInput}
-          use:nativeFilePicker
+          {@attach nativeFilePicker}
           class="screen-reader-only"
           type="file"
           accept="image/*"
@@ -310,7 +310,7 @@
         {/if}
         <input
           bind:this={bannerInput}
-          use:nativeFilePicker
+          {@attach nativeFilePicker}
           class="screen-reader-only"
           type="file"
           accept="image/*"

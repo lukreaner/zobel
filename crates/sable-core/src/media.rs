@@ -31,13 +31,14 @@ use crate::protocol::{
     AttachmentInfoView, AudioMetadataView, CoreEvent, PerMessageProfileView, RpcCode, RpcError,
     SendAttachmentRequest, SendGalleryRequest,
 };
-use crate::view::SPOILER_PROPERTY;
+use crate::view::{SPOILER_PROPERTY, alt_annotation};
 use sable_model::animation::{gif_flags, image_is_animated, plays_as_gif};
 
 use crate::{Core, MatrixClient};
 
 const MAX_INITIAL_DOWNLOAD_CAPACITY: usize = 100 * 1024 * 1024;
 const MAX_CACHED_PREVIEW_ORIGINAL_BYTES: usize = 1024 * 1024;
+const MAX_REACTION_SOUND_BYTES: usize = 1_000_000;
 pub(crate) const MAX_MEDIA_DOWNLOADS: usize = 12;
 const MEDIA_DOWNLOAD_TIMEOUT: Duration = Duration::from_hours(1);
 /// A remote homeserver may need this long to fetch the file from its origin first.
@@ -209,8 +210,20 @@ impl SignedIn {
         if let Some(bytes) = self.tunnel_media(&source, usize::MAX).await {
             return bytes;
         }
-        self.fetch_matrix_media(source, width, height, background)
+        self.fetch_matrix_media(source, width, height, background, usize::MAX)
             .await
+    }
+
+    pub(crate) async fn call_reaction_sound(&self, source: String) -> Result<String, RpcError> {
+        use base64::Engine as _;
+
+        let bytes = self
+            .fetch_matrix_media(source, 0, 0, false, MAX_REACTION_SOUND_BYTES)
+            .await?;
+        if bytes.len() > MAX_REACTION_SOUND_BYTES {
+            return Err(RpcCode::InvalidMedia.into());
+        }
+        Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
     }
 
     async fn fetch_matrix_media(
@@ -219,6 +232,7 @@ impl SignedIn {
         width: u32,
         height: u32,
         background: bool,
+        max_bytes: usize,
     ) -> Result<Vec<u8>, RpcError> {
         let key = source;
         let source: MediaSource = serde_json::from_str(&key)
@@ -288,7 +302,7 @@ impl SignedIn {
 
         let result = self
             .core()
-            .media_bytes(client, &key, source, width, height, &media)
+            .media_bytes(client, &key, source, width, height, max_bytes)
             .await;
         if let Err(error) = &result {
             tracing::warn!(
@@ -425,6 +439,7 @@ impl SignedIn {
                     request.spoiler,
                     audio_metadata.as_ref(),
                     gif,
+                    request.alt.as_deref(),
                 ),
                 relation,
             ),
@@ -508,7 +523,13 @@ impl SignedIn {
                 attachment_info: info,
                 caption: None,
                 thumbnail,
-                extra_content: attachment_extra_content(None, item.spoiler, None, gif),
+                extra_content: attachment_extra_content(
+                    None,
+                    item.spoiler,
+                    None,
+                    gif,
+                    item.alt.as_deref(),
+                ),
             });
         }
 
@@ -620,6 +641,7 @@ fn attachment_extra_content(
     spoiler: bool,
     audio: Option<&AudioMetadataView>,
     gif: bool,
+    alt: Option<&str>,
 ) -> Option<serde_json::Map<String, serde_json::Value>> {
     let mut extra = persona.map(attachment_profile).unwrap_or_default();
     if let Some(audio) = audio {
@@ -631,6 +653,7 @@ fn attachment_extra_content(
     if spoiler {
         extra.insert(SPOILER_PROPERTY.to_owned(), serde_json::Value::Bool(true));
     }
+    extra.extend(alt.map(|alt| alt_annotation("", alt)));
     (!extra.is_empty()).then_some(extra)
 }
 
@@ -798,7 +821,7 @@ pub(crate) fn is_transient_http(http: &HttpError) -> bool {
     }
 }
 
-fn is_transient(error: &matrix_sdk::Error) -> bool {
+pub(crate) fn is_transient(error: &matrix_sdk::Error) -> bool {
     match error {
         matrix_sdk::Error::Http(http) => is_transient_http(http),
         matrix_sdk::Error::UnknownError(error) => error.is::<matrix_sdk::timeout::ElapsedError>(),
@@ -861,18 +884,21 @@ async fn store_media(
     Ok(())
 }
 
+fn thumbnail_format(source: &MediaSource, width: u32, height: u32) -> Option<MediaFormat> {
+    (width > 0 && height > 0 && matches!(source, MediaSource::Plain(_))).then(|| {
+        let mut settings = MediaThumbnailSettings::new(width.into(), height.into());
+        settings.animated = true;
+        MediaFormat::Thumbnail(settings)
+    })
+}
+
 async fn cached_media(
     client: &MatrixClient,
     source: &MediaSource,
     width: u32,
     height: u32,
 ) -> Option<Vec<u8>> {
-    let thumbnail =
-        (width > 0 && height > 0 && matches!(source, MediaSource::Plain(_))).then(|| {
-            let mut settings = MediaThumbnailSettings::new(width.into(), height.into());
-            settings.animated = true;
-            MediaFormat::Thumbnail(settings)
-        });
+    let thumbnail = thumbnail_format(source, width, height);
     let preview = thumbnail.is_some();
     let store = client.media_store().lock().await.ok()?;
     for format in thumbnail.into_iter().chain([MediaFormat::File]) {
@@ -998,21 +1024,19 @@ impl Core {
         source: MediaSource,
         width: u32,
         height: u32,
-        media: &str,
+        max_bytes: usize,
     ) -> matrix_sdk::Result<Vec<u8>> {
-        if width == 0 || height == 0 || matches!(source, MediaSource::Encrypted(_)) {
+        let media = media_label(&source);
+        let Some(format) = thumbnail_format(&source, width, height) else {
             return self
-                .original_media(client, key, source, false)
+                .original_media(client, key, source, false, max_bytes)
                 .await
                 .inspect_err(|error| tracing::warn!(%media, "media unavailable: {error}"));
-        }
+        };
 
         let request = MediaRequestParameters {
             source: source.clone(),
-            format: MediaFormat::Thumbnail(MediaThumbnailSettings::new(
-                width.into(),
-                height.into(),
-            )),
+            format,
         };
 
         let thumbnail = with_retries(|| async {
@@ -1025,7 +1049,7 @@ impl Core {
             Ok(bytes) => Ok(bytes),
             Err(error) if answered_by_server(&error) || maybe_hidden_by_browser(&error) => {
                 tracing::warn!(%media, "thumbnail refused, falling back to the original: {error}");
-                self.original_media(client, key, source, true)
+                self.original_media(client, key, source, true, max_bytes)
                     .await
                     .inspect_err(|error| {
                         tracing::warn!(%media, "the original is unavailable too: {error}");
@@ -1044,6 +1068,7 @@ impl Core {
         key: &str,
         source: MediaSource,
         read_cache: bool,
+        max_bytes: usize,
     ) -> matrix_sdk::Result<Vec<u8>> {
         let request = MediaRequestParameters {
             source,
@@ -1076,7 +1101,8 @@ impl Core {
             return fetch_sdk_media(client, &request).await;
         };
 
-        let downloaded = with_retries(|| self.download(client, key, &url, Some(&token))).await;
+        let downloaded =
+            with_retries(|| self.download(client, key, &url, Some(&token), max_bytes)).await;
         let content = match downloaded {
             Ok(content) => content,
             Err(error) if status_of(&error) == Some(reqwest::StatusCode::UNAUTHORIZED) => {
@@ -1093,7 +1119,7 @@ impl Core {
                 let Some(url) = download_url(client, &LEGACY_DOWNLOAD, server, media_id) else {
                     return Err(error);
                 };
-                self.download(client, key, &url, None)
+                self.download(client, key, &url, None, max_bytes)
                     .await
                     .map_err(|_| error)?
             }
@@ -1123,6 +1149,7 @@ impl Core {
         key: &str,
         url: &url::Url,
         token: Option<&str>,
+        max_bytes: usize,
     ) -> matrix_sdk::Result<Vec<u8>> {
         let mut request = client
             .http_client()
@@ -1144,7 +1171,11 @@ impl Core {
         let mut chunks = response.bytes_stream();
         let mut reported = 0;
         while let Some(chunk) = media_timeout(MEDIA_STALL_TIMEOUT, chunks.next()).await? {
-            content.extend_from_slice(&chunk?);
+            let chunk = chunk?;
+            if chunk.len() > max_bytes - content.len() {
+                return Err(matrix_sdk::Error::UnknownError("media too large".into()));
+            }
+            content.extend_from_slice(&chunk);
             let current = u64::try_from(content.len()).unwrap_or(u64::MAX);
             let step = current
                 .saturating_mul(100)
@@ -1198,8 +1229,8 @@ mod tests {
             album: None,
             cover_art_blurhash: Some("LBEpAr~VM{x[004:oyM|9GM|xtIU".to_owned()),
         };
-        let extra =
-            attachment_extra_content(None, true, Some(&metadata), false).expect("extra content");
+        let extra = attachment_extra_content(None, true, Some(&metadata), false, None)
+            .expect("extra content");
 
         let inner = &extra["info"]["org.matrix.msc4549.audio_metadata"];
         assert_eq!(inner["title"], "Moonwalker");
@@ -1405,10 +1436,10 @@ mod tests {
 
     #[test]
     fn a_spoiler_rides_the_extra_content_beside_the_persona() {
-        assert!(attachment_extra_content(None, false, None, false).is_none());
+        assert!(attachment_extra_content(None, false, None, false, None).is_none());
 
         let spoiler =
-            attachment_extra_content(None, true, None, false).expect("a spoiler property");
+            attachment_extra_content(None, true, None, false, None).expect("a spoiler property");
         assert_eq!(spoiler[SPOILER_PROPERTY], true);
 
         let profile = PerMessageProfileView {
@@ -1425,8 +1456,8 @@ mod tests {
             has_animal: None,
             animal_need: None,
         };
-        let both =
-            attachment_extra_content(Some(&profile), true, None, false).expect("both properties");
+        let both = attachment_extra_content(Some(&profile), true, None, false, None)
+            .expect("both properties");
         assert_eq!(both["com.beeper.per_message_profile"]["id"], "hatchy");
         assert_eq!(both[SPOILER_PROPERTY], true);
     }

@@ -108,6 +108,7 @@ const ROOM_PATH =
 const LIST_PATH = /^\/(?:home|rooms|direct|space\/[^/]+)$/;
 
 const COMPOSER_REGION = '[data-focus-region="composer"]';
+const ROOM_HEADING = '[data-room-heading]';
 const HEADING_ATTEMPTS = 10;
 
 export function trackRouteFocus(): (href: string) => Promise<void> {
@@ -123,6 +124,13 @@ export function trackRouteFocus(): (href: string) => Promise<void> {
     origin = null;
     const fromTree = from?.isConnected && from.closest(TREE_REGIONS);
     const to = navigation.to?.url;
+    let attempts = HEADING_ATTEMPTS;
+    const focusHeading = () => {
+      if (document.activeElement !== document.body) return;
+      const heading = document.querySelector<HTMLElement>(ROOM_HEADING);
+      if (heading) heading.focus({ preventScroll: true });
+      else if (--attempts > 0) requestAnimationFrame(focusHeading);
+    };
     const shortcut = navigation.type === 'goto' && to?.href === composerNavigation?.href;
     if (
       to &&
@@ -131,10 +139,10 @@ export function trackRouteFocus(): (href: string) => Promise<void> {
       matchesAppLayout()
     ) {
       const focusComposer = () => {
-        if (
-          (document.activeElement !== document.body && document.activeElement !== from) ||
-          focusRegion('composer')
-        ) {
+        const active = document.activeElement;
+        const movedOn =
+          active !== document.body && active !== from && !active?.matches(ROOM_HEADING);
+        if (movedOn || focusRegion('composer')) {
           composerObserver?.disconnect();
           return true;
         }
@@ -148,6 +156,8 @@ export function trackRouteFocus(): (href: string) => Promise<void> {
           attributes: true,
           attributeFilter: ['contenteditable'],
         });
+        // Read-only and upgraded rooms never get a composer.
+        focusHeading();
       }
       return;
     }
@@ -163,13 +173,6 @@ export function trackRouteFocus(): (href: string) => Promise<void> {
       return;
     }
     if (!to || !ROOM_PATH.test(to.pathname)) return;
-    let attempts = HEADING_ATTEMPTS;
-    const focusHeading = () => {
-      if (document.activeElement !== document.body) return;
-      const heading = document.querySelector<HTMLElement>('[data-room-heading]');
-      if (heading) heading.focus({ preventScroll: true });
-      else if (--attempts > 0) requestAnimationFrame(focusHeading);
-    };
     focusHeading();
   });
 

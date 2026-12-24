@@ -344,6 +344,7 @@ struct NotificationPolicy {
     #[serde(default)]
     muted_room_tags: Vec<String>,
     enabled: bool,
+    names: bool,
     content: bool,
     encrypted_content: bool,
     sounds: bool,
@@ -365,6 +366,7 @@ async fn set_notification_policy(
         use tauri_plugin_sable_push::SablePushExt;
         let NotificationPolicy {
             enabled,
+            names,
             content,
             encrypted_content,
             sounds,
@@ -379,6 +381,7 @@ async fn set_notification_policy(
         app.sable_push()
             .set_policy(tauri_plugin_sable_push::Policy {
                 enabled,
+                names,
                 content,
                 encrypted_content,
                 sounds,
@@ -826,6 +829,12 @@ fn install_logging() {
     let console = tracing_subscriber::fmt::layer();
     let subscriber = tracing_subscriber::registry()
         .with(sable_core::binding::ErrorLayer::default().with_filter(filter()))
+        .with(sable_core::binding::StoreCloseLayer.with_filter(
+            tracing_subscriber::filter::Targets::new().with_target(
+                sable_core::binding::StoreCloseLayer::TARGET,
+                tracing::Level::INFO,
+            ),
+        ))
         .with(console.with_filter(filter()))
         .with(
             tracing_subscriber::fmt::layer()
@@ -1062,13 +1071,15 @@ pub fn run() {
             hang_up_before_exit(app);
             #[cfg(target_os = "android")]
             exit_without_destructors();
+            #[cfg(target_os = "ios")]
+            ios::observe_termination(|| exit_without_destructors());
         }
     });
 }
 
 /// tao's `exit()` would run C++ static destructors under live binder and
 /// webview threads, aborting on a destroyed mutex.
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 #[expect(unsafe_code, reason = "libc::_exit has no safe wrapper")]
 fn exit_without_destructors() -> ! {
     // SAFETY: `_exit` takes no pointers and never returns.

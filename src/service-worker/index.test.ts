@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   location: { protocol: 'https:' },
   update: vi.fn(),
   watched: [] as Promise<unknown>[],
+  policy: { enabled: true, names: true },
 }));
 
 vi.mock('$app/env', () => ({ version: 'test' }));
@@ -37,6 +38,7 @@ vi.mock('#lib/notifications/room-names.js', () => ({
   pushContentPolicy: () =>
     Promise.resolve({
       mutedRoomTags: mocks.mutedRoomTags,
+      ...mocks.policy,
       clearOnRead: true,
       content: true,
       encryptedContent: true,
@@ -78,6 +80,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.mutedRoomTags.length = 0;
   mocks.notifications.mockResolvedValue([]);
+  mocks.policy = { enabled: true, names: true };
   mocks.location.protocol = 'https:';
   vi.stubGlobal('caches', { match: () => Promise.resolve(new Response()) });
 });
@@ -156,6 +159,39 @@ test('low priority suppresses a background push only for its account and room', 
   mocks.mutedRoomTags[0] = '@other:example.org !room:example.org';
   await push(data);
   expect(mocks.show).toHaveBeenCalledOnce();
+});
+
+async function pushMessage(): Promise<void> {
+  mocks.notifications.mockResolvedValue([]);
+  mocks.complete.mockResolvedValue(
+    pushNotification({
+      user_id: '@me:example.org',
+      room_id: '!room:example.org',
+      room_name: 'Secret plans',
+      sender_display_name: 'Alice',
+      event_id: '$message',
+      unread: 1,
+      type: 'm.room.message',
+      content: { body: 'hello' },
+    })
+  );
+  await push({ user_id: '@me:example.org', room_id: '!room:example.org', event_id: '$message' });
+}
+
+test('a push names neither the room nor the sender when names are hidden', async () => {
+  mocks.policy.names = false;
+  await pushMessage();
+
+  expect(mocks.show).toHaveBeenCalledOnce();
+  expect(JSON.stringify(mocks.show.mock.calls[0])).not.toMatch(/Secret plans|Alice/);
+});
+
+test('a push shows nothing while notifications are suppressed', async () => {
+  mocks.policy.enabled = false;
+  await pushMessage();
+
+  expect(mocks.show).not.toHaveBeenCalled();
+  expect(mocks.record).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'DISABLED' }));
 });
 
 test('a push for an already shown event is skipped', async () => {

@@ -177,6 +177,8 @@
   }
 
   .room-banner :global(.resize-handle) {
+    --resize-reach: -1rem 0;
+
     bottom: 0;
     z-index: 1;
   }
@@ -201,8 +203,9 @@
   .room-nav-header {
     align-items: center;
     display: flex;
-    flex: 0 0 var(--header-height);
-    gap: var(--space-100);
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0 var(--space-100);
     justify-content: space-between;
     min-height: var(--header-height);
     padding: 0 var(--space-300) 0 var(--space-400);
@@ -234,6 +237,7 @@
     display: flex;
     flex: none;
     gap: var(--space-100);
+    margin-inline-start: auto;
   }
 
   h2 {
@@ -243,6 +247,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .room-nav-header:not(.collapsed) h2 {
+    flex: 1 1 5rem;
+    line-height: var(--header-height);
   }
 
   .title-link {

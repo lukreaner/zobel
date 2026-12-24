@@ -201,7 +201,8 @@
           </Button>
         </SettingsRow>
       {/if}
-      {#await dataDir then dir}
+      <svelte:boundary>
+        {const dir = $derived(await dataDir)}
         {#if dir}
           <SettingsRow
             id="data-folder"
@@ -213,7 +214,9 @@
             </Button>
           </SettingsRow>
         {/if}
-      {/await}
+
+        {#snippet pending()}{/snippet}
+      </svelte:boundary>
       {#if automaticUpdateChecksSupported}
         <SettingsRow
           id="auto-update-check"
@@ -236,7 +239,7 @@
         </Button>
       </SettingsRow>
       {#if pendingUpdate}
-        {@const version = pendingUpdate.version}
+        {const version = $derived(pendingUpdate.version)}
         <SettingsRow
           id="pending-update"
           title={pendingStage.name === 'staged'

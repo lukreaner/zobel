@@ -111,17 +111,19 @@
     )}
   </Button>
   {#if (item.content.kind === 'video' || item.content.kind === 'image') && showCaption && item.content.html}
-    <FormattedBody html={item.content.html} {senderTimezone} {onMatrixLink} />
+    <div data-copy-body>
+      <FormattedBody html={item.content.html} {senderTimezone} {onMatrixLink} />
+    </div>
   {:else if (item.content.kind === 'video' || item.content.kind === 'image') && showCaption && item.content.caption}
-    <p class="body" dir="auto">{item.content.caption}</p>
+    <p data-copy-body class="body" dir="auto">{item.content.caption}</p>
   {:else if item.content.kind === 'gallery' && showCaption && item.content.body}
     <FormattedBody html={item.content.html} {senderTimezone} {onMatrixLink} />
   {/if}
 {:else if item.content.kind === 'redacted'}
-  {@const reason = item.content.reason ?? redactionReason}
-  {@const name = redactedBy ? memberName(members, redactedBy) : null}
-  {@const label = redactedLabel(name, reason ?? null, item.content.pruned)}
-  {@const Icon = item.content.pruned && !name && !reason ? ProhibitIcon : TrashIcon}
+  {const reason = $derived(item.content.reason ?? redactionReason)}
+  {const name = $derived(redactedBy ? memberName(members, redactedBy) : null)}
+  {const label = $derived(redactedLabel(name, reason ?? null, item.content.pruned))}
+  {const Icon = $derived(item.content.pruned && !name && !reason ? ProhibitIcon : TrashIcon)}
   {#snippet redactedText(props: Record<string, unknown>)}
     <p {...props} class="redacted">
       <Icon size={14} aria-hidden="true" />
@@ -138,7 +140,7 @@
     {@render redactedText({})}
   {/if}
 {:else if item.content.kind === 'sticker'}
-  {@const sticker = item.content}
+  {const sticker = $derived(item.content)}
   <div
     class="sticker"
     role="group"
@@ -188,13 +190,13 @@
       {item.content.body}
     </p>{/if}
 {:else if item.content.kind === 'image'}
-  <div class={['captioned', `caption-${preferences.captionPosition}`]}>
+  <div data-copy-body class={['captioned', `caption-${preferences.captionPosition}`]}>
     <MediaImage
       class="image privacy-media"
       glow={preferences.imageGlow && !preferences.blurMedia}
       source={item.content.source}
       thumbnail={item.content.thumbnail}
-      alt={item.content.caption ?? item.content.filename}
+      alt={item.content.alt ?? item.content.caption ?? item.content.filename}
       title={item.content.caption ?? item.content.filename}
       width={800}
       height={600}
@@ -215,9 +217,10 @@
     {#if showCaption && item.content.html}
       <FormattedBody html={item.content.html} {senderTimezone} {onMatrixLink} />
     {:else if showCaption && item.content.caption}
-      <p class="body" dir="auto">{item.content.caption}</p>
-    {:else if !imageSpoilerHidden && !item.content.caption && preferences.alwaysShowAltText}
-      <p class="body" dir="auto">{item.content.filename}</p>
+      <p data-copy-body class="body" dir="auto">{item.content.caption}</p>
+    {/if}
+    {#if !imageSpoilerHidden && preferences.alwaysShowAltText && (item.content.alt || !item.content.caption)}
+      <p class="body" dir="auto">{item.content.alt ?? item.content.filename}</p>
     {/if}
   </div>
 {:else if item.content.kind === 'gallery'}
@@ -251,7 +254,7 @@
     {onSenderProfile}
   />
 {:else if item.content.kind === 'video' || item.content.kind === 'audio' || item.content.kind === 'file'}
-  <div class={['captioned', `caption-${preferences.captionPosition}`]}>
+  <div data-copy-body class={['captioned', `caption-${preferences.captionPosition}`]}>
     <MediaContent
       class="media privacy-media"
       source={item.content.source}
@@ -280,7 +283,7 @@
     {#if showCaption && item.content.html}
       <FormattedBody html={item.content.html} {senderTimezone} {onMatrixLink} />
     {:else if showCaption && item.content.caption}
-      <p class="body" dir="auto">{item.content.caption}</p>
+      <p data-copy-body class="body" dir="auto">{item.content.caption}</p>
     {/if}
   </div>
 {/if}

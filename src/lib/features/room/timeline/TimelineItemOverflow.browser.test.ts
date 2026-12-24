@@ -126,6 +126,7 @@ const cases: Record<string, TimelineItemView> = {
       filename: long,
       caption: long,
       html: null,
+      edited: false,
       source,
       external_url: null,
       mime: 'video/mp4',
@@ -144,6 +145,7 @@ const cases: Record<string, TimelineItemView> = {
       filename: long,
       caption: long,
       html: null,
+      edited: false,
       source: JSON.stringify({ Plain: 'mxc://example.test/overflow-audio' }),
       external_url: null,
       mime: 'audio/wav',
@@ -172,6 +174,7 @@ const cases: Record<string, TimelineItemView> = {
           blurhash: null,
           thumbnail: null,
           spoiler: null,
+          alt: null,
         },
       ],
     },
@@ -187,6 +190,7 @@ const cases: Record<string, TimelineItemView> = {
       filename: long,
       caption: long,
       html: null,
+      edited: false,
       source,
       external_url: null,
       mime: null,
@@ -404,7 +408,9 @@ for (const layout of ['modern', 'compact', 'bubble'] as const) {
             if (name && details) {
               const a = name.getBoundingClientRect();
               const b = details.getBoundingClientRect();
-              expect(a.right <= b.left + 1 || b.right <= a.left + 1).toBe(true);
+              expect(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1).toBe(
+                true
+              );
             }
             if (label.includes('maths')) {
               await expect.poll(() => node.querySelector('.katex')).not.toBeNull();

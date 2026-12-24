@@ -132,7 +132,11 @@ function openDatabase(databaseName: string): Promise<IDBDatabase> {
       request.result.createObjectStore(STORE);
     };
     request.onsuccess = () => {
-      resolve(request.result);
+      const database = request.result;
+      database.onversionchange = () => {
+        database.close();
+      };
+      resolve(database);
     };
     request.onerror = () => {
       reject(request.error ?? new Error('room names unavailable'));
@@ -205,6 +209,8 @@ export async function roomMode(roomId: string): Promise<NotificationModeView | n
 
 export interface PushContentPolicy {
   mutedRoomTags: string[];
+  enabled: boolean;
+  names: boolean;
   content: boolean;
   encryptedContent: boolean;
   notifyOnce: boolean;
@@ -229,6 +235,8 @@ export async function pushContentPolicy(): Promise<PushContentPolicy> {
       | Partial<PushContentPolicy>
       | undefined;
     return {
+      enabled: stored?.enabled !== false,
+      names: stored?.names !== false,
       content: stored?.content === true,
       encryptedContent: stored?.encryptedContent === true,
       mutedRoomTags: Array.isArray(stored?.mutedRoomTags) ? stored.mutedRoomTags : [],
@@ -240,6 +248,8 @@ export async function pushContentPolicy(): Promise<PushContentPolicy> {
   } catch (error) {
     console.debug('[sable notifications] push content policy unreadable', error);
     return {
+      enabled: true,
+      names: false,
       content: false,
       encryptedContent: false,
       mutedRoomTags: [],

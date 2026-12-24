@@ -13,7 +13,11 @@ import { embedServiceUrl } from '#lib/config/embed-service.js';
 import { runtimeConfig } from '#lib/config/runtime-config.js';
 import { t } from '#lib/i18n.js';
 import type { CoreClient, OutgoingMentions } from '#lib/core/client.svelte.js';
-import type { SendAttachmentOptions, SendGalleryOptions } from '#lib/core/media.svelte.js';
+import type {
+  ScheduledAttachment,
+  SendAttachmentOptions,
+  SendGalleryOptions,
+} from '#lib/core/media.svelte.js';
 import { editMessage, sendMessage } from '#lib/core/api/messages.svelte.js';
 import type { BotCommandInvocation } from '#lib/features/composer/bot-commands.js';
 import {
@@ -27,6 +31,7 @@ import type { Node as ProseMirrorNode } from 'prosemirror-model';
 import {
   formattedForEditing,
   type ComposerContext,
+  type ScheduledRelation,
   type ScheduledTarget,
 } from '#lib/composer/composer-context.js';
 import { ScheduledOriginalKept } from '#lib/features/composer/send-failure.js';
@@ -119,6 +124,7 @@ export class Conversation {
   readonly restored: ComposerContext | null;
   scheduledRevision = $state(0);
   forumTitle = $state('');
+  #editsInFlight = $state(0);
   dismissedPreviews = $state.raw<string[]>([]);
 
   readonly #core: CoreClient;
@@ -164,6 +170,11 @@ export class Conversation {
     this.#afterSend = afterSend;
     this.restored = this.#savedContext();
     this.#context = this.restored;
+    this.forumTitle = this.restored?.forumTitle ?? '';
+  }
+
+  get sendingEdit(): boolean {
+    return this.#editsInFlight > 0;
   }
 
   get context(): ComposerContext | null {
@@ -172,7 +183,7 @@ export class Conversation {
 
   followRoom(): void {
     this.#context = this.#savedContext();
-    this.forumTitle = '';
+    this.forumTitle = this.#context?.forumTitle ?? '';
     this.dismissedPreviews = [];
   }
 
@@ -288,7 +299,6 @@ export class Conversation {
             forum_title: forumTitle,
           }
         );
-        this.forumTitle = '';
       });
       return;
     }
@@ -368,17 +378,37 @@ export class Conversation {
   };
 
   async #sendingFrom(pending: ComposerContext | null, send: () => Promise<void>): Promise<void> {
+    const key = this.#replyKey();
+    const accountId = this.#accountId();
+    const stillOpen = () => key === this.#replyKey() && accountId === this.#accountId();
+    const unsent = pending?.kind === 'edit' ? { ...pending, forumTitle: this.forumTitle } : pending;
     if (this.inlineEdit) {
       await send();
-      this.context = null;
+      if (stillOpen()) this.context = null;
+      else writeEdit(key, null, accountId);
       return;
     }
     this.context = null;
+    if (unsent?.kind === 'edit') {
+      this.forumTitle = '';
+      this.#editsInFlight += 1;
+    }
     try {
       await send();
     } catch (error) {
-      if (this.#context === null) this.context = pending;
+      if (stillOpen()) {
+        if (this.#context === null) {
+          this.context = unsent;
+          if (unsent?.kind === 'edit') this.forumTitle = unsent.forumTitle ?? '';
+        }
+      } else if (unsent?.kind === 'edit') {
+        if (!readEdit(key, accountId)) writeEdit(key, { context: unsent, doc: null }, accountId);
+      } else if (unsent && !readReply(key, accountId)) {
+        writeReply(key, unsent, accountId);
+      }
       throw error;
+    } finally {
+      if (unsent?.kind === 'edit') this.#editsInFlight -= 1;
     }
   }
 
@@ -553,28 +583,29 @@ export class Conversation {
     body: string,
     formatted: string | null,
     dueTs: number,
-    // Zobel: the reader was warned that the server schedules unencrypted in this room.
+    attachments: readonly ScheduledAttachment[] = [],
     allowUnencrypted = false
   ): Promise<string | null> => {
-    const delayMs = dueTs - Date.now();
-    if (delayMs <= 0) return null;
+    if (dueTs <= Date.now()) return null;
 
     const replacing = this.context?.kind === 'schedule' ? this.context : null;
-    // Zobel: a message waiting on the device is replaced there (zobelSchedule).
+    const reply = this.context?.kind === 'reply' ? this.context : null;
+    const relation = replacing?.scheduled?.relation ?? {
+      in_reply_to: reply?.eventId ?? null,
+      silent_reply: reply?.silentReply ?? false,
+      thread_root: this.#threadRoot,
+    };
+    let delayId: string | null = null;
+    const book = async () => {
+      delayId = await this.#bookSchedule(
+        targetRoomId, body, formatted, dueTs, attachments, relation, allowUnencrypted
+      );
+    };
+    await (reply === null ? book() : this.#sendingFrom(reply, book));
     if (replacing !== null && isDeviceScheduled(replacing.eventId)) {
       cancelOnDevice(replacing.eventId);
       this.context = null;
     }
-    const outgoing = this.#personaFor(targetRoomId, body, formatted);
-    const delayId = await this.#core.rpc.messages.schedule({
-      room_id: targetRoomId,
-      body: outgoing.body,
-      formatted: outgoing.formatted,
-      persona: $state.snapshot(outgoing.persona),
-      delay_ms: delayMs,
-      allow_unencrypted: allowUnencrypted,
-      ...this.#replyTarget(),
-    });
     if (replacing === null || isDeviceScheduled(replacing.eventId)) {
       this.scheduledRevision += 1;
       return delayId;
@@ -601,7 +632,8 @@ export class Conversation {
     formatted: string | null,
     dueTs: number,
     choice: ScheduleChoice,
-    server: ServerScheduling
+    server: ServerScheduling,
+    attachments: readonly ScheduledAttachment[] = []
   ): Promise<void> => {
     if (dueTs <= Date.now()) return;
     if (keeperFor(choice.keeper, server !== 'none') === 'server') {
@@ -610,6 +642,7 @@ export class Conversation {
         body,
         formatted,
         dueTs,
+        attachments,
         server === 'unencrypted'
       );
       if (delayId !== null) {
@@ -644,6 +677,50 @@ export class Conversation {
     }
     this.scheduledRevision += 1;
   };
+
+  async #bookSchedule(
+    targetRoomId: string,
+    body: string,
+    formatted: string | null,
+    dueTs: number,
+    attachments: readonly ScheduledAttachment[],
+    relation: ScheduledRelation,
+    allowUnencrypted: boolean
+  ): Promise<string | null> {
+    const delayIds: string[] = [];
+    try {
+      for (const { file, spoiler, alt, gif } of attachments) {
+        delayIds.push(
+          await this.#core.media.scheduleAttachment(targetRoomId, file, dueTs, {
+            spoiler,
+            alt,
+            gif,
+            persona: this.#personaFor(targetRoomId, '', null).persona,
+            inReplyTo: relation.in_reply_to,
+            silentReply: relation.silent_reply,
+            threadRoot: relation.thread_root,
+          })
+        );
+        relation = { ...relation, in_reply_to: null, silent_reply: false };
+      }
+      if (body === '') return null;
+      const outgoing = this.#personaFor(targetRoomId, body, formatted);
+      return await this.#core.rpc.messages.schedule({
+        allow_unencrypted: allowUnencrypted,
+        room_id: targetRoomId,
+        body: outgoing.body,
+        formatted: outgoing.formatted,
+        persona: $state.snapshot(outgoing.persona),
+        delay_ms: Math.max(0, dueTs - Date.now()),
+        ...relation,
+      });
+    } catch (error) {
+      await Promise.allSettled(
+        delayIds.map((delayId) => this.#core.rpc.messages.cancelScheduled({ delay_id: delayId }))
+      );
+      throw error;
+    }
+  }
 
   readonly editScheduled = (
     id: string,
@@ -837,6 +914,7 @@ export class Conversation {
       body,
       html,
       mediaCaption,
+      forumTitle: this.forumTitle,
       persona: item?.per_message_profile ?? null,
     };
   };
