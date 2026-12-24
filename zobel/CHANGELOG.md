@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.41.1 (2026-12-24)
+
+### Fixes
+
+* The Linux AppImage now starts without FUSE 2 libraries or a separate libz.so symlink on ARM64.
+
+Based on Sable 26.12.3.
+
 ## 0.41.0 (2026-12-22)
 
 ### Features

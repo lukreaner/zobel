@@ -1,5 +1,88 @@
 [
   {
+    "version": "0.41.1",
+    "date": "2026-12-24",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "502e5c4dcdbc60d07c131661c5063e7d5631c584"
+    },
+    "zobel": [
+      {
+        "title": "Fixes",
+        "items": [
+          "The Linux AppImage now starts without FUSE 2 libraries or a separate libz.so symlink on ARM64."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Features",
+            "items": [
+              "Describe an image before sending it, for people who can’t see it. Descriptions are read by screen readers, shown in the media viewer, and shown under images when “Always show image descriptions” is on. They follow the draft proposal MSC4581, so other apps may not show them yet."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "On Android, Back no longer closes the app and its call when Sable was opened from a notification, a share or a link.",
+              "On Android, Sable no longer reloads, and sometimes freezes until the system closes it, after the wallpaper colours change.",
+              "On Android, short uploads no longer crash the app, and uploads work on Android 7.",
+              "The web app has a description for search results and link previews.",
+              "Someone who joins an encrypted call no longer receives the key used before they joined.",
+              "Copying several messages keeps media captions and separates table cells.",
+              "A reply or edit that fails to send after you switch rooms comes back in its own room instead of the one you are in.",
+              "A message the server refuses now says it failed to send, with Retry and Delete, instead of staying on Sending. Screen readers announce the failure.",
+              "Fix double slash in authentication fallback URLs.",
+              "A forum post edit that fails to send keeps the text and title you typed.",
+              "GIF videos you already downloaded can be played again when autoplay is off.",
+              "HEIC photos sent with another image type are shown instead of appearing broken.",
+              "Sable on iOS is less likely to be closed by the system in the background when its databases are slow to close.",
+              "Room, space and invite names stay readable when text is enlarged to 200%. On narrow windows, the room header moves its buttons to a second line instead of cutting the name.",
+              "Messages with a link preview wait at most a second for its images instead of up to eight, and go out without the ones that are not ready. Preview images now upload several at a time.",
+              "Notifications on Linux show characters such as < and & as written instead of dropping or formatting the text.",
+              "A location sent right after moving the pin no longer carries the name of the previous place.",
+              "Quitting the iPad app on a Mac no longer ends with a crash report.",
+              "Joins and requests to join raise an alert again when your push rules ask for it.",
+              "The warning for links that show another address now also catches addresses with invisible characters or a trailing dot.",
+              "Room search finds Cyrillic and Greek names whatever the case you type.",
+              "Pinned messages that failed to load are loaded again once the connection is back.",
+              "Rooms open faster on Android, because showing pronouns no longer recalculates the page layout for every message.",
+              "A room set to notify for everything no longer sends a notification when its name, topic or members change.",
+              "Custom call reaction sounds are no longer downloaded when their volume is zero, and the download stops once a sound passes 1 MB.",
+              "Resetting the app data now also clears settings, custom sounds, notification data and caches, and says when an account could not be removed.",
+              "Opening rooms is smoother when many rooms update at once, because the room list no longer looks through every room again for each space.",
+              "The button to accept a room's rules no longer keeps loading after the rules change or you open another room.",
+              "Scheduled attachments keep the reply and thread they were written in, and editing a scheduled reply no longer turns it into a plain message.",
+              "Screen readers in Firefox now say who sent a message and when.",
+              "Sending messages and opening rooms take priority over the search crawler, which also gets through often-edited messages much faster.",
+              "Fix messages missing from search when the server returned an empty page while a gap in the history was being filled.",
+              "Search uses less CPU while you open a room or send a message: new messages are indexed afterwards, and only once per room.",
+              "Starting the app uses less CPU: search waits up to 15 seconds for the first sync to settle, and no longer processes deleted messages again on every start.",
+              "Images that fail to load in the desktop and mobile apps are tried again, and offer a retry when they still fail.",
+              "The account button and sender names stay visible when text is enlarged to 200%.",
+              "Desktop notifications on macOS and Windows stay silent when the notification sound is set to none or its volume to zero.",
+              "Your status message comes back when you share your presence again, and an update that failed is sent with the next one.",
+              "Notifications on iOS and Android no longer show room names, sender names or pictures when streamer mode hides notification details.",
+              "Streamer mode now also hides the recovery key shown after resetting your identity, and room addresses in the directory and join screens.",
+              "Web push notifications follow streamer mode: they leave out room and sender names when details are hidden, and nothing is shown when notifications are suppressed.",
+              "System notifications play their sound through the OS, so Do Not Disturb, Focus and the sound settings for Sable now silence them on macOS, Windows and Linux.",
+              "Stickers get animated thumbnails from the server, and thumbnails already downloaded are no longer downloaded again.",
+              "Rooms open faster on phones, because buttons only prepare their tooltip once a keyboard focuses them.",
+              "Bot commands you type are sent exactly as written, without the bot’s default options added.",
+              "Upload progress shows again in the taskbar and in the Android upload notification.",
+              "Signing out or switching accounts during an upload no longer leaves its progress behind.",
+              "Panel resize handles are easier to grab, and screen readers find the room list as the main content on phones."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.41.0",
     "date": "2026-12-22",
     "sable": {
@@ -430,30 +513,6 @@
         "items": [
           "Opening a thread on a phone keeps the chat header out of the way. Grouped timestamps have their own line above message bubbles, and call notices keep the sender and action together.",
           "Chats scroll under the glass header in the chat list. In Settings, “Everywhere” gives groups a subtle tint and keeps switches and fields clear."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.37.0",
-    "date": "2026-12-12",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "The experimental setting \"Native animations\" is gone again: on a phone it felt worse than Zobel's own motion, now that chats scroll without stopping. Chats, threads, settings, sheets and the picture viewer move as they do without it."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "Arriving at the end of a chat after a fast swipe stutters less: the chat waits until the messages have stopped swinging and the end has sprung back before it rearranges itself.",
-          "Messages still swing when you scroll fast. At either end they spring back without stretching the whole chat at the same time. Scrolling the chat list does less work. Quick tab changes and Android Back now ignore earlier taps and gestures that would take you to the wrong page."
         ]
       }
     ],
