@@ -23,6 +23,9 @@ protocols:
 publish:
   provider: generic
   url: https://github.com/lukreaner/zobel/releases/latest/download
+# The default FUSE 2 runtime also needs an unversioned libz.so on arm64.
+toolsets:
+  appimage: '1.0.3'
 linux:
   extraResources:
     - from: ../src-tauri/gen/android/app/src/main/res/mipmap-xxxhdpi
