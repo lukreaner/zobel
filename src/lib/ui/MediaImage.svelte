@@ -25,6 +25,7 @@
     discardMediaUrl,
     holdMediaUrl,
     isEncryptedMedia,
+    isOversizedSvg,
     loadMediaUrl,
     mediaAspectRatio,
     mediaUrlShown,
@@ -155,6 +156,7 @@
   let sidewaysSource = $state<string | null>(null);
   let undecodableThumbnail = $state<string | null>(null);
   let undersizedThumbnail = $state<string | null>(null);
+  let allowedOversized = $state<string | null>(null);
   let eventRatio = $derived.by(() => {
     const hasIntrinsicSize =
       intrinsicWidth !== null &&
@@ -204,11 +206,17 @@
   let requestKey = $derived(
     `${String(attempt)}:${String(requestedWidth)}x${String(requestedHeight)}:${requested}:${String(resume.count)}`
   );
-  let url = $derived(
+  let resolvedUrl = $derived(
     outcome?.key === requestKey
       ? outcome.url
       : (cachedMediaUrl(core, requested, requestedWidth, requestedHeight) ?? null)
   );
+  let oversized = $derived(
+    resolvedUrl !== null &&
+      allowedOversized !== source &&
+      isOversizedSvg(core, requested, requestedWidth, requestedHeight)
+  );
+  let url = $derived(oversized ? null : resolvedUrl);
   let failed = $derived(outcome?.key === requestKey && outcome.url === null);
   let undecodable = $derived(failed && outcome?.undecodable === true);
   let permanent = $derived(undecodable || (failed && outcome?.missing === true));
@@ -217,7 +225,7 @@
       outcome.url === null &&
       outcome.key.slice(outcome.key.indexOf(':')) === requestKey.slice(requestKey.indexOf(':'))
   );
-  let showUnavailable = $derived(failed || retryingFailure);
+  let showUnavailable = $derived(failed || retryingFailure || oversized);
   let fileRatio = $derived(
     url === null && !failed
       ? null
@@ -310,7 +318,7 @@
   });
 
   let retryWait = $derived(Math.max(0, backoff.at - clock));
-  const loading = mediaProgress(core, () => (!url && !failed ? requested : null));
+  const loading = mediaProgress(core, () => (!resolvedUrl && !failed ? requested : null));
   let sizeLabel = $derived(size !== null && size > 0 ? formatByteSize(size) : null);
   let mediaLabel = $derived(
     manualGif
@@ -332,6 +340,10 @@
 
   $effect(() => {
     if (painted) onloaded?.(url);
+  });
+
+  $effect(() => {
+    if (oversized) onfailed?.(source);
   });
 
   $effect(() => {
@@ -570,6 +582,11 @@
     event.stopPropagation();
   }
 
+  function loadOversized(event: MouseEvent): void {
+    event.stopPropagation();
+    allowedOversized = source;
+  }
+
   function manualRetryDeadline(from = backoff, canRetry = retryable): number {
     if (!canRetry || from.manual === 0) return from.at;
     clock = Date.now();
@@ -749,19 +766,24 @@
     {/if}
   {:else if showUnavailable}
     <span class="media-image-unavailable">
-      <ImageBrokenIcon />
-      <span>{unavailableLabel}</span>
+      {#if oversized}
+        <ImageIcon />
+        <span>{[spoilerHidden ? null : alt, sizeLabel].filter(Boolean).join(' · ')}</span>
+      {:else}
+        <ImageBrokenIcon />
+        <span>{unavailableLabel}</span>
+      {/if}
       {#if retryable}
         <Button
           class="retry-media"
           size="small"
-          onclick={retry}
+          onclick={oversized ? loadOversized : retry}
           onpointerdown={stopTimelinePress}
           onpointermove={stopTimelinePress}
           onpointerup={stopTimelinePress}
-          disabled={retryWait > 0}
+          disabled={!oversized && retryWait > 0}
         >
-          {retryLabel}
+          {oversized ? i18n.t('timeline.loadMedia') : retryLabel}
         </Button>
       {/if}
     </span>
