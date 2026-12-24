@@ -106,7 +106,9 @@ export function parseChange(text, file = 'change file') {
   if (entries.length !== 1 || !entries[0]) {
     throw new Error(`${file} must name exactly one change type, e.g. "default: patch"`);
   }
-  const type = entries[0][2];
+  // Sable also uses "fix" for patches in its unreleased change sets.
+  const rawType = entries[0][2];
+  const type = rawType === 'fix' ? 'patch' : rawType;
   if (!TYPES.has(type)) {
     throw new Error(`${file} has the unknown type "${type}" (use ${[...TYPES].join(', ')})`);
   }
