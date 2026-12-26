@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.42.1 (2026-12-26)
+
+### Fixes
+
+* On a Mac the window has its title bar back, with the buttons to close, minimize and zoom.
+
+Based on Sable 26.12.3.
+
 ## 0.42.0 (2026-12-26)
 
 ### Features
