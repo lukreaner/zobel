@@ -1,5 +1,45 @@
 [
   {
+    "version": "0.42.0",
+    "date": "2026-12-26",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "3b02ccd51630beacdd8de5d41c700ef14ed9aaf3"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "When editing or deleting a repeating event, you can choose just that event, that event and all following ones, or the whole series."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "In month view, the plus button starts an event on the selected day. After saving, the calendar shows the day the event starts.",
+          "The delete dialog explains when this device keeps a readable copy and warns that other devices may keep one too.",
+          "Phone menus and submenus stay on screen even when there is too little space beside your finger.",
+          "The paper plane sends your voice message. Dictation still has a stop button."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Fixes",
+            "items": [
+              "SVG images over 1 MB now wait for a click before they load, so a huge one no longer freezes Sable in Firefox.",
+              "The \"Find or join\" dialog display a badge with the room kind (Forum, Space, Calendar, Voice) next to the room name, just like in the \"Explore rooms & spaces\" tab."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.41.1",
     "date": "2026-12-24",
     "sable": {
@@ -488,31 +528,6 @@
           "Choose the Linux AppImage icon under Settings → Appearance → App icon. Zobel refreshes its desktop icon after an update at the same path.",
           "Enable encrypted transcript sync on each device to read recent voice message transcripts from your computer on a phone or tablet without installing a model there. Choose a sync size from 10 to 500 kB for your account.",
           "Enable “Dictate with Whisper” in Settings → AI to turn speech into an editable chat draft on your device."
-        ]
-      }
-    ],
-    "fromSable": []
-  },
-  {
-    "version": "0.38.0",
-    "date": "2026-12-13",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
-    },
-    "zobel": [
-      {
-        "title": "Features",
-        "items": [
-          "Wink is Zobel’s new default icon. On Android, choose Wink, Echo, Night watch, Doze, Duo or any previous design under Settings → Appearance → App icon. The old default is now called Sticker.",
-          "The chat list shows three threads per room by default. Choose a limit from 0 to 20 in Settings → Sidebar and use “More” or “Less” to expand or collapse each room."
-        ]
-      },
-      {
-        "title": "Fixes",
-        "items": [
-          "Opening a thread on a phone keeps the chat header out of the way. Grouped timestamps have their own line above message bubbles, and call notices keep the sender and action together.",
-          "Chats scroll under the glass header in the chat list. In Settings, “Everywhere” gives groups a subtle tint and keeps switches and fields clear."
         ]
       }
     ],

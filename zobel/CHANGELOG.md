@@ -1,5 +1,20 @@
 # Zobel Changelog
 
+## 0.42.0 (2026-12-26)
+
+### Features
+
+* When editing or deleting a repeating event, you can choose just that event, that event and all following ones, or the whole series.
+
+### Fixes
+
+* In month view, the plus button starts an event on the selected day. After saving, the calendar shows the day the event starts.
+* The delete dialog explains when this device keeps a readable copy and warns that other devices may keep one too.
+* Phone menus and submenus stay on screen even when there is too little space beside your finger.
+* The paper plane sends your voice message. Dictation still has a stop button.
+
+Based on Sable 26.12.3.
+
 ## 0.41.1 (2026-12-24)
 
 ### Fixes
