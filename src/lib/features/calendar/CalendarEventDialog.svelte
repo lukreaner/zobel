@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { DAY_MS, HOUR_MS } from '#lib/day.js';
+  import { newEventStart } from '#lib/zobel/calendar.js';
+  import { DAY_MS, HOUR_MS, startOfDay } from '#lib/day.js';
   import { untrack } from 'svelte';
 
   import { i18n } from '#lib/i18n.js';
@@ -27,6 +28,7 @@
   interface Props {
     open: boolean;
     item: CalendarItem | null;
+    singleOccurrence?: boolean;
     initialDay?: number | null;
     /** Zobel: a new event from a time in a message (src/lib/zobel/dates). */
     prefill?: Pick<CalendarDraft, 'title' | 'description' | 'start' | 'end' | 'allDay'> | null;
@@ -34,7 +36,15 @@
     onSave: (draft: CalendarDraft) => Promise<void>;
   }
 
-  let { open, item, initialDay = null, prefill = null, onOpenChange, onSave }: Props = $props();
+  let {
+    open,
+    item,
+    singleOccurrence = false,
+    initialDay = null,
+    prefill = null,
+    onOpenChange,
+    onSave,
+  }: Props = $props();
   const fieldId = $props.id();
 
   let title = $state('');
@@ -52,7 +62,7 @@
   let endAt = $derived.by(() => {
     if (!allDay) return localToEpoch(end, null);
     const last = dayStart(end);
-    return last === null ? null : last + DAY_MS;
+    return last === null ? null : startOfDay(last, 1);
   });
   let untilDate = $derived(frequency === NEVER || until === '' ? null : until.slice(0, 10));
   let valid = $derived(
@@ -70,17 +80,15 @@
   $effect(() => {
     if (!open) return;
     untrack(() => {
-      const from = item ? localToEpoch(item.start, item.time_zone) : null;
-      const day = initialDay === null ? null : new Date(initialDay);
-      const fresh = day
-        ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9).getTime()
-        : Math.ceil(Date.now() / HOUR_MS) * HOUR_MS;
-      const at = from ?? prefill?.start ?? fresh;
+      const from = item ? localToEpoch(item.start, item.all_day ? null : item.time_zone) : null;
+      const at = from ?? prefill?.start ?? newEventStart(initialDay, Date.now());
       const length = item ? item.duration_ms : prefill ? prefill.end - prefill.start : HOUR_MS;
       const wholeDay = item?.all_day ?? prefill?.allDay ?? false;
       title = item?.title ?? prefill?.title ?? '';
       start = epochToLocal(at).slice(0, 16);
-      end = epochToLocal(at + (wholeDay ? Math.max(0, length - DAY_MS) : length)).slice(0, 16);
+      end = epochToLocal(
+        wholeDay ? startOfDay(at, Math.max(0, Math.round(length / DAY_MS) - 1)) : at + length
+      ).slice(0, 16);
       allDay = wholeDay;
       frequency = item?.recurrence?.frequency ?? NEVER;
       until = item?.recurrence?.until?.slice(0, 10) ?? '';
@@ -155,19 +163,21 @@
       <Switch label={i18n.t('calendar.allDay')} bind:checked={allDay} />
     </div>
 
-    <FormField fieldId="{fieldId}-repeat" label={i18n.t('calendar.repeat')}>
-      <Select
-        id="{fieldId}-repeat"
-        bind:value={frequency}
-        items={[
-          { value: NEVER, label: i18n.t('common.never') },
-          { value: 'daily', label: i18n.t('calendar.repeatDaily') },
-          { value: 'weekly', label: i18n.t('calendar.repeatWeekly') },
-          { value: 'monthly', label: i18n.t('calendar.repeatMonthly') },
-          { value: 'yearly', label: i18n.t('calendar.repeatYearly') },
-        ]}
-      />
-    </FormField>
+    {#if !singleOccurrence}
+      <FormField fieldId="{fieldId}-repeat" label={i18n.t('calendar.repeat')}>
+        <Select
+          id="{fieldId}-repeat"
+          bind:value={frequency}
+          items={[
+            { value: NEVER, label: i18n.t('common.never') },
+            { value: 'daily', label: i18n.t('calendar.repeatDaily') },
+            { value: 'weekly', label: i18n.t('calendar.repeatWeekly') },
+            { value: 'monthly', label: i18n.t('calendar.repeatMonthly') },
+            { value: 'yearly', label: i18n.t('calendar.repeatYearly') },
+          ]}
+        />
+      </FormField>
+    {/if}
 
     {#if frequency !== NEVER}
       <DateTimeField label={i18n.t('calendar.repeatUntil')} bind:value={until} granularity="day" />

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PaperPlaneIcon from 'phosphor-svelte/lib/PaperPlaneTiltIcon';
   import StopIcon from 'phosphor-svelte/lib/StopIcon';
   import XIcon from 'phosphor-svelte/lib/XIcon';
 
@@ -240,14 +241,14 @@
     <IconButton
       variant="ghost"
       size="small"
-      class="voice-send"
+      class={dictating ? 'voice-stop' : 'composer-send'}
       disabled={status !== 'recording'}
-      label={dictating ? i18n.t('zobel.ai.finishDictation') : i18n.t('composer.voiceSend')}
+      label={dictating ? i18n.t('zobel.ai.finishDictation') : i18n.t('zobel.voiceSend')}
       onclick={() => {
         finish(true);
       }}
     >
-      <StopIcon weight="fill" />
+      {#if dictating}<StopIcon weight="fill" />{:else}<PaperPlaneIcon weight="fill" />{/if}
     </IconButton>
   {/if}
   <p class="screen-reader-only" aria-live="polite">{announcement}</p>
@@ -300,7 +301,7 @@
   }
 
   :global(.voice-cancel),
-  :global(.voice-send),
+  :global(.voice-stop),
   :global(.voice-close) {
     border-radius: var(--radius);
     flex: 0 0 auto;
@@ -311,7 +312,7 @@
   }
 
   :global(.voice-cancel)::after,
-  :global(.voice-send)::after,
+  :global(.voice-stop)::after,
   :global(.voice-close)::after {
     border-radius: inherit;
     content: '';
@@ -319,7 +320,7 @@
     position: absolute;
   }
 
-  :global(.voice-send) {
+  :global(.voice-stop) {
     color: var(--crit-main);
   }
 

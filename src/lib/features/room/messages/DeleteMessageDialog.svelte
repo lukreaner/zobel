@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from '#lib/i18n.js';
+  import { preferences } from '#lib/settings/preferences.svelte.js';
   import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
   import FormField from '#lib/ui/primitives/FormField.svelte';
   import TextInput from '#lib/ui/primitives/TextInput.svelte';
@@ -44,6 +45,12 @@
   onConfirm={confirm}
   onCancel={cancel}
 >
+  <p class="copies">
+    {#if preferences.keepDeletedMessages}
+      {i18n.t('zobel.deleteLocalCopy', { page: i18n.t('settings.privacyTitle') })}
+    {/if}
+    {i18n.t('zobel.deleteOtherCopies')}
+  </p>
   {#if preview}
     <p class="preview">{preview}</p>
   {/if}
@@ -53,6 +60,12 @@
 </ConfirmDialog>
 
 <style>
+  .copies {
+    font-size: var(--font-size-small);
+    line-height: 1.45;
+    margin: 0;
+  }
+
   .preview {
     border-inline-start: calc(var(--border-width) * 2) solid var(--crit-main);
     -webkit-box-orient: vertical;

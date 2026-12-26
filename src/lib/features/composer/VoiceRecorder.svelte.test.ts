@@ -76,7 +76,8 @@ test.each([
 
   const onSend = vi.fn<(file: File) => void>();
   render(VoiceRecorder, { props: { onSend, onCancel: vi.fn() } });
-  const send = screen.getByRole('button', { name: 'composer.voiceSend' });
+  const send = screen.getByRole('button', { name: 'zobel.voiceSend' });
+  expect(send).toHaveClass('composer-send');
   await vi.waitFor(() => {
     expect(send).toBeEnabled();
   });
@@ -115,4 +116,13 @@ test('unmounting during microphone permission releases the stream when it arrive
     expect(stopTrack).toHaveBeenCalledOnce();
   });
   expect(onSend).not.toHaveBeenCalled();
+});
+
+test('dictation stops without offering to send a message', () => {
+  render(VoiceRecorder, { props: { dictating: true, onSend: vi.fn(), onCancel: vi.fn() } });
+  expect(screen.getByRole('button', { name: 'zobel.ai.finishDictation' })).toHaveClass(
+    'voice-stop'
+  );
+  expect(screen.queryByRole('button', { name: 'zobel.voiceSend' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'composer.voiceCancel' })).toBeInTheDocument();
 });

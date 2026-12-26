@@ -56,12 +56,18 @@
     type Occurrence,
     type RsvpStatus,
     agenda,
-    buildEvent,
     monthGrid,
     occursOn,
     readEntries,
     tallyRsvps,
   } from '#lib/calendar/calendar-events.js';
+  import {
+    changeFor,
+    writeCalendarChange,
+    type CalendarChange,
+    type Scope,
+  } from '#lib/zobel/calendar.js';
+  import SeriesDialog from '#lib/zobel/SeriesDialog.svelte';
   import CalendarEventDialog from './CalendarEventDialog.svelte';
 
   const WINDOW = 365 * DAY_MS;
@@ -99,9 +105,10 @@
   let newDay = $state<number | null>(null);
   let listElement = $state<HTMLElement | null>(null);
   let gridElement = $state<HTMLElement | null>(null);
-  let editing = $state.raw<CalendarItem | null>(null);
+  let choosing = $state.raw<{ occurrence: Occurrence; action: 'edit' | 'delete' } | null>(null);
+  let editing = $state.raw<CalendarChange | null>(null);
   let dialogOpen = $state(false);
-  let deleting = $state<CalendarItem | null>(null);
+  let deleting = $state.raw<CalendarChange | null>(null);
   let deleteBusy = $state(false);
   let now = $state(Date.now());
   let settingsOpen = $state(false);
@@ -286,7 +293,7 @@
     void focusDay(next);
   }
 
-  function openNew(day: number | null = null): void {
+  function openNew(day: number | null = mode === 'month' ? activeDay : null): void {
     newDay = day;
     editing = null;
     dialogOpen = true;
@@ -321,39 +328,37 @@
       });
   }
 
-  function openEdit(item: CalendarItem): void {
-    editing = item;
-    dialogOpen = true;
+  function requestChange(occurrence: Occurrence, action: 'edit' | 'delete'): void {
+    choosing = { occurrence, action };
+    if (!occurrence.item.recurrence) choose('all');
+  }
+
+  function choose(scope: Scope | null): void {
+    const target = choosing;
+    choosing = null;
+    if (!target || !scope) return;
+    const change = changeFor(target.occurrence, scope);
+    if (target.action === 'delete') deleting = change;
+    else {
+      editing = change;
+      dialogOpen = true;
+    }
   }
 
   async function save(draft: CalendarDraft): Promise<void> {
-    const base = editing;
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const event = buildEvent(
-      draft,
-      base?.raw ?? null,
-      base?.uid ?? crypto.randomUUID(),
-      Date.now(),
-      timeZone
-    );
-    await core.rpc.calendar.saveEvent({
-      room_id: resolvedRoomId,
-      event: $state.snapshot(event),
-      replaces: base?.event_id ?? null,
-    });
+    await writeCalendarChange(core.rpc, resolvedRoomId, editing, draft);
+    if (mode === 'month') {
+      monthStart = startOfMonth(draft.start);
+      pickedDay = startOfDay(draft.start);
+    }
     await load(resolvedRoomId);
   }
 
   async function remove(): Promise<void> {
-    if (deleting === null) return;
+    if (deleting === null || deleteBusy) return;
     deleteBusy = true;
     try {
-      await core.rpc.messages.redact({
-        room_id: resolvedRoomId,
-        event_id: deleting.event_id,
-        reason: null,
-        thread_root: null,
-      });
+      await writeCalendarChange(core.rpc, resolvedRoomId, deleting, null);
       deleting = null;
       await load(resolvedRoomId);
     } catch (error) {
@@ -633,10 +638,18 @@
                         </Button>
                       {/each}
                       {#if canChange(item)}
-                        <Button size="small" variant="ghost" onclick={() => openEdit(item)}>
+                        <Button
+                          size="small"
+                          variant="ghost"
+                          onclick={() => requestChange(occurrence, 'edit')}
+                        >
                           {i18n.t('common.edit')}
                         </Button>
-                        <Button size="small" variant="ghost" onclick={() => (deleting = item)}>
+                        <Button
+                          size="small"
+                          variant="ghost"
+                          onclick={() => requestChange(occurrence, 'delete')}
+                        >
                           {i18n.t('common.delete')}
                         </Button>
                       {/if}
@@ -679,9 +692,18 @@
   onLeft={leaveRoomView}
 />
 
+{#if choosing}
+  <SeriesDialog
+    action={choosing.action}
+    modelled={choosing.occurrence.item.recurrence?.modelled === true}
+    onChoose={choose}
+  />
+{/if}
+
 <CalendarEventDialog
   open={dialogOpen}
-  item={editing}
+  item={editing?.item ?? null}
+  singleOccurrence={editing?.scope === 'one'}
   initialDay={newDay}
   onOpenChange={(open) => (dialogOpen = open)}
   onSave={save}
@@ -693,7 +715,13 @@
     if (!open) deleting = null;
   }}
   title={i18n.t('calendar.deleteTitle')}
-  description={i18n.t('calendar.deleteExplain')}
+  description={i18n.t(
+    deleting?.scope === 'following'
+      ? 'zobel.series.removeFollowing'
+      : deleting?.item.recurrence
+        ? 'zobel.series.removeAll'
+        : 'calendar.deleteExplain'
+  )}
   confirmLabel={i18n.t('common.delete')}
   confirmVariant="danger"
   cancelLabel={i18n.t('common.cancel')}

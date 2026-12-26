@@ -1,4 +1,52 @@
 {
+  "calendar": {
+    "label": "Kalender",
+    "newTitle": "Neuer Termin",
+    "editTitle": "Termin bearbeiten",
+    "title": "Titel",
+    "start": "Beginn",
+    "end": "Ende",
+    "allDay": "Ganztägig",
+    "allDayUntil": "Ganztägig bis {{date}}",
+    "repeat": "Wiederholung",
+    "repeatDaily": "Täglich",
+    "repeatWeekly": "Wöchentlich",
+    "repeatMonthly": "Monatlich",
+    "repeatYearly": "Jährlich",
+    "repeatUntil": "Bis",
+    "location": "Ort",
+    "description": "Beschreibung",
+    "deleteTitle": "Termin löschen?",
+    "deleteExplain": "Der Termin wird für alle im Raum gelöscht.",
+    "upcoming": "Bevorstehend",
+    "past": "Vergangen",
+    "view": "Ansicht",
+    "range": "Zeitraum",
+    "dayEvents_one": "{{date}}, {{count, number}} Termin",
+    "dayEvents_other": "{{date}}, {{count, number}} Termine",
+    "viewAgenda": "Agenda",
+    "viewMonth": "Monat",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "spaceEvents": "Heutige Termine",
+    "more_one": "+{{count, number}} weiterer",
+    "more_other": "+{{count, number}} weitere",
+    "emptyDay": "Keine Termine an diesem Tag.",
+    "empty": "Keine bevorstehenden Termine.",
+    "emptyPast": "Keine vergangenen Termine.",
+    "loadFailed": "Termine konnten nicht geladen werden.",
+    "untitled": "Termin ohne Titel",
+    "people": {
+      "accepted": "Dabei",
+      "tentative": "Vielleicht",
+      "declined": "Nicht dabei"
+    },
+    "rsvp": {
+      "accepted": "Dabei · {{count, number}}",
+      "tentative": "Vielleicht · {{count, number}}",
+      "declined": "Nicht dabei · {{count, number}}"
+    }
+  },
   "auth": {
     "welcome": "Willkommen bei {{appName}}",
     "checking": "Wird geprüft …",
@@ -106,5 +154,13 @@
     "proxying": "Kürzel für die Profilwahl",
     "latching": "Profil nach Verwendung eines Kürzels ausgewählt lassen",
     "fallback": "Profilnamen für ältere Clients vor Nachrichten setzen"
+  },
+  "composer": {
+    "voiceRecord": "Sprachnachricht aufnehmen",
+    "voiceRecording": "Aufnahme",
+    "voiceCancel": "Aufnahme abbrechen",
+    "voiceStarted": "Aufnahme gestartet",
+    "voiceStopped": "Aufnahme beendet",
+    "voiceCancelled": "Aufnahme abgebrochen"
   }
 }

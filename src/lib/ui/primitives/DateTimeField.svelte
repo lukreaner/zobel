@@ -20,6 +20,8 @@
   const FORMAT_LOCALES = { dmy: 'en-GB', mdy: 'en-US', ymd: 'sv-SE' } as const;
 
   let appLocale = $derived(currentLocale());
+  // Zobel: Bits UI names the individual spinbuttons in English even in a localised field.
+  let parts = $derived(new Intl.DisplayNames(appLocale, { type: 'dateTimeField' }));
   let hourCycle = $derived<12 | 24>(uses24HourClock() ? 24 : 12);
   let locale = $derived(
     `${preferences.dateFormat === 'auto' ? appLocale : FORMAT_LOCALES[preferences.dateFormat]}-u-hc-${hourCycle === 24 ? 'h23' : 'h12'}`
@@ -36,7 +38,16 @@
 {#snippet group(segments: { part: SegmentPart; value: string; key: string }[], time = false)}
   <span class={['date-time-field-group', { 'date-time-field-time': time }]}>
     {#each segments as { part, value: text, key } (key)}
-      <DateField.Segment {part} class="date-time-field-segment">{text}</DateField.Segment>
+      <DateField.Segment {part} class="date-time-field-segment">
+        {#snippet child({ props })}
+          <span
+            {...props}
+            aria-label={part === 'literal' || part === 'timeZoneName' ? undefined : parts.of(part)}
+          >
+            {text}
+          </span>
+        {/snippet}
+      </DateField.Segment>
     {/each}
   </span>
 {/snippet}

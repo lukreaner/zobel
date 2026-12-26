@@ -132,12 +132,35 @@ html[data-zobel-motion='on'] .menu-surface.menu-floats {
   max-width: min(20rem, calc(100vw - 2rem));
 }
 
+/* Bits UI shifts a left/right menu vertically, then flips it if the other side fits.
+ * If neither fits, let it overlap its anchor by the missing width. The available width
+ * already excludes collision padding. Leave the positioning wrapper alone so Floating UI
+ * still measures the original size, and keep the spring centred on the anchor. */
+html[data-zobel-motion='on'] .menu-floats[data-side='left'] {
+  translate: max(0px, 100% - var(--bits-floating-available-width));
+  transform-origin: min(100%, var(--bits-floating-available-width)) var(--menu-origin-y, 50%);
+}
+
+html[data-zobel-motion='on'] .menu-floats[data-side='right'] {
+  translate: min(0px, var(--bits-floating-available-width) - 100%);
+  transform-origin: max(0px, 100% - var(--bits-floating-available-width)) var(--menu-origin-y, 50%);
+}
+
+.menu-floats[data-align='start'] {
+  --menu-origin-y: 0%;
+}
+
+.menu-floats[data-align='end'] {
+  --menu-origin-y: 100%;
+}
+
 html[data-zobel-motion='on'] .menu-surface.menu-floats .menu-item {
   --menu-item-height: 2.75rem;
   --menu-item-padding: var(--space-300);
   --menu-item-gap: var(--space-300);
 
   font-size: var(--font-size-body);
+  overflow-wrap: anywhere;
 }
 
 /* What is behind a menu steps back a little, and takes no taps while the menu is open. */

@@ -1,5 +1,6 @@
 import type { CalendarItem, Frequency, RsvpStatusView } from '#src/generated/protocol';
 
+import { isRecord } from '#lib/guards.js';
 import { DAY_MS, startOfDay } from '#lib/day.js';
 import { buildCalendarEvent, calendarWallTimes } from '#lib/model/model.js';
 
@@ -72,28 +73,37 @@ export function epochToLocal(epoch: number): string {
   return `${String(at.getFullYear())}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}:00`;
 }
 
+export function wallTime(epoch: number, timeZone: string | null): string {
+  if (timeZone === null) return epochToLocal(epoch);
+  return new Date(epoch + zoneOffset(epoch, timeZone)).toISOString().slice(0, 19);
+}
+
 /** A wall time past every start before `to` in `timeZone`, with a day to spare for its offset. */
 function wallTimeAfter(to: number, timeZone: string | null): string | null {
-  const after = to + DAY_MS;
-  if (timeZone === null) return epochToLocal(after);
   try {
-    return new Date(after + zoneOffset(after, timeZone)).toISOString().slice(0, 19);
+    return wallTime(to + DAY_MS, timeZone);
   } catch {
     return null;
   }
 }
 
 function occurrences(item: CalendarItem, from: number, to: number): Occurrence[] {
-  const before = wallTimeAfter(to, item.time_zone);
+  const zone = item.all_day ? null : item.time_zone;
+  const overrides = item.raw.recurrenceOverrides;
+  const before = wallTimeAfter(to, zone);
   if (before === null) return [];
   const found: Occurrence[] = [];
   const until = item.recurrence?.until
-    ? localToEpoch(item.recurrence.until.slice(0, 19), item.time_zone)
+    ? localToEpoch(item.recurrence.until.slice(0, 19), zone)
     : null;
   for (const local of calendarWallTimes(item, before)) {
-    const start = localToEpoch(local, item.time_zone);
+    const patch = isRecord(overrides) ? overrides[local] : null;
+    if (item.recurrence && isRecord(patch) && patch.excluded === true) continue;
+    const start = localToEpoch(local, zone);
     if (start === null || start >= to || (until !== null && start > until)) break;
-    const end = start + item.duration_ms;
+    const end = item.all_day
+      ? startOfDay(start, Math.max(1, Math.round(item.duration_ms / DAY_MS)))
+      : start + item.duration_ms;
     if (end >= from)
       found.push({ item, recurrenceId: item.recurrence === null ? null : local, start, end });
   }

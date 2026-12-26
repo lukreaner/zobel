@@ -82,6 +82,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
 ];
 
 export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
+  { id: 'calendarSeries', since: '0.42.0', group: 'more', icon: CalendarPlusIcon, links: [] },
   {
     id: 'messengerLook',
     since: '0.2.0',

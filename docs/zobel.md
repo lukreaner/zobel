@@ -216,7 +216,13 @@ lines, and a conflict there is resolved by keeping Zobel's line.
 | `message-menu-items.ts`, `message-action-controller.svelte.ts`                         | Add "Remind me" and "Translate" to a message's menu                                                                                                                                        |
 | `src/lib/features/sidebar/RoomNav.svelte`                                              | Due and coming reminders around the list, joined chats as one row; `preview-text.ts` split out for the widget                                                                              |
 | `src/lib/features/search/SearchView.svelte`                                            | Shows the voice messages found by their transcript (`src/lib/features/zobel/search`)                                                                                                       |
-| `src/lib/features/calendar/CalendarEventDialog.svelte`                                 | Takes a new event's title and time from a message (`prefill`)                                                                                                                              |
+| `src/lib/features/calendar/CalendarEventDialog.svelte`                                 | Uses message `prefill` or the selected day, counts whole days across clock changes and hides repetition for one occurrence                                                                 |
+| `src/lib/features/calendar/CalendarPage.svelte`                                        | Follows the saved date and asks which occurrences to change (`src/lib/zobel/SeriesDialog.svelte` and `calendar.ts`)                                                                        |
+| `src/lib/ui/primitives/DateTimeField.svelte`                                           | Gives the date and time segments accessible names in the app language                                                                                                                      |
+| `src/lib/calendar/calendar-events.ts`                                                  | Skips excluded occurrences, counts all-day dates in local days and exposes the wall time in the event’s zone                                                                               |
+| `src/lib/features/composer/VoiceRecorder.svelte` (and its test)                        | Uses the composer’s send button for voice messages and a stop button for dictation                                                                                                         |
+| `src/lib/features/room/messages/DeleteMessageDialog.svelte`                            | Warns about readable copies according to `keepDeletedMessages`                                                                                                                             |
+| `vitest.config.ts`                                                                     | Runs `src/lib/zobel/float-menu.browser.test.ts` with touch enabled                                                                                                                         |
 | `src/lib/settings/registry/timeline.ts`, `sidebar.ts`                                  | List `tapDates`, `widgetChats` and `widgetPreviews`                                                                                                                                        |
 | `src/routes/(app)/+layout.svelte`                                                      | Runs reminders and the widget, and syncs reminders, translations and joined chats                                                                                                          |
 | `crates/sable-core/src/sealed_account_data.rs`                                         | Never writes those three to the account unsealed                                                                                                                                           |
@@ -235,9 +241,9 @@ updates them constantly. Instead `src/lib/zobel/app-name-in-locale.ts` holds two
   themes. These keep saying Sable, because that is still true.
 
 Sable's own text that its German translation lacks shows in English. Where that stands out,
-on the first screen, `src/lib/zobel/locales/de-gaps.json` fills it in; only where Sable has
-nothing, so its own translation wins once it has one, and `locale.test.ts` then asks for the
-entry to go.
+including the first screen and the calendar, `src/lib/zobel/locales/de-gaps.json` fills in
+missing text. Sable's own translation wins as soon as it has one, and `locale.test.ts` then
+asks for the entry to go.
 
 Text that only Zobel has is not added to `src/locales` either. It lives in
 `src/lib/zobel/locales` (English and German; other languages fall back to English) under the
@@ -594,7 +600,9 @@ in the table above.
     as a sheet from the bottom edge. `ActionMenu.svelte` asks `menusFloat()` and then uses its
     floating menu there too, marked `menu-floats` (also next to the chat list where the pointer
     is a finger, as on an unfolded foldable): `motion.css` gives it rows a finger can hit and
-    lets it grow out of the corner nearest to what was touched. It keeps clear of the system's bars
+    lets it grow out of the corner nearest to what was touched. For a side menu, Bits UI shifts
+    vertically and flips sides. When neither side fits, `motion.css` uses the width Bits UI reports
+    after padding to let the menu or submenu overlap its anchor. It keeps clear of the system's bars
     (`floatPadding`), which Sable's `collisionPadding` does not know of: a menu pushed to the top
     of the screen would otherwise sit under Android's status bar. `menusFloat()` is only true once
     `trackMotion()` has run (`motion/tracking.svelte.ts`), so Sable's component tests, which show
@@ -621,8 +629,8 @@ in the table above.
     settings over their list, the settings over the app. Sable's `SwipeBack` and `panelIn`/
     `panelOut` (`src/lib/ui/swipe-back.svelte.ts`, `src/lib/ui/motion.ts`) call into it: the
     page on top moves with the surface spring and leaves at the finger's speed, and the page
-    behind stays back a little, dimmed, and comes forward as the finger pulls (`--zobel-back-
-    progress`, a registered property that stays on that one element). Sable hides the chat the
+    behind stays back a little, dimmed, and comes forward as the finger pulls
+    (`--zobel-back-progress`, a registered property that stays on that one element). Sable hides the chat the
     moment a thread covers it; here it stays visible, since it is what the thread slides over.
     On a phone the settings come in from the side, and swiping their list away moves all of
     them, not the list over an empty background. (Sable takes the list out of the page and
