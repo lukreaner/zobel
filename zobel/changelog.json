@@ -1,5 +1,50 @@
 [
   {
+    "version": "0.43.0",
+    "date": "2026-12-28",
+    "sable": {
+      "version": "26.12.3",
+      "commit": "9bc8e2c6d74b5babef76b6a50b6d7efd74953f3a"
+    },
+    "zobel": [
+      {
+        "title": "Features",
+        "items": [
+          "Save a message privately to track replies, questions and promises in the inbox. Look for suggestions or leave yourself a note for the next conversation.",
+          "Trim a recording before sending, queue messages and skip silent pauses. Tap timestamped transcript passages to play or quote them.",
+          "Set a colour from the chat picture, bubble shape, background pattern and in-app notification sound in chat settings. Share the design as a code.",
+          "Open the chat menu or tap the chat name on mobile for highlights from unread or recent messages. Jump to the original or have a local voice read the highlights aloud.",
+          "Choose chats and a month or year in the inbox for a local recap of your busiest days, favourite emoji and most frequent words.",
+          "Drag a message by its forward button to another chat or tab. Check the destination and network before confirming.",
+          "Enable Quick window in Desktop settings. Ctrl + Shift + Space toggles a floating view of the current window. On Mac use ⌘ instead of Ctrl.",
+          "Choose “Open as a tab” from a chat’s menu to switch between conversations. The list of tabs can sync encrypted across devices.",
+          "Search and browse media across joined chats, choose a preferred network and keep a private note. You can fold duplicate messages and switch networks if a bridge reports an issue.",
+          "Use “Save privately” on a message, then open Collections in the inbox. Link a calendar event, save attachments offline and sync the collection encrypted with your account key.",
+          "Schedule quiet hours or start a profile for a while. Choose which chats and networks to silence and which mentions or calls may interrupt.",
+          "Search text in screenshots and documents. Choose a local model in Settings → AI or select individual images and PDFs to send to Mistral OCR with your own API key. You can also turn on automatic Mistral OCR for new images, PDFs or both in specific chats on this device. Mistral receives the complete decrypted files and may charge per page. You can sync the extracted text encrypted across devices. German and English search phrases suggest editable filters.",
+          "Enable prompts when switching from a direct chat to a group, sending a possible address or mentioning an attachment without adding one."
+        ]
+      }
+    ],
+    "fromSable": [
+      {
+        "version": null,
+        "date": null,
+        "groups": [
+          {
+            "title": "Fixes",
+            "items": [
+              "The topic of the rooms in the lobby are now buttons that show the full topic if clicked.",
+              "The macOS app's icon on versions prior to Tahoe is no longer square.",
+              "# Remove \"New chat\" button behaving in the same way as \"Find or join\"",
+              "Signing in to a Sable server works with a username or password containing characters such as € or Cyrillic letters."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.42.1",
     "date": "2026-12-26",
     "sable": {
@@ -512,22 +557,5 @@
         ]
       }
     ]
-  },
-  {
-    "version": "0.39.1",
-    "date": "2026-12-13",
-    "sable": {
-      "version": "26.12.3",
-      "commit": "be93339a5d88f126806b4bbcec5395527462c3fd"
-    },
-    "zobel": [
-      {
-        "title": "Fixes",
-        "items": [
-          "Keep indexing after missing or unreadable pictures. “Index now” processes new pictures first and retries skipped files without clearing your index. Restore the local image search engine on Android."
-        ]
-      }
-    ],
-    "fromSable": []
   }
 ]
