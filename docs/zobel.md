@@ -1116,13 +1116,36 @@ from Zobel: the release takes them from Sable's `CHANGELOG.md` and `.changeset`.
 
 ### Making a release
 
-In GitHub, open **Actions → Release → Run workflow** on `main`. With **bump** at `auto` the
-version follows the change files: a `major` file makes the next major version, a `minor` file
-the next minor version, anything else a patch. **version** sets it exactly instead. With
-**dry run** ticked the workflow only builds the apps and shows the notes and the files in the
-run's summary; the files are the run's artifact `release-files`.
+In GitHub, open **Actions → Release → Run workflow** on `main`. To publish, leave
+`test_target` at `full` and `dry_run` unchecked. With **bump** at `auto` the version follows
+the change files. A `major` file makes the next major version, a `minor` file the next minor
+version, anything else a patch. **version** sets it exactly instead.
 
-The workflow ([`zobel-release.yml`](../.github/workflows/zobel-release.yml)):
+For a test, pick a single `test_target` or check `dry_run` for a full rehearsal. Single targets
+always skip tagging, GitHub Releases, Firebase and Docker, even with `dry_run` unchecked.
+Every run checks the release scripts and prepares the notes.
+
+| Test target                                                                              | What runs after preparation                           | Actions artifact to download |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------- |
+| `notes`                                                                                  | Nothing else                                          | `release-notes`              |
+| `web`                                                                                    | Web build                                             | `web`                        |
+| `android-arm64` or `android-x86_64`                                                      | One APK with its own frontend                         | `android-<arch>`             |
+| `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-x64` or `macos-arm64` | Web build and one desktop package                     | `desktop-<target>`           |
+| `full` with `dry_run` checked                                                            | Web, both APKs, all six desktop packages and assembly | `release-files`              |
+
+For example, to test only the app for an Apple silicon Mac from the command line, run
+`gh workflow run zobel-release.yml -R lukreaner/zobel --ref main -f test_target=macos-arm64`.
+
+Actions keeps build artifacts for seven days, including dry runs. Retry failed jobs
+that need those files within that window. Downloads attached to published GitHub
+releases remain available after the Actions artifacts expire.
+
+Desktop builds cache Cargo dependencies separately for each platform and architecture.
+Cargo still checks the native modules on every build. [The core](../crates/sable-core/build.rs)
+embeds the app version in its user agent, so even a frontend-only release can require a new
+native binary.
+
+The full [release workflow](../.github/workflows/zobel-release.yml):
 
 1. works out the version and the notes with
    [`scripts/zobel/release.mjs`](../scripts/zobel/release.mjs). The notes list Zobel's change

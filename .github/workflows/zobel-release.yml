@@ -1,4 +1,5 @@
 name: Release
+run-name: ${{ (inputs.dry_run || inputs.test_target != 'full') && 'Test' || 'Release' }} · ${{ inputs.test_target }} · ${{ github.ref_name }}
 
 # Started by hand (Actions → Release → Run workflow). Builds Zobel from main for every platform:
 # Android (arm64, x86_64), Linux (AppImage, x64 and arm64), Windows (installer, x64 and arm64) and
@@ -17,15 +18,32 @@ on:
         description: Exact version instead, e.g. 1.0.0 (optional)
         type: string
         required: false
+      test_target:
+        description: Choose a single test target to skip publication. Only full can publish.
+        type: choice
+        default: full
+        options:
+          - full
+          - notes
+          - web
+          - android-arm64
+          - android-x86_64
+          - linux-x64
+          - linux-arm64
+          - windows-x64
+          - windows-arm64
+          - macos-x64
+          - macos-arm64
       dry_run:
-        description: Only build and show the notes; tag, release and upload nothing
+        description: Test the full build without publishing (single targets are always tests)
         type: boolean
         default: false
 
 permissions: {}
 
 concurrency:
-  group: zobel-release
+  # A queued test must never replace a pending release.
+  group: ${{ (inputs.dry_run || inputs.test_target != 'full') && format('zobel-test-{0}-{1}', github.ref, inputs.test_target) || 'zobel-release' }}
   cancel-in-progress: false
 
 env:
@@ -43,6 +61,9 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       sha: ${{ steps.plan.outputs.sha }}
       date: ${{ steps.plan.outputs.date }}
+      android: ${{ steps.targets.outputs.android }}
+      desktop: ${{ steps.targets.outputs.desktop }}
+      web: ${{ steps.targets.outputs.web }}
     steps:
       - name: Check out Zobel
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,6 +78,12 @@ jobs:
 
       - name: Test the release script
         run: node --test scripts/zobel/*.test.mjs
+
+      - name: Select build targets
+        id: targets
+        env:
+          TEST_TARGET: ${{ inputs.test_target }}
+        run: node scripts/zobel/build-plan.mjs
 
       - name: Work out the release
         id: plan
@@ -83,19 +110,17 @@ jobs:
           name: release-notes
           path: release/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   android:
     name: Android ${{ matrix.name }}
+    if: needs.prepare.outputs.android != ''
     needs: prepare
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # arm64: phones and tablets. x86_64: emulators, Chromebooks and Waydroid on PCs.
-        include:
-          - { name: arm64, target: aarch64, flavor: arm64 }
-          - { name: x86_64, target: x86_64, flavor: x86_64 }
+        include: ${{ fromJSON(needs.prepare.outputs.android) }}
     timeout-minutes: 150
     permissions:
       contents: read
@@ -181,7 +206,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run }}
+          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run || inputs.test_target != 'full' }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
             if [ "$DRY_RUN" != false ]; then
@@ -224,10 +249,11 @@ jobs:
           name: android-${{ matrix.name }}
           path: apk/*.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   web:
     name: Build the web app
+    if: needs.prepare.outputs.web == 'true'
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -277,6 +303,7 @@ jobs:
     name: ${{ matrix.name }}
     # The web app is only needed to pack the installer at the end, so the long Rust build does not
     # wait for it: "Wait for the web app" below fetches it once the web job is done.
+    if: needs.prepare.outputs.desktop != ''
     needs: prepare
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
@@ -285,27 +312,8 @@ jobs:
       actions: read
     strategy:
       fail-fast: false
-      # The native core is compiled for the machine it runs on, so each system and architecture
-      # has a runner of its own, as in Sable's GitHub workflow (tauri-build.yml in Sable's main).
-      # Linux builds on 24.04 so that the AppImage runs on older distributions too.
-      # Except Apple silicon: GitHub gives this repository no such runner ("not acquired by
-      # Runner ... even after multiple attempts"; cancelled after 15 minutes when tried again in
-      # December 2026), and the Intel app is many times slower there (Rosetta). An Intel Mac
-      # compiles the core for Apple silicon instead (`cross`).
       matrix:
-        include:
-          - { name: Linux x64, id: linux-x64, runner: ubuntu-24.04, arch: x64 }
-          - { name: Linux arm64, id: linux-arm64, runner: ubuntu-24.04-arm, arch: arm64 }
-          - { name: Windows x64, id: windows-x64, runner: windows-latest, arch: x64 }
-          - { name: Windows arm64, id: windows-arm64, runner: windows-11-arm, arch: arm64 }
-          - { name: macOS x64, id: macos-x64, runner: macos-26-intel, arch: x64 }
-          - {
-              name: macOS arm64,
-              id: macos-arm64,
-              runner: macos-26-intel,
-              arch: arm64,
-              cross: aarch64-apple-darwin,
-            }
+        include: ${{ fromJSON(needs.prepare.outputs.desktop) }}
     defaults:
       run:
         shell: bash
@@ -447,13 +455,13 @@ jobs:
           name: desktop-${{ matrix.id }}
           path: desktop/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   assemble:
     name: Put the release together
     needs: [prepare, android, desktop]
     # Also when a desktop runner failed or never came: the files are checked one by one below.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.android.result == 'success' }}
+    if: ${{ !cancelled() && inputs.test_target == 'full' && needs.prepare.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -526,13 +534,13 @@ jobs:
           name: release-files
           path: files/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   publish:
     name: Tag and publish on GitHub
     needs: [prepare, assemble]
     # Spelled out: a desktop runner that failed would otherwise skip this through assemble.
-    if: ${{ !cancelled() && needs.assemble.result == 'success' && github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
+    if: ${{ !cancelled() && needs.assemble.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.test_target == 'full' && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
