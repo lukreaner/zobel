@@ -40,6 +40,7 @@
     transcriptCount,
   } from './transcripts.svelte.js';
   import TranslationSettings from './translate/TranslationSettings.svelte';
+  import OcrSettings from './ocr/OcrSettings.svelte';
   import ImageSettings from './vision/ImageSettings.svelte';
   import WhisperSettings from './WhisperSettings.svelte';
 
@@ -243,4 +244,5 @@
   </SettingsSection>
   <TranslationSettings />
   <ImageSettings />
+  <OcrSettings />
 </AppPageShell>

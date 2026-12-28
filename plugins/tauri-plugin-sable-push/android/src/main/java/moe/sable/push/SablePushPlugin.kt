@@ -26,6 +26,7 @@ class PostArgs {
     var encrypted: Boolean = false
     var direct: Boolean = false
     var noisy: Boolean = false
+    var mention: Boolean = false
     var invite: Boolean = false
 }
 
@@ -55,6 +56,12 @@ class OpenConversationArgs {
 class ConversationsArgs {
     var userId: String = ""
     var roomIds: List<String> = emptyList()
+}
+
+@InvokeArg
+class QuietArgs {
+    var owner: String = ""
+    var rules: String = ""
 }
 
 @InvokeArg
@@ -101,6 +108,7 @@ class SablePushPlugin(private val activity: Activity) : Plugin(activity) {
             .put("moe.sable.encrypted", args.encrypted)
             .put("moe.sable.direct", args.direct)
             .put("moe.sable.noisy", args.noisy)
+            .put(ZobelQuiet.MENTION, args.mention)
         if (args.invite) {
             notification.put("type", "m.room.member").put("content", JSONObject().put("membership", "invite"))
         }
@@ -158,6 +166,13 @@ class SablePushPlugin(private val activity: Activity) : Plugin(activity) {
     fun forgetConversations(invoke: Invoke) {
         val args = invoke.parseArgs(ConversationsArgs::class.java)
         ConversationShortcuts.forgetRooms(activity, args.userId, args.roomIds.toSet())
+        invoke.resolve()
+    }
+
+    @Command
+    fun setQuietRules(invoke: Invoke) {
+        val args = invoke.parseArgs(QuietArgs::class.java)
+        PushPolicy(activity).setQuietRules(args.owner, args.rules)
         invoke.resolve()
     }
 

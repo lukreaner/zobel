@@ -1,7 +1,7 @@
 /**
  * One person, one chat: chats with the same person on several networks (WhatsApp, Signal,
- * Matrix …), which the reader joins into one. Only the chats' ids are kept, the first being the
- * one whose name and picture stand for the person; synced sealed like the reminders. Nothing
+ * Matrix …), which the reader joins into one. The first chat gives the person their name and picture.
+ * Private notes, network preferences and explicit chat tabs sync sealed like the reminders. Nothing
  * changes on the server or for the other side: the chats stay the rooms they are.
  */
 import { SvelteMap } from 'svelte/reactivity';
@@ -12,12 +12,15 @@ import { readJson, writeJson } from '#lib/platform/local-json.js';
 import type { SyncedDocument } from '#lib/settings/account-sync.svelte.js';
 
 import { sealing } from '../sealing.svelte.js';
+import { personSheet } from './sheet.svelte.js';
 import { networkName, peopleIn } from './network.js';
 
 export interface Person {
   id: string;
   /** At least two, the one that names the person first. */
   rooms: string[];
+  preferred?: string;
+  foldDuplicates?: boolean;
 }
 
 export const PEOPLE_ACCOUNT_DATA_TYPE = 'io.github.lukreaner.zobel.people';
@@ -36,13 +39,118 @@ export function parsePeople(value: unknown): Person[] {
         typeof roomId === 'string' && all.indexOf(roomId) === index && !taken.includes(roomId)
     );
     if (rooms.length < 2) continue;
+    if (people.some((person) => person.id === entry.id)) continue;
     taken.push(...rooms);
-    people.push({ id: entry.id, rooms });
+    people.push({
+      id: entry.id,
+      rooms,
+      ...(typeof entry.preferred === 'string' && rooms.includes(entry.preferred)
+        ? { preferred: entry.preferred }
+        : {}),
+      ...(entry.foldDuplicates === true ? { foldDuplicates: true } : {}),
+    });
   }
   return people;
 }
 
+export const NOTE_LIMIT = 1000;
+
+interface PeopleData {
+  v: number;
+  people: Person[];
+  tabs: string[];
+  notes: Record<string, string>;
+}
+
+function dataOf(value: unknown): PeopleData {
+  const data = isRecord(value) ? value : {};
+  const notes = isRecord(data.notes) ? Object.entries(data.notes) : [];
+  return {
+    v: DOCUMENT_VERSION,
+    // Older versions stored just the people array locally.
+    people: parsePeople(Array.isArray(value) ? value : data.people),
+    tabs: Array.isArray(data.tabs)
+      ? [
+          ...new Set(
+            data.tabs.filter((id): id is string => typeof id === 'string' && id.startsWith('!'))
+          ),
+        ]
+      : [],
+    notes: Object.fromEntries(
+      notes.flatMap(([room, text]) =>
+        room.startsWith('!') && typeof text === 'string' && text.trim()
+          ? [[room, text.slice(0, NOTE_LIMIT)]]
+          : []
+      )
+    ),
+  };
+}
+
+// A change on another device to one chat must not replace unrelated offline edits.
+function mergeEntries<T>(
+  base: Map<string, T>,
+  local: Map<string, T>,
+  remote: Map<string, T>
+): Map<string, T> {
+  const result = new SvelteMap(remote);
+  for (const [id, value] of local) {
+    if (JSON.stringify(value) !== JSON.stringify(base.get(id))) result.set(id, value);
+  }
+  for (const id of base.keys()) if (!local.has(id)) result.delete(id);
+  return result;
+}
+
+export function mergePeople(base: unknown, local: unknown, remote: unknown): PeopleData {
+  const [a, b, c] = [base, local, remote].map(dataOf);
+  const peopleById = (data: PeopleData) =>
+    new SvelteMap(data.people.map((person) => [person.id, person]));
+  const tabsById = (data: PeopleData) => new SvelteMap(data.tabs.map((id) => [id, id]));
+  const notesById = (data: PeopleData) => new SvelteMap(Object.entries(data.notes));
+  return {
+    v: DOCUMENT_VERSION,
+    people: parsePeople([...mergeEntries(peopleById(a), peopleById(b), peopleById(c)).values()]),
+    tabs: [...mergeEntries(tabsById(a), tabsById(b), tabsById(c)).values()],
+    notes: Object.fromEntries(mergeEntries(notesById(a), notesById(b), notesById(c))),
+  };
+}
+
 const people = new SvelteMap<string, Person>();
+let tabs = $state.raw<readonly string[]>([]);
+let notes = $state.raw<Record<string, string>>({});
+
+function snapshot(): PeopleData {
+  return { v: DOCUMENT_VERSION, people: [...people.values()], tabs: [...tabs], notes };
+}
+
+function load(data: PeopleData): void {
+  replaceAll(data.people);
+  tabs = data.tabs;
+  notes = data.notes;
+}
+
+export function chatTabs(): readonly string[] {
+  return tabs;
+}
+
+export function toggleTab(roomId: string): void {
+  tabs = tabs.includes(roomId) ? tabs.filter((id) => id !== roomId) : [...tabs, roomId];
+  persist();
+}
+
+// Keep notes anchored to the original room so separating chats does not lose them.
+export function privateNote(roomId: string): string {
+  return notes[roomId] ?? '';
+}
+
+export function saveNote(roomId: string, value: string): void {
+  const next = { ...notes };
+  const trimmed = value.trim().slice(0, NOTE_LIMIT);
+  if (trimmed) next[roomId] = trimmed;
+  else Reflect.deleteProperty(next, roomId);
+  notes = next;
+  persist();
+}
+
 const byRoom = $derived(
   new Map([...people.values()].flatMap((person) => person.rooms.map((room) => [room, person])))
 );
@@ -50,7 +158,7 @@ let account = $state<string | null>(null);
 
 function persist(): void {
   if (account === null) return;
-  writeJson(`${STORAGE_KEY}:${account}`, [...people.values()], '[zobel] people not stored');
+  writeJson(`${STORAGE_KEY}:${account}`, snapshot(), '[zobel] people not stored');
 }
 
 function replaceAll(next: readonly Person[]): void {
@@ -61,7 +169,8 @@ function replaceAll(next: readonly Person[]): void {
 export function usePeopleAccount(userId: string | null): void {
   if (userId === account) return;
   account = userId;
-  replaceAll(userId === null ? [] : readJson(`${STORAGE_KEY}:${userId}`, parsePeople, []));
+  personSheet.roomId = null;
+  load(userId === null ? dataOf(null) : readJson(`${STORAGE_KEY}:${userId}`, dataOf, dataOf(null)));
 }
 
 export function personOf(roomId: string | null | undefined): Person | undefined {
@@ -69,11 +178,15 @@ export function personOf(roomId: string | null | undefined): Person | undefined 
 }
 
 /** Joins chats into one person; fewer than two take the person apart. */
-export function joinPerson(rooms: readonly string[], id: string = crypto.randomUUID()): void {
+export function joinPerson(
+  rooms: readonly string[],
+  id: string = crypto.randomUUID(),
+  options?: Pick<Person, 'preferred' | 'foldDuplicates'>
+): void {
   const others = [...people.values()]
     .filter((person) => person.id !== id)
     .map((person) => ({ ...person, rooms: person.rooms.filter((room) => !rooms.includes(room)) }));
-  replaceAll(parsePeople([...others, { id, rooms: [...rooms] }]));
+  replaceAll(parsePeople([...others, { ...(options ?? people.get(id)), id, rooms: [...rooms] }]));
   persist();
 }
 
@@ -143,7 +256,7 @@ interface Row {
 
 /**
  * One row for each person, where the first of their chats stood: it opens the chat that is open
- * already, or the one with the newest message, whose text it shows under the person's name.
+ * already, their preferred chat, or the one with the newest message. The preview stays current.
  */
 export function joinRows<R extends Row>(
   rows: readonly R[],
@@ -160,7 +273,9 @@ export function joinRows<R extends Row>(
     const theirs = person.rooms.filter((roomId) => byId(roomId)?.state === 'joined');
     if (theirs.length < 2) return [row];
     const newest = theirs.reduce((best, id) => (latest(byId(id)) > latest(byId(best)) ? id : best));
-    const target = open !== null && theirs.includes(open) ? open : newest;
+    const preferred =
+      person.preferred && theirs.includes(person.preferred) ? person.preferred : newest;
+    const target = open !== null && theirs.includes(open) ? open : preferred;
     const face = byId(theirs[0]);
     const room = byId(target);
     if (!face || !room) return [row];
@@ -188,12 +303,13 @@ export const peopleDocument: SyncedDocument = {
   sealed: true,
   enabled: () => sealing.possible,
 
-  snapshot: () => ({ content: { v: DOCUMENT_VERSION, people: [...people.values()] } }),
+  snapshot: () => ({ content: snapshot() }),
+  merge: mergePeople,
 
   adopt(content, firstSync) {
-    if (!isRecord(content) || content.v !== DOCUMENT_VERSION) return people.size === 0;
-    const next = parsePeople(content.people);
-    replaceAll(firstSync ? parsePeople([...next, ...people.values()]) : next);
+    if (!isRecord(content) || content.v !== DOCUMENT_VERSION)
+      return people.size === 0 && !tabs.length && !Object.keys(notes).length;
+    load(firstSync ? mergePeople(null, content, snapshot()) : dataOf(content));
     persist();
     return true;
   },

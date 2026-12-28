@@ -12,6 +12,8 @@ vi.mock('./call-telemetry', () => ({
 vi.mock('#lib/platform/overlay-back.svelte.js', () => ({ holdOverlayBack: vi.fn() }));
 vi.mock('$app/navigation', () => import('#lib/test-support/app-navigation.js'));
 
+import { parseRuntimeConfig } from '#lib/config/runtime-config.js';
+import { configuration } from '#lib/deployment/configuration.svelte.js';
 import type { CoreClient } from '#lib/core/client.svelte.js';
 
 import { preferences } from '#lib/settings/preferences.svelte.js';
@@ -311,13 +313,19 @@ test('the debug overlay follows its own switch under developer tools', () => {
 });
 
 test('reporting a problem from a call opens the support room with a call snapshot', async () => {
+  // A Zobel deployment must explicitly configure its support room.
+  const original = configuration.account;
+  onTestFinished(() => {
+    configuration.account = original;
+  });
+  configuration.account = parseRuntimeConfig({ links: { supportRoom: '#help:acme.example' } });
   mountBothSharing();
   await userEvent.setup().click(screen.getByRole('button', { name: 'Report a problem' }));
   await vi.waitFor(() => {
     expect(goto).toHaveBeenCalledOnce();
   });
-  expect(goto).toHaveBeenCalledWith(expect.stringContaining('/to/%23general%3Asable.moe'));
-  expect(pendingReport.current?.room).toBe('#general:sable.moe');
+  expect(goto).toHaveBeenCalledWith(expect.stringContaining('/to/%23help%3Aacme.example'));
+  expect(pendingReport.current?.room).toBe('#help:acme.example');
   expect(pendingReport.current?.description).toContain('"lifecycle": "active"');
   expect(pendingReport.current?.description).toContain('"members": 2');
   pendingReport.current = null;

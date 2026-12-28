@@ -145,7 +145,7 @@ export async function notificationChimeBuffer(): Promise<AudioBuffer | null> {
 
 async function start(
   name: keyof NotificationSounds,
-  options: { exclusive: boolean; loop?: boolean }
+  options: { exclusive: boolean; loop?: boolean; chatChime?: boolean }
 ): Promise<AudioBufferSourceNode | null> {
   if (nativeCallOwnsAudio()) {
     recordDebugLog('debug', 'notification', 'sound', 'skipped', { native_call: true });
@@ -182,7 +182,9 @@ async function start(
     source.buffer = buffer;
     source.loop = options.loop ?? false;
     const gain = audioContext.createGain();
-    gain.gain.value = preferences[SOUNDS[name].volumePreference] * GAIN_MODIFIER;
+    gain.gain.value =
+      preferences[options.chatChime ? 'soundsNotificationVolume' : SOUNDS[name].volumePreference] *
+      GAIN_MODIFIER;
     source.connect(gain).connect(audioContext.destination);
     playing = source;
     source.addEventListener('ended', () => {
@@ -256,7 +258,10 @@ export function releaseNotificationAudio(): void {
 }
 
 /** On the web, skipped while another sound is playing. */
-export async function playNotificationSound(name: keyof NotificationSounds): Promise<void> {
+export async function playNotificationSound(
+  name: keyof NotificationSounds,
+  chatChime = false
+): Promise<void> {
   if (name === 'notification' && isAndroid()) {
     await playNativeChime(preferences[SOUNDS[name].volumePreference] * GAIN_MODIFIER);
     return;
@@ -267,7 +272,7 @@ export async function playNotificationSound(name: keyof NotificationSounds): Pro
     await playIosChime();
     return;
   }
-  await start(name, { exclusive: true });
+  await start(name, { exclusive: true, chatChime });
 }
 
 export async function playSound(

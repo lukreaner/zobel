@@ -29,12 +29,20 @@
   import { redactedLabel } from './redacted-label';
   import TimelineLiveLocation from '../timeline/TimelineLiveLocation.svelte';
   import TimelinePoll from '../timeline/TimelinePoll.svelte';
+  import type { VoiceControls } from '#lib/zobel/voice-dock/silence.js';
+  import { useTimelineRoom } from '../timeline/timeline-room.js';
   import VoiceTranscript from '#lib/zobel/ai/VoiceTranscript.svelte';
   import { mayBeSpeech } from '#lib/zobel/ai/speech.js';
   import {
     hasRoomMediaPreviews,
     useRoomMediaPreviews,
   } from '../media/room-media-previews.svelte.js';
+
+  let voiceControls = $state.raw<VoiceControls>();
+  const timelineRoom = useTimelineRoom();
+  function voiceReady(controls: VoiceControls | undefined) {
+    voiceControls = controls;
+  }
 
   const HIDEABLE_MEDIA = ['image', 'video', 'sticker', 'gallery'];
   const roomMedia = hasRoomMediaPreviews() ? useRoomMediaPreviews() : null;
@@ -68,6 +76,11 @@
     onEndPoll,
     onSenderProfile,
   }: Props = $props();
+  function quoteVoice(text: string): boolean {
+    const id = item.event_id;
+    return !!id && (timelineRoom.callbacks.onVoiceQuote?.(text, id) ?? false);
+  }
+
   let previewLinks = $derived(
     item.content.kind === 'gallery' && item.link_previews_removed !== true
       ? previewableLinks(item.content.html, item.content.body)
@@ -267,6 +280,9 @@
       blurhash={item.content.kind === 'video' ? item.content.blurhash : null}
       thumbnail={item.content.kind === 'video' ? item.content.thumbnail : null}
       durationMs={item.content.kind === 'audio' ? item.content.duration_ms : null}
+      onVoiceReady={item.content.kind === 'audio' && mayBeSpeech(item.content)
+        ? voiceReady
+        : undefined}
       waveform={item.content.kind === 'audio' ? item.content.waveform : null}
       audioMetadata={item.content.kind === 'audio' ? item.content.metadata : null}
       playback={item.content.kind === 'video' ? item.content.playback : null}
@@ -278,6 +294,11 @@
         source={item.content.source}
         mime={item.content.mime}
         own={item.is_own}
+        controls={voiceControls}
+        durationMs={item.content.duration_ms}
+        onQuote={timelineRoom.callbacks.onVoiceQuote && timelineRoom.callbacks.onReply
+          ? quoteVoice
+          : undefined}
       />
     {/if}
     {#if showCaption && item.content.html}

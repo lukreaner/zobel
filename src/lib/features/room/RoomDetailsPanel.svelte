@@ -57,6 +57,7 @@
     onSettings: () => void;
     onReport: () => void;
     onLeave: () => void;
+    onRecap?: () => void;
     onSearch: () => void;
     onJumpToTime: () => void;
     onOpenThread: (rootEventId: string) => void;
@@ -77,6 +78,7 @@
     onInvite,
     onLeave,
     onReport,
+    onRecap,
     onSearch,
     onSettings,
     onJumpToTime,
@@ -238,6 +240,7 @@
           {onMarkUnread}
           {onInvite}
           {onSettings}
+          {onRecap}
           {onJumpToTime}
           {onReport}
           {onLeave}

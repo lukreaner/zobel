@@ -6,6 +6,7 @@ import type {
   CoreEvent,
   RoomListItemView,
   SearchCoverageView,
+  SearchFilter,
   SearchHitView,
 } from '#src/generated/protocol';
 
@@ -576,4 +577,17 @@ test('Enter accepts a shown suggestion after the arrowed one drops out of the li
 
   await userEvent.keyboard('{Enter}');
   await expect.element(chips).toHaveTextContent('in: General');
+});
+
+test('natural language location filters are editable and preserve the active chat', async () => {
+  const { field, screen, messages } = await mount();
+  await userEvent.fill(field.element(), 'in:General Standorte gestern');
+  const offer = screen.getByRole('button', { name: /zobel.ocr.try/ });
+  await expect.element(offer).toBeVisible();
+  await offer.click();
+  const filter = () =>
+    (messages.mock.calls.at(-1)?.[0] as { filter: SearchFilter } | undefined)?.filter;
+  await expect.poll(filter).toMatchObject({ rooms: ['!general:example.org'], has: ['location'] });
+  expect(typeof filter()?.after_ts).toBe('number');
+  expect(typeof filter()?.before_ts).toBe('number');
 });

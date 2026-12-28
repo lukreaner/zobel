@@ -55,7 +55,7 @@ test('a voice message can be transcribed, and the transcript folds away', async 
       const form = await new Request(request.url(), {
         method: 'POST',
         headers: request.headers(),
-        body: request.postDataBuffer(),
+        body: Uint8Array.from(request.postDataBuffer() ?? []),
       }).formData();
       const file = form.get('file');
       sent = {
@@ -101,7 +101,8 @@ test('a voice message can be transcribed, and the transcript folds away', async 
   if (realServer) {
     console.log(`transcript: ${(await text.textContent()) ?? ''}`);
   } else {
-    await expect(text).toHaveText(answer);
+    await expect(text.locator('bdi')).toHaveText(answer);
+    await expect(text.getByRole('button', { name: /Play from/ })).toBeVisible();
     expect(sent).toEqual({ model: 'whisper-1', language: 'de', size: voice.length });
   }
 
@@ -177,14 +178,16 @@ test("“Transcribe automatically” takes other people's voice messages, or all
     .filter({ has: page.locator('.media-frame-audio') });
   const mine = feed.locator('.message.own').filter({ has: page.locator('.media-frame-audio') });
   // Lena's is transcribed by itself; your own waits for a tap.
-  await expect(lenas.locator('.transcript-text')).toHaveText('Transkript 1', { timeout: 60_000 });
+  await expect(lenas.locator('.transcript-text bdi')).toHaveText('Transkript 1', {
+    timeout: 60_000,
+  });
   await expect(mine.getByRole('button', { name: 'Transcribe' })).toBeVisible();
   expect(calls).toBe(1);
 
   await page.goto('/settings/ai');
   await auto.getByRole('radio', { name: 'All, my own too' }).click({ timeout: COLD_BOOT_TIMEOUT });
   await page.goto(room);
-  await expect(mine.locator('.transcript-text')).toHaveText('Transkript 2', {
+  await expect(mine.locator('.transcript-text bdi')).toHaveText('Transkript 2', {
     timeout: COLD_BOOT_TIMEOUT,
   });
   expect(calls).toBe(2);

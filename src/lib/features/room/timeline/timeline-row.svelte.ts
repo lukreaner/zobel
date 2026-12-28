@@ -49,6 +49,7 @@ export interface TimelineCallbacks extends MessageCallbacks {
     anchor: HTMLElement,
     pmp?: PerMessageProfileView | null
   ) => void;
+  onVoiceQuote?: (text: string, eventId: string) => boolean;
   onMentionUser?: (userId: string, name: string) => void;
   onRetrySend?: (transactionId: string) => void;
   onCancelSend?: (transactionId: string) => void;

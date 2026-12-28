@@ -4,6 +4,7 @@
   import ActionMenuItem from '#lib/ui/primitives/ActionMenuItem.svelte';
   import PanelHeaderButton from '#lib/ui/primitives/PanelHeaderButton.svelte';
   import type { RoomListItemView } from '#src/generated/protocol';
+  import SparkleIcon from 'phosphor-svelte/lib/SparkleIcon';
   import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
   import CircleDashedIcon from 'phosphor-svelte/lib/CircleDashedIcon';
   import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwiseIcon';
@@ -12,6 +13,8 @@
   import FlagIcon from 'phosphor-svelte/lib/FlagIcon';
   import GearIcon from 'phosphor-svelte/lib/GearIcon';
   import IconContext from 'phosphor-svelte/lib/IconContext';
+  import BrowsersIcon from 'phosphor-svelte/lib/BrowsersIcon';
+  import { chatTabs, toggleTab } from '#lib/zobel/people/people.svelte.js';
   import LinkIcon from 'phosphor-svelte/lib/LinkIcon';
   import SignOutIcon from 'phosphor-svelte/lib/SignOutIcon';
   import UserPlusIcon from 'phosphor-svelte/lib/UserPlusIcon';
@@ -33,6 +36,7 @@
     onSettings: () => void;
     onReport: () => void;
     onLeave: () => void;
+    onRecap?: () => void;
     onJumpToTime?: () => void;
   }
 
@@ -44,6 +48,7 @@
     onMarkUnread,
     onInvite,
     onSettings,
+    onRecap,
     onJumpToTime,
     onReport,
     onLeave,
@@ -92,6 +97,12 @@
       </ActionMenuItem>
     {/if}
     <RoomNotificationSubmenu roomId={room.room_id} />
+    {#if onRecap}
+      <ActionMenuItem onSelect={onRecap}>
+        <SparkleIcon />
+        {i18n.t('zobel.recap.title')}
+      </ActionMenuItem>
+    {/if}
 
     <ActionMenuSeparator />
 
@@ -102,6 +113,14 @@
 
     <ActionMenuSeparator />
 
+    {#if room.state === 'joined' && room.room_kind !== 'space'}
+      <ActionMenuItem onSelect={() => toggleTab(room.room_id)}>
+        <BrowsersIcon />
+        {i18n.t(
+          chatTabs().includes(room.room_id) ? 'zobel.people.removeTab' : 'zobel.people.openTab'
+        )}
+      </ActionMenuItem>
+    {/if}
     <ActionMenuItem onSelect={copyLink}>
       <LinkIcon />
       {i18n.t('room.menuCopyLink')}

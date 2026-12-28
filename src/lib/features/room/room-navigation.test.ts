@@ -7,6 +7,7 @@ vi.mock('$app/navigation', () => import('#lib/test-support/app-navigation.js'));
 vi.mock('$app/state', () => import('#lib/test-support/app-state.js'));
 
 import { BREAKPOINTS } from '#lib/ui/breakpoints.js';
+import { joinPerson, takeApart } from '#lib/zobel/people/people.svelte.js';
 import { afterNavigate, goto } from '#lib/test-support/app-navigation.js';
 import { page, visit } from '#lib/test-support/app-state.js';
 vi.mock('$app/paths', () => ({
@@ -140,6 +141,17 @@ test('searching an unknown room scopes by its id', () => {
   expect(goto).toHaveBeenCalledWith(`/search?q=${encodeURIComponent('in:!room ')}`, {
     state: { roomBack: true },
   });
+});
+
+test('a person search includes every linked network by ID, even with a shared name', () => {
+  joinPerson(['!one:example.org', '!two:example.org'], 'p');
+  try {
+    expect(scopedSearchPath('in', { name: 'Sam' } as RoomListItemView, '!two:example.org')).toBe(
+      `/search?q=${encodeURIComponent('in:!one:example.org in:!two:example.org ')}`
+    );
+  } finally {
+    takeApart('p');
+  }
 });
 
 test('a space search path scopes by the space alias', () => {

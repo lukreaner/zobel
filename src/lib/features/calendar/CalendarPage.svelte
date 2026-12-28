@@ -68,6 +68,7 @@
     type Scope,
   } from '#lib/zobel/calendar.js';
   import SeriesDialog from '#lib/zobel/SeriesDialog.svelte';
+  import CalendarLink from '#lib/zobel/organizer/CalendarLink.svelte';
   import CalendarEventDialog from './CalendarEventDialog.svelte';
 
   const WINDOW = 365 * DAY_MS;
@@ -625,6 +626,7 @@
                         {/each}
                       </dl>
                     {/if}
+                    <CalendarLink room={resolvedRoomId} uid={item.uid} title={item.title} />
                     <div class="calendar-event-actions">
                       {#each STATUSES as status (status)}
                         <Button

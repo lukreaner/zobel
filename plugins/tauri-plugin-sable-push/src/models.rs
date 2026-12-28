@@ -18,6 +18,7 @@ pub struct Post {
     pub encrypted: bool,
     pub direct: bool,
     pub noisy: bool,
+    pub mention: bool,
     pub invite: bool,
 }
 

@@ -194,7 +194,7 @@ test('an encrypted event takes what the open tab decrypted, and remembers it was
           room_avatar_url: null,
           encrypted: true,
           noisy: false,
-          mention: false,
+          mention: true,
         },
       }
     )
@@ -204,6 +204,8 @@ test('an encrypted event takes what the open tab decrypted, and remembers it was
     type: 'm.room.message',
     content: { body: 'secret' },
     decrypted: true,
+    quietSender: '@alice:example.org',
+    quietMention: true,
   });
 });
 

@@ -66,3 +66,26 @@ describe('voice messages on a phone while one is transcribed', () => {
     expect(player.pauses).toBe(0);
   });
 });
+
+test('the queue is ordered, toggles a queued track and releases all media holds', async () => {
+  const { voiceDock } = await import('./voice-player.svelte.js');
+  const release = vi.fn();
+  const hold = vi.fn(() => release);
+  const one = { url: 'blob:one', name: 'One' };
+  const two = { url: 'blob:two', name: 'Two' };
+  await zobelVoice.toggle(track);
+  voiceDock.enqueue(one, hold);
+  voiceDock.enqueue(two, hold);
+  expect(voiceDock.position(two.url)).toBe(2);
+  voiceDock.enqueue(one, hold);
+  expect(voiceDock.position(two.url)).toBe(1);
+  expect(release).toHaveBeenCalledTimes(1);
+  await voiceDock.advance();
+  expect(voiceDock.queued).toBe(0);
+  expect(voiceDock.track?.url).toBe(two.url);
+  expect(release).toHaveBeenCalledTimes(2);
+  voiceDock.enqueue(one, hold);
+  voiceDock.stop();
+  expect(voiceDock.queued).toBe(0);
+  expect(release).toHaveBeenCalledTimes(3);
+});

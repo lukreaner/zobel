@@ -40,6 +40,8 @@ export function removeManualBot(userId: string): void {
 }
 
 export interface KnownLogin {
+  checkedAt?: number;
+  accountId?: string;
   state: LoginState;
   /** Who is logged in, as the bot names them. */
   detail: string | null;

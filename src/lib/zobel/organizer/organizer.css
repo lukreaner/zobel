@@ -1,0 +1,133 @@
+/* Common controls for native date/time, colour and keyboard-selectable filters. */
+.z-organizer {
+  color: var(--surface-on-container);
+  display: grid;
+  font-size: var(--font-size-subheading);
+  gap: var(--space-300);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.z-organizer :is(h2, h3, p, blockquote) {
+  margin: 0;
+}
+
+.z-organizer h2 {
+  font-size: var(--font-size-heading);
+  line-height: 1.25;
+}
+
+.z-organizer h3 {
+  font-size: var(--font-size-subheading);
+}
+
+.z-organizer :is(small, .hint) {
+  color: var(--surface-var-on-container);
+  font-size: var(--font-size-label);
+  line-height: 1.45;
+}
+
+.z-organizer .tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-200);
+}
+
+.z-organizer .stack {
+  display: grid;
+  gap: var(--space-200);
+  min-inline-size: 0;
+}
+
+.z-organizer .grow {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.z-organizer .item {
+  border-block-end: 1px solid var(--surface-container-line);
+  padding-block: var(--space-250);
+}
+
+.z-organizer .sub {
+  background: var(--surface-var-container);
+  border-radius: 1rem;
+  padding: var(--space-300);
+}
+
+.z-organizer a {
+  color: var(--primary-main);
+  text-decoration: none;
+}
+
+.z-organizer a:hover {
+  text-decoration: underline;
+}
+
+.z-organizer :is(select, input:not([type='checkbox'], [type='color']), textarea) {
+  background: var(--surface-container);
+  border: 1px solid var(--surface-container-line);
+  border-radius: 0.7rem;
+  color: inherit;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-200) var(--space-250);
+}
+
+.z-organizer input[type='checkbox'] {
+  accent-color: var(--primary-main);
+  flex: none;
+  height: 1.125rem;
+  width: 1.125rem;
+}
+
+.z-organizer .check {
+  align-items: center;
+  display: flex;
+  gap: var(--space-200);
+  min-height: 2.4rem;
+}
+
+.z-organizer .pill {
+  align-items: center;
+  background: var(--surface-var-container);
+  border: none;
+  border-radius: 2rem;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-weight: 600;
+  gap: var(--space-150);
+  min-height: 2.5rem;
+  padding: var(--space-200) var(--space-400);
+}
+
+.z-organizer .pill[aria-pressed='true'] {
+  background: var(--primary-main);
+  color: var(--primary-on-main);
+}
+
+.z-organizer .pill:hover {
+  box-shadow: inset 0 0 0 2px var(--primary-main);
+}
+
+.z-organizer .limit {
+  max-height: 14rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.z-organizer .quote {
+  border-inline-start: 0.22rem solid var(--primary-main);
+  max-height: 8rem;
+  overflow: auto;
+  padding-inline-start: var(--space-300);
+  white-space: pre-wrap;
+}
+
+.z-organizer .warn {
+  color: var(--danger-main, var(--surface-on-container));
+}

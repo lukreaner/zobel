@@ -1,4 +1,12 @@
 <script lang="ts">
+  import { agenda } from '#lib/zobel/organizer/books.svelte.js';
+  import Library from '#lib/zobel/organizer/Library.svelte';
+  import Tasks from '#lib/zobel/organizer/Tasks.svelte';
+  import Wrapped from '#lib/zobel/organizer/Wrapped.svelte';
+  import { say } from '#lib/zobel/organizer/copy.js';
+  import FolderIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
+  import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
+  import ChartIcon from 'phosphor-svelte/lib/ChartBarIcon';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -27,6 +35,12 @@
   import NotificationList from './NotificationList.svelte';
 
   const roomList = useRoomList();
+  const views = [
+    { key: 'inbox', icon: ChecksIcon },
+    { key: 'collections', icon: FolderIcon },
+    { key: 'wrapped', icon: ChartIcon },
+  ] as const;
+  const active = $derived(views.find((v) => v.key === page.url.searchParams.get('view')));
   let notificationCounts = $derived({
     unread: 0,
     highlight: countNotifications(roomList.rooms, roomList.badgeUnreadFor),
@@ -76,39 +90,125 @@
       {i18n.t('inbox.bookmarks')}
     </LinkButton>
   {/snippet}
-  <a class="memories" href={resolve('/(app)/memories')}>
-    <ClockCounterClockwiseIcon size={20} />{i18n.t('zobel.trip.title')}
-  </a>
-  <Tabs.Root bind:value={tab} onValueChange={selectTab} class="inbox">
-    <Tabs.List class="inbox-tabs" aria-label={i18n.t('nav.inbox')}>
-      <Tabs.Trigger value="notifications" class="inbox-tab">
-        {i18n.t('inbox.notifications')}
-        <UnreadBadge counts={notificationCounts} aria-hidden="true" />
-      </Tabs.Trigger>
-      <Tabs.Trigger value="invites" class="inbox-tab">
-        {i18n.t('inbox.invitesTab')}
-        <UnreadBadge counts={inviteCounts} aria-hidden="true" />
-      </Tabs.Trigger>
-      <Tabs.Trigger value="requests" class="inbox-tab">
-        {i18n.t('room.membersRequests')}
-      </Tabs.Trigger>
-    </Tabs.List>
-    <Tabs.Content value="notifications">
-      <NotificationList {filter} onFilter={selectFilter} />
-    </Tabs.Content>
-    <Tabs.Content value="invites">
-      <InviteList />
-      {#if pendingInvites(roomList.rooms).length === 0}
-        <p class="empty">{i18n.t('inbox.invitesEmpty')}</p>
+  <nav class="toolbox" aria-label={i18n.t('nav.inbox')}>
+    {#each views as view (view.key)}
+      <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved path with query -->
+      <a
+        href={resolve('/(app)/inbox') + (active === view ? '' : '?view=' + view.key)}
+        aria-current={active === view ? 'page' : undefined}
+      >
+        <view.icon size={20} />{say(view.key)}
+      </a>
+      <!-- eslint-enable svelte/no-navigation-without-resolve -->
+    {/each}
+  </nav>
+  {#if active}
+    <div class="title">
+      <h2>{say(active.key)}</h2>
+      <a href={resolve('/(app)/inbox')}>{i18n.t('common.close')}</a>
+    </div>
+    {#key agenda.owner}
+      {#if active.key === 'collections'}
+        <Library />
+      {:else if active.key === 'wrapped'}
+        <Wrapped />
+      {:else}
+        <Tasks />
       {/if}
-    </Tabs.Content>
-    <Tabs.Content value="requests">
-      <JoinRequestList />
-    </Tabs.Content>
-  </Tabs.Root>
+    {/key}
+  {:else}
+    <a class="memories" href={resolve('/(app)/memories')}>
+      <ClockCounterClockwiseIcon size={20} />{i18n.t('zobel.trip.title')}
+    </a>
+    <Tabs.Root bind:value={tab} onValueChange={selectTab} class="inbox">
+      <Tabs.List class="inbox-tabs" aria-label={i18n.t('nav.inbox')}>
+        <Tabs.Trigger value="notifications" class="inbox-tab">
+          {i18n.t('inbox.notifications')}
+          <UnreadBadge counts={notificationCounts} aria-hidden="true" />
+        </Tabs.Trigger>
+        <Tabs.Trigger value="invites" class="inbox-tab">
+          {i18n.t('inbox.invitesTab')}
+          <UnreadBadge counts={inviteCounts} aria-hidden="true" />
+        </Tabs.Trigger>
+        <Tabs.Trigger value="requests" class="inbox-tab">
+          {i18n.t('room.membersRequests')}
+        </Tabs.Trigger>
+      </Tabs.List>
+      <Tabs.Content value="notifications">
+        <NotificationList {filter} onFilter={selectFilter} />
+      </Tabs.Content>
+      <Tabs.Content value="invites">
+        <InviteList />
+        {#if pendingInvites(roomList.rooms).length === 0}
+          <p class="empty">{i18n.t('inbox.invitesEmpty')}</p>
+        {/if}
+      </Tabs.Content>
+      <Tabs.Content value="requests">
+        <JoinRequestList />
+      </Tabs.Content>
+    </Tabs.Root>
+  {/if}
 </AppPageShell>
 
 <style>
+  .toolbox,
+  .title {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-200);
+    margin-bottom: var(--space-400);
+  }
+
+  .title a {
+    color: var(--primary-main);
+  }
+
+  .toolbox a {
+    align-items: center;
+    background: var(--surface-var-container);
+    border-radius: 0.9rem;
+    color: var(--surface-on-container);
+    display: flex;
+    flex: 1 1 7rem;
+    font-weight: 600;
+    gap: var(--space-200);
+    justify-content: center;
+    min-height: 2.9rem;
+    padding: var(--space-200);
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .toolbox a:hover,
+  .toolbox a[aria-current] {
+    background: var(--primary-main);
+    color: var(--primary-on-main);
+  }
+
+  @media (width < 30rem) {
+    .toolbox {
+      display: grid;
+      gap: var(--space-100);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .toolbox a {
+      align-self: stretch;
+      flex-direction: column;
+      font-size: var(--font-size-small);
+      gap: var(--space-100);
+      overflow-wrap: anywhere;
+      padding: var(--space-200) var(--space-050);
+    }
+  }
+
+  .title h2 {
+    flex: 1;
+    font-size: var(--font-size-heading);
+    margin: 0;
+  }
+
   .memories {
     align-items: center;
     background: linear-gradient(

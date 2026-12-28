@@ -205,6 +205,8 @@ accepts the same settings except those marked deployment only.
 ## Media
 
 - `voiceKeepsPlaying` (Keep voice messages playing): `true` or `false`. Default `true`.
+- `voiceSkipSilence` (Skip silent pauses): `true` or `false`. Default `false`.
+- `voiceSpeed` (Voice message speed): One of `1`, `1.25`, `1.5`, `2`. Default `1`.
 - `mediaAutoLoad` (Load media automatically): One of `on`, `private`, `off`. Default `on`.
 - `urlPreviews` (Server-side embeds): `true` or `false`. Default `false`.
 - `themeFileCards` (Show install cards for theme files): `true` or `false`. Default `true`.
@@ -296,6 +298,7 @@ accepts the same settings except those marked deployment only.
 
 ## Desktop app
 
+- `quickWindow` (Quick window): `true` or `false`. Default `false`. Deployment only.
 - `closeToTray` (Close to the tray): `true` or `false`. Default `false`. Deployment only.
 - `minimizeToTray` (Minimize to the tray): `true` or `false`. Default `false`. Deployment only.
 - `showSystemTrayIcon` (Show a tray icon): `true` or `false`. Default `true`. Deployment only.

@@ -13,6 +13,8 @@ import {
 } from '#lib/platform/notifications.js';
 import { watchNativePushMessages } from '#lib/platform/native-notifications.js';
 import { hasUnread, roomNotifications, type RoomUnread } from '#lib/rooms/unread.js';
+import { silenceCall, silent } from '#lib/zobel/organizer/quiet.svelte.js';
+import { styles } from '#lib/zobel/organizer/books.svelte.js';
 import { mutedByPriority } from '#lib/zobel/chat-inbox.svelte.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { loadMediaUrl } from '#lib/ui/media-url.js';
@@ -139,6 +141,7 @@ export class NotificationCenter {
   }
 
   private showCall(event: Extract<CoreEvent, { type: 'incoming_call' }>): void {
+    if (silenceCall(event.room_id, event.sender, event.notification_event_id)) return;
     const remaining = event.expires_at_ms - Date.now();
     if (!enabled() || remaining <= 0 || this.callAlerts.has(event.notification_event_id)) return;
     const open = this.open;
@@ -329,8 +332,11 @@ export class NotificationCenter {
         this.unlisted.set(view.room_id, { eventId: view.event_id, shownAt: Date.now() });
     }
 
+    if (silent(view.room_id, view.is_direct, view.mention)) return;
+    const tone = styles.get(view.room_id)?.chime ?? 'default';
     const allowed = soundsAllowed();
     const chime =
+      tone !== 'silent' &&
       view.noisy !== false &&
       preferences.notificationSounds &&
       preferences.notificationChime !== 'none' &&
@@ -349,10 +355,12 @@ export class NotificationCenter {
     const banner = alerts && showsBanner(view);
     const system = alerts && !banner && enabled();
     const systemSound = system && (alertsPlaySystemSound() || postsOverDesktopBus());
-    if (chime && !systemSound) playChime();
+    if (chime && tone !== 'default') {
+      void playNotificationSound(`reaction_${tone}`, true).catch(failed('playing chat sound'));
+    } else if (chime && !systemSound) playChime();
 
     if (banner) this.banners.show(view);
-    else if (system) void this.show(view, chime);
+    else if (system) void this.show(view, chime && tone === 'default');
   }
 
   private retirePush(raw: string): void {

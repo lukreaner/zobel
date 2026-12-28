@@ -77,7 +77,10 @@ export class PersonChat {
       for (const { timeline } of this.others) {
         if (timeline.error !== null || !timeline.hasSnapshot) continue;
         if (timeline.backwardPagination !== 'idle') continue;
-        if (until !== null && oldestOf(timeline.items) > until) untrack(() => load(timeline));
+        if (until !== null && oldestOf(timeline.items) > until)
+          untrack(() => {
+            load(timeline);
+          });
       }
     });
     $effect(() => {
@@ -109,6 +112,7 @@ export class PersonChat {
     return this.others.map(({ roomId, timeline }) => ({
       roomId,
       items: timeline.items,
+      foldDuplicates: personOf(this.#deps.roomId())?.foldDuplicates,
       // One that does not load must not keep the rest away.
       complete: timeline.backwardPagination === 'end' || timeline.error !== null,
     }));
@@ -125,6 +129,12 @@ export class PersonChat {
     const next = waiting.sort((a, b) => oldestOf(b.items) - oldestOf(a.items)).at(0);
     if (next) load(next);
   };
+
+  messages(roomId: string) {
+    return roomId === this.#deps.roomId()
+      ? this.#deps.timeline.items
+      : (this.other(roomId)?.timeline.items ?? []);
+  }
 
   other(roomId: string): OtherChat | undefined {
     return this.others.find((entry) => entry.roomId === roomId);

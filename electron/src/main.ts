@@ -4,6 +4,7 @@ import {
   BrowserWindow,
   desktopCapturer,
   dialog,
+  globalShortcut,
   ipcMain,
   Menu,
   nativeImage,
@@ -84,6 +85,7 @@ import { closeAction, DesktopTray, hideToTray } from './tray';
 import { waitForTrayHost } from './tray-host';
 import { registerUpdater, supportsAutoUpdate } from './updater';
 import { attachMediaServer, MEDIA_SCHEME, serveMedia } from './media-scheme';
+import { QuickWindow } from './zobel-quick-window';
 import { registerZobelAi, zobelAiArguments } from './zobel-ai';
 import {
   MIN_HEIGHT,
@@ -278,6 +280,12 @@ async function serveApp(request: Request): Promise<Response> {
 }
 
 let mainWindow: BrowserWindow | null = null;
+const quickWindow = new QuickWindow(
+  globalShortcut,
+  () => mainWindow,
+  () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea,
+  () => screen.getAllDisplays().map((display) => display.workArea)
+);
 let core: UtilityProcess | null = null;
 let quitting = false;
 let pageListening = false;
@@ -288,7 +296,7 @@ const CRASH_RELOAD_INTERVAL_MS = 30_000;
 const MAX_ZOOM_LEVEL = 3;
 
 function rememberWindowState(window: BrowserWindow): void {
-  if (window.isDestroyed()) return;
+  if (window.isDestroyed() || quickWindow.normalBounds(window)) return;
   savedWindowState = {
     ...window.getNormalBounds(),
     maximized: window.isMaximized(),
@@ -330,12 +338,13 @@ const launcher =
 const desktopTray = new DesktopTray(launcher?.path() ?? trayIconPath(), () => mainWindow);
 
 ipcMain.handle('zobel-app-icons', async (event, id?: unknown) => {
-  if (!launcher || !isAppFrame(event.senderFrame) || event.sender !== mainWindow?.webContents)
+  const target = mainWindow;
+  if (!launcher || !isAppFrame(event.senderFrame) || event.sender !== target?.webContents)
     throw new Error('App icons unavailable');
   if (id !== undefined) {
     await launcher.choose(id);
     const path = launcher.path();
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setIcon(path);
+    if (!target.isDestroyed()) target.setIcon(path);
     desktopTray.setIconPath(path);
     await giveAppImageItsIcon(xdgDataHome(), path);
   }
@@ -376,6 +385,7 @@ function setCustomTitleBar(custom: boolean): void {
   if (!mainWindow || mainWindow.isDestroyed()) return;
 
   const previous = mainWindow;
+  quickWindow.restore(false);
   rememberWindowState(previous);
   mainWindow = createWindow();
   previous.destroy();
@@ -700,7 +710,8 @@ ipcMain.handle('sable-apply-window-settings', (event, value: unknown) => {
   if (!isAppFrame(event.senderFrame)) return null;
   desktopWindowSettings = sanitizeDesktopWindowSettings(value);
   setCustomTitleBar(isCustomTitleBarRequested(value));
-  return { trayAvailable: updateTray() };
+  const enabled = (value as { quickWindow?: unknown } | null)?.quickWindow === true;
+  return { trayAvailable: updateTray(), quickWindowAvailable: quickWindow.configure(enabled) };
 });
 
 function windowOf(event: IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null {
@@ -803,10 +814,16 @@ function createWindow(): BrowserWindow {
     if (mainWindow !== window) return;
     screenAudio.stop();
     callShortcuts.stop();
+    quickWindow.configure(false);
     mainWindow = null;
     pageListening = false;
   });
   window.on('close', (event) => {
+    if (quickWindow.normalBounds(window) && !quitting) {
+      event.preventDefault();
+      quickWindow.restore(true);
+      return;
+    }
     rememberWindowState(window);
     persistWindowState();
     const action = closeAction(
@@ -1122,6 +1139,7 @@ if (!app.requestSingleInstanceLock()) {
   const beginQuit = () => {
     if (quitting) return;
     quitting = true;
+    quickWindow.configure(false);
     callShortcuts.stop();
     screenAudio.stop();
     displayAwake.set(false);

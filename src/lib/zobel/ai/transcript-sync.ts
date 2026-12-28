@@ -50,10 +50,17 @@ export function transcriptSnapshot(
   const rows = local.entries
     .filter(shareable)
     .sort(([a, x], [b, y]) => y.at - x.at || (a < b ? -1 : a > b ? 1 : 0));
-  for (const [id, { text, language, engine, at }] of rows) {
+  for (const [id, { text, language, engine, at, cues }] of rows) {
     if (at <= local.clearedAt) continue;
     const entry: Entry = [id, { text, language: language ?? null, engine, at }];
-    const size = encoder.encode(JSON.stringify(entry)).length + 1;
+    if (cues) entry[1].cues = cues;
+    let size = encoder.encode(JSON.stringify(entry)).length + 1;
+    // Keep an otherwise fitting transcript available to older devices too.
+    if (cues && bytes + size > limitKb * 1000) {
+      delete entry[1].cues;
+      size = encoder.encode(JSON.stringify(entry)).length + 1;
+      limited = true;
+    }
     if (bytes + size > limitKb * 1000) {
       limited = true;
       continue;
@@ -150,7 +157,7 @@ export function startTranscriptSync(core: CoreClient, owner: string): () => void
       }
     }
   }
-  const unwatch = watchTranscripts(() => schedule());
+  const unwatch = watchTranscripts(schedule);
   const unsubscribe = core.subscribeEvents((event) => {
     if (event.type === 'account_data_changed' && event.event_type === TRANSCRIPT_EVENT)
       schedule(100);

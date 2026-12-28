@@ -84,7 +84,7 @@ async function openUnreadRoom(read: (eventId: string, fullyRead: boolean) => Pro
         roomId: ROOM,
         hasUnread: true,
         onRequestHistory: () => Promise.resolve(true),
-        onRequestFuture: () => Promise.resolve(),
+        onRequestFuture: () => Promise.resolve(false),
         onRead: read,
       },
     },

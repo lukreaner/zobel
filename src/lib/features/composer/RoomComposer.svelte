@@ -128,6 +128,14 @@
     serializePlain,
   } from './editor/serialize';
   import { isServerScheduleUnsupported, ScheduledOriginalKept, sendFailure } from './send-failure';
+  import { guards } from '#lib/zobel/organizer/books.svelte.js';
+  import { say } from '#lib/zobel/organizer/copy.js';
+  import {
+    acknowledgeRoom,
+    hints,
+    justSwitched,
+    possibleAddress,
+  } from '#lib/zobel/organizer/guard.js';
   import { SendQueue } from './send-queue';
   import { outgoingFile } from './outgoing-file';
   import {
@@ -684,6 +692,7 @@
       nextStagedId = files.nextStagedId;
     },
     onLeave: () => {
+      resetGuard();
       prefilledFor = null;
       prefilledDoc = undefined;
       error = null;
@@ -710,6 +719,7 @@
     if (layoutFrame !== undefined) cancelAnimationFrame(layoutFrame);
     if (draftLinksTimeout) clearTimeout(draftLinksTimeout);
     typing.stop();
+    resetGuard();
     queue.dispose();
     draft.dispose();
   });
@@ -997,7 +1007,16 @@
     return rich ? serializeComposer(doc, convertLinks) : serializePlain(doc, convertLinks);
   }
 
-  async function send(): Promise<void> {
+  let warning = $state.raw<{ room: string; description: string; confirm: () => void } | null>(null);
+  let scanning = $state(false);
+  let guardGeneration = 0;
+  function resetGuard() {
+    guardGeneration++;
+    scanning = false;
+    warning = null;
+  }
+  async function send(confirmed = false): Promise<void> {
+    if (scanning || warning) return;
     if (readOnly) return;
     if (editingScheduled) {
       if (canSchedule) scheduleOpen = true;
@@ -1021,6 +1040,65 @@
     ) {
       roomMentionConfirm = roomMentionAudience;
       return;
+    }
+    const check = guards();
+    if (
+      !confirmed &&
+      context?.kind !== 'edit' &&
+      (check.address || check.group || check.attachment)
+    ) {
+      const account = core.session?.user_id ?? '';
+      const generation = guardGeneration;
+      const room = roomId;
+      const files = staged;
+      const original = context;
+      const unchanged = () =>
+        generation === guardGeneration &&
+        room === roomId &&
+        account === (core.session?.user_id ?? '') &&
+        files === staged &&
+        original === context &&
+        typed === editor.doc();
+      const reasons = hints(
+        check,
+        serializeDraft(typed, richSend, convertMatrixLinks).body,
+        files.length,
+        justSwitched(account, room)
+      );
+      const pictures = files.filter((entry) => entry.file.type.startsWith('image/'));
+      if (check.address && pictures.length && !reasons.includes('addressFound')) {
+        scanning = true;
+        try {
+          const { readImageText } = await import('#lib/zobel/ai/ocr/search.svelte.js');
+          for (const image of pictures) {
+            if (!unchanged()) return;
+            if (possibleAddress((await readImageText(image.file)) ?? '')) {
+              reasons.push('addressFound');
+              break;
+            }
+          }
+        } catch {
+          /* OCR is an optional local check. */
+        } finally {
+          if (generation === guardGeneration) scanning = false;
+        }
+        if (!unchanged()) return;
+      }
+      if (reasons.length) {
+        const count = members.filter((m) => m.membership === 'join').length;
+        warning = {
+          room: roomName || room,
+          description:
+            reasons.map((r) => say(r)).join(' ') +
+            (count > 2 ? ' ' + say('audience', { count }) : ''),
+          confirm: () => {
+            if (!unchanged()) return;
+            acknowledgeRoom(account, room);
+            void send(true);
+          },
+        };
+        return;
+      }
     }
     const untouched =
       context?.kind === 'edit' &&
@@ -1242,6 +1320,12 @@
     } finally {
       inFlight -= 1;
     }
+  }
+
+  export function insertVoiceQuote(text: string): boolean {
+    if (recording || editingScheduled || context?.kind === 'edit' || activeBotCommand) return false;
+    editor.insertDictation(text);
+    return true;
   }
 
   export function insertMention(userId: string, name: string): void {
@@ -1760,8 +1844,10 @@
                 recognition?.abort();
                 recognition = null;
                 void stopRecording();
-              }}><XIcon /></IconButton
+              }}
             >
+              <XIcon />
+            </IconButton>
           {:else if recording}
             <VoiceRecorder
               {dictating}
@@ -2001,6 +2087,28 @@
   />
 {/if}
 
+{#if scanning}
+  <div class="guard-check" role="status">
+    {say('checking')} <button type="button" onclick={resetGuard}>{say('cancel')}</button>
+  </div>
+{/if}
+{#if warning}
+  <ConfirmDialog
+    open={true}
+    onOpenChange={(v) => {
+      if (!v) warning = null;
+    }}
+    title={say('sendTo', { name: warning.room })}
+    description={warning.description}
+    confirmLabel={say('sendAnyway')}
+    confirmVariant="primary"
+    onConfirm={() => {
+      const check = warning;
+      warning = null;
+      check?.confirm();
+    }}
+  />
+{/if}
 <ConfirmDialog
   open={roomMentionConfirm !== null}
   onOpenChange={(next: boolean) => {
@@ -2044,6 +2152,16 @@
 />
 
 <style>
+  .guard-check {
+    align-items: center;
+    background: var(--surface-container);
+    display: flex;
+    font-size: var(--font-size-label);
+    gap: var(--space-300);
+    justify-content: center;
+    padding: var(--space-200);
+  }
+
   .composer-measurer {
     box-sizing: border-box;
     height: 0;

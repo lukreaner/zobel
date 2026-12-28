@@ -124,6 +124,7 @@ contextBridge.exposeInMainWorld('sableElectron', {
   applyWindowSettings: (settings: unknown) =>
     ipcRenderer.invoke('sable-apply-window-settings', settings) as Promise<{
       trayAvailable: boolean;
+      quickWindowAvailable: boolean;
     } | null>,
   minimizeWindow: () => {
     ipcRenderer.send('sable-window-minimize');

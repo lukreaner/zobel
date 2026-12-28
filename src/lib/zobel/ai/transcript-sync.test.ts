@@ -29,13 +29,16 @@ afterEach(() => {
 
 function device() {
   let content: unknown = null;
-  const sealedData = vi.fn(async () => ({
-    can_seal: true,
-    state: content ? 'sealed' : 'plain',
-    content,
-  }));
-  const setSealedData = vi.fn(async (request: { content: unknown }) => {
+  const sealedData = vi.fn(() =>
+    Promise.resolve({
+      can_seal: true,
+      state: content ? 'sealed' : 'plain',
+      content,
+    })
+  );
+  const setSealedData = vi.fn((request: { content: unknown }) => {
     content = request.content;
+    return Promise.resolve();
   });
   let notify = () => {};
   const core = {
@@ -43,7 +46,9 @@ function device() {
     encryption: { account_data_key: true },
     rpc: { account: { sealedData, setSealedData } },
     subscribeEvents: (cb: (event: unknown) => void) => {
-      notify = () => cb({ type: 'account_data_changed', event_type: TRANSCRIPT_EVENT });
+      notify = () => {
+        cb({ type: 'account_data_changed', event_type: TRANSCRIPT_EVENT });
+      };
       return () => {};
     },
   } as unknown as CoreClient;
@@ -51,7 +56,9 @@ function device() {
     start() {
       stop = startTranscriptSync(core, owner);
     },
-    notify: () => notify(),
+    notify() {
+      notify();
+    },
     sealedData,
     setSealedData,
   };
@@ -77,11 +84,12 @@ test('encrypted account data carries only voice transcripts between devices, inc
   await vi.advanceTimersByTimeAsync(1);
   expect(transcriptOf('$voice')).toEqual(value);
   expect(account.setSealedData).toHaveBeenCalledTimes(1);
+  const clearedAt = Date.now();
   forgetAllTranscripts();
   await vi.advanceTimersByTimeAsync(1400);
   expect(account.setSealedData).toHaveBeenLastCalledWith({
     event_type: TRANSCRIPT_EVENT,
-    content: { owner, clearedAt: expect.any(Number), v: 1, entries: [] },
+    content: { owner, clearedAt, v: 1, entries: [] },
   });
   expect(transcriptOf('$voice')).toBeUndefined();
 });
@@ -113,16 +121,18 @@ test('a remote update and concurrent local change are merged. Account changes is
   account.notify();
   await vi.advanceTimersByTimeAsync(200);
   expect(transcriptOf('$b')).toEqual(value);
-  expect(account.setSealedData).toHaveBeenCalledWith(
-    expect.objectContaining({
-      content: expect.objectContaining({
-        entries: [
-          ['$a', value],
-          ['$b', value],
-        ],
-      }),
-    })
-  );
+  expect(account.setSealedData).toHaveBeenCalledWith({
+    event_type: TRANSCRIPT_EVENT,
+    content: {
+      owner,
+      v: 1,
+      clearedAt: 0,
+      entries: [
+        ['$a', value],
+        ['$b', value],
+      ],
+    },
+  });
   useTranscriptAccount('@elsewhere:example.org');
   expect(transcriptOf('$a')).toBeUndefined();
   expect(transcriptSync.enabled).toBe(false);
@@ -261,4 +271,28 @@ test('invalid sizes neither override the local setting nor replace an unsupporte
   await vi.advanceTimersByTimeAsync(1);
   expect(transcriptSync.status).toBe('error');
   expect(account.setSealedData).not.toHaveBeenCalled();
+});
+
+test('encrypted sync keeps Whisper timing on another device without storing duplicate text', async () => {
+  const timed = {
+    ...value,
+    text: 'Hi 😄 Grüße!',
+    cues: [
+      [0, 0],
+      [6, 1400],
+    ] as [number, number][],
+  };
+  rememberTranscript('$voice', timed);
+  const account = device();
+  account.start();
+  await vi.advanceTimersByTimeAsync(1);
+  stop?.();
+  useTranscriptAccount(null);
+  localStorage.clear();
+  useTranscriptAccount(owner);
+  enableTranscriptSync(true);
+  account.start();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(transcriptOf('$voice')).toEqual(timed);
+  expect(account.setSealedData).toHaveBeenCalledTimes(1);
 });

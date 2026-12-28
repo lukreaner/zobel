@@ -56,6 +56,10 @@ export class BotConversation {
     this.roomId = bot.roomId;
   }
 
+  get accountId(): string | undefined {
+    return this.core.session?.account_id;
+  }
+
   /** The messages between the reader and the bot, oldest first. */
   get messages(): TimelineItemView[] {
     return this.timeline.items.filter(

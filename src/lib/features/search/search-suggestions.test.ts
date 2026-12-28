@@ -117,6 +117,7 @@ test('has: suggests the attachment kinds the core knows', () => {
     'poll',
     'pin',
     'pdf',
+    'location',
   ]);
   expect(suggestionsFor('has:im', sources).map((entry) => entry.label)).toEqual(['image']);
 });

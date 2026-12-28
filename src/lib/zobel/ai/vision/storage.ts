@@ -6,9 +6,14 @@ interface Database extends DBSchema {
   vectors: { key: string; value: { iv: Uint8Array<ArrayBuffer>; encrypted: ArrayBuffer } };
 }
 
-// Store only hashes, timestamps and vectors. A non-exportable device key protects cached embeddings at rest.
-export async function openIndex(owner: string) {
-  const db = await openDB<Database>('zobel-clip-v1', 1, {
+// On quick account switches, the last encrypted write may outlive the old service.
+const closing = new Map<string, Promise<void>>();
+
+// CLIP and OCR keep separate databases. Each uses a non-exportable device key per account.
+export async function openEncryptedSnapshot(name: string, owner: string) {
+  const identity = JSON.stringify([name, owner]);
+  await closing.get(identity);
+  const db = await openDB<Database>(name, 1, {
     upgrade(database) {
       database.createObjectStore('keys');
       database.createObjectStore('vectors');
@@ -25,7 +30,7 @@ export async function openIndex(owner: string) {
   const key = stored ?? generated;
   const additionalData = new TextEncoder().encode(owner);
   const record = await db.get('vectors', owner);
-  const snapshot = record
+  const snapshot: unknown = record
     ? JSON.parse(
         new TextDecoder().decode(
           await crypto.subtle.decrypt(
@@ -38,11 +43,9 @@ export async function openIndex(owner: string) {
     : null;
   let saving = Promise.resolve();
   return {
-    ...unpack(owner, snapshot, true),
-    save(index: Index, clearedAt: number, share: ShareLimit) {
-      const plain = new TextEncoder().encode(
-        JSON.stringify(pack(owner, clearedAt, index, share, MAX_LOCAL))
-      );
+    snapshot,
+    save(value: unknown) {
+      const plain = new TextEncoder().encode(JSON.stringify(value));
       const write = saving.then(async () => {
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const encrypted = await crypto.subtle.encrypt(
@@ -56,7 +59,24 @@ export async function openIndex(owner: string) {
       return write;
     },
     close() {
-      void saving.then(() => db.close());
+      closing.set(identity, saving);
+      void saving.then(() => {
+        if (closing.get(identity) === saving) closing.delete(identity);
+        db.close();
+      });
+    },
+  };
+}
+
+export async function openIndex(owner: string) {
+  const db = await openEncryptedSnapshot('zobel-clip-v1', owner);
+  return {
+    ...unpack(owner, db.snapshot, true),
+    save(index: Index, clearedAt: number, share: ShareLimit) {
+      return db.save(pack(owner, clearedAt, index, share, MAX_LOCAL));
+    },
+    close() {
+      db.close();
     },
   };
 }

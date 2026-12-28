@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import EmptyState from '#lib/ui/primitives/EmptyState.svelte';
   import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
   import { i18n } from '#lib/i18n.js';
@@ -13,6 +14,7 @@
     open?: boolean;
     title?: string;
     metadataLocked?: boolean;
+    initialRoomId?: string;
     onForward: (toRoomIds: string[], includeMetadata: boolean) => void;
   }
 
@@ -20,28 +22,30 @@
     open = $bindable(false),
     title = i18n.t('timeline.forwardTitle'),
     metadataLocked = false,
+    initialRoomId,
     onForward,
   }: Props = $props();
   const roomList = useRoomList();
   let search = $state('');
   let includeMetadata = $state(true);
 
-  let selected = $state.raw<string[]>([]);
+  let selected = $state.raw<string[]>(untrack(() => (initialRoomId ? [initialRoomId] : [])));
   const fieldId = $props.id();
 
   let targets = $derived(
     roomList.rooms
       .filter((room) => room.state === 'joined' && room.room_kind !== 'space')
+      .filter((room) => !initialRoomId || room.room_id === initialRoomId)
       .filter((room) => room.display_name.toLowerCase().includes(search.trim().toLowerCase()))
   );
 
   function send(): void {
     if (selected.length === 0) return;
     const rooms = selected;
+    onForward(rooms, metadataLocked || includeMetadata);
     open = false;
     search = '';
     selected = [];
-    onForward(rooms, metadataLocked || includeMetadata);
   }
 
   function cancel(): void {
@@ -54,12 +58,14 @@
 <DialogFrame bind:open variant="verification" label={title}>
   <div class="forward">
     <h2>{title}</h2>
-    <TextInput
-      id={fieldId}
-      bind:value={search}
-      placeholder={i18n.t('common.searchRooms')}
-      aria-label={i18n.t('common.searchRooms')}
-    />
+    {#if !initialRoomId}
+      <TextInput
+        id={fieldId}
+        bind:value={search}
+        placeholder={i18n.t('common.searchRooms')}
+        aria-label={i18n.t('common.searchRooms')}
+      />
+    {/if}
     {#if targets.length === 0}
       <EmptyState icon={MagnifyingGlassIcon} title={i18n.t('common.noRoomsMatch')} compact />
     {:else}

@@ -25,6 +25,12 @@
   import { PinnedEvents, providePinnedEvents } from './timeline/pinned-events.svelte.js';
   import { useBookmarks } from '#lib/rooms/bookmarks.svelte.js';
   import type ConversationComposer from './conversation/ConversationComposer.svelte';
+  import { enteredRoom } from '#lib/zobel/organizer/guard.js';
+  import NextTime from '#lib/zobel/organizer/NextTime.svelte';
+  import { agenda, styles } from '#lib/zobel/organizer/books.svelte.js';
+  import { observeMedia } from '#lib/zobel/organizer/wrapped.js';
+  import { bubbleRadius, accentText } from '#lib/zobel/organizer/design.js';
+  import ChatPattern from '#lib/zobel/organizer/ChatPattern.svelte';
   import RoomComposerArea from './RoomComposerArea.svelte';
   import InlineEdit from './conversation/InlineEdit.svelte';
   import { Conversation } from './conversation/conversation.svelte.js';
@@ -78,6 +84,7 @@
   import RoomHeaderActions from './RoomHeaderActions.svelte';
   import { openSettingsOver } from '#lib/features/settings/settings-navigation.js';
   import RoomHeaderMenu from './RoomHeaderMenu.svelte';
+  import RoomRecap from '#lib/zobel/recap/RoomRecap.svelte';
   import { canSendState } from './settings/permission-groups';
   import { WATCHED_LISTS_EVENT } from '#lib/rooms/meowlnir-config.js';
   import { discoverMeowlnirRooms, noteRoomOpened } from '#lib/rooms/meowlnir-registry.svelte.js';
@@ -113,6 +120,9 @@
   import { TombstoneJoin } from './room-tombstone-join.svelte.js';
   import RoomCallStage from './RoomCallStage.svelte';
   import RoomVoiceChat from './RoomVoiceChat.svelte';
+  import { networkName } from '#lib/zobel/people/network.js';
+  import { provideAttachmentScope } from '#lib/zobel/people/attachment-scope.js';
+  import ChatTabs from '../zobel/people/ChatTabs.svelte';
   import RoomSidePanels from './RoomSidePanels.svelte';
   import RoomDialogs from './RoomDialogs.svelte';
   import { offersCall, RoomCallSupport } from './room-call-support.svelte.js';
@@ -154,6 +164,17 @@
   let receiptsOpen = $state(false);
   let resolvedRoom = $derived(findRoomByPathId(roomList.rooms, roomId) ?? room);
   let resolvedRoomId = $derived(resolvedRoom?.room_id ?? roomId);
+  $effect(() => {
+    const owner = core.session?.user_id;
+    if (owner && resolvedRoom) enteredRoom(owner, resolvedRoomId, resolvedRoom.is_direct);
+  });
+  const customStyle = $derived(styles.get(resolvedRoomId));
+  $effect(() => {
+    const selection = agenda.get('stats');
+    if (selection?.type !== 'stats' || !selection.rooms.includes(resolvedRoomId)) return;
+    if (timeline.serves(resolvedRoomId, preferences.showHiddenEvents))
+      observeMedia(agenda.owner, selection.rooms, resolvedRoomId, timeline.items);
+  });
   let dmPeers = $derived(
     resolvedRoom?.is_direct && core.session
       ? resolvedRoom.direct_targets.filter((target) => target !== core.session?.user_id)
@@ -179,6 +200,13 @@
   const person = providePersonChat(
     new PersonChat({ core, personas, rooms: roomList, roomId: () => resolvedRoomId, timeline })
   );
+  provideAttachmentScope({
+    chats: () => person.chats.map((room) => ({ id: room.room_id, network: networkName(room) })),
+    jump: (id, event) => {
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- roomSectionPath resolves the route
+      void goto(roomSectionPath(roomList.rooms, id, event));
+    },
+  });
   $effect(() => {
     if (!person.unread || !windowActivity.active || !timelineAtBottom || drawerCovered) return;
     const timer = setTimeout(() => person.markRead(false), 800);
@@ -200,6 +228,11 @@
   let leaveOpen = $state(false);
   let reportOpen = $state(false);
   let detailsOpen = $state(false);
+  let recap = $state<RoomRecap>();
+  function openRecap() {
+    detailsOpen = false;
+    recap?.show();
+  }
   let timelineAtBottom = $derived.by(() => {
     void roomId;
     return eventId === null;
@@ -936,6 +969,11 @@
     onCopyLink: copyEventLink,
     onSenderProfile: openProfile,
     onMentionUser: mentionUser,
+    onVoiceQuote: (text, eventId) => {
+      if (!canPost || !composer?.insertVoiceQuote(text)) return false;
+      if (!conversation.context) conversation.reply(eventId);
+      return true;
+    },
     onRetrySend: conversation.retrySend,
     onCancelSend: conversation.cancelSend,
     get onToggleReaction() {
@@ -971,6 +1009,9 @@
   <div class="chat-column">
     {#key resolvedRoomId}
       <ChatBackground roomId={resolvedRoomId} />
+      {#if customStyle && customStyle.backdrop !== 'default'}<ChatPattern
+          style={customStyle}
+        />{/if}
       <TimelineList
         bind:this={timelineList}
         background={false}
@@ -1036,6 +1077,7 @@
       {@attach publishComposerClearance}
     >
       <NetworkSwitcher {person} roomId={resolvedRoomId} />
+      <NextTime roomId={resolvedRoomId} />
       <RoomComposerArea
         bind:composer
         {conversation}
@@ -1111,6 +1153,7 @@
     {/snippet}
     {#snippet menu()}
       <RoomHeaderMenu
+        onRecap={openRecap}
         room={resolvedRoom ?? null}
         canInvite={roomSession.permissions?.can_invite ?? false}
         compact={!desktop || phone}
@@ -1144,6 +1187,11 @@
 <main
   class="room-view"
   data-sable="room-view"
+  style:--zobel-bubble-own={customStyle?.color}
+  style:--zobel-bubble-own-text={customStyle && accentText(customStyle.color)}
+  style:--zobel-bubble-radius={customStyle && bubbleRadius(customStyle.shape)}
+  style:--primary-main={customStyle?.color}
+  style:--primary-on-main={customStyle && accentText(customStyle.color)}
   aria-label={i18n.t('timeline.label')}
   data-inset-owner={voiceView ? 'top' : 'top bottom'}
 >
@@ -1154,6 +1202,7 @@
     bind:clientHeight={timelineHeight}
   >
     {#if !desktop}{@render roomHeader()}{/if}
+    <ChatTabs roomId={resolvedRoomId} />
     {#if callShown && (voiceView || !isVoiceRoom)}
       <RoomCallStage
         docked={!voiceView}
@@ -1233,8 +1282,18 @@
   />
 
   {#if resolvedRoom}
+    {#key resolvedRoomId}
+      <RoomRecap
+        bind:this={recap}
+        room={resolvedRoom}
+        items={timeline.serves(resolvedRoomId, preferences.showHiddenEvents) ? timeline.items : []}
+        marker={timeline.readMarkerEventId}
+        onJump={jumpToEvent}
+      />
+    {/key}
     <RoomDetailsPanel
       bind:open={detailsOpen}
+      onRecap={openRecap}
       {panels}
       room={resolvedRoom}
       {roomSession}

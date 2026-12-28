@@ -1810,7 +1810,7 @@ export type SealedAccountDataView = {
 	can_seal: boolean,
 };
 
-export type SearchAttachment = "image" | "video" | "audio" | "file" | "link" | "poll";
+export type SearchAttachment = "image" | "video" | "audio" | "file" | "link" | "poll" | "location";
 
 export type SearchContextView = {
 	event_id: string,

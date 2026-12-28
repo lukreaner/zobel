@@ -5,6 +5,8 @@
   a tap on the name to go back to its chat, and a cross that stops it.
 -->
 <script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
+  import SkipForwardIcon from 'phosphor-svelte/lib/SkipForwardIcon';
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon';
   import PlayIcon from 'phosphor-svelte/lib/PlayIcon';
   import WaveformIcon from 'phosphor-svelte/lib/WaveformIcon';
@@ -23,9 +25,15 @@
   import { voicePlayback } from '#lib/ui/voice-playback.svelte.js';
 
   import { toBody } from '../portal.js';
-  import { voiceDock } from './voice-player.svelte.js';
+  import { followVoicePlayer, voiceDock } from './voice-player.svelte.js';
 
   let { variant }: { variant: 'bar' | 'float' } = $props();
+
+  if (untrack(() => variant === 'float')) {
+    followVoicePlayer();
+    // The persistent dock is keyed by account revision in the app layout.
+    onDestroy(() => voiceDock.stop());
+  }
 
   const roomList = useRoomList();
   const appLayout = new AppLayout();
@@ -61,7 +69,7 @@
 
 {#if shown && state}
   <section
-    class={['zobel-voice-dock', variant, { playing: state.playing }]}
+    class={['zobel-voice-dock', variant, { playing: state.playing, queued: voiceDock.queued }]}
     aria-label={i18n.t('zobel.voiceDock.label')}
     transition:fly={{ y: variant === 'float' ? -12 : 12, duration: 180 }}
     {@attach variant === 'float' ? toBody : undefined}
@@ -80,7 +88,9 @@
     <button class="zobel-voice-dock-room" type="button" onclick={back} disabled={!room}>
       <span class="zobel-voice-dock-status">
         <WaveformIcon weight="bold" />
-        {i18n.t('zobel.voiceDock.title')}
+        {voiceDock.queued
+          ? i18n.t('zobel.speechTools.queued', { count: voiceDock.queued })
+          : i18n.t('zobel.voiceDock.title')}
         <span class="zobel-voice-dock-time">
           {formatClockDuration(Math.round(state.currentTime))}
           {#if state.duration}/ {formatClockDuration(Math.round(state.duration))}{/if}
@@ -91,6 +101,16 @@
         <span style:scale={`${String(progress)} 1`}></span>
       </span>
     </button>
+    {#if voiceDock.queued}
+      <IconButton
+        size="small"
+        variant="ghost"
+        label={i18n.t('zobel.speechTools.skip')}
+        onclick={() => void voiceDock.advance()}
+      >
+        <SkipForwardIcon />
+      </IconButton>
+    {/if}
     <Pill
       class="zobel-voice-dock-speed"
       aria-label={i18n.t('timeline.voiceMessageSpeed', { speed: voicePlayback.speed })}
@@ -124,6 +144,10 @@
     gap: var(--space-100);
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     padding: var(--space-100);
+  }
+
+  .zobel-voice-dock.queued {
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
   }
 
   /* As Sable's call bar: a band above the bottom bar, at the foot of the list. */

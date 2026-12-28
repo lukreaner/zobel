@@ -7,6 +7,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { currentLocale } from '#lib/i18n.js';
 import { loadMediaUrl, type MediaFetcher } from '#lib/ui/media-url.js';
 
+import { validCues, type Cue } from './cues.js';
 import { decodeToPcm16 } from './audio.js';
 import { TranscriptionError } from './errors.js';
 import {
@@ -26,6 +27,7 @@ export type Transcript = {
   engine: Exclude<Engine, 'off'>;
   at: number;
   collapsed?: boolean;
+  cues?: Cue[];
 };
 
 export type Voice = {
@@ -43,6 +45,7 @@ function isTranscript(value: unknown): value is Transcript {
   const record = value as Record<string, unknown>;
   return (
     typeof record.text === 'string' &&
+    (record.cues === undefined || validCues(record.cues, record.text)) &&
     typeof record.at === 'number' &&
     typeof record.engine === 'string'
   );
@@ -84,11 +87,11 @@ export function isSyncLimit(value: unknown): value is SyncLimit {
 }
 
 let pendingLimit = false;
-export const transcriptSync = $state({
-  limitKb: DEFAULT_SYNC_LIMIT as SyncLimit,
-  enabled: false,
-  status: 'idle' as 'idle' | 'locked' | 'error' | 'busy' | 'limited' | 'uploadError',
-});
+export const transcriptSync = $state<{
+  limitKb: SyncLimit;
+  enabled: boolean;
+  status: 'idle' | 'locked' | 'error' | 'busy' | 'limited' | 'uploadError';
+}>({ limitKb: DEFAULT_SYNC_LIMIT, enabled: false, status: 'idle' });
 
 export function useTranscriptAccount(userId: string | null): void {
   const key = userId ? STORAGE_KEY + ':' + userId : STORAGE_KEY;
@@ -192,7 +195,11 @@ export function mergeTranscripts(entries: [string, Transcript][], since: number)
     const local = transcripts.get(id);
     if (
       value.at <= clearedAt ||
-      (local && (local.at > value.at || (local.at === value.at && local.text >= value.text)))
+      (local &&
+        (local.at > value.at ||
+          (local.at === value.at &&
+            (local.text > value.text ||
+              (local.text === value.text && (local.cues || !value.cues))))))
     )
       continue;
     transcripts.set(id, { ...value, collapsed: local?.collapsed });
@@ -372,6 +379,7 @@ export function transcribe(fetcher: MediaFetcher, voice: Voice): Promise<void> {
     stopIfCancelled(controller.signal);
     rememberTranscript(voice.eventId, {
       text: result.text.trim(),
+      ...(validCues(result.cues, result.text.trim()) ? { cues: result.cues } : {}),
       language: result.language ?? null,
       engine,
       at: Date.now(),

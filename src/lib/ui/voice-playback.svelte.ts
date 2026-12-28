@@ -1,14 +1,22 @@
 import { clamp } from '#lib/clamp.js';
+import { VOICE_SPEEDS } from '#lib/settings/definitions.js';
+import {
+  isExplicitPreference,
+  isLockedPreference,
+  preferences,
+  setPreference,
+} from '#lib/settings/preferences.svelte.js';
 import { readText, writeText } from '#lib/platform/local-json.js';
 
-const SPEED_KEY = 'sable.voice.speed';
+const LEGACY_SPEED = readText('sable.voice.speed');
 const VOLUME_KEY = 'sable.voice.volume';
 
-export const VOICE_SPEEDS = [1, 1.25, 1.5, 2];
-
-function readSpeed(): number {
-  const stored = Number(readText(SPEED_KEY));
-  return VOICE_SPEEDS.includes(stored) ? stored : 1;
+function currentSpeed() {
+  // Keep the device's previous choice until the account has an explicit speed.
+  if (LEGACY_SPEED && !isExplicitPreference('voiceSpeed') && !isLockedPreference('voiceSpeed')) {
+    return VOICE_SPEEDS.find((speed) => speed === LEGACY_SPEED) ?? preferences.voiceSpeed;
+  }
+  return preferences.voiceSpeed;
 }
 
 function readVolume(): number {
@@ -17,19 +25,18 @@ function readVolume(): number {
   return Number.isFinite(stored) ? clamp(stored, 0, 1) : 1;
 }
 
-let speed = $state(readSpeed());
 let volume = $state(readVolume());
 
 export const voicePlayback = {
   get speed() {
-    return speed;
+    return Number(currentSpeed());
   },
   get volume() {
     return volume;
   },
   cycleSpeed(): void {
-    speed = VOICE_SPEEDS[(VOICE_SPEEDS.indexOf(speed) + 1) % VOICE_SPEEDS.length] ?? 1;
-    writeText(SPEED_KEY, String(speed));
+    const index = VOICE_SPEEDS.indexOf(currentSpeed());
+    setPreference('voiceSpeed', VOICE_SPEEDS[(index + 1) % VOICE_SPEEDS.length]);
   },
   setVolume(next: number): void {
     volume = clamp(next, 0, 1);

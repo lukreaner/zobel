@@ -20,7 +20,17 @@ export interface SuggestionSources {
   spaces?: SuggestionRoom[];
 }
 
-const ATTACHMENT_VALUES = ['image', 'video', 'audio', 'file', 'link', 'poll', 'pin', 'pdf'];
+const ATTACHMENT_VALUES = [
+  'image',
+  'video',
+  'audio',
+  'file',
+  'link',
+  'poll',
+  'pin',
+  'pdf',
+  'location',
+];
 const IS_VALUES = ['thread', 'state'];
 const PINNED_VALUES = ['true', 'false'];
 
@@ -189,8 +199,7 @@ function valueSuggestions(
 ): Suggestion[] {
   return values
     .filter((value) => typed === '' || value.startsWith(typed.toLocaleLowerCase()))
-    .map((value) => ({ id: `${operator}:${value}`, label: value, insert: `${prefix}${value} ` }))
-    .slice(0, MAX_SUGGESTIONS);
+    .map((value) => ({ id: `${operator}:${value}`, label: value, insert: `${prefix}${value} ` }));
 }
 
 export function enterAccepts(query: string, navigated: boolean): boolean {

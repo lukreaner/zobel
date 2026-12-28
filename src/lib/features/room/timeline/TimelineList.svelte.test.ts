@@ -33,7 +33,11 @@ vi.mock('#lib/rooms/room-list.svelte.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('#lib/rooms/room-list.svelte.js')>();
   return {
     ...actual,
-    useRoomList: () => ({ rooms: roomListRooms.rooms, roomSpaces: () => null }),
+    useRoomList: () => ({
+      rooms: roomListRooms.rooms,
+      byId: (id: string) => roomListRooms.rooms.find((room) => room.room_id === id),
+      roomSpaces: () => null,
+    }),
   };
 });
 vi.mock('#lib/personas/personas.svelte.js', () => ({
@@ -154,10 +158,14 @@ function viewport(): HTMLDivElement {
   return element;
 }
 
-function touch(element: HTMLElement, type: string, clientY: number): void {
+function touch(element: HTMLElement, type: string, clientY = 0): void {
+  const contact = type === 'touchend' || type === 'touchcancel' ? null : { clientY };
   const event = new Event(type, { bubbles: true });
   Object.defineProperty(event, 'touches', {
-    value: { item: (index: number) => (index === 0 ? { clientY } : null) },
+    value: {
+      length: contact ? 1 : 0,
+      item: (index: number) => (index === 0 ? contact : null),
+    },
   });
   element.dispatchEvent(event);
 }
@@ -3248,7 +3256,7 @@ test.each(['wheel', 'touch', 'keyboard'] as const)(
     expect(node.scrollTop).toBe(top);
     await runAnimationFrames();
     expect(future).toHaveBeenCalledTimes(2);
-    if (input === 'touch') node.dispatchEvent(new TouchEvent('touchend', { touches: [] }));
+    if (input === 'touch') touch(node, 'touchend');
     await finishWheelGesture(node);
     await runAnimationFrames();
     expect(document.querySelector('[data-item-id="newer"]')).not.toBeNull();

@@ -229,6 +229,11 @@
       return onMatrixLink;
     },
     onMentionUser: (userId, name) => composer?.insertMention(userId, name),
+    onVoiceQuote: (text, eventId) => {
+      if (readOnly || !composer?.insertVoiceQuote(text)) return false;
+      if (!conversation.context) conversation.reply(eventId);
+      return true;
+    },
     get onCopyLink() {
       return onCopyLink;
     },

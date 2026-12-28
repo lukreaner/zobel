@@ -71,12 +71,18 @@ export function supportsFilter(f: SearchFilter) {
   );
 }
 
-export function matchesFilter(row: Picture, f: SearchFilter) {
+type Searchable = Pick<Picture, 'room' | 'sender' | 'time'> & {
+  content: { filename: string; mime: string | null };
+};
+export function matchesFilter(row: Searchable, f: SearchFilter) {
   const type = (kind: string) => {
     const ext = kind.replace(/^\./, '').toLowerCase();
     return (
       row.content.filename.toLowerCase().endsWith('.' + ext) ||
-      row.content.mime?.toLowerCase() === 'image/' + ext
+      row.content.mime
+        ?.toLowerCase()
+        .split(';')[0]
+        .endsWith('/' + ext)
     );
   };
   return (

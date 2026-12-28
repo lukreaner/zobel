@@ -1,5 +1,6 @@
 import type { Component } from 'svelte';
 
+import FolderIcon from 'phosphor-svelte/lib/FolderSimpleIcon';
 import BellIcon from 'phosphor-svelte/lib/BellRingingIcon';
 import BookmarkIcon from 'phosphor-svelte/lib/BookmarkSimpleIcon';
 import CheckSquareIcon from 'phosphor-svelte/lib/CheckSquareIcon';
@@ -60,6 +61,7 @@ export type MessageActions = {
   onPin?: () => void;
   onBookmark?: () => void;
   /** Zobel: to be reminded of the message (src/lib/zobel/reminders). */
+  onOrganize?: () => void;
   onRemind?: () => void;
   reminded?: boolean;
   /** Zobel: a translation under the message, or away with it (src/lib/zobel/ai/translate). */
@@ -187,6 +189,14 @@ export function messageMenuRows(actions: MessageActions): MessageMenuRow[] {
       label: actions.translated ? 'zobel.translate.remove' : 'zobel.translate.menu',
       icon: TranslateIcon,
       run: actions.onTranslate,
+    });
+  }
+  if (actions.onOrganize) {
+    rows.push({
+      key: 'organize',
+      label: 'zobel.organizer.organize',
+      icon: FolderIcon,
+      run: actions.onOrganize,
     });
   }
   if (actions.onRemind) {

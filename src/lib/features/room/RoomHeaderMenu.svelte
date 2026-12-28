@@ -1,4 +1,7 @@
 <script lang="ts">
+  import SparkleIcon from 'phosphor-svelte/lib/SparkleIcon';
+  import BrowsersIcon from 'phosphor-svelte/lib/BrowsersIcon';
+  import { chatTabs, toggleTab } from '#lib/zobel/people/people.svelte.js';
   import ChecksIcon from 'phosphor-svelte/lib/ChecksIcon';
   import CircleDashedIcon from 'phosphor-svelte/lib/CircleDashedIcon';
   import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwiseIcon';
@@ -34,6 +37,7 @@
 
   interface Props {
     room: RoomListItemView | null;
+    onRecap?: () => void;
     canInvite: boolean;
     compact: boolean;
     onMarkRead: () => void;
@@ -58,6 +62,7 @@
 
   let {
     room,
+    onRecap,
     canInvite,
     compact,
     onMarkRead,
@@ -125,6 +130,12 @@
     {/if}
     {#if room}
       <RoomNotificationSubmenu roomId={room.room_id} active={opened} />
+      {#if onRecap}
+        <ActionMenuItem onSelect={onRecap}>
+          <SparkleIcon />
+          {i18n.t('zobel.recap.title')}
+        </ActionMenuItem>
+      {/if}
     {/if}
 
     <ActionMenuSeparator />
@@ -199,6 +210,13 @@
       <ActionMenuItem onSelect={onRules}>
         <ScrollIcon />
         {i18n.t('room.rulesTitle')}
+      </ActionMenuItem>
+    {/if}
+    {#if room && room.state === 'joined' && room.room_kind !== 'space'}
+      {const id = $derived(room.room_id)}
+      <ActionMenuItem onSelect={() => toggleTab(id)}>
+        <BrowsersIcon />
+        {i18n.t(chatTabs().includes(id) ? 'zobel.people.removeTab' : 'zobel.people.openTab')}
       </ActionMenuItem>
     {/if}
     <ActionMenuItem onSelect={() => copyLink('matrix')}>

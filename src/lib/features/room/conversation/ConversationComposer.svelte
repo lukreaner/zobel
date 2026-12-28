@@ -36,6 +36,10 @@
 
   let composer = $state<RoomComposer>();
 
+  export function insertVoiceQuote(text: string): boolean {
+    return composer?.insertVoiceQuote(text) ?? false;
+  }
+
   export function insertMention(userId: string, name: string): void {
     composer?.insertMention(userId, name);
   }

@@ -15,6 +15,7 @@ import {
 import { isEditableTarget } from '#lib/ui/shortcuts/binding.js';
 import { matchesAppLayout } from '#lib/ui/app-layout.svelte.js';
 import { focusRegion } from '#lib/ui/shortcuts/focus-regions.js';
+import { personOf } from '#lib/zobel/people/people.svelte.js';
 import { chatDrawn } from '#lib/zobel/chat-drawn.js';
 import { focusComposerOnOpen } from '#lib/zobel/composer-focus.js';
 import { leaveChatSliding } from '#lib/zobel/drawer-motion.js';
@@ -348,6 +349,10 @@ export function scopedSearchQuery(
   room: RoomListItemView | undefined,
   roomId: string
 ): string {
+  // Repeated "in:" tokens form a union. IDs avoid ambiguities when the
+  // same person has an identical display name on several bridges.
+  const person = operator === 'in' ? personOf(roomId) : undefined;
+  if (person) return person.rooms.map((id) => `in:${id} `).join('');
   const label = room?.canonical_alias ?? room?.name ?? roomId;
   const scope = label.includes(' ') ? `"${label}"` : label;
   return `${operator}:${scope} `;

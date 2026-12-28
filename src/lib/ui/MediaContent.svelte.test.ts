@@ -3,13 +3,14 @@
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { tick } from 'svelte';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import type { CoreEvent } from '#src/generated/protocol';
 
 vi.mock('#lib/core/context.js');
 
 import { core } from '#lib/core/__mocks__/context.js';
+import { preferences } from '#lib/settings/preferences.svelte.js';
 import { WAVEFORM_BUCKETS } from '#lib/ui/voice-waveform.js';
 vi.mock('$app/state', () => import('#lib/test-support/app-state.js'));
 vi.mock('$app/navigation', () => import('#lib/test-support/app-navigation.js'));
@@ -347,7 +348,12 @@ test('a video the platform cannot decode offers a download instead', async () =>
   expect(document.querySelector('a[download="clip.mp4"]')).not.toBeNull();
 });
 
-test('voice message speed button cycles the playback rate', async () => {
+test('the inline voice message speed button cycles the playback rate', async () => {
+  const prior = preferences.voiceKeepsPlaying;
+  preferences.voiceKeepsPlaying = false;
+  onTestFinished(() => {
+    preferences.voiceKeepsPlaying = prior;
+  });
   core.fetchMedia.mockResolvedValue(new Uint8Array(new ArrayBuffer()));
   render(MediaContent, {
     props: {

@@ -336,6 +336,7 @@ object PushNotifier {
             return
         }
         if (clear.optBoolean(NOISY_KEY)) notification.put(NOISY_KEY, true)
+        if (ZobelQuiet.mentions(clear, userId)) notification.put(ZobelQuiet.MENTION, true)
         val allowed = store.showContent && store.showEncryptedContent
         attachMedia(context, notification, notification.optString("room_id"),
             content = clear.optJSONObject("content")?.takeIf { allowed })
@@ -430,6 +431,7 @@ object PushNotifier {
             }
         }
         if (event.optBoolean("noisy")) notification.put(NOISY_KEY, true)
+        if (event.optBoolean("mention")) notification.put(ZobelQuiet.MENTION, true)
         if (event.optBoolean("encrypted")) notification.put(ENCRYPTED_FLAG, true)
     }
 
@@ -500,13 +502,24 @@ object PushNotifier {
         return dismissed > 0
     }
 
+    private fun quiet(context: Context, state: PushPolicy, notification: JSONObject, call: JSONObject? = null): Boolean {
+        val name = notification.optString("room_name").trim()
+        val sender = notification.optString(SENDER_NAME_KEY)
+            .ifEmpty { notification.optString("sender_display_name") }
+            .ifEmpty { notification.optString("sender") }
+        val direct = notification.optBoolean(DIRECT_FLAG) || (name.isNotEmpty() && name.equals(sender.trim(), ignoreCase = true))
+        if (!state.quiet(notification, direct, call)) return false
+        PushDiagnostics.record(context, PushOutcome.MUTED, traceOf(notification))
+        return true
+    }
+
     private fun post(
         context: Context,
         notification: JSONObject,
         preview: String?,
     ) {
         val state = PushPolicy(context)
-        if (!state.notificationsEnabled) return
+        if (!state.notificationsEnabled || quiet(context, state, notification)) return
         val names = state.showNames
         if (!names) removeNames(notification)
         val roomId = notification.optString("room_id")
@@ -709,8 +722,10 @@ object PushNotifier {
     }
 
     private fun postIncomingCall(context: Context, notification: JSONObject, event: JSONObject) {
+        val state = PushPolicy(context)
+        if (!state.notificationsEnabled || quiet(context, state, notification, event)) return
         ensureChannels(context)
-        if (!PushPolicy(context).showNames) removeNames(notification)
+        if (!state.showNames) removeNames(notification)
 
         val roomId = notification.optString("room_id")
         val userId = notification.optString("user_id")

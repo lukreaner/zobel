@@ -6,6 +6,7 @@
   import DotsThreeIcon from 'phosphor-svelte/lib/DotsThreeIcon';
   import FlagIcon from 'phosphor-svelte/lib/FlagIcon';
   import IconContext from 'phosphor-svelte/lib/IconContext';
+  import { startChatDrag } from '#lib/zobel/people/chat-drag.svelte.js';
   import ShareFatIcon from 'phosphor-svelte/lib/ShareFatIcon';
   import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
   import UserSwitchIcon from 'phosphor-svelte/lib/UserSwitchIcon';
@@ -397,6 +398,17 @@
             size="medium"
             disabled={busy}
             label={forwardLabel}
+            style="touch-action: none"
+            onpointerdown={(event) => {
+              const item = caps.forwardable[0];
+              if (caps.forwardable.length === 1 && item.event_id) {
+                startChatDrag(event, {
+                  roomId,
+                  eventId: item.event_id,
+                  forwarded: Boolean(item.forwarded),
+                });
+              }
+            }}
             onclick={() => {
               forwardOpen = true;
             }}

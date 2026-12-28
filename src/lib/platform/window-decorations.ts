@@ -3,6 +3,7 @@ import { electronBridge, isElectron } from './electron';
 export type TitleBarKind = 'desktop' | 'mac' | 'web';
 
 export interface DesktopWindowSettings {
+  quickWindow?: boolean;
   closeToTray: boolean;
   minimizeToTray: boolean;
   showSystemTrayIcon: boolean;
@@ -11,6 +12,7 @@ export interface DesktopWindowSettings {
 }
 
 export interface DesktopWindowState {
+  quickWindowAvailable?: boolean;
   trayAvailable: boolean;
 }
 

@@ -2,6 +2,8 @@
   import IconContext from 'phosphor-svelte/lib/IconContext';
   import ReplyIcon from 'phosphor-svelte/lib/ArrowBendUpLeftIcon';
   import EditIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+  import DotsSixVerticalIcon from 'phosphor-svelte/lib/DotsSixVerticalIcon';
+  import { startChatDrag, type ChatDrag } from '#lib/zobel/people/chat-drag.svelte.js';
   import MoreIcon from 'phosphor-svelte/lib/DotsThreeIcon';
   import EmojiIcon from 'phosphor-svelte/lib/SmileyIcon';
   import { on } from 'svelte/events';
@@ -25,6 +27,7 @@
 
   type Props = MessageActions & {
     roomId?: string;
+    dragMessage?: ChatDrag;
     onPickerOpenChange?: (open: boolean) => void;
     onOverflowOpenChange?: (open: boolean) => void;
     /** Whether the message is hovered or focused, so Shift may expand its toolbar. */
@@ -33,6 +36,7 @@
 
   let {
     roomId = '',
+    dragMessage,
     onPickerOpenChange,
     onOverflowOpenChange,
     engaged = true,
@@ -104,7 +108,11 @@
   let buttonCost = $state(0);
   let dividerCost = $state(0);
   let leadCount = $derived(
-    quickCount + (actions.onReact ? 1 : 0) + (actions.onReply ? 1 : 0) + (actions.onEdit ? 1 : 0)
+    quickCount +
+      (dragMessage ? 1 : 0) +
+      (actions.onReact ? 1 : 0) +
+      (actions.onReply ? 1 : 0) +
+      (actions.onEdit ? 1 : 0)
   );
 
   let inlineCount = $derived.by(() => {
@@ -155,6 +163,21 @@
   {@attach trackFocus}
   {@attach () => messageMenu.onOpen(closePopups)}
 >
+  {#if dragMessage && actions.onForward}
+    <IconButton
+      class="message-action-button"
+      size="small"
+      variant="ghost"
+      label={i18n.t('zobel.people.drag')}
+      style="cursor: grab; touch-action: none"
+      onpointerdown={(event) => {
+        if (dragMessage) startChatDrag(event, dragMessage);
+      }}
+      onclick={actions.onForward}
+    >
+      <DotsSixVerticalIcon />
+    </IconButton>
+  {/if}
   {#if actions.onReact}
     {#if preferences.messageActionReactions}
       <MessageQuickReactions

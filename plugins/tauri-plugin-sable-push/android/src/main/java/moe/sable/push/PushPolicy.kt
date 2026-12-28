@@ -61,7 +61,37 @@ internal class PushPolicy(context: Context) {
                 .associateWith { stored.optString(it) }
                 .filterValues { it.isNotEmpty() }
         }.getOrDefault(emptyMap())
-        set(value) = prefs.edit().putString("accounts", JSONObject(value).toString()).apply()
+        set(value) {
+            val editor = prefs.edit().putString("accounts", JSONObject(value).toString())
+            for (owner in accounts.keys - value.keys) {
+                editor.remove("quiet:$owner").remove("quiet-calls:$owner")
+            }
+            editor.apply()
+        }
+
+    fun setQuietRules(owner: String, rules: String) {
+        if (owner.isBlank()) return
+        val count = runCatching { JSONObject(rules).getJSONArray("rules").length() }.getOrNull() ?: return
+        val editor = prefs.edit()
+        if (count == 0) editor.remove("quiet:$owner").remove("quiet-calls:$owner")
+        else editor.putString("quiet:$owner", rules)
+        editor.apply()
+    }
+
+    // Called inside PushNotificationGate.post, which serializes concurrent deliveries.
+    fun quiet(notification: JSONObject, direct: Boolean, call: JSONObject? = null): Boolean {
+        val owner = notification.optString("user_id")
+        val data = prefs.getString("quiet:$owner", null) ?: return false
+        return runCatching {
+            ZobelQuiet.muted(JSONObject(data), notification, direct, call) { rule, sender, event, now ->
+                val key = "quiet-calls:$owner"
+                val history = JSONObject(prefs.getString(key, "{}") ?: "{}")
+                val blocked = ZobelQuiet.repeatBlocked(history, rule, sender, event, now)
+                prefs.edit().putString(key, history.toString()).apply()
+                blocked
+            }
+        }.getOrDefault(false)
+    }
 
     fun deviceIdFor(userId: String): String? = if (userId.isEmpty()) null else accounts[userId]
 

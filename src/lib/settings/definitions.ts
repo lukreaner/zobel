@@ -41,6 +41,7 @@ export const WIDGET_CHATS = ['recent', 'unread', 'favourites'] as const;
 export type WidgetChats = (typeof WIDGET_CHATS)[number];
 export type PersonaPickerSortOrder = 'manual' | 'alphabetical-asc' | 'alphabetical-desc' | 'recent';
 
+export const VOICE_SPEEDS = ['1', '1.25', '1.5', '2'] as const;
 export const SEARCH_INDEX_LIMITS: readonly SearchIndexLimit[] = [
   '128',
   '256',
@@ -488,6 +489,8 @@ const SETTINGS = {
   cleanBridgedForwards: toggle(true, { account: true }),
   tapDates: toggle(true, { account: true }),
   voiceKeepsPlaying: toggle(true, { account: true }),
+  voiceSkipSilence: toggle(false, { account: true }),
+  voiceSpeed: choice(VOICE_SPEEDS, '1', { account: true }),
   formattingToolbar: toggle(false, { account: true }),
   composerFormatButton: toggle(true, { account: true }),
   richTextComposer: toggle(false, { account: true }),
@@ -657,6 +660,7 @@ const SETTINGS = {
   telemetryAsked: toggle(false, { device: true }),
 
   autoUpdateCheck: toggle(true, { device: true }),
+  quickWindow: toggle(false, { device: true }),
   closeToTray: toggle(false, { device: true }),
   askDownloadLocation: toggle(true, { device: true }),
   minimizeToTray: toggle(false, { device: true }),

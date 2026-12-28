@@ -1,6 +1,7 @@
 import type { RoomListItemView, SearchFilter } from '#src/generated/protocol';
 import type { CoreClient } from '#lib/core/client.svelte.js';
 import { isCoreError } from '#src/transport';
+import { startOcrSearch } from '../ocr/search.svelte.js';
 import { catalogue, rank, type Picture, visibleRoom } from './catalogue';
 import { downloadModel, installedModels, removeModels, type Encoder } from './models';
 import { options, restriction, sensitivities, type Options } from './settings';
@@ -181,7 +182,9 @@ class ImageSearch {
       return this.syncing;
     }
     vision.syncStatus = 'busy';
-    const task = exchange(this.core, this.owner, records, active, () => this.save())
+    const task = exchange(this.core, this.owner, records, active, () => {
+      this.save();
+    })
       .then((status) => {
         if (active()) vision.syncStatus = status;
       })
@@ -337,7 +340,7 @@ class ImageSearch {
             vision.status = 'rateLimited';
             return;
           }
-          if (navigator.onLine === false) {
+          if (!navigator.onLine) {
             vision.status = 'offline';
             return;
           }
@@ -389,8 +392,7 @@ class ImageSearch {
           this.save();
           this.scheduleSync();
         }
-        if (vision.automatic && !this.paused)
-          this.timer = setTimeout(() => void this.run(false), 120000);
+        if (vision.automatic) this.timer = setTimeout(() => void this.run(false), 120000);
       }
     }
   }
@@ -423,9 +425,33 @@ class ImageSearch {
   async search(text: string, filter: SearchFilter, signal: AbortSignal) {
     if (!this.active() || !this.records || !vision.text || !this.records.index.size) return [];
     this.lastQuery = Date.now();
+    const records = this.records;
     const [query, rows] = await Promise.all([embed(text), this.pictures()]);
-    if (signal.aborted || !this.active() || !this.records) return [];
+    if (signal.aborted || !this.active() || this.records !== records) return [];
     return rank(rows, this.records.index, query, filter, sensitivities[vision.sensitivity]);
+  }
+  async similar(source: File | Picture, filter: SearchFilter, signal: AbortSignal) {
+    if (!this.active() || !this.records || !this.records.index.size) return [];
+    this.lastQuery = Date.now();
+    const records = this.records;
+    const sourceKey = 'key' in source ? source.key : null;
+    const vector = sourceKey ? records.index.get(sourceKey)?.data : null;
+    let query: Float32Array | null;
+    if (vector) {
+      const norm = Math.hypot(...vector);
+      if (!norm) return [];
+      query = Float32Array.from(vector, (value) => value / norm);
+    } else {
+      if ('key' in source || !vision.image || source.size > 12 * 1024 * 1024) return [];
+      query = await embed(new Uint8Array(await source.arrayBuffer()));
+      if (!query) throw new Error('Unsupported picture');
+    }
+    const rows = await this.pictures();
+    if (signal.aborted || !this.active() || this.records !== records) return [];
+    const threshold = { broad: 0.45, balanced: 0.55, strict: 0.7 }[vision.sensitivity];
+    return rank(rows, records.index, query, filter, threshold).filter(
+      (row) => row.key !== sourceKey
+    );
   }
   stop() {
     this.enabledGeneration++;
@@ -455,10 +481,12 @@ export function startImageSearch(
   user: string,
   rooms: () => readonly RoomListItemView[]
 ) {
+  const stopOcr = startOcrSearch(core, user, rooms);
   const service = new ImageSearch(core, user, rooms);
   current = service;
   service.start();
   return () => {
+    stopOcr();
     service.stop();
     if (current === service) {
       current = undefined;

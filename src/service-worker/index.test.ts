@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   show: vi.fn().mockResolvedValue(undefined),
   notifications: vi.fn().mockResolvedValue([]),
   complete: vi.fn(),
+  quiet: vi.fn().mockResolvedValue(false),
   record: vi.fn().mockResolvedValue(undefined),
   location: { protocol: 'https:' },
   update: vi.fn(),
@@ -16,6 +17,10 @@ const mocks = vi.hoisted(() => ({
   policy: { enabled: true, names: true },
 }));
 
+vi.mock('#lib/notifications/quiet.js', async (original) => ({
+  ...(await original<object>()),
+  quietPush: mocks.quiet,
+}));
 vi.mock('$app/env', () => ({ version: 'test' }));
 vi.mock('#lib/model/model.js', async (original) => ({
   ...(await original<object>()),
@@ -340,4 +345,49 @@ test('a missing model with no newer worker to replace this one is still a failur
   const { ModelAssetError } = await import('#lib/model/model.js');
 
   expect(await pushWithoutModel()).toBeInstanceOf(ModelAssetError);
+});
+
+test('quiet hours distinguish a mention from an ordinary notification sound', async () => {
+  const message = {
+    user_id: '@me:example.org',
+    room_id: '!room:example.org',
+    event_id: '$muted',
+    type: 'm.room.message',
+    content: { body: 'hello' },
+    counts: { unread: 2 },
+  };
+  mocks.quiet.mockResolvedValueOnce(true);
+  await push({ ...message, devices: [{ tweaks: { sound: 'default' } }] });
+  expect(mocks.show).not.toHaveBeenCalled();
+  expect(mocks.quiet.mock.calls[0].slice(0, 4)).toEqual([
+    message.user_id,
+    message.room_id,
+    false,
+    false,
+  ]);
+  await push({
+    ...message,
+    content: { ...message.content, 'm.mentions': { user_ids: [message.user_id] } },
+  });
+  expect(mocks.quiet.mock.calls[1][3]).toBe(true);
+  expect(mocks.show).toHaveBeenCalledOnce();
+});
+test('a fetched call passes its event and sender IDs to the repeat-call filter', async () => {
+  const info = { user_id: '@me:example.org', room_id: '!room:example.org', event_id: '$call' };
+  mocks.complete.mockResolvedValueOnce({
+    ...pushNotification({ ...info, type: 'm.rtc.invite', content: { notification_type: 'ring' } }),
+    quietSender: '@alice:example.org',
+  });
+  mocks.quiet.mockResolvedValueOnce(true);
+  await push(info);
+  expect(mocks.quiet).toHaveBeenCalledWith(
+    info.user_id,
+    info.room_id,
+    true,
+    false,
+    '@alice:example.org',
+    info.event_id,
+    null
+  );
+  expect(mocks.show).not.toHaveBeenCalled();
 });

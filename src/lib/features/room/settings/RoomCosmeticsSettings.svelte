@@ -15,6 +15,7 @@
   import { nativeFilePicker } from '#lib/platform/native-file-picker.js';
   import ColorSetting from '#lib/ui/ColorSetting.svelte';
   import { i18n } from '#lib/i18n.js';
+  import ChatDesign from '#lib/zobel/organizer/ChatDesign.svelte';
   import ChatBackgroundPicker from '#lib/features/settings/ChatBackgroundPicker.svelte';
   import {
     loadRoomBackground,
@@ -451,6 +452,7 @@
       description={i18n.t('room.chatBackgroundHint')}
     >
       <div class="settings-form">
+        {#key room.room_id}<ChatDesign room={room.room_id} avatar={room.display_avatar_url} />{/key}
         <ChatBackgroundPicker
           id="room-chat-background"
           image={background.image}

@@ -845,6 +845,22 @@ in the table above.
     Not the cause, though suspected first: Liquid glass (was off), message physics (the stutter
     stayed without it), Native animations (stayed without them).
 
+- **Text in attachments.** `src/lib/zobel/ai/ocr` indexes documents, screenshots and
+  scans. Tesseract Classic and both LSTM models run in a local worker.
+  The optional [Mistral OCR API](https://docs.mistral.ai/studio/document-processing)
+  uses `mistral-ocr-latest` and the existing device-local Mistral key. Choosing the
+  model lets you submit a manual selection once or explicitly enable automatic OCR
+  per room. Each file type has its own activation timestamp, stored for this account
+  on this device. The worker checks visible rooms on sync and after startup. It checks
+  permissions again before sending. It records an opaque, account-scoped fingerprint
+  in IndexedDB before each automatic request, so overlapping windows, clearing the index
+  and lost responses do not cause repeated automatic charges on that device.
+  Zobel sends the full decrypted file, including metadata, and requests up to 30 PDF pages.
+  It never retries billable requests automatically. The local indexer and draft checks
+  cannot use this API. The opt-in encrypted account event
+  `io.github.lukreaner.zobel.ocr.v1` stores recent extracted text, model identifiers,
+  timestamps, hashed references and sync settings. It excludes credentials and files.
+
 - **Local image search.** `src/lib/zobel/ai/vision` adds optional visual matches to
   `src/lib/features/search/SearchView.svelte`. Enable it in Settings → AI. The search
   model (139 MB) uses [multilingual CLIP](https://huggingface.co/sentence-transformers/clip-ViT-B-32-multilingual-v1)

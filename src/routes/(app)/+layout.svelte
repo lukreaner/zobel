@@ -132,6 +132,9 @@
     useTranslationAccount,
   } from '#lib/zobel/ai/translate/translations.svelte.js';
   import { sealing } from '#lib/zobel/sealing.svelte.js';
+  import { privateDocuments, useOrganizer } from '#lib/zobel/organizer/books.svelte.js';
+  import QuietBridge from '#lib/zobel/organizer/QuietBridge.svelte';
+  import SaveDialog from '#lib/zobel/organizer/SaveDialog.svelte';
   import { peopleDocument, usePeopleAccount } from '#lib/zobel/people/people.svelte.js';
   import PersonSheet from '#lib/features/zobel/people/PersonSheet.svelte';
   import HomeWidget from '#lib/features/zobel/home/HomeWidget.svelte';
@@ -580,12 +583,14 @@
     untrack(() => useTranscriptAccount(user));
   });
   onDestroy(() => useTranscriptAccount(null));
+  onDestroy(() => useOrganizer(null));
   $effect.pre(() => {
     const user = core.session?.user_id ?? null;
     untrack(() => {
       useReminderAccount(user);
       useTranslationAccount(user);
       usePeopleAccount(user);
+      useOrganizer(user);
     });
   });
   $effect.pre(() => {
@@ -625,6 +630,7 @@
     remindersDocument,
     translationsDocument,
     peopleDocument,
+    ...privateDocuments,
   ]);
 
   $effect(() => {
@@ -1720,6 +1726,8 @@
     <ZobelWelcome />
     {#if isAndroid()}<HomeWidget />{/if}
     <PersonSheet />
+    <SaveDialog />
+    <QuietBridge />
     <ZobelReminders
       onOpen={(roomId, eventId) => void openNotification(roomId, eventId, () => true)}
     />

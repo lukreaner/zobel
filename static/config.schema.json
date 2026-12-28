@@ -1377,6 +1377,21 @@
           "type": "boolean",
           "default": true
         },
+        "voiceSkipSilence": {
+          "title": "Skip silent pauses",
+          "type": "boolean",
+          "default": false
+        },
+        "voiceSpeed": {
+          "title": "Voice message speed",
+          "enum": [
+            "1",
+            "1.25",
+            "1.5",
+            "2"
+          ],
+          "default": "1"
+        },
         "formattingToolbar": {
           "title": "Keep formatting toolbar open",
           "type": "boolean",
@@ -2201,6 +2216,11 @@
         "autoUpdateCheck": {
           "type": "boolean",
           "default": true
+        },
+        "quickWindow": {
+          "title": "Quick window",
+          "type": "boolean",
+          "default": false
         },
         "closeToTray": {
           "title": "Close to the tray",
@@ -3423,6 +3443,21 @@
           "type": "boolean",
           "default": true
         },
+        "voiceSkipSilence": {
+          "title": "Skip silent pauses",
+          "type": "boolean",
+          "default": false
+        },
+        "voiceSpeed": {
+          "title": "Voice message speed",
+          "enum": [
+            "1",
+            "1.25",
+            "1.5",
+            "2"
+          ],
+          "default": "1"
+        },
         "formattingToolbar": {
           "title": "Keep formatting toolbar open",
           "type": "boolean",
@@ -4247,6 +4282,11 @@
         "autoUpdateCheck": {
           "type": "boolean",
           "default": true
+        },
+        "quickWindow": {
+          "title": "Quick window",
+          "type": "boolean",
+          "default": false
         },
         "closeToTray": {
           "title": "Close to the tray",

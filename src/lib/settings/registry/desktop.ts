@@ -23,6 +23,14 @@ export const desktopCategories: SettingsCategory[] = isElectron()
         ],
         items: [
           {
+            key: 'quickWindow',
+            section: 'window',
+            icon: DesktopIcon,
+            name: 'zobel.people.quick',
+            description: 'zobel.people.quickHint',
+            type: 'boolean',
+          },
+          {
             key: 'useCustomTitleBar',
             section: 'window',
             icon: DesktopIcon,

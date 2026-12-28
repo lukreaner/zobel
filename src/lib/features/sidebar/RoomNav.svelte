@@ -84,6 +84,7 @@
   import { replacesOpenChat } from '#lib/zobel/room-history.svelte.js';
   import { facesOf, hasFace, soleFace } from '#lib/zobel/chat-faces.js';
   import { messengerLook } from '#lib/zobel/chat-look.svelte.js';
+  import { chatDrag } from '#lib/zobel/people/chat-drag.svelte.js';
   import ChatFace from '#lib/zobel/ChatFace.svelte';
   import RoomRowTime from '#lib/zobel/RoomRowTime.svelte';
   import ListSettingsButton from '#lib/zobel/ListSettingsButton.svelte';
@@ -98,6 +99,8 @@
   import { comingReminders } from '#lib/zobel/reminders/reminders.svelte.js';
   import ComingReminders from '../zobel/reminders/ComingReminders.svelte';
   import { joinRows } from '#lib/zobel/people/people.svelte.js';
+  import QuietBanner from '#lib/zobel/organizer/QuietBanner.svelte';
+  import { hiddenRoom } from '#lib/zobel/organizer/quiet.svelte.js';
   import DueReminders from '../zobel/reminders/DueReminders.svelte';
   import { VirtualWindow } from '#lib/ui/virtual-window.svelte.js';
   import { publishVisibleRoomOrder } from './visible-rooms.svelte.js';
@@ -363,7 +366,7 @@
   }
 
   function sectionRows(roomIds: readonly string[] | undefined, keyed: boolean): RoomNavRow[] {
-    const listed = listedRooms(roomIds);
+    const listed = listedRooms(roomIds).filter((room) => !hiddenRoom(room.room_id));
     if (activeSpaceId === null) return listed.map(roomRow);
     const spaceId = activeSpaceId;
     return listed.map((room): SpaceTreeRoom => ({
@@ -380,7 +383,7 @@
   // Zobel: a person's chats on several networks are one row (src/lib/zobel/people).
   let openRoomId = $derived(findRoomByPathId(roomList.rooms, roomId)?.room_id ?? null);
   function peopleRows(rows: RoomNavRow[]): RoomNavRow[] {
-    return joinRows(rows, openRoomId, (id) => roomList.byId(id));
+    return joinRows(rows, openRoomId, (id) => (hiddenRoom(id) ? undefined : roomList.byId(id)));
   }
   function rowCounts(item: RoomNavRow): UnreadCount {
     if (!item.joined) return item.room ? roomList.badgeUnreadFor(item.room) : NO_UNREAD;
@@ -581,18 +584,18 @@
   {/snippet}
 
   {#snippet navRoom(item: RoomNavRow, sectionClosed: boolean, position?: number)}
-    {@const room = item.room}
-    {@const name = room ? room.display_name : item.roomId}
-    {@const avatarUrl = room ? room.display_avatar_url : null}
-    {@const faces = facesOf(room)}
-    {@const soleFaceOfRoom = soleFace(room)}
-    {@const href = roomHref(item)}
-    {@const active = pathname === href}
-    {@const counts = rowCounts(item)}
-    {@const mentions = counts.highlight}
-    {@const unread = counts.unread}
-    {@const marked = counts.marked ?? false}
-    {@const countLabel = unreadLabel(counts)}
+    {const room = $derived(item.room)}
+    {const name = $derived(room ? room.display_name : item.roomId)}
+    {const avatarUrl = $derived(room ? room.display_avatar_url : null)}
+    {const faces = $derived(facesOf(room))}
+    {const soleFaceOfRoom = $derived(soleFace(room))}
+    {const href = $derived(roomHref(item))}
+    {const active = $derived(pathname === href)}
+    {const counts = $derived(rowCounts(item))}
+    {const mentions = $derived(counts.highlight)}
+    {const unread = $derived(counts.unread)}
+    {const marked = $derived(counts.marked ?? false)}
+    {const countLabel = $derived(unreadLabel(counts))}
     {const participants = $derived(
       item.roomId === callRoomId && callParticipants.length > 0
         ? callParticipants
@@ -607,31 +610,42 @@
         ? `${name}, ${i18n.t('nav.voiceLive', { count: live })}`
         : name
     )}
-    {@const notifyMode = mutedByPriority(item.roomId)
-      ? 'mute'
-      : room
-        ? roomList.notificationOverride(room.room_id)
-        : null}
-    {@const typing =
+    {const notifyMode = $derived(
+      mutedByPriority(item.roomId)
+        ? 'mute'
+        : room
+          ? roomList.notificationOverride(room.room_id)
+          : null
+    )}
+    {const typing = $derived(
       !preferences.hideTypingIndicators &&
-      room !== undefined &&
-      roomList.typingUsers.has(room.room_id) &&
-      mentions === 0 &&
-      unread === 0 &&
-      !marked}
-    {@const peerId = room?.is_direct ? dmPeerId(room) : null}
-    {@const peerPresence = peerId ? presenceStore.peek(peerId) : null}
-    {@const peerStatus = peerId ? resolveUserStatus(core.profile(peerId), peerPresence) : null}
-    {@const preview = room ? messagePreview(room) : null}
-    {@const closed = sectionClosed && !(room !== undefined && (active || hasUnread(counts)))}
-    {@const sidebarThreads = !collapsed && !closed ? (threadSidebar?.rows(item.roomId) ?? []) : []}
-    {@const expanded = expandedThreads.has(item.roomId)}
-    {@const visibleThreads = expanded
-      ? sidebarThreads
-      : threadPreview(sidebarThreads, active ? linkedThread : null)}
-    {@const hasMore = sidebarThreads.length > threadLimit}
-    {@const selectedThread = active && visibleThreads.some((thread) => thread.id === linkedThread)}
-    {@const revision = room?.latest_event?.event_id ?? ''}
+        room !== undefined &&
+        roomList.typingUsers.has(room.room_id) &&
+        mentions === 0 &&
+        unread === 0 &&
+        !marked
+    )}
+    {const peerId = $derived(room?.is_direct ? dmPeerId(room) : null)}
+    {const peerPresence = $derived(peerId ? presenceStore.peek(peerId) : null)}
+    {const peerStatus = $derived(
+      peerId ? resolveUserStatus(core.profile(peerId), peerPresence) : null
+    )}
+    {const preview = $derived(room ? messagePreview(room) : null)}
+    {const closed = $derived(
+      sectionClosed && !(room !== undefined && (active || hasUnread(counts)))
+    )}
+    {const sidebarThreads = $derived(
+      !collapsed && !closed ? (threadSidebar?.rows(item.roomId) ?? []) : []
+    )}
+    {const expanded = $derived(expandedThreads.has(item.roomId))}
+    {const visibleThreads = $derived(
+      expanded ? sidebarThreads : threadPreview(sidebarThreads, active ? linkedThread : null)
+    )}
+    {const hasMore = $derived(sidebarThreads.length > threadLimit)}
+    {const selectedThread = $derived(
+      active && visibleThreads.some((thread) => thread.id === linkedThread)
+    )}
+    {const revision = $derived(room?.latest_event?.event_id ?? '')}
     <div class={['room-row-wrap', { 'closed-row': closed }]} data-row-key={item.key}>
       <RoomThreadLines threads={item.threads} {collapsed} />
       {#snippet roomTrigger({ props }: { props: Record<string, unknown> })}
@@ -654,9 +668,13 @@
           })}
           class={[
             'room-row selection-current selection-layer',
+            { 'drop-target': chatDrag.hover === item.roomId },
             { unread: mentions > 0 || unread > 0 || marked },
           ]}
           data-sable="room-list-item"
+          data-chat-drop={room?.state === 'joined' && room.room_kind !== 'space'
+            ? item.roomId
+            : undefined}
           {href}
           data-sveltekit-replacestate={replacesOpenChat() ? 'true' : undefined}
           style:--room-depth={collapsed ? 0 : item.depth}
@@ -805,11 +823,13 @@
       {/if}
     </div>
     {#if sidebarThreads.length > 0}
-      {@const parentLines = (item.threads ?? [])
-        .filter((line) => line.kind !== 'last')
-        .map((line) => ({ ...line, kind: 'through' as const }))}
+      {const parentLines = $derived(
+        (item.threads ?? [])
+          .filter((line) => line.kind !== 'last')
+          .map((line) => ({ ...line, kind: 'through' as const }))
+      )}
       {#each visibleThreads as thread, index (thread.id)}
-        {@const name = thread.title || i18n.t('timeline.thread')}
+        {const name = $derived(thread.title || i18n.t('timeline.thread'))}
         {const threadHref = $derived(
           href +
             '?thread=' +
@@ -874,9 +894,10 @@
         </div>
       {/each}
       {#if hasMore}
-        {@const hiddenUnread =
+        {const hiddenUnread = $derived(
           !expanded &&
-          sidebarThreads.some((thread) => thread.unread && !visibleThreads.includes(thread))}
+            sidebarThreads.some((thread) => thread.unread && !visibleThreads.includes(thread))
+        )}
         <div class="room-row-wrap thread-row">
           <RoomThreadLines
             threads={[...parentLines, { level: item.depth, kind: 'last' }]}
@@ -1013,6 +1034,7 @@
       />
     {/if}
 
+    {#if !collapsed}<QuietBanner />{/if}
     {#if !collapsed}<DueReminders {onNavigate} />{/if}
     <RoomInvites {collapsed} {invites} />
 
@@ -1487,6 +1509,12 @@
 
     background: var(--bg-container-active);
     color: var(--bg-on-container);
+  }
+
+  .room-row.drop-target {
+    background: var(--primary-container);
+    box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring);
+    color: var(--primary-on-container);
   }
 
   .room-row.unread {

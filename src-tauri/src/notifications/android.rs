@@ -174,6 +174,7 @@ pub(super) async fn post_android<R: Runtime>(app: &AppHandle<R>, view: &Notifica
         encrypted: view.encrypted,
         direct: view.is_direct,
         noisy: view.noisy.unwrap_or(false) || view.mention,
+        mention: view.mention,
         invite: view.event_id.is_none(),
     };
     if let Err(error) = app.sable_push().post(&post).await {

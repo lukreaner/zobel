@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ListPlusIcon from 'phosphor-svelte/lib/ListPlusIcon';
+  import SkipForwardIcon from 'phosphor-svelte/lib/SkipForwardIcon';
+  import XIcon from 'phosphor-svelte/lib/XIcon';
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon';
   import PlayIcon from 'phosphor-svelte/lib/PlayIcon';
   import SpeakerHighIcon from 'phosphor-svelte/lib/SpeakerHighIcon';
@@ -9,12 +12,20 @@
   import { watchVisible } from '#lib/zobel/live-chats/media.js';
   import { liveQuality } from '#lib/zobel/live-chats/quality.svelte.js';
   import { i18n } from '#lib/i18n.js';
+  import { toasts } from '#lib/ui/toasts.svelte.js';
   import { playsNatively as sablePlaysNatively } from '#lib/platform/native-audio.svelte.js';
   // Zobel: one player for the whole app, so a voice message plays on in another chat.
   import {
     zobelPlaysNatively as playsNatively,
     zobelVoice as nativeAudio,
+    voiceDock,
   } from '#lib/zobel/voice-dock/voice-player.svelte.js';
+  import {
+    scanSilence,
+    silenceTarget,
+    type Pause,
+    type VoiceControls,
+  } from '#lib/zobel/voice-dock/silence.js';
   import { formatClockDuration } from '#lib/ui/clock-duration.js';
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
   import Pill from '#lib/ui/primitives/Pill.svelte';
@@ -28,9 +39,11 @@
     body: string;
     durationMs: number | null;
     waveform: number[];
+    onReady?: (controls: VoiceControls | undefined) => void;
+    hold?: () => () => void;
   }
 
-  let { url, body, durationMs, waveform }: Props = $props();
+  let { url, body, durationMs, waveform, onReady, hold }: Props = $props();
 
   const native = playsNatively();
   let audio: HTMLAudioElement | undefined = $state();
@@ -72,14 +85,61 @@
   });
   let activeBars = $derived(Math.round(progress * bars.length));
 
+  const queuedPosition = $derived(voiceDock.position(url));
+  let pauses = $state.raw<Pause[]>([]);
+  let scanned = $state('');
+  $effect(() => {
+    if (native || !preferences.voiceSkipSilence || !webPlaying || scanned === url) return;
+    const controller = new AbortController();
+    const source = url;
+    void scanSilence(source, controller.signal).then((values) => {
+      if (!controller.signal.aborted) {
+        pauses = values;
+        scanned = source;
+      }
+    });
+    return () => controller.abort();
+  });
+
+  async function playAt(seconds: number) {
+    const target = duration > 0 ? Math.min(seconds, Math.max(0, duration - 0.1)) : seconds;
+    if (native) {
+      const item = track;
+      await nativeAudio.seek(item, target);
+      if (voiceDock.track?.url === item.url && !nativeAudio.of(item.url)?.playing) {
+        await nativeAudio.toggle(item, voicePlayback.speed);
+      }
+    } else if (audio) {
+      audio.currentTime = target;
+      await audio.play();
+    }
+  }
+
+  $effect(() => {
+    const callback = onReady;
+    if (!callback) return;
+    void url;
+    callback({
+      get duration() {
+        return duration;
+      },
+      playAt,
+    });
+    return () => callback(undefined);
+  });
+
+  function unavailable() {
+    toasts.error(i18n.t('zobel.speechTools.unavailable'));
+  }
+
   function toggle(): void {
     if (native) {
-      void nativeAudio.toggle(track, voicePlayback.speed);
+      void nativeAudio.toggle(track, voicePlayback.speed).catch(unavailable);
       return;
     }
     if (!audio) return;
     if (playing) audio.pause();
-    else void audio.play();
+    else void audio.play().catch(unavailable);
   }
 
   function seek(event: Event): void {
@@ -87,7 +147,7 @@
     if (!(input instanceof HTMLInputElement)) return;
     const next = (Number(input.value) / SCRUB_RESOLUTION) * duration;
     if (native) {
-      void nativeAudio.seek(track, next);
+      void nativeAudio.seek(track, next).catch(unavailable);
       return;
     }
     if (!audio) return;
@@ -101,10 +161,6 @@
   }
 
   $effect(() => {
-    if (native) void nativeAudio.setRate(url, voicePlayback.speed);
-  });
-
-  $effect(() => {
     if (!audio) return;
     audio.playbackRate = voicePlayback.speed;
     audio.volume = voicePlayback.volume;
@@ -116,8 +172,7 @@
 </script>
 
 <div
-  class="voice-message-player"
-  class:pulsing={amplitude !== undefined}
+  class={['voice-message-player', { pulsing: amplitude !== undefined }]}
   {@attach pulsing ? watchPlayback : undefined}
   style:--pulse={amplitude === undefined
     ? undefined
@@ -164,6 +219,37 @@
   >
     {voicePlayback.speed}×
   </Pill>
+  {#if native && hold && voiceDock.track && voiceDock.track.url !== url && !voiceDock.state?.ended}
+    {const retain = $derived(hold)}
+    <IconButton
+      size="small"
+      variant="ghost"
+      label={queuedPosition
+        ? i18n.t('zobel.speechTools.remove', { position: queuedPosition })
+        : i18n.t('zobel.speechTools.queue')}
+      aria-pressed={queuedPosition > 0}
+      onclick={() => voiceDock.enqueue(track, retain)}
+    >
+      {#if queuedPosition}{queuedPosition}{:else}<ListPlusIcon />{/if}
+    </IconButton>
+  {:else if native && nativeState && voiceDock.queued}
+    <IconButton
+      size="small"
+      variant="ghost"
+      label={i18n.t('zobel.speechTools.skip')}
+      onclick={() => void voiceDock.advance()}
+    >
+      <SkipForwardIcon />
+    </IconButton>
+    <IconButton
+      size="small"
+      variant="ghost"
+      label={i18n.t('zobel.speechTools.clear')}
+      onclick={voiceDock.clearQueue}
+    >
+      {voiceDock.queued}<XIcon />
+    </IconButton>
+  {/if}
   {#if !sablePlaysNatively()}
     <label class="voice-volume">
       {#if voicePlayback.volume === 0}
@@ -200,7 +286,12 @@
         webTime = 0;
       }}
       ontimeupdate={() => {
-        if (audio) webTime = audio.currentTime;
+        if (!audio) return;
+        webTime = audio.currentTime;
+        if (webPlaying && scanned === url && preferences.voiceSkipSilence) {
+          const target = silenceTarget(pauses, webTime);
+          if (target !== undefined) audio.currentTime = target;
+        }
       }}
       onloadedmetadata={() => {
         if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -249,7 +340,7 @@
 
   .voice-track {
     flex: 1;
-    min-width: 0;
+    min-width: 4rem;
     position: relative;
   }
 

@@ -73,10 +73,20 @@ export function removeLocalValue(key: string): void {
 }
 
 export function writeJson(key: string, value: unknown, failure?: string): void {
+  tryWriteJson(key, value, failure);
+}
+
+/** For stores that must tell the user when local changes only exist in memory. */
+export function tryWriteJson(key: string, value: unknown, failure?: string): boolean {
   try {
     const scoped = scopedKey(key);
-    if (scoped !== null) optionalStorage()?.setItem(scoped, JSON.stringify(value));
+    if (scoped === null) return false;
+    const storage = optionalStorage();
+    if (!storage) return false;
+    storage.setItem(scoped, JSON.stringify(value));
+    return true;
   } catch (error) {
     if (failure !== undefined) console.warn(failure, error);
+    return false;
   }
 }

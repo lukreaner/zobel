@@ -10,6 +10,7 @@
  * "Keep voice messages playing" is on (Settings → Media, `voiceKeepsPlaying`). The dock
  * (`VoiceDock.svelte`) shows what plays once its chat is left.
  */
+import { untrack } from 'svelte';
 import { invoke } from '@tauri-apps/api/core';
 
 import { page } from '$app/state';
@@ -19,6 +20,9 @@ import type { NativeTrack, NativeTrackState } from '#lib/platform/native-audio.s
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { voicePlayback } from '#lib/ui/voice-playback.svelte.js';
 
+import { i18n } from '#lib/i18n.js';
+import { toasts } from '#lib/ui/toasts.svelte.js';
+import { scanSilence, silenceTarget, type Pause } from './silence.js';
 import { transcribing } from '../ai/transcripts.svelte.js';
 
 export interface VoiceTrack extends NativeTrack {
@@ -26,7 +30,94 @@ export interface VoiceTrack extends NativeTrack {
   roomPathId: string | null;
 }
 
+interface Queued {
+  track: VoiceTrack;
+  release: () => void;
+}
+
+const MAX_QUEUE = 20;
+let waiting = $state.raw<Queued[]>([]);
 let current = $state<VoiceTrack | null>(null);
+let generation = 0;
+let advancing = false;
+
+function removeQueued(url: string) {
+  const entry = waiting.find((item) => item.track.url === url);
+  if (!entry) return;
+  waiting = waiting.filter((item) => item !== entry);
+  entry.release();
+}
+
+function clearQueue() {
+  const queue = waiting;
+  waiting = [];
+  for (const entry of queue) entry.release();
+}
+
+/** The next track keeps a hold on its URL even when its timeline has gone away. */
+async function advance() {
+  if (advancing || !waiting.length) return;
+  advancing = true;
+  try {
+    let warned = false;
+    while (waiting.length) {
+      const [next, ...rest] = waiting;
+      waiting = rest;
+      try {
+        await zobelVoice.toggle(next.track, voicePlayback.speed);
+        return;
+      } catch {
+        if (current?.url !== next.track.url) return;
+        if (!warned) toasts.error(i18n.t('zobel.speechTools.unavailable'));
+        warned = true;
+        if (!waiting.length) voiceDock.stop();
+      } finally {
+        next.release();
+      }
+    }
+  } finally {
+    advancing = false;
+  }
+}
+
+/** Mount once in the persistent dock, including while its visual controls are hidden. */
+export function followVoicePlayer() {
+  let pauses = $state.raw<Pause[]>([]);
+  let lastSkip: number | undefined;
+  const url = $derived(current?.url);
+  $effect(() => {
+    const active = url;
+    const rate = voicePlayback.speed;
+    if (active) untrack(() => void zobelVoice.setRate(active, rate).catch(() => undefined));
+  });
+  $effect(() => {
+    const active = url;
+    pauses = [];
+    lastSkip = undefined;
+    if (!active || !preferences.voiceSkipSilence) return;
+    const controller = new AbortController();
+    void scanSilence(active, controller.signal).then((values) => {
+      if (!controller.signal.aborted) pauses = values;
+    });
+    return () => {
+      controller.abort();
+    };
+  });
+  $effect(() => {
+    const track = current;
+    const state = voiceDock.state;
+    if (!track || !state) return;
+    if (state.ended && waiting.length) {
+      untrack(() => void advance());
+    } else if (state.playing && preferences.voiceSkipSilence) {
+      const target = silenceTarget(pauses, state.currentTime);
+      if (target !== undefined && target !== lastSkip) {
+        untrack(() => void zobelVoice.seek(track, target).catch(() => undefined));
+      }
+      lastSkip = target;
+    }
+  });
+}
 let playing = $state(false);
 let ended = $state(false);
 let time = $state(0);
@@ -82,30 +173,43 @@ function audio(): HTMLAudioElement {
   return next;
 }
 
-function startedHere(track: NativeTrack): VoiceTrack {
-  return { ...track, roomPathId: page.params.roomId ?? null };
+function startedHere(track: NativeTrack & Partial<VoiceTrack>): VoiceTrack {
+  return { roomPathId: page.params.roomId ?? null, ...track };
 }
 
 /** Loads the track's bytes into the app's player, unless it holds them already. */
-async function load(track: NativeTrack): Promise<HTMLAudioElement> {
+async function load(track: NativeTrack): Promise<HTMLAudioElement | null> {
   const player = audio();
-  if (current?.url === track.url && ownUrl !== null) {
+  if (current?.url === track.url && (ownUrl !== null || loading)) {
+    const token = generation;
     await loading;
-    return player;
+    return token === generation ? player : null;
   }
+  const token = ++generation;
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  if (ownUrl !== null) URL.revokeObjectURL(ownUrl);
+  ownUrl = null;
   current = startedHere(track);
   playing = false;
   ended = false;
   time = 0;
   duration = null;
   loading = (async () => {
-    const blob = await (await fetch(track.url)).blob();
-    if (ownUrl !== null) URL.revokeObjectURL(ownUrl);
+    const response = await fetch(track.url);
+    if (!response.ok) throw new Error('Voice message unavailable');
+    const blob = await response.blob();
+    if (token !== generation) return;
     ownUrl = URL.createObjectURL(blob);
     player.src = ownUrl;
   })();
-  await loading;
-  return player;
+  try {
+    await loading;
+    return token === generation ? player : null;
+  } finally {
+    if (token === generation) loading = null;
+  }
 }
 
 /** The system player's state, with a message held back by speech recognition as playing. */
@@ -130,6 +234,7 @@ export const zobelVoice = {
     return { playing, ended, currentTime: time, duration };
   },
   async toggle(track: NativeTrack, rate = 1): Promise<void> {
+    removeQueued(track.url);
     if (playsNatively()) {
       if (current?.url !== track.url) current = startedHere(track);
       const reported = nativeAudio.of(track.url);
@@ -139,6 +244,8 @@ export const zobelVoice = {
       }
       nativeWants = reported?.playing ? null : track.url;
       await nativeAudio.toggle(track, rate);
+      // A pending system-player request can finish after the account closed.
+      if (voiceDock.track === null && nativeAudio.of(track.url)?.playing) await pauseNative();
       return;
     }
     if (current?.url === track.url && playing) {
@@ -146,16 +253,19 @@ export const zobelVoice = {
       return;
     }
     const player = await load(track);
+    if (!player || current?.url !== track.url) return;
     player.playbackRate = rate;
     await player.play();
   },
   async seek(track: NativeTrack, position: number): Promise<void> {
+    removeQueued(track.url);
     if (playsNatively()) {
       if (current?.url !== track.url) current = startedHere(track);
       await nativeAudio.seek(track, position);
       return;
     }
     const player = await load(track);
+    if (!player || current?.url !== track.url) return;
     player.currentTime = position;
     time = position;
   },
@@ -170,6 +280,26 @@ export const zobelVoice = {
 
 /** What the dock shows: the track, and how far it has played. */
 export const voiceDock = {
+  get queued() {
+    return waiting.length;
+  },
+  position(url: string) {
+    return waiting.findIndex((entry) => entry.track.url === url) + 1;
+  },
+  enqueue(track: NativeTrack, hold: () => () => void) {
+    if (current?.url === track.url) return;
+    if (waiting.some((entry) => entry.track.url === track.url)) {
+      removeQueued(track.url);
+      return;
+    }
+    if (waiting.length >= MAX_QUEUE) {
+      toasts.info(i18n.t('zobel.speechTools.queueFull'));
+      return;
+    }
+    waiting = [...waiting, { track: startedHere(track), release: hold() }];
+  },
+  clearQueue,
+  advance,
   get track(): VoiceTrack | null {
     return current;
   },
@@ -184,13 +314,21 @@ export const voiceDock = {
   },
   /** Stops and forgets the track, which closes the dock. */
   stop(): void {
+    generation++;
+    clearQueue();
     const track = current;
     if (track === null) return;
     if (playsNatively()) {
-      if (nativeState(track.url)?.playing) void pauseNative();
+      if (nativeState(track.url)?.playing) void pauseNative().catch(() => undefined);
+      nativeWants = null;
     } else if (element) {
       element.pause();
       element.currentTime = 0;
+      element.removeAttribute('src');
+      element.load();
+      if (ownUrl !== null) URL.revokeObjectURL(ownUrl);
+      ownUrl = null;
+      loading = null;
     }
     current = null;
   },

@@ -98,6 +98,17 @@ impl<R: Runtime> SablePush<R> {
         self.call("setPolicy", policy).await
     }
 
+    /// # Errors
+    ///
+    /// When the Android plugin rejects the call.
+    pub async fn set_quiet_rules(&self, owner: &str, rules: &str) -> Result<()> {
+        self.call(
+            "setQuietRules",
+            serde_json::json!({ "owner": owner, "rules": rules }),
+        )
+        .await
+    }
+
     pub(crate) async fn play_chime(&self, volume: f32) -> Result<()> {
         self.call("playChime", serde_json::json!({ "volume": volume }))
             .await

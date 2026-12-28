@@ -40,7 +40,7 @@ const parts: Record<Encoder, FileId[]> = {
   image: ['image'],
 };
 
-interface Models extends DBSchema {
+export interface Models extends DBSchema {
   files: { key: string; value: Blob };
 }
 function connect() {
@@ -78,12 +78,24 @@ export async function downloadModel(
   signal: AbortSignal,
   progress: (percent: number) => void
 ) {
-  const db = await storage();
-  const total = parts[kind].reduce((n, id) => n + files[id][1], 0);
+  return downloadFiles(
+    await storage(),
+    parts[kind].map((id) => files[id]),
+    signal,
+    progress
+  );
+}
+
+export async function downloadFiles(
+  db: Awaited<ReturnType<typeof storage>>,
+  list: readonly (readonly [url: string, size: number, digest: string])[],
+  signal: AbortSignal,
+  progress: (percent: number) => void
+) {
+  const total = list.reduce((n, part) => n + part[1], 0);
   let done = 0;
-  for (const id of parts[kind]) {
+  for (const [url, size, digest] of list) {
     signal.throwIfAborted();
-    const [url, size, digest] = files[id];
     if (await db.count('files', digest)) {
       done += size;
       continue;

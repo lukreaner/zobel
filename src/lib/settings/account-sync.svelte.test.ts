@@ -6,6 +6,7 @@ import type { CoreClient } from '#lib/core/client.svelte.js';
 import { clearDraft, clearDrafts, readDraft } from '#lib/composer/composer-drafts.svelte.js';
 
 import { ACCOUNT_DATA_KEY_TYPE, AccountSync, type SyncedDocument } from './account-sync.svelte';
+import { PrivateBook } from '#lib/zobel/organizer/private-book.svelte.js';
 import { draftsDocumentFor } from './sync-documents';
 
 type SealState = SealStateView;
@@ -85,6 +86,114 @@ afterEach(() => {
 });
 
 describe('AccountSync', () => {
+  it('defers a pending collection write while the new server revision is checked', async () => {
+    const owner = '@me:example.org';
+    const book = new PrivateBook(
+      'read-delay',
+      (value): value is string => typeof value === 'string'
+    );
+    book.use(owner);
+    const doc = { ...book.document, enabled: () => true };
+    const key = doc.eventType;
+    const { core, commands, announce } = stubCore({}, { canSeal: true, states: {} });
+    const sync = new AccountSync();
+    const stop = sync.start(core, [doc]);
+    await vi.runAllTimersAsync();
+    book.put('a', 'on my phone');
+    sync.push(doc);
+    const next = Promise.withResolvers<Awaited<ReturnType<typeof commands.sealedData>>>();
+    commands.sealedData.mockReturnValueOnce(next.promise);
+    announce(key);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(commands.setSealedData).not.toHaveBeenCalled();
+    next.resolve({
+      state: 'sealed',
+      can_seal: true,
+      content: { v: 1, owner, rows: [{ id: 'b', revision: 1, value: 'on my laptop' }] },
+    });
+    await vi.runAllTimersAsync();
+    expect(commands.setSealedData).toHaveBeenCalledWith({
+      event_type: key,
+      content: {
+        v: 1,
+        owner,
+        rows: [
+          { id: 'a', revision: 1, value: 'on my phone' },
+          { id: 'b', revision: 1, value: 'on my laptop' },
+        ],
+      },
+    });
+    stop();
+  });
+
+  it('repairs an older server copy and merges changes from another device', async () => {
+    const owner = '@case:example.org';
+    const book = new PrivateBook('test', (value): value is string => typeof value === 'string');
+    book.use(owner);
+    const doc = { ...book.document, enabled: () => true };
+    const key = doc.eventType;
+    const remote: Record<string, unknown> = {};
+    const { core, commands, announce } = stubCore(remote, { canSeal: true, states: {} });
+    const sync = new AccountSync();
+    const stop = sync.start(core, [doc]);
+    await vi.runAllTimersAsync();
+    expect(commands.setSealedData).not.toHaveBeenCalled();
+    book.put('a', 'on my phone');
+    sync.push(doc);
+    await vi.runAllTimersAsync();
+    expect(commands.setSealedData).toHaveBeenCalledTimes(1);
+    remote[key] = { v: 1, owner, rows: [] };
+    announce(key);
+    await vi.runAllTimersAsync();
+    expect(commands.setSealedData).toHaveBeenCalledTimes(2);
+    expect(remote[key]).toEqual(doc.snapshot().content);
+    remote[key] = { v: 1, owner, rows: [{ id: 'b', revision: 1, value: 'on my laptop' }] };
+    announce(key);
+    await vi.runAllTimersAsync();
+    expect(book.get('b')).toBe('on my laptop');
+    expect(remote[key]).toMatchObject({ rows: [{ id: 'a' }, { id: 'b' }] });
+    announce(key);
+    await vi.runAllTimersAsync();
+    expect(commands.setSealedData).toHaveBeenCalledTimes(3);
+    expect(commands.setData).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it.each(['plain', 'locked', 'other user', 'new format'])(
+    'never overwrites private data when the remote is %s',
+    async (kind) => {
+      const book = new PrivateBook(
+        'invalid-' + kind,
+        (value): value is string => typeof value === 'string'
+      );
+      const owner = '@test:example.org';
+      book.use(owner);
+      const doc = { ...book.document, enabled: () => true };
+      const key = doc.eventType;
+      const remote: Record<string, unknown> = {};
+      const sealing = { canSeal: true, states: {} as Record<string, SealState> };
+      const { core, commands, announce } = stubCore(remote, sealing);
+      const sync = new AccountSync();
+      const stop = sync.start(core, [doc]);
+      await vi.runAllTimersAsync();
+      book.put('a', 'pending');
+      sync.push(doc);
+      remote[key] = {
+        v: kind === 'new format' ? 2 : 1,
+        owner: kind === 'other user' ? '@someone:example.org' : owner,
+        rows: [{ id: 'a', revision: 10, value: null }],
+      };
+      sealing.states[key] = kind === 'plain' || kind === 'locked' ? kind : 'sealed';
+      announce(key);
+      await vi.runAllTimersAsync();
+      expect(sync.status).toBe('error');
+      expect(book.get('a')).toBe('pending');
+      expect(commands.setSealedData).not.toHaveBeenCalled();
+      expect(commands.setData).not.toHaveBeenCalled();
+      stop();
+    }
+  );
+
   it('keeps a sent draft cleared after restarting', async () => {
     const roomId = '!room:example.org';
     const document = draftsDocumentFor('');

@@ -356,6 +356,21 @@ struct NotificationPolicy {
     sync_on_push: bool,
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+async fn set_android_quiet(
+    app: AppHandle<tauri::Wry>,
+    owner: String,
+    rules: String,
+) -> Result<(), RpcError> {
+    use tauri_plugin_sable_push::SablePushExt;
+    app.sable_push()
+        .set_quiet_rules(&owner, &rules)
+        .await
+        .map_err(|_| RpcCode::Unavailable)?;
+    Ok(())
+}
+
 #[tauri::command]
 async fn set_notification_policy(
     app: AppHandle<tauri::Wry>,
@@ -981,6 +996,8 @@ pub fn run() {
             request_notification_permission,
             test_notification,
             set_notification_policy,
+            #[cfg(target_os = "android")]
+            set_android_quiet,
             share_inbox::share_inbox_drain,
             share_inbox::share_inbox_read,
             share_inbox::share_inbox_clear,

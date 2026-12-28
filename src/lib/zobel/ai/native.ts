@@ -8,6 +8,7 @@ import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 
 import { electronBridge } from '#lib/platform/electron.js';
 
+import type { Cue } from './cues.js';
 import { bytesToBase64, TranscriptionError } from './errors.js';
 
 export type WhisperModel = {
@@ -102,7 +103,7 @@ async function withProgress<T>(
   if (!ai) throw new TranscriptionError('unsupported', 'no whisper here');
   let done = false;
   const poll = async (): Promise<void> => {
-    while (!done) {
+    for (;;) {
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       if (done) return;
       try {
@@ -175,7 +176,7 @@ export function deleteWhisperModel(id: string): Promise<void> {
   return call('delete_model', { id });
 }
 
-export type NativeTranscript = { text: string; language?: string | null };
+export type NativeTranscript = { text: string; language?: string | null; cues?: Cue[] };
 
 export function transcribeWithWhisper(
   model: string,

@@ -57,6 +57,7 @@ const image = {
   height: 160,
   spoiler: null,
   blurhash: null,
+  alt: null,
 } as const;
 const car: Picture = { key: 'car', room: '!r', event: '$1', sender: '@a', time: 7, content: image };
 
@@ -173,12 +174,14 @@ test('a synced reader imports vectors and the limit without uploading or needing
     index.set(await pictureKey('!room', '$' + i, null, 'secret'), feature(1, 0, i));
   const computer: Records = { index, clearedAt: 0, share: { count: 50, updated: 1 } };
   let content: unknown = null;
-  const setSealedData = vi.fn(async (request: { event_type: string; content: unknown }) => {
+  const setSealedData = vi.fn((request: { event_type: string; content: unknown }) => {
     expect(request.event_type).toBe(IMAGE_EVENT);
     content = request.content;
+    return Promise.resolve();
   });
   const account = {
-    sealedData: async () => ({ content, can_seal: true, state: content ? 'sealed' : 'plain' }),
+    sealedData: () =>
+      Promise.resolve({ content, can_seal: true, state: content ? 'sealed' : 'plain' }),
     setSealedData,
   };
   const core = {
@@ -207,7 +210,7 @@ test.each([
   { state: 'plain', can_seal: false, content: null },
   { state: 'plain', can_seal: true, content: {} },
 ])('no plaintext or locked overwrite %j', async (response) => {
-  const account = { sealedData: async () => response, setSealedData: vi.fn() };
+  const account = { sealedData: () => Promise.resolve(response), setSealedData: vi.fn() };
   const core = {
     session: { user_id: owner },
     encryption: { account_data_key: true },

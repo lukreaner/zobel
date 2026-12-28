@@ -26,6 +26,7 @@
     isTextAttachment,
     textAttachmentLanguage,
   } from '#lib/ui/text-attachment.js';
+  import type { VoiceControls } from '#lib/zobel/voice-dock/silence.js';
   import VoiceMessagePlayer from '#lib/ui/VoiceMessagePlayer.svelte';
   import AudioPlayer from './AudioPlayer.svelte';
   import VideoPlayer from './VideoPlayer.svelte';
@@ -43,6 +44,7 @@
     thumbnailMime?: string | null;
     durationMs?: number | null;
     waveform?: number[] | null;
+    onVoiceReady?: (controls: VoiceControls | undefined) => void;
     audioMetadata?: AudioMetadataView | null;
     playback?: VideoPlaybackView | null;
     onOpen?: () => void;
@@ -63,6 +65,7 @@
     thumbnailMime = null,
     durationMs = null,
     waveform = null,
+    onVoiceReady,
     audioMetadata = null,
     playback = null,
     class: className = '',
@@ -225,8 +228,15 @@
         </Button>
       </span>
     {:else if url}
-      {#if kind === 'audio' && waveform !== null && waveform.length > 0}
-        <VoiceMessagePlayer {url} body={filename} {durationMs} {waveform} />
+      {#if kind === 'audio' && (onVoiceReady || (waveform !== null && waveform.length > 0))}
+        <VoiceMessagePlayer
+          {url}
+          body={filename}
+          {durationMs}
+          waveform={waveform ?? []}
+          onReady={onVoiceReady}
+          hold={() => holdMediaUrl(core, source, 0, 0)}
+        />
       {:else if kind === 'audio'}
         {#if audioMetadata}<AudioTrack metadata={audioMetadata} fallbackTitle={mediaLabel} />{/if}
         <AudioPlayer src={url} {filename} label={mediaLabel} attachedTop={audioMetadata !== null}

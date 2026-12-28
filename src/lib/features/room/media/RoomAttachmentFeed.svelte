@@ -2,6 +2,7 @@
   import { onDestroy, type Snippet } from 'svelte';
   import type { RoomAttachmentKind } from '#src/generated/protocol';
 
+  import { hasAttachmentScope, useAttachmentScope } from '#lib/zobel/people/attachment-scope.js';
   import { i18n } from '#lib/i18n.js';
   import { inlineKey } from '#lib/language.svelte.js';
   import Button from '#lib/ui/primitives/Button.svelte';
@@ -23,6 +24,7 @@
 
   let { pager, roomId, layout, empty, item }: Props = $props();
 
+  const scope = hasAttachmentScope() ? useAttachmentScope() : undefined;
   const PREFETCH_BAND = '0px 0px 240px 0px';
   const GRID_COLUMNS = 3;
 
@@ -42,7 +44,7 @@
   );
 
   $effect(() => {
-    pager.sync(roomId);
+    pager.sync(roomId, scope);
   });
 
   onDestroy(() => pager.dispose());

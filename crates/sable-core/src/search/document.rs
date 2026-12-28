@@ -357,6 +357,7 @@ fn media_text(msgtype: &MessageType, raw: Option<&serde_json::Value>) -> String 
         MessageType::Video(video) => vec![video.filename()],
         MessageType::Audio(audio) => vec![audio.filename()],
         MessageType::File(file) => vec![file.filename()],
+        MessageType::Location(place) => vec![place.geo_uri.as_str()],
         _ => return body,
     };
     std::iter::once(body.as_str())
@@ -661,6 +662,7 @@ pub(super) fn attachments_of(msgtype: &MessageType) -> Vec<SearchAttachment> {
         MessageType::Video(_) => vec![SearchAttachment::Video],
         MessageType::Audio(_) => vec![SearchAttachment::Audio],
         MessageType::File(_) => vec![SearchAttachment::File],
+        MessageType::Location(_) => vec![SearchAttachment::Location],
         MessageType::Gallery(gallery) => {
             let mut attachments = Vec::new();
             for item in &gallery.itemtypes {
@@ -770,6 +772,20 @@ mod tests {
         }))
         .unwrap();
         super::document_of(&event, Some(&content), false).body
+    }
+
+    #[test]
+    fn places_are_searchable_by_location_name_and_coordinates() {
+        let content = json!({"msgtype":"m.location", "body":"Bahnhof", "geo_uri":"geo:48,2"});
+        let event: super::OriginalSyncRoomMessageEvent = serde_json::from_value(json!({
+            "type": "m.room.message", "event_id": "$h", "sender": "@a:localhost",
+            "origin_server_ts": 1, "content": &content
+        }))
+        .unwrap();
+        let document = super::document_of(&event, Some(&content), false);
+        assert!(document.carries(super::SearchAttachment::Location));
+        assert!(document.body.contains("Bahnhof"));
+        assert!(document.body.contains("geo:48,2"));
     }
 
     #[test]

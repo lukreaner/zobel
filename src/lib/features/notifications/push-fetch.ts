@@ -2,6 +2,7 @@ import { uint8ArrayToBase64 } from 'uint8array-extras';
 
 import type { PushFetchView, WebPushValidation } from '#src/generated/protocol';
 
+import { mentionsOwner } from '#lib/notifications/quiet.js';
 import { isRecord } from '#lib/guards.js';
 import { validateRtcInviteSnapshot, visibleName } from '#lib/model/model.js';
 
@@ -20,7 +21,11 @@ export interface PushFetcher {
   decrypt: (roomId: string, eventId: string) => Promise<PushFetchView | null>;
 }
 
-export type CompletedPushNotification = PushNotification & { callExpiresAtMs?: number };
+export type CompletedPushNotification = PushNotification & {
+  callExpiresAtMs?: number;
+  quietSender?: string;
+  quietMention?: boolean;
+};
 
 export function isRtcInvite(notification: Pick<PushNotification, 'type'>): boolean {
   return (
@@ -106,6 +111,8 @@ export async function completePushPayload(
     ...notification,
     type: text(event.type) ?? null,
     content: pushContent(event.content),
+    quietSender: sender,
+    quietMention: mentionsOwner(event.content, notification.user_id),
     sender_display_name: senderName ?? null,
     room_name:
       storedName ?? text(isRecord(stateName) ? stateName.name : undefined) ?? senderName ?? null,
@@ -123,6 +130,9 @@ export async function completePushPayload(
         ...completed,
         type: decrypted.event.type,
         content: pushContent(decrypted.event.content),
+        quietSender: decrypted.event.sender,
+        quietMention:
+          decrypted.event.mention || mentionsOwner(decrypted.event.content, notification.user_id),
         sender_display_name: decrypted.event.sender_display_name ?? senderName ?? null,
         room_name: completed.room_name ?? text(decrypted.event.room_name) ?? null,
         decrypted: true,

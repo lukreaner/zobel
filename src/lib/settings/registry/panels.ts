@@ -92,6 +92,11 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
     },
   ],
   composer: [
+    {
+      id: 'zobel-guard',
+      section: 'writing',
+      targets: targets([['zobel-guard', 'zobel.organizer.guard', 'zobel.organizer.guardHint']]),
+    },
     { id: 'composer-enter', section: 'writing', start: true },
     {
       id: 'composer-buttons',
@@ -121,6 +126,11 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
     },
   ],
   notifications: [
+    {
+      id: 'zobel-quiet',
+      section: 'alerts',
+      targets: targets([['zobel-quiet', 'zobel.organizer.quiet', 'zobel.organizer.quietHint']]),
+    },
     { id: 'notification-permission', section: 'alerts', start: true },
     {
       id: 'notification-chime',

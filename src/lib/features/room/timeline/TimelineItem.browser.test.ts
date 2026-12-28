@@ -38,6 +38,7 @@ import { withRowFields } from '#lib/features/room/timeline/row-fixtures.js';
 declare module 'vitest/browser' {
   interface BrowserCommands {
     emulateColorScheme: (scheme: 'light' | 'dark') => Promise<void>;
+    emulateReducedMotion: (motion: 'reduce' | 'no-preference') => Promise<void>;
   }
 }
 
@@ -714,6 +715,7 @@ test.each([
     const attachment = {
       source: JSON.stringify({ Plain: 'mxc://example.test/attachment' }),
       caption: 'Caption',
+      edited: false,
       html,
       external_url: null,
       size: null,
@@ -726,6 +728,7 @@ test.each([
           ...attachment,
           kind: 'image',
           filename: 'photo.png',
+          alt: null,
           mime: 'image/png',
           width: 600,
           height: 40,
@@ -797,7 +800,8 @@ test('a transcript reads the same under your own voice message as under others',
         html: null,
         external_url: null,
         mime: 'audio/ogg',
-        size: null,
+        edited: false,
+        voice: true,
         duration_ms: 1500,
         waveform: [1, 2, 3],
         metadata: null,
@@ -1019,13 +1023,18 @@ test.each([true, false])(
     setPreference('reducedMotion', false);
     setPreference('zobelMotion', true);
     setPreference('liveChatQuality', 'high');
-    const pending = Promise.withResolvers<Uint8Array<ArrayBuffer>>();
-    Object.assign(core, { fetchMedia: vi.fn(() => pending.promise) });
+    let provideImage!: (data: Uint8Array<ArrayBuffer>) => void;
+    const pending = new Promise<Uint8Array<ArrayBuffer>>((resolve) => {
+      provideImage = resolve;
+    });
+    Object.assign(core, { fetchMedia: vi.fn(() => pending) });
     const photo: TimelineItemView = {
       ...message(preview ? 'lit-preview' : 'lit-image', profile.user_id, 'Alice'),
       content: {
         kind: 'image',
         filename: 'blue.png',
+        alt: null,
+        edited: false,
         source: JSON.stringify({
           Plain: preview ? 'mxc://example.test/lit-preview' : 'mxc://example.test/lit-image',
         }),
@@ -1050,7 +1059,7 @@ test.each([true, false])(
     if (preview) expect(first).toContain('rgb(');
     else expect(first).toBe('');
     expect(media.querySelector('img')).toBeNull();
-    pending.resolve(await widePng());
+    provideImage(await widePng());
     await expect.poll(() => media.classList.contains('painted')).toBe(true);
     const tint = glow();
     if (preview) expect(tint).toBe(first);

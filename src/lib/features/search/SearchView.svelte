@@ -45,6 +45,9 @@
   import SearchHitRow from './SearchHitRow.svelte';
   import SearchLoadMore from './SearchLoadMore.svelte';
   import SearchRetryAlert from './SearchRetryAlert.svelte';
+  import TextMatches from '../zobel/search/TextMatches.svelte';
+  import { ocr } from '#lib/zobel/ai/ocr/search.svelte.js';
+  import { naturalSearch } from '../zobel/search/natural-search';
   import ImageMatches from '#lib/zobel/ai/vision/ImageMatches.svelte';
   import { vision } from '#lib/zobel/ai/vision/search.svelte.js';
   import TranscriptMatches from '../zobel/search/TranscriptMatches.svelte';
@@ -121,6 +124,14 @@
   );
 
   let field = $derived(splitTokenField(search.query, search.parsed));
+  const suggestedQuery = $derived(naturalSearch(field.draft, new Date(), userId, rooms));
+  function applyNaturalSearch(query: string) {
+    const chips = field.chips.map((chip) => chipText(search.query, chip));
+    search.query = composeQuery(chips, query + ' ');
+    runSearch();
+    input?.focus();
+    suggestionsOpen = false;
+  }
   let suggestions = $derived(
     showingRecent
       ? [
@@ -182,16 +193,16 @@
 
   let showCoverage = $derived(coverage !== '' && core.searchCoverage?.state !== 'complete');
 
-  const includeImages = $derived(
-    vision.enabled &&
-      vision.text &&
-      vision.count > 0 &&
-      search.runnable &&
-      !search.unresolved.length &&
+  const supported = $derived(
+    !search.unresolved.length &&
       !search.resolved.matches_nothing &&
-      !search.parsed.unsupported.length &&
-      !!search.parsed.text.trim()
+      !search.parsed.unsupported.length
   );
+  const imageQuery = $derived(vision.text && !!search.parsed.text.trim());
+  const includeImages = $derived(
+    supported && vision.enabled && vision.count > 0 && (imageQuery || vision.image)
+  );
+  const includeDocuments = $derived(supported && ocr.enabled && ocr.count > 0 && search.runnable);
   let emptyLabel = $derived(showCoverage ? i18n.t('search.emptyIndexing') : i18n.t('search.empty'));
 
   let status = $derived.by(() => {
@@ -624,6 +635,18 @@
       />
     </div>
 
+    {#if suggestedQuery}
+      <button
+        class="natural"
+        type="button"
+        onclick={() => {
+          if (suggestedQuery) applyNaturalSearch(suggestedQuery);
+        }}
+      >
+        <span>{i18n.t('zobel.ocr.try')}</span>
+        <strong>{suggestedQuery}</strong>
+      </button>
+    {/if}
     {#if !panel}<ChatMatches query={field.chips.length === 0 ? field.draft : ''} />{/if}
     {#if search.parsed.unsupported.length > 0}
       <p class="notice">
@@ -638,13 +661,22 @@
       aria-busy={search.refining}
       bind:this={results}
     >
-      <TranscriptMatches
-        query={search.parsed.text}
-        filter={search.resolved.filter}
-        indexed={core.searchCoverage?.documents ?? 0}
-        nameOf={(userId) => senders.identity(userId).displayName}
-        onOpen={(room_id, event_id) => void openHit({ room_id, event_id })}
-      />
+      {#if includeDocuments}
+        <TextMatches
+          query={search.parsed.text}
+          filter={search.resolved.filter}
+          onOpen={(room_id, event_id) => void openHit({ room_id, event_id })}
+        />
+      {/if}
+      {#if supported}
+        <TranscriptMatches
+          query={search.parsed.text}
+          filter={search.resolved.filter}
+          indexed={core.searchCoverage?.documents ?? 0}
+          nameOf={(userId) => senders.identity(userId).displayName}
+          onOpen={(room_id, event_id) => void openHit({ room_id, event_id })}
+        />
+      {/if}
       {#if includeImages}
         <ImageMatches
           query={search.parsed.text}
@@ -680,7 +712,11 @@
               </Button>
             {/each}
           {:else}
-            <p>{includeImages ? i18n.t('zobel.vision.noText') : emptyLabel}</p>
+            <p>
+              {(includeImages && imageQuery) || includeDocuments
+                ? i18n.t('zobel.vision.noText')
+                : emptyLabel}
+            </p>
             {#if coverage}
               <p class="coverage">{coverage}</p>
             {/if}
@@ -745,6 +781,37 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-300);
+  }
+
+  .natural {
+    align-items: baseline;
+    align-self: flex-start;
+    background: var(--surface-container);
+    border: var(--border-width) solid var(--surface-container-line);
+    border-radius: var(--radius);
+    color: var(--surface-var-on-container);
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    font: inherit;
+    font-size: var(--font-size-small);
+    gap: var(--space-050) var(--space-150);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    padding: var(--space-150) var(--space-200);
+    text-align: start;
+  }
+
+  .natural strong {
+    color: var(--primary-main);
+  }
+
+  .natural:hover {
+    background: var(--surface-container-hover);
+  }
+
+  .natural:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
   }
 
   .field {

@@ -6,6 +6,7 @@ import type { CoreClient } from '#lib/core/client.svelte.js';
 import { createCoreStub } from '#lib/core/__mocks__/context.js';
 import { roomView } from '#lib/test-support/room-views.js';
 
+import { RoomSession } from '#lib/features/room/room-session.svelte.js';
 import type { RoomPanels } from './room-panels.svelte.js';
 import RoomDetailsPanel from './RoomDetailsPanel.svelte';
 
@@ -27,7 +28,11 @@ test('the room details drawer is a dialog named after the room', async () => {
     open: true,
     panels: {} as RoomPanels,
     room,
-    roomSession: { powerTags: null, alwaysListedFrom: null, widgets: [] },
+    roomSession: new RoomSession(
+      context.core.rpc,
+      { set: vi.fn() },
+      { get: vi.fn(), set: vi.fn() }
+    ),
     memberLoader: { roomId: room.room_id, members: [], loading: false },
     rules: null,
     rulesSourceName: null,

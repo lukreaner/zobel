@@ -4,6 +4,7 @@ import type {
   RoomAttachmentView,
 } from '#src/generated/protocol';
 
+import type { AttachmentSource } from '#lib/zobel/people/attachment-scope.js';
 import { i18n } from '#lib/i18n.js';
 import { afterOverlayPops } from '#lib/platform/overlay-back.svelte.js';
 import { formatDate } from '#lib/ui/date-time.js';
@@ -16,6 +17,7 @@ const CONTENT_KINDS = {
 } as const satisfies Record<RoomAttachmentKind, readonly RoomAttachmentContentView['kind'][]>;
 
 export type RoomAttachmentOf<K extends RoomAttachmentKind> = Omit<RoomAttachmentView, 'content'> & {
+  fromChat?: AttachmentSource;
   content: Extract<RoomAttachmentContentView, { kind: (typeof CONTENT_KINDS)[K][number] }>;
 };
 

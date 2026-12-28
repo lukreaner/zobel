@@ -12,6 +12,7 @@ const item = (id: string, timestamp: number, kind = 'message', event = true) =>
     thread_root: null,
     timestamp,
     content: { kind },
+    reactions: [],
     read_by: ['@x'],
     read_timestamps: {},
   }) as unknown as TimelineItemView;
@@ -51,4 +52,39 @@ test('only messages come over, and what has no time keeps its place', () => {
   const own = [item('start', 0, 'timeline_start', false), item('1', 10)];
   const theirs = [item('join', 4, 'membership'), item('day', 4, 'date_divider'), item('a', 5)];
   expect(read(mergeHistories(own, true, [other(theirs)]))).toBe('start a 1');
+});
+
+test('duplicate folding is optional, local to the person and leaves replies and old messages intact', () => {
+  const text = (id: string, time: number) =>
+    ({
+      ...item(id, time),
+      content: { kind: 'message', body: 'Hello from the train' },
+    }) as TimelineItemView;
+  const own = [text('1', 100)];
+  const otherRoom = other([
+    text('a', 450),
+    { ...text('b', 500), in_reply_to: {} } as TimelineItemView,
+    text('c', 170_000),
+  ]);
+  expect(read(mergeHistories(own, true, [otherRoom]))).toBe('1 a b c');
+  expect(read(mergeHistories(own, true, [{ ...otherRoom, foldDuplicates: true }]))).toBe('1 b c');
+});
+
+test('matching images fold only across chats and never hide own messages', () => {
+  const picture = (id: string, source: string) =>
+    ({
+      ...item(id, 500),
+      content: { kind: 'image', source, spoiler: null },
+    }) as TimelineItemView;
+  const own = [picture('1', 'a')];
+  const secondary = {
+    ...other([
+      picture('a', 'a'),
+      picture('b', 'b'),
+      picture('c', 'b'),
+      { ...picture('d', 'a'), is_own: true },
+    ]),
+    foldDuplicates: true,
+  };
+  expect(read(mergeHistories(own, true, [secondary]))).toBe('1 b c d');
 });

@@ -12,7 +12,8 @@ import YoutubeLogoIcon from 'phosphor-svelte/lib/YoutubeLogoIcon';
 import { toasts } from '#lib/ui/toasts.svelte.js';
 import { mediaPreviewSettings } from '../media-previews.svelte.js';
 import { preferences } from '../preferences.svelte';
-import type { MediaAutoLoad } from '../definitions';
+import { VOICE_SPEEDS, type MediaAutoLoad } from '../definitions';
+import { voicePlayback } from '#lib/ui/voice-playback.svelte.js';
 import type { SettingsCategory } from '../registry';
 
 export const mediaCategory: SettingsCategory = {
@@ -50,6 +51,23 @@ export const mediaCategory: SettingsCategory = {
       name: 'zobel.voiceKeepsPlaying',
       description: 'zobel.voiceKeepsPlayingHint',
       terms: ['zobel.voiceKeepsPlayingTerms'],
+      type: 'boolean',
+    },
+    {
+      key: 'voiceSpeed',
+      section: 'playback',
+      icon: WaveformIcon,
+      name: 'zobel.speechTools.speed',
+      type: 'select',
+      options: VOICE_SPEEDS.map((value) => ({ value, label: value + '×', literal: true })),
+      getValue: () => String(voicePlayback.speed),
+    },
+    {
+      key: 'voiceSkipSilence',
+      section: 'playback',
+      icon: WaveformIcon,
+      name: 'zobel.speechTools.skipSilence',
+      description: 'zobel.speechTools.skipHint',
       type: 'boolean',
     },
     {

@@ -42,7 +42,8 @@
   let viewerItems = $derived(pager.items.map((item) => mediaItem(item)));
 
   function senderOf(item: MediaAttachment): string {
-    return memberName(members, item.sender);
+    const name = memberName(members, item.sender);
+    return item.fromChat ? `${name} · ${item.fromChat.network}` : name;
   }
 
   function mediaItem(item: MediaAttachment): MediaItem {
@@ -67,7 +68,7 @@
     mediaViewerState.openPanel(
       viewerItems,
       attachmentKey(item),
-      closingJump(modal, onClose, onJump)
+      closingJump(modal, onClose, pager.jumper(onJump))
     );
   }
 

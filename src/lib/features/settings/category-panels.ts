@@ -49,6 +49,8 @@ import DeveloperSentry from '#lib/features/settings/DeveloperSentry.svelte';
 import PresenceSharingSettings from '#lib/features/settings/PresenceSharingSettings.svelte';
 import NotificationChimeSettings from '#lib/features/notifications/NotificationChimeSettings.svelte';
 import SoundVolumeSettings from '../call/SoundVolumeSettings.svelte';
+import QuietSettings from '#lib/zobel/organizer/QuietSettings.svelte';
+import GuardSettings from '#lib/zobel/organizer/GuardSettings.svelte';
 import MotionRecorder from '#lib/zobel/motion-recorder/MotionRecorder.svelte';
 import CustomLogoSettings from '#lib/zobel/CustomLogoSettings.svelte';
 import BottomBarSettings from '#lib/zobel/BottomBarSettings.svelte';
@@ -60,6 +62,8 @@ export interface CategoryPanel extends SettingsPanelDefinition {
 }
 
 export const panelComponents: Partial<Record<string, Component>> = {
+  'zobel-quiet': QuietSettings,
+  'zobel-guard': GuardSettings,
   'custom-themes': CustomThemes,
   'quick-css': QuickCss,
   'chat-background': ChatBackgroundSettings,

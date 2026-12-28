@@ -14,6 +14,8 @@
   import Button from '#lib/ui/primitives/Button.svelte';
   import IconButton from '#lib/ui/primitives/IconButton.svelte';
 
+  import type { VoiceControls } from '../voice-dock/silence.js';
+  import TranscriptPassages from './TranscriptPassages.svelte';
   import { errorMessage } from './messages.js';
   import { activeEngine, transcribesByItself } from './settings.svelte.js';
   import {
@@ -34,9 +36,12 @@
     mime: string | null;
     /** Recorded by the reader, for "Transcribe automatically". */
     own?: boolean;
+    durationMs?: number | null;
+    controls?: VoiceControls;
+    onQuote?: (text: string) => boolean;
   }
 
-  let { eventId, source, mime, own = false }: Props = $props();
+  let { eventId, source, mime, own = false, durationMs, controls, onQuote }: Props = $props();
   const core = useCoreClient();
 
   let transcript = $derived(transcriptOf(eventId));
@@ -82,9 +87,21 @@
       />
     </button>
     {#if open}
-      <p class="transcript-text" id={textId} dir="auto">
-        {#if transcript.text}{transcript.text}{:else}<em>{i18n.t('zobel.ai.nothingHeard')}</em>{/if}
-      </p>
+      <div class="transcript-text" id={textId}>
+        {#if transcript.text}
+          {#key eventId}
+            <TranscriptPassages
+              text={transcript.text}
+              cues={transcript.cues}
+              {durationMs}
+              {controls}
+              {onQuote}
+            />
+          {/key}
+        {:else}
+          <em>{i18n.t('zobel.ai.nothingHeard')}</em>
+        {/if}
+      </div>
     {/if}
   </div>
 {:else if job}
@@ -131,17 +148,6 @@
 {/if}
 
 <style>
-  /* Always under the player, whatever "Caption position" does to the caption: "Above" turns
-     the column round, "Inline" puts things in a row. */
-  :global(.caption-above) > .voice-transcript {
-    order: -1;
-  }
-
-  :global(.caption-inline) > .voice-transcript {
-    flex-basis: 100%;
-    order: 1;
-  }
-
   .voice-transcript {
     align-items: center;
     display: flex;
@@ -155,6 +161,17 @@
     margin-top: calc(-1 * var(--space-100));
     max-width: calc(100% - var(--space-300));
     text-align: start;
+  }
+
+  /* Always under the player, whatever "Caption position" does to the caption: "Above" turns
+     the column round, "Inline" puts things in a row. */
+  :global(.caption-above) > .voice-transcript {
+    order: -1;
+  }
+
+  :global(.caption-inline) > .voice-transcript {
+    flex-basis: 100%;
+    order: 1;
   }
 
   /* Your own messages on the right: under the player there, set in from that side. */
@@ -209,7 +226,7 @@
 
   @media (hover: hover) {
     .transcript-toggle:hover {
-      background: var(--surface-container-high, rgb(127 127 127 / 0.12));
+      background: var(--surface-container-high, color-mix(in srgb, currentcolor 12%, transparent));
       color: var(--surface-on-container, inherit);
     }
   }
@@ -223,7 +240,6 @@
   }
 
   .voice-transcript :global(.transcript-caret) {
-    transition: rotate 180ms var(--zobel-spring-surface, ease-out);
     rotate: -90deg;
   }
 
@@ -266,12 +282,24 @@
     block-size: 100%;
     display: block;
     transform-origin: left center;
-    transition: scale 200ms linear;
   }
 
   .transcript-fill.indeterminate {
-    animation: transcript-wait 1.4s ease-in-out infinite;
     inline-size: 30%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .voice-transcript :global(.transcript-caret) {
+      transition: rotate 180ms var(--zobel-spring-surface, ease-out);
+    }
+
+    .transcript-fill {
+      transition: scale 200ms linear;
+    }
+
+    .transcript-fill.indeterminate {
+      animation: transcript-wait 1.4s ease-in-out infinite;
+    }
   }
 
   @keyframes transcript-wait {

@@ -38,6 +38,8 @@ pub(crate) struct Transcript {
     /// What Whisper heard, as an ISO 639-1 code, when it was asked to detect it.
     pub(crate) language: Option<String>,
     pub(crate) seconds: f32,
+    /// UTF-16 offsets into text and milliseconds into the recording, for JS.
+    pub(crate) cues: Vec<(usize, i64)>,
 }
 
 pub(crate) struct Request<'a> {
@@ -100,11 +102,12 @@ impl Whisper {
         if self.abort.load(Ordering::SeqCst) {
             return Err(Error::Cancelled);
         }
-        let (text, language) = result?;
+        let (text, language, cues) = result?;
         Ok(Transcript {
             text,
             language,
             seconds: started.elapsed().as_secs_f32(),
+            cues,
         })
     }
 
@@ -135,6 +138,8 @@ impl Whisper {
     }
 }
 
+type TimedText = (String, Option<String>, Vec<(usize, i64)>);
+
 fn run(
     context: &WhisperContext,
     mut pcm: Vec<f32>,
@@ -142,7 +147,7 @@ fn run(
     threads: usize,
     abort: Arc<AtomicBool>,
     progress: impl FnMut(i32) + 'static,
-) -> Result<(String, Option<String>)> {
+) -> Result<TimedText> {
     let mut state = context
         .create_state()
         .map_err(|error| Error::Whisper(error.to_string()))?;
@@ -153,7 +158,7 @@ fn run(
     params.set_language(Some(language.unwrap_or("auto")));
     params.set_translate(false);
     params.set_no_context(true);
-    params.set_no_timestamps(true);
+    params.set_no_timestamps(false);
     params.set_suppress_blank(true);
     params.set_suppress_nst(true);
     params.set_print_progress(false);
@@ -173,6 +178,8 @@ fn run(
         .map_err(|error| Error::Whisper(error.to_string()))?;
 
     let mut text = String::new();
+    let mut cues = Vec::new();
+    let mut offset = 0;
     for segment in state.as_iter() {
         let part = segment
             .to_str_lossy()
@@ -183,14 +190,18 @@ fn run(
         }
         if !text.is_empty() {
             text.push(' ');
+            offset += 1;
         }
+        // Whisper gives centiseconds. Offsets avoid storing or syncing the text twice.
+        cues.push((offset, segment.start_timestamp().max(0) * 10));
         text.push_str(part);
+        offset += part.encode_utf16().count();
     }
     let language = (language.is_none())
         .then(|| whisper_rs::get_lang_str(state.full_lang_id_from_state()))
         .flatten()
         .map(str::to_owned);
-    Ok((text, language))
+    Ok((text, language, cues))
 }
 
 type Progress = Box<dyn FnMut(i32)>;

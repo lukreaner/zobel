@@ -7,6 +7,7 @@ import type {
   MemberView,
   RoomListItemView,
 } from '#src/generated/protocol';
+import { agenda, useOrganizer } from '#lib/zobel/organizer/books.svelte.js';
 import { SCHEDULE_PRESS_MS } from '#lib/ui/long-press.svelte.js';
 import { guardTouchClicks } from '#lib/ui/trailing-click.js';
 import type { CoreClient } from '#lib/core/client.svelte.js';
@@ -3314,9 +3315,13 @@ test('cancelling dictation preserves the draft and sends no recording', () =>
       setup({ roomId: '!room:example.org', onSend });
       await flushed();
       await press(screen.getByRole('button', { name: 'Dictate' }));
-      await vi.waitFor(() => expect(document.querySelector('.voice-close')).not.toBeNull());
+      await vi.waitFor(() => {
+        expect(document.querySelector('.voice-close')).not.toBeNull();
+      });
       await press(document.querySelector('.voice-close'));
-      await vi.waitFor(() => expect(editorText()).toBe('hold on'));
+      await vi.waitFor(() => {
+        expect(editorText()).toBe('hold on');
+      });
       expect(onSend).not.toHaveBeenCalled();
     } finally {
       updateAiSettings({ dictation: false });
@@ -3378,9 +3383,13 @@ test('stopping a dictation appends editable text without sending the audio or me
       await flushed();
       await press(screen.getByRole('button', { name: 'Dictate' }));
       const finish = await screen.findByRole('button', { name: 'Insert dictated text' });
-      await vi.waitFor(() => expect(finish).toBeEnabled());
+      await vi.waitFor(() => {
+        expect(finish).toBeEnabled();
+      });
       await press(finish);
-      await vi.waitFor(() => expect(editorText()).toBe('Hallo Welt'));
+      await vi.waitFor(() => {
+        expect(editorText()).toBe('Hallo Welt');
+      });
       expect(dictate).toHaveBeenCalledOnce();
       expect(onSendAttachment).not.toHaveBeenCalled();
       expect(onSend).not.toHaveBeenCalled();
@@ -3426,4 +3435,30 @@ test('the matrix: link conversion popup is absent without a convertible link', a
   await flushed();
   await vi.advanceTimersByTimeAsync(400);
   expect(screen.queryByRole('checkbox', { name: 'Convert to matrix: link' })).toBeNull();
+});
+
+test('the private send guard retains the draft and only sends once after explicit confirmation', async () => {
+  useOrganizer('@guard:test');
+  try {
+    agenda.put('guard', { type: 'guard', attachment: true, group: false, address: false });
+    const send = vi.fn(async () => {});
+    writeDraft('!room:example.org', {
+      doc: textDoc('Attached is the PDF').toJSON(),
+      staged: [],
+      nextStagedId: 0,
+    });
+    setup({ roomId: '!room:example.org', roomName: 'Family', onSend: send });
+    await flushed();
+    submit();
+    await press(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(send).not.toHaveBeenCalled();
+    expect(editorText()).toBe('Attached is the PDF');
+    submit();
+    await press(await screen.findByRole('button', { name: 'Send anyway' }));
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledOnce();
+    });
+  } finally {
+    useOrganizer(null);
+  }
 });

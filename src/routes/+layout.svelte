@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { i18n } from '#lib/i18n.js';
+  import { toasts } from '#lib/ui/toasts.svelte.js';
   import PageTitle from '#lib/ui/primitives/PageTitle.svelte';
   import { onMount } from 'svelte';
   import { watchMatrixLinks } from '#lib/rooms/native-links.js';
@@ -36,7 +38,7 @@
   import { guardTouchClicks } from '#lib/ui/trailing-click.js';
   import { applyDesktopWindowSettings, titleBarKind } from '#lib/platform/window-decorations.js';
   import { electronBridge } from '#lib/platform/electron.js';
-  import { preferences } from '#lib/settings/preferences.svelte.js';
+  import { preferences, setPreference } from '#lib/settings/preferences.svelte.js';
   import {
     activeCustomThemeCss,
     activeTweakCss,
@@ -197,14 +199,22 @@
     document.documentElement.dataset.clientDecorations = titleBar ?? 'off';
 
     void applyDesktopWindowSettings({
+      quickWindow: preferences.quickWindow,
       closeToTray: preferences.closeToTray,
       minimizeToTray: preferences.minimizeToTray,
       showSystemTrayIcon: preferences.showSystemTrayIcon,
       useCustomTitleBar: preferences.useCustomTitleBar,
       smoothScrolling: preferences.smoothScrolling,
-    }).catch((error: unknown) => {
-      console.debug('[sable window] the desktop window settings were not applied', error);
-    });
+    })
+      .then((result) => {
+        if (result?.quickWindowAvailable === false && preferences.quickWindow) {
+          setPreference('quickWindow', false);
+          toasts.error(i18n.t('zobel.people.quickFailed'));
+        }
+      })
+      .catch((error: unknown) => {
+        console.debug('[sable window] the desktop window settings were not applied', error);
+      });
   });
 
   $effect(() => {

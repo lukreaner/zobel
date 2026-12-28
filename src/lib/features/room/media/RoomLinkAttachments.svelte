@@ -35,7 +35,8 @@
   const pager = new RoomAttachmentsPager(useCoreClient(), 'link');
 
   function senderOf(item: LinkAttachment): string {
-    return memberName(members, item.sender);
+    const name = memberName(members, item.sender);
+    return item.fromChat ? `${name} · ${item.fromChat.network}` : name;
   }
 
   function followLink(event: MouseEvent, url: string): void {
@@ -106,7 +107,7 @@
         size="small"
         label={`${i18n.t('common.jumpToMessage')}: ${senderOf(item)}, ${formatDate(item.timestamp)}`}
         onclick={() => {
-          closingJump(modal, onClose, onJump)(item.event_id);
+          closingJump(modal, onClose, pager.jumper(onJump))(item.event_id);
         }}
       >
         <ChatCenteredTextIcon />

@@ -1,6 +1,7 @@
 <!-- In a chat's menu: put it off (reminders.svelte.ts), archive it, and give it low priority
      (chat-inbox.svelte.ts). -->
 <script lang="ts">
+  import BrowsersIcon from 'phosphor-svelte/lib/BrowsersIcon';
   import ArchiveIcon from 'phosphor-svelte/lib/ArchiveIcon';
   import ArrowLineDownIcon from 'phosphor-svelte/lib/ArrowLineDownIcon';
   import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
@@ -12,7 +13,7 @@
   import { toasts } from '#lib/ui/toasts.svelte.js';
 
   import { isArchived, isLowPriority, setArchived, setLowPriority } from './chat-inbox.svelte.js';
-  import { isWithOne, personOf } from './people/people.svelte.js';
+  import { chatTabs, isWithOne, personOf, toggleTab } from './people/people.svelte.js';
   import { personSheet } from './people/sheet.svelte.js';
   import { chatReminderId, dropReminder, isSnoozed } from './reminders/reminders.svelte.js';
   import { askReminder } from './reminders/sheet.svelte.js';
@@ -62,6 +63,12 @@
   <ArrowLineDownIcon weight={low ? 'bold' : 'regular'} />
   {i18n.t(low ? 'zobel.inbox.normalPriority' : 'zobel.inbox.lowPriorityChat')}
 </ActionMenuItem>
+{#if room.state === 'joined' && room.room_kind !== 'space'}
+  <ActionMenuItem onSelect={() => toggleTab(room.room_id)}>
+    <BrowsersIcon />
+    {i18n.t(chatTabs().includes(room.room_id) ? 'zobel.people.removeTab' : 'zobel.people.openTab')}
+  </ActionMenuItem>
+{/if}
 {#if isWithOne(room) || personOf(room.room_id)}
   <ActionMenuItem
     onSelect={() => {

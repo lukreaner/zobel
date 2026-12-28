@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ScissorsIcon from 'phosphor-svelte/lib/ScissorsIcon';
+  import TrimRecording from '#lib/zobel/voice-dock/TrimRecording.svelte';
   import PaperPlaneIcon from 'phosphor-svelte/lib/PaperPlaneTiltIcon';
   import StopIcon from 'phosphor-svelte/lib/StopIcon';
   import XIcon from 'phosphor-svelte/lib/XIcon';
@@ -23,6 +25,7 @@
 
   type Status = 'requesting' | 'recording' | 'stopping' | 'denied' | 'unavailable';
 
+  let clip = $state.raw<File>();
   let status = $state<Status>('requesting');
   let elapsedMs = $state(0);
   let level = $state(0);
@@ -166,7 +169,7 @@
     };
   });
 
-  function finish(send: boolean): void {
+  function finish(send: boolean, trim = false): void {
     if (!recorder || status !== 'recording') {
       onCancel();
       return;
@@ -192,7 +195,8 @@
         type: finalMime,
       });
       markVoiceRecording(file, waveform, durationMs);
-      onSend(file);
+      if (trim) clip = file;
+      else onSend(file);
     };
     announcement = i18n.t('composer.voiceStopped');
     activeRecorder.stop();
@@ -204,7 +208,9 @@
   role="group"
   aria-label={dictating ? i18n.t('zobel.ai.dictate') : i18n.t('composer.voiceRecording')}
 >
-  {#if status === 'denied' || status === 'unavailable'}
+  {#if clip}
+    <TrimRecording file={clip} {onCancel} {onSend} />
+  {:else if status === 'denied' || status === 'unavailable'}
     <p class="voice-message">
       {status === 'denied'
         ? i18n.t('composer.voicePermissionDenied')
@@ -238,6 +244,17 @@
     </div>
     {#if dictating}<span>{i18n.t('zobel.ai.dictate')}</span>{/if}
     <span class="voice-time">{formatClockDuration(Math.floor(elapsedMs / 1000))}</span>
+    {#if !dictating}
+      <IconButton
+        variant="ghost"
+        size="small"
+        label={i18n.t('zobel.speechTools.trim')}
+        disabled={status !== 'recording'}
+        onclick={() => finish(true, true)}
+      >
+        <ScissorsIcon />
+      </IconButton>
+    {/if}
     <IconButton
       variant="ghost"
       size="small"

@@ -73,7 +73,12 @@
         loginState = reply ? parsePing(text) : 'unknown';
         detail = /logged in as (\S+)/i.exec(text)?.[1] ?? null;
       }
-      rememberLogin(userId, { state: loginState, detail });
+      rememberLogin(userId, {
+        state: loginState,
+        detail,
+        checkedAt: Date.now(),
+        accountId: conversation.accountId,
+      });
     } finally {
       checking = false;
     }

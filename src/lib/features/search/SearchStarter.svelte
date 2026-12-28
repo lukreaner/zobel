@@ -35,6 +35,7 @@
   </ul>
   <p class="hint">{i18n.t('search.hintExample')}</p>
   <p class="hint">{i18n.t('search.hintSyntax')}</p>
+  <p class="hint">{i18n.t('zobel.ocr.example')}</p>
 </div>
 
 <style>

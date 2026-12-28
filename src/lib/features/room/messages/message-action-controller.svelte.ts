@@ -24,6 +24,7 @@ import { meowlnirFor } from '#lib/rooms/meowlnir-registry.svelte.js';
 import { serverSupport } from '#lib/core/server-support.svelte.js';
 import { hasKeptCopy, keptContent } from '#lib/zobel/kept-messages.svelte.js';
 import { transcriptOf } from '#lib/zobel/ai/transcripts.svelte.js';
+import { collectMessage } from '#lib/zobel/organizer/books.svelte.js';
 import { reminderFor } from '#lib/zobel/reminders/reminders.svelte.js';
 import { askReminder } from '#lib/zobel/reminders/sheet.svelte.js';
 import {
@@ -458,6 +459,11 @@ export class MessageActionExecutor {
           }
         : undefined,
       reminded: reminderFor(policy.eventId) !== undefined,
+      onOrganize: policy.bookmark
+        ? () => {
+            collectMessage(item, roomId, policy.eventId, messageText(item));
+          }
+        : undefined,
       onRemind: policy.bookmark
         ? () => {
             askReminder(reminderTarget(item, roomId, policy.eventId));

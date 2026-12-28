@@ -6,6 +6,11 @@ import type { RoomListItemView } from '#src/generated/protocol';
 import { networkName } from './network';
 import {
   candidatesFor,
+  chatTabs,
+  mergePeople,
+  privateNote,
+  saveNote,
+  toggleTab,
   isWithOne,
   joinPerson,
   joinRows,
@@ -129,4 +134,43 @@ test('people are kept per account and synced', () => {
   usePeopleAccount('@me');
   expect(personOf('!si')?.id).toBe('lena');
   expect(parsePeople([{ id: 'x', rooms: ['!a', '!a', 3] }, null])).toEqual([]);
+});
+
+test('preferred network wins when opening the chat, explicit switches win while open', () => {
+  joinPerson(['!wa', '!si'], 'lena', { preferred: '!wa', foldDuplicates: true });
+  const row = joinRows(rows, null, byId)[1];
+  expect(row.roomId).toBe('!wa');
+  expect(row.room.latest_event?.body).toBe('from !si');
+  expect(joinRows(rows, '!si', byId)[1].roomId).toBe('!si');
+  joinPerson(['!si', '!mx'], 'lena');
+  expect(personOf('!si')?.preferred).toBeUndefined();
+  expect(personOf('!si')?.foldDuplicates).toBe(true);
+});
+
+test('private notes and explicit tabs follow encrypted account data and survive unjoining', () => {
+  joinPerson(['!wa', '!si'], 'lena', { preferred: '!si' });
+  saveNote('!wa', 'Birthday in May');
+  toggleTab('!si');
+  const { content } = peopleDocument.snapshot();
+  expect(peopleDocument.sealed).toBe(true);
+  usePeopleAccount('@other');
+  expect(privateNote('!wa')).toBe('');
+  expect(chatTabs()).toEqual([]);
+  peopleDocument.adopt(content);
+  expect(privateNote('!wa')).toBe('Birthday in May');
+  expect(chatTabs()).toEqual(['!si']);
+  expect(personOf('!wa')?.preferred).toBe('!si');
+  takeApart('lena');
+  expect(privateNote('!wa')).toBe('Birthday in May');
+  usePeopleAccount('@me');
+  expect(privateNote('!wa')).toBe('Birthday in May');
+});
+
+test('independent edits merge without resurrecting deleted notes or tabs', () => {
+  const base = { notes: { '!wa': 'old', '!si': 'original' }, tabs: ['!wa', '!si'] };
+  const local = { notes: { '!si': 'original', '!pa': 'new' }, tabs: ['!si', '!mx'] };
+  const remote = { notes: { '!wa': 'old', '!si': 'edited' }, tabs: ['!wa', '!pa'] };
+  const merged = mergePeople(base, local, remote);
+  expect(merged.notes).toEqual({ '!pa': 'new', '!si': 'edited' });
+  expect(merged.tabs).toEqual(['!pa', '!mx']);
 });

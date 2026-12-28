@@ -6,7 +6,10 @@ vi.mock('$app/navigation', () => import('#lib/test-support/app-navigation.js'));
 vi.mock('$app/state', () => import('#lib/test-support/app-state.js'));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 vi.mock('#lib/ui/app-layout.svelte.js', () => ({ matchesAppLayout: vi.fn(() => true) }));
-vi.mock('#lib/platform/os.js', () => ({ supportsKeyboardShortcuts: vi.fn(() => true) }));
+vi.mock('#lib/platform/os.js', async (original) => ({
+  ...(await original<object>()),
+  supportsKeyboardShortcuts: vi.fn(() => true),
+}));
 vi.mock('#lib/rooms/room-list.svelte.js', () => ({
   roomPathParamFromId: (roomId: string) => roomId,
   findRoomByPathId: () => undefined,
@@ -85,6 +88,7 @@ describe('focus after a route change', () => {
   });
 
   test('opening a room on a touch tablet keeps the keyboard closed', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
     vi.mocked(supportsKeyboardShortcuts).mockReturnValue(false);
     const { before, after } = routeFocus();
     const item = document.getElementById('item') as HTMLElement;

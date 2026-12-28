@@ -3,6 +3,7 @@
 /// <reference lib="webworker" />
 /// <reference types="@sveltejs/kit" />
 
+import { highlighted, quietPush } from '#lib/notifications/quiet.js';
 import { version } from '$app/env';
 import { resolve } from '$app/paths';
 
@@ -179,7 +180,7 @@ async function receive(raw: string | undefined): Promise<void> {
       return;
     }
   }
-  await present(pushed, serverUserId);
+  await present(pushed, serverUserId, raw);
   if (serverUserId && (await currentServerUser()) !== serverUserId) return;
   if (
     pushed &&
@@ -304,7 +305,8 @@ function record(outcome: string, trace: Omit<PushHistoryEntry, 'at' | 'outcome'>
 
 async function present(
   pushed: PushNotification | undefined,
-  serverUserId: string | null
+  serverUserId: string | null,
+  raw: string | undefined
 ): Promise<void> {
   if (!pushed) {
     await record('INVALID_PAYLOAD');
@@ -365,6 +367,21 @@ async function present(
       );
   if (!showing) {
     await record('BADGE_ONLY', trace);
+    return;
+  }
+  const owner = payload.user_id ?? (await pushSession(undefined))?.userId ?? null;
+  if (
+    await quietPush(
+      owner,
+      showing.room_id,
+      isRtcInvite(payload),
+      payload.quietMention || highlighted(raw, owner),
+      payload.quietSender,
+      showing.event_id,
+      serverUserId
+    ).catch(() => false)
+  ) {
+    await record('ROOM_MODE_SILENCED', trace);
     return;
   }
   if (!showing.ring && !showing.invite && policy.mutedRoomTags.includes(showing.tag)) {

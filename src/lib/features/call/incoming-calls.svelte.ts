@@ -1,3 +1,4 @@
+import { silenceCall } from '#lib/zobel/organizer/quiet.svelte.js';
 import type { CoreEvent } from '#src/generated/protocol';
 import type { CoreClient } from '#lib/core/client.svelte.js';
 import type { SystemCallAction } from '#lib/platform/calls.js';
@@ -108,6 +109,7 @@ export class IncomingCalls {
       return;
     }
     if (event.type !== 'incoming_call') return;
+    if (silenceCall(event.room_id, event.sender, event.notification_event_id)) return;
     if (this.#finished.has(event.notification_event_id)) return;
 
     const call: IncomingCall = {

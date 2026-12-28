@@ -21,6 +21,9 @@ export interface SyncedSnapshot {
 export interface SyncedDocument {
   eventType: string;
   sealed?: boolean;
+  /** Versioned private rows merge with the local store on every read. A missing row on
+   * the server may need to be written again, even if we sent it before. */
+  mergeSealedOnRead?: boolean;
   debounceMs?: number;
   enabled?: () => boolean;
   snapshot: () => SyncedSnapshot;
@@ -119,7 +122,7 @@ export class AccountSync {
       state.pulled = false;
       state.locked = false;
       state.status = 'idle';
-      if (document.merge && state.base === null) {
+      if (document.merge && !document.mergeSealedOnRead && state.base === null) {
         state.base = readJson(this.#baseKey(document), (value) => value, null);
       }
     }
@@ -136,12 +139,20 @@ export class AccountSync {
       if (document) void this.#pull(document, generation);
     });
     for (const document of documents) void this.#pull(document, generation);
+    const stopOnline = on(window, 'online', () => {
+      for (const doc of documents) {
+        if (doc.mergeSealedOnRead && this.#stateFor(doc.eventType).status === 'error') {
+          void this.#pull(doc, generation);
+        }
+      }
+    });
     const stopHidden = on(globalThis.document, 'visibilitychange', () => {
       if (pageHidden()) this.#flush();
     });
 
     return () => {
       stopEvents();
+      stopOnline();
       stopHidden();
       if (generation !== this.#generation) return;
 
@@ -243,6 +254,13 @@ export class AccountSync {
       return;
     }
 
+    if (document.mergeSealedOnRead) {
+      // A server change can arrive while a local edit is still debounced. Wait for
+      // the new revision (or the next successful retry) before sending the edit.
+      clearTimeout(state.timer);
+      state.timer = undefined;
+      state.pulled = false;
+    }
     state.pulling = true;
     try {
       await this.#read(document, generation, state);
@@ -264,10 +282,14 @@ export class AccountSync {
       if (document.sealed) {
         const sealed = await core.rpc.account.sealedData({ event_type: document.eventType });
         if (generation !== this.#generation) return;
-        state.locked = sealed.state === 'locked';
+        state.locked =
+          sealed.state === 'locked' ||
+          (document.mergeSealedOnRead === true &&
+            sealed.content !== null &&
+            sealed.state !== 'sealed');
         if (state.locked) {
           state.pulled = false;
-          state.status = 'idle';
+          state.status = document.mergeSealedOnRead ? 'error' : 'idle';
           this.#refresh();
           return;
         }
@@ -285,6 +307,25 @@ export class AccountSync {
     }
     if (generation !== this.#generation) return;
 
+    if (document.mergeSealedOnRead) {
+      // Do not downgrade an unknown version, accept a different account's data or
+      // retain a redundant plaintext merge base with message excerpts.
+      if (content !== null && !document.adopt(content)) {
+        state.locked = true;
+        state.pulled = false;
+        state.status = 'error';
+        this.#refresh();
+        return;
+      }
+      state.pulled = true;
+      state.pending = this.#adopted(document, state, content);
+      const empty = content === null && document.adopt(null);
+      state.remote = fingerprint(empty ? state.pending.content : content);
+      state.status = 'idle';
+      this.#refresh();
+      this.#schedule(document, state);
+      return;
+    }
     if (state.base !== null) state.pending ??= this.#snapshot(document, state);
     if (this.#ahead(state)) {
       state.pulled = true;
@@ -323,6 +364,7 @@ export class AccountSync {
   }
 
   #rebase(document: SyncedDocument, state: DocumentState, base: unknown): void {
+    if (document.mergeSealedOnRead) return;
     state.base = base;
     if (!document.merge) return;
 
@@ -344,6 +386,7 @@ export class AccountSync {
     const state = this.#stateFor(document.eventType);
     if (core === null || state.pending === null || generation !== this.#generation) return;
 
+    if (!state.pulled || state.locked || document.enabled?.() === false) return;
     const sent = state.pending;
     const sending = fingerprint(sent.content);
     state.sending = sending;

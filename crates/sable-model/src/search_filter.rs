@@ -20,6 +20,7 @@ pub enum SearchAttachment {
     File,
     Link,
     Poll,
+    Location,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -112,6 +113,7 @@ fn attachment(value: &str) -> Option<SearchAttachment> {
         "file" => Some(SearchAttachment::File),
         "link" => Some(SearchAttachment::Link),
         "poll" => Some(SearchAttachment::Poll),
+        "location" => Some(SearchAttachment::Location),
         _ => None,
     }
 }
@@ -762,6 +764,7 @@ mod tests {
     #[test]
     fn has_takes_kinds_aliases_file_types_and_pins() {
         assert_eq!(filter("has:sound").has, [SearchAttachment::Audio]);
+        assert_eq!(filter("has:location").has, [SearchAttachment::Location]);
         assert_eq!(filter("has:Image").has, [SearchAttachment::Image]);
         assert_eq!(filter("-has:image").not_has, [SearchAttachment::Image]);
 

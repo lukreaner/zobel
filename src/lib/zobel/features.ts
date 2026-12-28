@@ -82,6 +82,43 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
 ];
 
 export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
+  { id: 'peopleTools', since: '0.43.0', group: 'chats', icon: UsersThreeIcon, links: [] },
+  { id: 'chatRecap', since: '0.43.0', group: 'chats', icon: ClockCounterClockwiseIcon, links: [] },
+  {
+    id: 'searchTools',
+    since: '0.43.0',
+    group: 'ai',
+    icon: MagnifyingGlassIcon,
+    links: [{ page: 'ai', name: 'zobel.ai.title' }],
+  },
+  { id: 'actionInbox', since: '0.43.0', group: 'chats', icon: ChecksIcon, links: [] },
+  {
+    id: 'sendGuard',
+    since: '0.43.0',
+    group: 'chats',
+    icon: LockSimpleIcon,
+    links: [{ setting: 'zobel-guard' }],
+  },
+  {
+    id: 'quietSchedules',
+    since: '0.43.0',
+    group: 'more',
+    icon: BellIcon,
+    links: [{ setting: 'zobel-quiet' }],
+  },
+  {
+    id: 'audioTools',
+    since: '0.43.0',
+    group: 'chats',
+    icon: MicrophoneIcon,
+    links: [{ setting: 'voiceSkipSilence' }],
+  },
+  { id: 'privateCollections', since: '0.43.0', group: 'chats', icon: FolderSimpleIcon, links: [] },
+  { id: 'dropForward', since: '0.43.0', group: 'chats', icon: ShareFatIcon, links: [] },
+  { id: 'openChatTabs', since: '0.43.0', group: 'chats', icon: ChatsCircleIcon, links: [] },
+  { id: 'floatingDesktop', since: '0.43.0', group: 'more', icon: AppWindowIcon, links: [] },
+  { id: 'chatWrapped', since: '0.43.0', group: 'more', icon: GiftIcon, links: [] },
+  { id: 'chatDesign', since: '0.43.0', group: 'look', icon: PaletteIcon, links: [] },
   { id: 'calendarSeries', since: '0.42.0', group: 'more', icon: CalendarPlusIcon, links: [] },
   {
     id: 'messengerLook',

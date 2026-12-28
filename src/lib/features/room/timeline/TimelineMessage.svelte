@@ -295,6 +295,9 @@
 {#snippet actions()}
   {#if row.showActions}
     <MessageActions
+      dragMessage={item.event_id && row.actions.onForward
+        ? { roomId, eventId: item.event_id, forwarded: Boolean(item.forwarded) }
+        : undefined}
       onPickerOpenChange={row.pinActions}
       onOverflowOpenChange={row.pinActions}
       {...row.actions}
@@ -546,9 +549,8 @@
         </header>
       {/if}
       <div
-        class="message-main"
+        class={['message-main', { stretching: stretch !== undefined }]}
         data-sable="message-body"
-        class:stretching={stretch !== undefined}
         style:scale={stretch ? stretch + ' 1' : undefined}
         style:transform-origin={stretch
           ? row.swipe.side === 'start'
