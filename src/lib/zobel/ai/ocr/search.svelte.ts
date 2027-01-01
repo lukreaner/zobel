@@ -27,7 +27,7 @@ import {
   type Model,
 } from './models';
 import { mistralOcr, MistralOcrError } from './mistral';
-import { ModelError, recognizer } from './recognize';
+import { ModelError, recognizer, type OcrProgress } from './recognize';
 
 type Options = { enabled: boolean; model: Model; sync: boolean; automatic: Grant[] };
 type Status =
@@ -627,17 +627,24 @@ class OcrSearch {
   }
 
   // Never write a draft to the index or upload it with synced OCR data.
-  async readDraft(file: Blob) {
+  async checkDraft(
+    images: readonly Blob[],
+    cancel: AbortSignal,
+    matches: (text: string) => boolean,
+    progress: (current: number, step: OcrProgress) => void
+  ) {
     const local = ocr.model === 'mistral' ? ocr.installed.at(0) : ocr.model;
-    if (!this.active() || !local || !ocr.installed.includes(local) || file.size > BYTE_LIMIT)
-      return null;
-    const { signal } = this.drafts;
+    if (!local || !ocr.installed.includes(local)) return false;
+    const signal = AbortSignal.any([this.drafts.signal, cancel]);
     const engine = recognizer(local, signal);
     try {
-      const text = await engine.read(file);
-      return this.active() && !signal.aborted ? text : null;
-    } catch {
-      return null;
+      for (const [index, file] of images.entries()) {
+        if (!this.active() || signal.aborted) return false;
+        if (file.size > BYTE_LIMIT) continue;
+        const text = await engine.read(file, (step) => progress(index + 1, step)).catch(() => null);
+        if (text && this.active() && !signal.aborted && matches(text)) return true;
+      }
+      return false;
     } finally {
       engine.stop();
     }
@@ -684,8 +691,4 @@ export function startOcrSearch(
 
 export function ocrSearch() {
   return current;
-}
-
-export async function readImageText(file: Blob): Promise<string | null> {
-  return current?.readDraft(file) ?? null;
 }

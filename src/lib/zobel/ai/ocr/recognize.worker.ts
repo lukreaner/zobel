@@ -1,11 +1,20 @@
 import TesseractCore from 'tesseract.js-core/tesseract-core.js';
 import wasm from 'tesseract.js-core/tesseract-core.wasm?url';
 import { languageFiles, type LocalModel } from './models';
+import type { OcrProgress } from './recognize';
+
+let reportProgress = false;
+function report(step: OcrProgress) {
+  if (reportProgress) self.postMessage(step);
+}
 
 async function initialize(model: LocalModel) {
   const core = await TesseractCore({
     locateFile: () => new URL(wasm, self.location.href).href,
-    tesseractProgress: () => {},
+    TesseractProgress: (percent) => {
+      if (Number.isFinite(percent))
+        report({ phase: 'readingImage', percent: Math.min(100, Math.max(0, Math.round(percent))) });
+    },
     printErr: () => {},
   });
   const api = new core.TessBaseAPI();
@@ -42,13 +51,18 @@ async function raster(blob: Blob) {
 let engine: Awaited<ReturnType<typeof initialize>> | undefined;
 
 // A worker belongs to one scan and one model. Only one job is in flight.
-self.onmessage = async ({ data }: MessageEvent<{ model: LocalModel; blob: Blob }>) => {
+self.onmessage = async ({
+  data,
+}: MessageEvent<{ model: LocalModel; blob: Blob; reportProgress: boolean }>) => {
+  reportProgress = data.reportProgress;
   try {
     engine ??= await initialize(data.model);
     const { core, api } = engine;
+    report({ phase: 'preparingImage' });
     core.FS.writeFile('/input', await raster(data.blob));
     try {
       if (api.SetImageFile() !== 0) throw new Error('Invalid image');
+      report({ phase: 'readingImage', percent: null });
       self.postMessage(api.GetUTF8Text().trim());
     } finally {
       api.Clear();

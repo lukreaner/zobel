@@ -8,7 +8,7 @@ import type { RoomListItemView } from '#src/generated/protocol';
 import { reloadAiSettings, updateAiSettings } from '../settings.svelte.js';
 import { readDocument } from './documents';
 import { OCR_EVENT, snapshot, unpack } from './index';
-import { ocr, ocrSearch, readImageText, startOcrSearch } from './search.svelte.js';
+import { ocr, ocrSearch, startOcrSearch } from './search.svelte.js';
 import OcrSettings from './OcrSettings.svelte';
 
 vi.mock('#lib/i18n.js', () => import('#lib/test-support/i18n.js'));
@@ -256,7 +256,11 @@ test('the normal indexing action and a draft stay local even with Mistral select
   const canvas = new OffscreenCanvas(2, 2);
   canvas.getContext('2d')?.fillRect(0, 0, 2, 2);
   const draft = await canvas.convertToBlob({ type: 'image/png' });
-  expect(await readImageText(draft)).toBeNull();
+  const inspect = vi.fn(() => true);
+  expect(await search.checkDraft([draft], new AbortController().signal, inspect, vi.fn())).toBe(
+    false
+  );
+  expect(inspect).not.toHaveBeenCalled();
   expect(fetchMedia).not.toHaveBeenCalled();
   await search.run();
   expect(ocr.status).toBe('complete');

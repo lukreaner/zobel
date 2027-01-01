@@ -8,7 +8,7 @@ declare module 'tesseract.js-core/tesseract-core.js' {
   }
   export default function TesseractCore(options: {
     locateFile: () => string;
-    tesseractProgress: () => void;
+    TesseractProgress: (percent: number) => void;
     printErr: () => void;
   }): Promise<{
     FS: { writeFile(name: string, data: Uint8Array): void; unlink(name: string): void };

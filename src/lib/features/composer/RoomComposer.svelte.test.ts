@@ -2677,3 +2677,102 @@ test('the private send guard retains the draft and only sends once after explici
     useOrganizer(null);
   }
 });
+
+type CheckDraft = NonNullable<
+  ReturnType<typeof import('#lib/zobel/ai/ocr/search.svelte.js').ocrSearch>
+>['checkDraft'];
+const checkDraft = vi.hoisted(() => vi.fn<CheckDraft>());
+vi.mock('#lib/zobel/ai/ocr/search.svelte.js', () => ({ ocrSearch: () => ({ checkDraft }) }));
+
+test('image progress identifies the current file, cancel keeps both and skip sends only once', async () => {
+  useOrganizer('@images:test');
+  try {
+    agenda.put('guard', { type: 'guard', attachment: false, group: false, address: true });
+    const attachment = vi.fn(async () => {});
+    const late = Promise.withResolvers<boolean>();
+    checkDraft.mockImplementation((_files, _signal, _matches, progress) => {
+      progress(2, { phase: 'readingImage', percent: 47 });
+      return late.promise;
+    });
+    setup({ roomId: '!room:example.org', onSendAttachment: attachment });
+    await flushed();
+    await pick(
+      new File(['one'], 'one.png', { type: 'image/png' }),
+      new File(['two'], 'two.png', { type: 'image/png' })
+    );
+    submit();
+    const bar = await screen.findByRole('progressbar', { name: 'Image 2 of 2' });
+    expect(bar.getAttribute('value')).toBe('47');
+    expect(screen.getByText('47 %')).toBeTruthy();
+    await press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(checkDraft.mock.calls[0][1].aborted).toBe(true);
+    expect(stagedNames()).toEqual(['one.png', 'two.png']);
+    expect(attachment).not.toHaveBeenCalled();
+    submit();
+    await screen.findByText('47 %');
+    submit();
+    await press(screen.getByRole('button', { name: 'Skip image check' }));
+    expect(checkDraft).toHaveBeenCalledTimes(2);
+    expect(checkDraft.mock.calls[1][1].aborted).toBe(true);
+    await vi.waitFor(() => expect(attachment).toHaveBeenCalledTimes(2));
+    late.resolve(true);
+    await flushed();
+    expect(screen.queryByText('Send anyway')).toBeNull();
+    expect(attachment).toHaveBeenCalledTimes(2);
+  } finally {
+    checkDraft.mockReset();
+    useOrganizer(null);
+  }
+});
+
+test('a detected address still requires confirmation and skipping OCR preserves group warnings', async () => {
+  const { enteredRoom } = await import('#lib/zobel/organizer/guard.js');
+  useOrganizer('@images:test');
+  try {
+    agenda.put('guard', { type: 'guard', attachment: false, group: true, address: true });
+    const attachment = vi.fn(async () => {});
+    checkDraft.mockImplementationOnce(async (_files, _signal, matches) =>
+      matches('Hauptstraße 23')
+    );
+    setup({ roomId: '!room:example.org', roomName: 'Family', onSendAttachment: attachment });
+    await flushed();
+    await pick(new File(['one'], 'one.png', { type: 'image/png' }));
+    submit();
+    await screen.findByText(/may include an address/);
+    await press(screen.getByRole('button', { name: 'Cancel' }));
+    enteredRoom('', '!dm:example.org', true);
+    enteredRoom('', '!room:example.org', false);
+    checkDraft.mockImplementationOnce(() => new Promise(() => {}));
+    submit();
+    await press(await screen.findByRole('button', { name: 'Skip image check' }));
+    await screen.findByText(/switched from a direct chat/);
+    expect(attachment).not.toHaveBeenCalled();
+    await press(screen.getByRole('button', { name: 'Send anyway' }));
+    await vi.waitFor(() => expect(attachment).toHaveBeenCalledOnce());
+  } finally {
+    checkDraft.mockReset();
+    useOrganizer(null);
+  }
+});
+
+test('skip cannot send an attachment added while the check was running', async () => {
+  useOrganizer('@images:test');
+  try {
+    agenda.put('guard', { type: 'guard', attachment: false, group: false, address: true });
+    const attachment = vi.fn(async () => {});
+    checkDraft.mockImplementationOnce(() => new Promise(() => {}));
+    setup({ roomId: '!room:example.org', onSendAttachment: attachment });
+    await flushed();
+    await pick(new File(['one'], 'one.png', { type: 'image/png' }));
+    submit();
+    await screen.findByRole('progressbar');
+    await pick(new File(['two'], 'two.png', { type: 'image/png' }));
+    await press(screen.getByRole('button', { name: 'Skip image check' }));
+    await flushed();
+    expect(attachment).not.toHaveBeenCalled();
+    expect(stagedNames()).toEqual(['one.png', 'two.png']);
+  } finally {
+    checkDraft.mockReset();
+    useOrganizer(null);
+  }
+});

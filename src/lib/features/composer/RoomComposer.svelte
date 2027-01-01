@@ -121,6 +121,8 @@
   } from '#lib/editor/serialize.js';
   import { isServerScheduleUnsupported, ScheduledOriginalKept } from './send-failure';
   import { guards } from '#lib/zobel/organizer/books.svelte.js';
+  import Button from '#lib/ui/primitives/Button.svelte';
+  import type { OcrProgress } from '#lib/zobel/ai/ocr/recognize.js';
   import { say } from '#lib/zobel/organizer/copy.js';
   import {
     acknowledgeRoom,
@@ -824,11 +826,17 @@
   }
 
   let warning = $state.raw<{ room: string; description: string; confirm: () => void } | null>(null);
-  let scanning = $state(false);
+  let scanning = $state.raw<AbortController | null>(null);
+  let progress = $state.raw<{ current: number; total: number; step: OcrProgress | null }>({
+    current: 1,
+    total: 1,
+    step: null,
+  });
   let guardGeneration = 0;
   function resetGuard() {
     guardGeneration++;
-    scanning = false;
+    scanning?.abort();
+    scanning = null;
     warning = null;
   }
   async function send(confirmed = false): Promise<void> {
@@ -848,6 +856,7 @@
     const typedLine = commandLine();
     if (typedLine !== null && (await typedBotCommand(typedLine))) return;
 
+    if (scanning || warning || readOnly) return;
     const typed = editor.doc();
     if (
       roomMentionAudience !== null &&
@@ -864,12 +873,15 @@
       (check.address || check.group || check.attachment)
     ) {
       const account = core.session?.user_id ?? '';
+      const owner = core.session?.account_id;
       const generation = guardGeneration;
       const room = roomId;
       const files = staged;
       const original = context;
       const unchanged = () =>
+        !readOnly &&
         generation === guardGeneration &&
+        owner === core.session?.account_id &&
         room === roomId &&
         account === (core.session?.user_id ?? '') &&
         files === staged &&
@@ -883,20 +895,32 @@
       );
       const pictures = files.filter((entry) => entry.file.type.startsWith('image/'));
       if (check.address && pictures.length && !reasons.includes('addressFound')) {
-        scanning = true;
+        const control = new AbortController();
+        const { signal } = control;
+        scanning = control;
+        progress = { current: 1, total: pictures.length, step: null };
         try {
-          const { readImageText } = await import('#lib/zobel/ai/ocr/search.svelte.js');
-          for (const image of pictures) {
-            if (!unchanged()) return;
-            if (possibleAddress((await readImageText(image.file)) ?? '')) {
-              reasons.push('addressFound');
-              break;
-            }
-          }
+          // Skipping must also work while the OCR module is still loading.
+          const skipped = new Promise<false>((resolve) =>
+            signal.addEventListener('abort', () => resolve(false), { once: true })
+          );
+          const checkImages = import('#lib/zobel/ai/ocr/search.svelte.js').then(({ ocrSearch }) => {
+            if (signal.aborted || !unchanged()) return false;
+            return ocrSearch()?.checkDraft(
+              pictures.map(({ file }) => file),
+              signal,
+              possibleAddress,
+              (current, step) => {
+                if (scanning === control && !signal.aborted)
+                  progress = { current, total: pictures.length, step };
+              }
+            );
+          });
+          if (await Promise.race([skipped, checkImages])) reasons.push('addressFound');
         } catch {
           /* OCR is an optional local check. */
         } finally {
-          if (generation === guardGeneration) scanning = false;
+          if (scanning === control) scanning = null;
         }
         if (!unchanged()) return;
       }
@@ -1367,6 +1391,23 @@
         role="group"
         aria-label={i18n.t('timeline.messagePlaceholder')}
       >
+        {#if scanning}
+          {const label = $derived(
+            say('checking', { current: progress.current, total: progress.total })
+          )}
+          {const percent = $derived(
+            progress.step?.phase === 'readingImage' ? progress.step.percent : null
+          )}
+          <div class="guard-check">
+            <div class="guard-progress">
+              <span role="status">{label} · {say(progress.step?.phase ?? 'loadingOcr')}</span>
+              {#if percent !== null}<span>{percent} %</span>{/if}
+              <progress aria-label={label} max="100" value={percent ?? undefined}></progress>
+            </div>
+            <Button size="small" onclick={() => scanning?.abort()}>{say('skipCheck')}</Button>
+            <Button size="small" variant="ghost" onclick={resetGuard}>{say('cancel')}</Button>
+          </div>
+        {/if}
         {#if context}
           <ComposerContextBanner
             {context}
@@ -1716,11 +1757,6 @@
   />
 {/if}
 
-{#if scanning}
-  <div class="guard-check" role="status">
-    {say('checking')} <button type="button" onclick={resetGuard}>{say('cancel')}</button>
-  </div>
-{/if}
 {#if warning}
   <ConfirmDialog
     open={true}
@@ -1783,12 +1819,27 @@
 <style>
   .guard-check {
     align-items: center;
-    background: var(--surface-container);
     display: flex;
     font-size: var(--font-size-label);
-    gap: var(--space-300);
-    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-200);
+    justify-content: flex-end;
     padding: var(--space-200);
+  }
+
+  .guard-progress {
+    display: flex;
+    flex: 1 1 16rem;
+    flex-wrap: wrap;
+    gap: var(--space-100);
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .guard-progress progress {
+    width: 100%;
+    height: 0.4rem;
+    accent-color: var(--primary);
   }
 
   .composer-measurer {

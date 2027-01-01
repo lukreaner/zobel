@@ -94,7 +94,7 @@ export const ZOBEL_FEATURES: readonly ZobelFeature[] = [
   { id: 'actionInbox', since: '0.43.0', group: 'chats', icon: ChecksIcon, links: [] },
   {
     id: 'sendGuard',
-    since: '0.43.0',
+    since: '0.44.0',
     group: 'chats',
     icon: LockSimpleIcon,
     links: [{ setting: 'zobel-guard' }],
