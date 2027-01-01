@@ -1,5 +1,13 @@
 # Zobel Changelog
 
+## 0.44.0 (2027-01-01)
+
+### Features
+
+* The address check now shows which image is being checked and the progress of local text recognition. Skip the remaining images to continue sending, or cancel to keep your draft. Multiple images share one local recognition session.
+
+Based on Sable 26.12.5, with the changes of Sable 26.12.4, 26.12.5 ([Sable's changelog](../CHANGELOG.md)).
+
 ## 0.43.0 (2026-12-28)
 
 ### Features
