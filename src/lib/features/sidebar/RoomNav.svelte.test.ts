@@ -78,7 +78,7 @@ const threadRows = vi.hoisted(
       { id: string; title: string; unread: boolean; pinned: boolean; timestamp: number }[]
     >()
 );
-vi.mock('./thread-sidebar.svelte.js', () => ({
+vi.mock('#lib/rooms/thread-sidebar.svelte.js', () => ({
   useThreadSidebar: () => ({
     rows: (id: string) => threadRows.get(id) ?? [],
     discover: () => undefined,

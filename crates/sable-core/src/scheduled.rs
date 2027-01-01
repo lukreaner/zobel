@@ -246,9 +246,16 @@ impl SignedIn {
                 TransactionId::new(),
                 MessageLikeEventType::RoomMessage,
                 DelayParameters::Timeout { timeout: delay },
-                Raw::from_json(serde_json::value::to_raw_value(&content).or_failed(self.core(), "schedule_message")?),
+                Raw::from_json(
+                    serde_json::value::to_raw_value(&content)
+                        .or_failed(self.core(), "schedule_message")?,
+                ),
             );
-            self.client().send(request).await.or_failed(self.core(), "schedule_message")?.delay_id
+            self.client()
+                .send(request)
+                .await
+                .or_failed(self.core(), "schedule_message")?
+                .delay_id
         };
         if !can_list {
             // The server holds the message by now, so failing here would have it sent twice.

@@ -490,7 +490,14 @@ async fn forward(
 ) -> Result<(), RpcError> {
     if zobel_plain {
         return session
-            .zobel_forward_message(&room_id, &event_id, &to_room_id, persona.as_ref(), include_metadata.unwrap_or(true), true)
+            .zobel_forward_message(
+                &room_id,
+                &event_id,
+                &to_room_id,
+                persona.as_ref(),
+                include_metadata.unwrap_or(true),
+                true,
+            )
             .await;
     }
     session
@@ -577,7 +584,13 @@ async fn schedule(
         .with_reply(&room_id, content, reply, "schedule_reply")
         .await?;
     session
-        .schedule_message(&room_id, content, delay_ms, persona.as_ref(), allow_unencrypted)
+        .schedule_message(
+            &room_id,
+            content,
+            delay_ms,
+            persona.as_ref(),
+            allow_unencrypted,
+        )
         .await
 }
 

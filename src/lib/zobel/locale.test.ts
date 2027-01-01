@@ -43,8 +43,8 @@ test("text Sable's translation lacks is filled in, and only where it lacks it", 
   expect(fillGaps({ auth: { welcome: 'Sables' } }, { auth: { welcome: 'Zobels' } })).toEqual({
     auth: { welcome: 'Sables' },
   });
-  const bundle = zobelLocale('de', { auth: { welcomeBack: 'Willkommen zurück' } });
-  expect(bundle.auth).toMatchObject({ welcome: 'Willkommen bei {{appName}}' });
+  const bundle = zobelLocale('de', { calendar: { label: 'Mein Kalender' } });
+  expect(bundle.calendar).toMatchObject({ label: 'Mein Kalender', newTitle: 'Neuer Termin' });
 });
 
 function leaves(tree: Record<string, unknown>, prefix = ''): string[] {

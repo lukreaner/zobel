@@ -1856,7 +1856,9 @@ async fn encryption_lookup_failure_prevents_plaintext_operations() {
         .await;
 
     let secret = RoomMessageEventContent::text_plain("secret");
-    let scheduled = session.schedule_message(&room_id, secret, 1000, None, false).await;
+    let scheduled = session
+        .schedule_message(&room_id, secret, 1000, None, false)
+        .await;
     let bookmarked = session
         .set_bookmark(&room_id, &event_id!("$secret").to_owned(), true, 1000)
         .await;
@@ -1920,9 +1922,7 @@ async fn an_encrypted_room_schedules_unencrypted_only_when_allowed() {
         .mount()
         .await;
     Mock::given(wiremock::matchers::method("PUT"))
-        .and(path_regex(
-            r"/rooms/.*/send/m\.room\.message/",
-        ))
+        .and(path_regex(r"/rooms/.*/send/m\.room\.message/"))
         .and(wiremock::matchers::query_param(
             "org.matrix.msc4140.delay",
             "5000",

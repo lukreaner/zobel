@@ -47,14 +47,8 @@
       "declined": "Nicht dabei · {{count, number}}"
     }
   },
-  "auth": {
-    "welcome": "Willkommen bei {{appName}}",
-    "checking": "Wird geprüft …",
-    "finishInBrowser": "Schließe diesen Schritt in deinem Browser ab"
-  },
   "settings": {
     "settingExcludedFromSync": "Diese Einstellung gilt nur auf diesem Gerät.",
-    "notificationsTitle": "Benachrichtigungen",
     "emotes": "Emojis und Sticker",
     "gifProvider": "Anbieter für die GIF-Suche",
     "reuploadGifs": "Ausgewählte GIFs auf den Homeserver hochladen",
@@ -69,11 +63,6 @@
     "pauseAnimationsWhenInactive": "Animationen bei inaktivem Fenster pausieren",
     "showRoomIcon": "Raumsymbole",
     "usernameClick": "Aktion beim Anklicken eines Namens",
-    "messageLongSwipeAction": "Auf einer Nachricht weit nach links wischen",
-    "messageSwipeEndAction": "Auf einer Nachricht nach rechts wischen",
-    "messageLongSwipeEndAction": "Auf einer Nachricht weit nach rechts wischen",
-    "doubleTapAction": "Nachricht doppelt antippen",
-    "alwaysInlineEditor": "Immer direkt im Text bearbeiten",
     "blurMedia": "Medien erst unter dem Mauszeiger scharf anzeigen",
     "blurAvatars": "Profilbilder erst unter dem Mauszeiger scharf anzeigen",
     "blurEmotes": "Emotes erst unter dem Mauszeiger scharf anzeigen",
@@ -138,11 +127,6 @@
     "viewDetails": "Raumdetails anzeigen",
     "showTopic": "Vollständiges Raumthema anzeigen",
     "hideTopic": "Raumthema einklappen"
-  },
-  "timeline": {
-    "viewRedacted": "Inhalt anzeigen",
-    "hideRedacted": "Inhalt ausblenden",
-    "redactedRevealedCaption": "Gelöschter Inhalt, nur für dich sichtbar"
   },
   "personas": {
     "title": "Profile pro Nachricht",

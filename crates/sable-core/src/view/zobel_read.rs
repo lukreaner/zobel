@@ -7,12 +7,12 @@
 //! the row's `latest_event` as `zobel_read`, and `watch_receipts` has the row redrawn when a
 //! receipt comes in: the SDK only tells the list about your own receipts.
 
+use matrix_sdk::Client;
 use matrix_sdk::event_handler::EventHandlerHandle;
 use matrix_sdk::latest_events::LatestEventValue;
 use matrix_sdk::room::Room;
 use matrix_sdk::ruma::events::receipt::{ReceiptThread, ReceiptType, SyncReceiptEvent};
 use matrix_sdk::ruma::{EventId, OwnedEventId, OwnedRoomId, OwnedUserId, UserId};
-use matrix_sdk::Client;
 use tokio::sync::mpsc;
 
 use crate::protocol::LatestEventView;
@@ -39,7 +39,11 @@ pub(crate) async fn read_latest(room: &Room) -> Option<OwnedEventId> {
     if readers.is_empty() {
         return None;
     }
-    let mut ignored = room.service_members().unwrap_or_default().into_iter().collect::<Vec<_>>();
+    let mut ignored = room
+        .service_members()
+        .unwrap_or_default()
+        .into_iter()
+        .collect::<Vec<_>>();
     // Some bridges have their bot read a message once it has reached the other network.
     ignored.extend(super::zobel_faces::bridge_bots(room).await);
     let read = readers
