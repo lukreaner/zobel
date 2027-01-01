@@ -224,13 +224,14 @@ impl SignedIn {
         }
         let room = self.room(room_id)?;
         let support = self.delayed_events_support().await?;
-        if self.core().room_is_encrypted(&room).await? && !support.stable() && !allow_unencrypted {
+        let encrypted = self.core().room_is_encrypted(&room).await?;
+        if encrypted && !support.stable() && !allow_unencrypted {
             return Err(RpcCode::EncryptedScheduleUnsupported.into());
         }
 
         let can_list = support.can_list();
         let delay = Duration::from_millis(delay_ms);
-        let delay_id = if support.stable() {
+        let delay_id = if !encrypted || support.stable() {
             room.send_raw("m.room.message", content)
                 .into_delayed(delay)
                 .await

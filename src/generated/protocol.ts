@@ -3389,6 +3389,7 @@ export type Rpc = {
 	room_id: string,
 	event_id: string,
 	to_room_id: string,
+	zobel_plain?: boolean,
 	include_metadata?: boolean | null,
 	persona?: PerMessageProfileView | null,
 }) => Promise<null>;
@@ -3410,12 +3411,8 @@ export type Rpc = {
 	body: string,
 	formatted?: string | null,
 	delay_ms: number,
-	persona?: PerMessageProfileView | null,
-	/**
-	 *  Zobel: in an encrypted room the server may only schedule unencrypted, and the reader
-	 *  has been told and agreed.
-	 */
 	allow_unencrypted?: boolean,
+	persona?: PerMessageProfileView | null,
 	in_reply_to?: string | null,
 	silent_reply?: boolean,
 	thread_root?: string | null,
