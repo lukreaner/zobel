@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdMediaUrl } from './media-url.js';
   import DownloadSimpleIcon from 'phosphor-svelte/lib/DownloadSimpleIcon';
   import FileIcon from 'phosphor-svelte/lib/FileIcon';
 
@@ -10,9 +11,9 @@
   import PdfThumbnail from '#lib/ui/PdfThumbnail.svelte';
   import { isPdfAttachment } from '#lib/ui/pdf-attachment.js';
   import { formatByteSize } from '#lib/ui/byte-size.js';
-  import { cachedMediaUrl, holdMediaUrl, loadMediaUrl, retryMediaUrl } from '#lib/ui/media-url.js';
+  import { MediaLoad } from '#lib/ui/media-load.svelte.js';
+  import { loadMediaUrl } from '#lib/ui/media-url.js';
   import { mediaProgress } from '#lib/ui/media-progress.svelte.js';
-  import { mediaRetryDelay } from '#lib/ui/media-retry.js';
   import Button from '#lib/ui/primitives/Button.svelte';
   import Spinner from '#lib/ui/primitives/Spinner.svelte';
   import LinkButton from '#lib/ui/primitives/LinkButton.svelte';
@@ -74,14 +75,6 @@
   let kind = $derived(
     declaredKind === 'file' && mime?.toLowerCase().startsWith('audio/') ? 'audio' : declaredKind
   );
-  let url = $state<string | null>(null);
-  let failed = $state(false);
-  let retryCount = $state(0);
-  let retryAt = $state(0);
-  let clock = $state(Date.now());
-  let loadGeneration = $state(0);
-  let retryNextLoad = false;
-  let backoffSource: string | null = null;
   let mediaLabel = $derived(
     filename ||
       (kind === 'audio' ? i18n.t('timeline.audioAttachment') : i18n.t('timeline.fileAttachment'))
@@ -105,26 +98,14 @@
   );
   let deferred = $derived(kind === 'video' || (kind === 'file' && !isPdf && !isText));
   let sizeLabel = $derived(size !== null ? formatByteSize(size) : null);
-  let retryWait = $derived(Math.max(0, retryAt - clock));
-  const loading = mediaProgress(core, () => (!url && !failed ? source : null));
-  let retryLabel = $derived(
-    retryWait === 0
-      ? i18n.t('common.retry')
-      : i18n.t('timeline.retryMediaIn', { count: Math.ceil(retryWait / 1000) })
+  const load = new MediaLoad(
+    core,
+    () => source,
+    () => mime,
+    () => !deferred || started
   );
-
-  $effect(() => {
-    if (!failed || retryWait === 0) return;
-    const timeout = setTimeout(
-      () => {
-        clock = Date.now();
-      },
-      Math.min(retryWait, 1000)
-    );
-    return () => {
-      clearTimeout(timeout);
-    };
-  });
+  let { url, failed, retryWait, retryLabel } = $derived(load);
+  const loading = mediaProgress(core, () => (!url && !failed ? source : null));
 
   function download(event: MouseEvent): void {
     if (url === null || !savesNatively()) return;
@@ -141,62 +122,6 @@
     void loadMediaUrl(core, source, 0, 0, mime).then(save, (error: unknown) => {
       console.warn('[sable media] the file could not be fetched', error);
     });
-  }
-
-  $effect(() => {
-    let active = true;
-    const retry = loadGeneration > 0 && retryNextLoad;
-    retryNextLoad = false;
-    failed = false;
-    if (source !== backoffSource) {
-      backoffSource = source;
-      retryCount = 0;
-      retryAt = 0;
-    }
-
-    const release = holdMediaUrl(core, source, 0, 0);
-    const cached = cachedMediaUrl(core, source, 0, 0);
-    if (cached !== undefined) {
-      url = cached;
-      return release;
-    }
-
-    url = null;
-    if (deferred && !started) return release;
-    const load = retry ? retryMediaUrl : loadMediaUrl;
-    void load(core, source, 0, 0, mime)
-      .then((nextUrl) => {
-        if (!active) return;
-        url = nextUrl;
-        retryCount = 0;
-        retryAt = 0;
-      })
-      .catch(() => {
-        if (!active) return;
-        failed = true;
-        if (retryCount > 0) {
-          retryAt = Date.now() + mediaRetryDelay(retryCount);
-          clock = Date.now();
-        }
-      });
-    return () => {
-      active = false;
-      release();
-    };
-  });
-
-  $effect(() => {
-    void source;
-    return () => {};
-  });
-
-  function retry(): void {
-    if (retryWait > 0) return;
-    retryCount += 1;
-    retryAt = 0;
-    failed = false;
-    retryNextLoad = true;
-    loadGeneration += 1;
   }
 </script>
 
@@ -223,7 +148,12 @@
     {#if failed}
       <span class="media-error">
         {mediaLabel}: {i18n.t('timeline.mediaUnavailable')}
-        <Button class="retry-media" size="small" onclick={retry} disabled={retryWait > 0}>
+        <Button
+          class="retry-media"
+          size="small"
+          onclick={() => load.retry()}
+          disabled={retryWait > 0}
+        >
           {retryLabel}
         </Button>
       </span>

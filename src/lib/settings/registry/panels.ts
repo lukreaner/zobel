@@ -1,6 +1,7 @@
 import { electronBridge } from '#lib/platform/electron.js';
 import { hasNativeCalls } from '#lib/platform/calls.js';
 import { deliversDeepLinks } from '#lib/platform/deep-links.js';
+import { supportsNetworkProxy } from '#lib/platform/network-proxy.js';
 import { isAndroid, isNativeMobile, supportsTouch } from '#lib/platform/os.js';
 import { presenceSharing } from '#lib/rooms/presence-sharing.svelte.js';
 import { preferences } from '../preferences.svelte';
@@ -341,7 +342,7 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
     {
       id: 'network-proxy',
       section: 'network',
-      supported: isAndroid,
+      supported: supportsNetworkProxy,
       targets: targets([['network-proxy', 'settings.networkProxy', 'settings.networkProxyHint']]),
     },
   ],

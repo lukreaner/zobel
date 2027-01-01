@@ -11,7 +11,7 @@
   import { runtimeConfig } from '#lib/config/runtime-config.js';
   import { useCoreClient } from '#lib/core/context.js';
   import { joinRoom, knockRoom } from '#lib/core/api/rooms.js';
-  import { userIdServer } from '#lib/features/auth/login/login-identifier.js';
+  import { userIdServer } from '#lib/auth/login-identifier.js';
   import { i18n } from '#lib/i18n.js';
   import { redact } from '#lib/privacy/redact.js';
   import { joinErrorMessage } from '#lib/rooms/join-errors.js';
@@ -39,6 +39,7 @@
   } from './explore-servers.js';
   import { RoomDirectory } from './room-directory.svelte.js';
   import { lobbyAction } from '../spaces/space-hierarchy';
+  import RoomKindBadge from './RoomKindBadge.svelte';
 
   const core = useCoreClient();
   const roomList = useRoomList();
@@ -293,16 +294,7 @@
           <div class="room-text">
             <span class={['room-name', { forum: room.room_kind === 'forum' }]}>
               <span class="room-label">{label(room)}</span>
-              {#if room.room_kind === 'forum'}<span class="badge">
-                  {i18n.t('forum.experimentalLabel')}
-                </span>{/if}
-              {#if room.room_kind === 'calendar'}<span class="badge">
-                  {i18n.t('calendar.label')}
-                </span>{/if}
-              {#if room.room_kind === 'space'}<span class="badge">{i18n.t('nav.space')}</span>{/if}
-              {#if room.room_kind === 'voice'}<span class="badge">
-                  {i18n.t('common.voiceRoom')}
-                </span>{/if}
+              <RoomKindBadge kind={room.room_kind} />
             </span>
             <span class="room-meta">
               <span class="members">
@@ -391,11 +383,7 @@
   {/if}
 </section>
 
-<DialogFrame
-  bind:open={topicOpen}
-  variant="verification"
-  label={i18n.t('room.lobbyTopicTitle')}
->
+<DialogFrame bind:open={topicOpen} variant="verification" label={i18n.t('room.lobbyTopicTitle')}>
   <div class="dialog-body topic-dialog">
     {#if selectedTopic}
       <div class="topic-room">
@@ -535,14 +523,14 @@
   }
 
   .room-meta {
+    align-items: center;
     color: var(--surface-var-on-container);
+    display: flex;
     font-size: var(--font-size-small);
+    gap: var(--space-200);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    align-items: center;
-    display: flex;
-    gap: var(--space-200);
   }
 
   .room-topic {
@@ -567,16 +555,6 @@
   .room-topic:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
-  }
-
-  .badge {
-    background: var(--surface-var-container);
-    border-radius: var(--radius-pill);
-    color: var(--surface-var-on-container);
-    flex: none;
-    font-size: var(--font-size-small);
-    font-weight: var(--font-weight-medium);
-    padding: 0 var(--space-150);
   }
 
   .divider {

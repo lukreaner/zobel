@@ -27,7 +27,7 @@ const BRIDGE_EVENT_TYPES: [&str; 2] = ["m.bridge", "uk.half-shot.bridge"];
 
 /// The people to show for a room that is no direct chat and has no picture. Like Sable's
 /// `group_members` this only reads what the sync has brought: nothing is fetched.
-pub(super) async fn room_faces(
+pub(crate) async fn room_faces(
     room: &Room,
     kind: Option<RoomKind>,
     latest: Option<&UserId>,

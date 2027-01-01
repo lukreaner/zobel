@@ -26,7 +26,6 @@ test('the room details drawer is a dialog named after the room', async () => {
   const room = roomView({ name: 'General' });
   await render(RoomDetailsPanel, {
     open: true,
-    panels: {} as RoomPanels,
     room,
     roomSession: new RoomSession(
       context.core.rpc,

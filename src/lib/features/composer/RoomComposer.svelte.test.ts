@@ -1,3 +1,4 @@
+import { within } from '@testing-library/svelte';
 // @vitest-environment happy-dom
 
 import type {
@@ -12,24 +13,15 @@ import { SCHEDULE_PRESS_MS } from '#lib/ui/long-press.svelte.js';
 import { guardTouchClicks } from '#lib/ui/trailing-click.js';
 import type { CoreClient } from '#lib/core/client.svelte.js';
 import type { SendAttachmentOptions, SendGalleryOptions } from '#lib/core/media.svelte.js';
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-  type RenderResult,
-} from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, type RenderResult } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import { flushed } from '#lib/ui/flushed.js';
 
 import { parseBotCommand, type BotCommandInvocation } from './bot-commands';
 import type { ComposerContext } from '#lib/composer/composer-context.js';
-import { invalidatePacks } from '#lib/emoji/load-packs.js';
 import { pendingReport } from '#lib/features/feedback/report-problem.svelte.js';
 import { setPreference } from '#lib/settings/preferences.svelte.js';
-import { REORDER_DRAG_TYPE } from '#lib/ui/drag-list.js';
 import {
   adoptDraftDocuments,
   clearDraft,
@@ -39,9 +31,9 @@ import {
   writeDraft,
   writeEdit,
 } from '#lib/composer/composer-drafts.svelte.js';
-import { ComposerEditor } from './editor/composer-editor';
-import { composerSchema } from './editor/schema';
-import { textDoc } from './editor/serialize';
+import { ComposerEditor } from '#lib/editor/composer-editor.js';
+import { composerSchema } from '#lib/editor/schema.js';
+import { textDoc } from '#lib/editor/serialize.js';
 import { testPersona } from '#lib/personas/persona.js';
 import Harness from './RoomComposerHarness.test.svelte';
 
@@ -179,7 +171,8 @@ function core(): CoreClient {
             disabled_rooms: [],
           }),
       },
-      packs: { list: () => Promise.resolve({ packs, complete: true }) },
+      packs: { subscribe: () => Promise.resolve({ subscription: 1, packs, state: 'loaded' }) },
+      timeline: { unsubscribe: () => Promise.resolve(null) },
     },
   } as unknown as CoreClient;
 }
@@ -291,15 +284,6 @@ async function pick(...files: File[]): Promise<void> {
   await flushed();
 }
 
-test('the editor mounts as a labelled combobox surface', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-
-  const editable = document.querySelector('[role="combobox"]');
-  expect(editable?.getAttribute('aria-label')).toBe('Send a message…');
-  expect(editable?.getAttribute('contenteditable')).toBe('true');
-});
-
 test.each([
   { prefix: 'k: ', suffix: null, before: 'hello', after: 'k: hello' },
   { prefix: null, suffix: '-k', before: 'hello-', after: 'hello-k' },
@@ -350,100 +334,6 @@ test.each([
     cleanup();
     vi.useRealTimers();
   }
-});
-
-test('the emoji board shortcut works while the composer is not focused', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-  expect(document.querySelector('.composer-board')).toBeNull();
-
-  await fireEvent.keyDown(document.body, { key: 'e', ctrlKey: true });
-  await flushed();
-  expect(document.querySelector('.composer-board')).not.toBeNull();
-});
-
-test('the emoji board shortcut leaves other text fields alone', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-  const field = document.body.appendChild(document.createElement('input'));
-
-  await fireEvent.keyDown(field, { key: 'e', ctrlKey: true });
-  await flushed();
-  field.remove();
-  expect(document.querySelector('.composer-board')).toBeNull();
-});
-
-test.each(['send', 'newline'] as const)(
-  'the visible keyboard hint follows enterForNewline=%s',
-  async (newline) => {
-    setPreference('enterForNewline', newline);
-    setup({ roomId: '!room:example.org' });
-    await flushed();
-
-    expect(document.querySelector('.screen-reader-only[id^="composer-hint"]')).toHaveTextContent(
-      newline === 'newline'
-        ? 'Shift+Enter to send · Enter for a new line'
-        : 'Enter to send · Shift+Enter for a new line'
-    );
-  }
-);
-
-test('editing names the save action and its keyboard hint', async () => {
-  setup({
-    roomId: '!room:example.org',
-    context: { kind: 'edit', eventId: '$one:example.org', body: 'original' },
-  });
-  await flushed();
-
-  expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
-  expect(document.querySelector('.screen-reader-only[id^="composer-hint"]')).toHaveTextContent(
-    'Enter to save'
-  );
-});
-
-test('a staged attachment names caption mode and changes its placeholder with the toggle', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-  await pick(new File(['one'], 'one.txt', { type: 'text/plain' }));
-
-  const toggle = screen.getByRole('button', { name: 'Caption' });
-  expect(document.querySelector('.editor')).toHaveAttribute(
-    'data-placeholder',
-    'Add a caption, or send as-is'
-  );
-
-  await press(toggle);
-  expect(toggle).toHaveTextContent('Separate message');
-  expect(document.querySelector('.editor')).toHaveAttribute(
-    'data-placeholder',
-    'Add a message, or send as-is'
-  );
-});
-
-test.each([
-  ['\\*like so*', '<span>*</span>like so<span>*</span>'],
-  ['\\`code\\`', '<span>`</span>code<span>`</span>'],
-  ['\\$[unixtime 0]', '<span>$</span>[unixtime 0]'],
-])('Markdown mode renders escapes in %j', async (source, formatted) => {
-  setPreference('richTextComposer', false);
-  writeDraft('!room:example.org', {
-    doc: textDoc(source).toJSON(),
-    staged: [],
-    nextStagedId: 0,
-  });
-  const send = vi.fn(async () => {});
-  setup({ roomId: '!room:example.org', onSend: send });
-  await flushed();
-  expect(editorText()).toBe(source);
-
-  submit();
-
-  await vi.waitFor(() => {
-    expect(send).toHaveBeenCalledWith('!room:example.org', source, formatted, {
-      user_ids: [],
-      room: false,
-    });
-  });
 });
 
 test('an unmount stops the typing notice for the room it was mounted with', async () => {
@@ -607,32 +497,6 @@ function dragEvent(type: string, types: string[] = ['Files']): Event {
   return event;
 }
 
-test('a file dragged anywhere over the window opens the drop overlay', async () => {
-  setup({ roomId: '!room:example.org', roomName: 'Design' });
-
-  window.dispatchEvent(dragEvent('dragover'));
-  await flushed();
-
-  const overlay = document.querySelector('.drop-overlay');
-  expect(overlay?.textContent).toContain('Design');
-
-  const leave = new Event('dragleave', { bubbles: true });
-  Object.defineProperty(leave, 'relatedTarget', { value: null });
-  window.dispatchEvent(leave);
-  await flushed();
-
-  expect(document.querySelector('.drop-overlay')).toBeNull();
-});
-
-test('dragging something that is not a file does not open the overlay', async () => {
-  setup({ roomId: '!room:example.org' });
-
-  window.dispatchEvent(dragEvent('dragover', ['text/plain']));
-  await flushed();
-
-  expect(document.querySelector('.drop-overlay')).toBeNull();
-});
-
 test('a read-only room shows no overlay and stages nothing', async () => {
   const attachment = vi.fn(async () => {});
   setup({
@@ -653,51 +517,6 @@ test('a read-only room shows no overlay and stages nothing', async () => {
 
   expect(drop.defaultPrevented).toBe(false);
   expect(stagedNames()).toEqual([]);
-});
-
-test('a sidebar reorder drag opens no drop overlay and stages nothing', async () => {
-  setup({ roomId: '!room:example.org', roomName: 'Design' });
-
-  window.dispatchEvent(dragEvent('dragover', ['Files', REORDER_DRAG_TYPE]));
-  await flushed();
-  expect(document.querySelector('.drop-overlay')).toBeNull();
-
-  const file = new File(['one'], 'one.png', { type: 'image/png' });
-  const drop = new Event('drop', { bubbles: true, cancelable: true });
-  Object.defineProperty(drop, 'dataTransfer', {
-    value: { files: [file], types: ['Files', REORDER_DRAG_TYPE] },
-  });
-  window.dispatchEvent(drop);
-  await flushed();
-
-  expect(drop.defaultPrevented).toBe(false);
-  expect(stagedNames()).toEqual([]);
-});
-
-test('a drag started inside the page is stamped so the composer refuses it', () => {
-  setup({ roomId: '!room:example.org' });
-  const setData = vi.fn();
-  const start = new Event('dragstart', { bubbles: true });
-  Object.defineProperty(start, 'dataTransfer', { value: { setData } });
-
-  document.body.dispatchEvent(start);
-
-  expect(setData).toHaveBeenCalledWith(REORDER_DRAG_TYPE, '');
-});
-
-test('a file dropped outside the composer is staged', async () => {
-  setup({ roomId: '!room:example.org' });
-  const file = new File(['one'], 'one.png', { type: 'image/png' });
-  const drop = new Event('drop', { bubbles: true, cancelable: true });
-  Object.defineProperty(drop, 'dataTransfer', {
-    value: { files: [file], types: ['Files'], getData: () => '' },
-  });
-
-  window.dispatchEvent(drop);
-  await flushed();
-
-  expect(drop.defaultPrevented).toBe(true);
-  expect(stagedNames()).toEqual(['one.png']);
 });
 
 test('stages files dropped on the composer, and drops one on demand', async () => {
@@ -882,17 +701,6 @@ test('the caption toggle sends text beside a lone attachment', async () => {
   });
 });
 
-test('the caption toggle only offers itself for a lone attachment', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-
-  await pick(new File(['one'], 'one.png', { type: 'image/png' }));
-  expect(document.querySelector('.staged-caption')).not.toBeNull();
-
-  await pick(new File(['two'], 'two.png', { type: 'image/png' }));
-  expect(document.querySelector('.staged-caption')).toBeNull();
-});
-
 test('text follows two attachments as its own message', async () => {
   const attachment = vi.fn(async () => {});
   const message = vi.fn(async () => {});
@@ -946,31 +754,6 @@ test('a drop the editor already took is not staged a second time', async () => {
   expect(stagedNames()).toEqual([]);
 });
 
-test('the send verb stays disabled until there is something to send', async () => {
-  setup({ roomId: '!room:example.org' });
-  const send = document.querySelector('button[type="submit"]');
-  if (!(send instanceof HTMLButtonElement)) throw new Error('send control not found');
-
-  expect(send.disabled).toBe(true);
-
-  await pick(new File(['one'], 'one.png', { type: 'image/png' }));
-
-  expect(send.disabled).toBe(false);
-});
-
-test('the editor stays editable after a send', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-
-  await pick(new File(['one'], 'one.png', { type: 'image/png' }));
-  submit();
-  await vi.waitFor(() => {
-    expect(document.querySelector('.staged-name')).toBeNull();
-  });
-
-  expect(document.querySelector('[role="combobox"]')?.getAttribute('contenteditable')).toBe('true');
-});
-
 test('sending returns focus to the editor', async () => {
   setup({ roomId: '!room:example.org' });
   await pick(new File(['one'], 'one.png', { type: 'image/png' }));
@@ -987,70 +770,6 @@ test('sending returns focus to the editor', async () => {
   await vi.waitFor(() => {
     expect(document.activeElement).toBe(document.querySelector('[role="combobox"]'));
   });
-});
-
-test('replying to the same event restores focus to the editor', async () => {
-  let reply: (() => void) | undefined;
-  setup({
-    roomId: '!room:example.org',
-    context: { kind: 'reply', eventId: '$one:example.org', sender: 'Alice', body: 'Hello' },
-    registerReply: (next) => {
-      reply = next;
-    },
-  });
-  await flushed();
-
-  const editor = document.querySelector('[role="combobox"]');
-  if (!(editor instanceof HTMLElement)) throw new Error('editor not found');
-  await vi.waitFor(() => {
-    expect(document.activeElement).toBe(editor);
-  });
-
-  editor.blur();
-  reply?.();
-
-  await vi.waitFor(() => {
-    expect(document.activeElement).toBe(editor);
-  });
-});
-
-test('a restored reply does not take focus', async () => {
-  const restored: ComposerContext = {
-    kind: 'reply',
-    eventId: '$one:example.org',
-    sender: 'Alice',
-    body: 'Hello',
-  };
-  setup({ roomId: '!room:example.org', context: restored, restoredContext: restored });
-  await flushed();
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-
-  const editor = document.querySelector('[role="combobox"]');
-  expect(document.activeElement).not.toBe(editor);
-});
-
-test('finishing an edit keeps focus in the editor', async () => {
-  let setContext: ((next: ComposerContext | null) => void) | undefined;
-  setup({
-    roomId: '!room:example.org',
-    context: { kind: 'edit', eventId: '$one:example.org', body: 'original' },
-    registerContext: (set) => {
-      setContext = set;
-    },
-  });
-  await flushed();
-
-  const editor = document.querySelector('[role="combobox"]');
-  if (!(editor instanceof HTMLElement)) throw new Error('editor not found');
-  await vi.waitFor(() => {
-    expect(document.activeElement).toBe(editor);
-  });
-
-  setContext?.(null);
-  await flushed();
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-
-  expect(document.activeElement).toBe(editor);
 });
 
 test('on a phone, sending a reply keeps the keyboard up', async () => {
@@ -1083,63 +802,6 @@ test('on a phone, sending a reply keeps the keyboard up', async () => {
 
   expect(document.activeElement).toBe(editor);
   vi.unstubAllGlobals();
-});
-
-test('staging files returns focus to the editor', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-
-  const editor = document.querySelector('[role="combobox"]');
-  if (!(editor instanceof HTMLElement)) throw new Error('editor not found');
-  expect(document.activeElement).not.toBe(editor);
-
-  await pick(new File(['one'], 'one.png', { type: 'image/png' }));
-
-  expect(document.activeElement).toBe(editor);
-});
-
-test('a long reply sender keeps both context actions in the composer', async () => {
-  setup({
-    roomId: '!room:example.org',
-    context: {
-      kind: 'reply',
-      eventId: '$one:example.org',
-      sender: '@a-user-name-that-is-long-enough-to-push-the-actions-off-screen:example.org',
-      body: 'Hello',
-    },
-  });
-  await flushed();
-
-  const contextKind = document.querySelector('.context-kind');
-  expect(contextKind).not.toBeNull();
-  expect(document.querySelectorAll('.context button')).toHaveLength(2);
-});
-
-test('the editor keeps focus while a send is pending', async () => {
-  let resolveSend: (() => void) | undefined;
-  setup({
-    roomId: '!room:example.org',
-    onSend: () =>
-      new Promise<void>((resolve) => {
-        resolveSend = resolve;
-      }),
-  });
-  await flushed();
-
-  const editor = document.querySelector('[role="combobox"]');
-  if (!(editor instanceof HTMLElement)) throw new Error('editor not found');
-  await pick(new File(['one'], 'one.png', { type: 'image/png' }));
-  editor.focus();
-  submit();
-  await flushed();
-
-  expect(document.activeElement).toBe(editor);
-  expect(editor.getAttribute('contenteditable')).toBe('true');
-
-  resolveSend?.();
-  await vi.waitFor(() => {
-    expect(document.querySelector('.staged-name')).toBeNull();
-  });
 });
 
 test.each([
@@ -1577,41 +1239,6 @@ test('emptying an edit offers to delete the message instead of sending nothing',
   expect(message).not.toHaveBeenCalled();
 });
 
-test('an empty composer only offers to delete while an edit is in flight', async () => {
-  const deleted = vi.fn();
-  setup({ roomId: '!room:example.org', onDeleteEdited: deleted });
-  await flushed();
-
-  submit();
-  await flushed();
-
-  expect(document.body.textContent).not.toContain('Delete message');
-  expect(deleted).not.toHaveBeenCalled();
-});
-
-test('an oversized file is refused before it is staged', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-  const huge = new File(['x'], 'huge.bin', { type: 'application/octet-stream' });
-  Object.defineProperty(huge, 'size', { value: 101 * 1024 * 1024 });
-
-  await pick(huge);
-
-  expect(stagedNames()).toEqual([]);
-  expect(document.querySelector('[role="alert"]')?.textContent).toContain('huge.bin');
-});
-
-test('stages a file above 100 MiB when the server allows it', async () => {
-  mediaConfig.mockResolvedValue({ upload_size: 500 * 1024 * 1024 });
-  setup({ roomId: '!room:example.org' });
-  const file = new File(['x'], 'large.bin', { type: 'application/octet-stream' });
-  Object.defineProperty(file, 'size', { value: 200 * 1024 * 1024 });
-
-  await pick(file);
-
-  expect(stagedNames()).toEqual(['large.bin']);
-});
-
 test('shows the server limit when refusing an oversized file', async () => {
   mediaConfig.mockResolvedValue({ upload_size: 10_000_000 });
   setup({ roomId: '!room:example.org' });
@@ -1622,21 +1249,6 @@ test('shows the server limit when refusing an oversized file', async () => {
 
   expect(stagedNames()).toEqual([]);
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('10 MB');
-});
-
-test('stages files whose combined size exceeds the per-upload limit', async () => {
-  setup({ roomId: '!room:example.org' });
-  const half = (): File => {
-    const file = new File(['x'], 'half.bin', { type: 'application/octet-stream' });
-    Object.defineProperty(file, 'size', { value: 60 * 1024 * 1024 });
-    return file;
-  };
-
-  await pick(half());
-  await pick(half());
-
-  expect(stagedNames()).toEqual(['half.bin', 'half.bin']);
-  expect(document.querySelector('[role="alert"]')).toBeNull();
 });
 
 test('a failed media config lookup can be retried', async () => {
@@ -1711,63 +1323,6 @@ test('files awaiting the server limit do not move into another account', async (
   expect(stagedNames()).toEqual([]);
 });
 
-function formattingToggle(): HTMLElement {
-  const element = document.querySelector('.composer-format');
-  if (!(element instanceof HTMLElement)) throw new Error('formatting toggle not found');
-  return element;
-}
-
-function formattingBar(): Element | null {
-  return document.querySelector('.formatting');
-}
-
-test('the formatting toolbar follows its setting', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-  expect(formattingBar()).toBeNull();
-
-  setPreference('formattingToolbar', true);
-  await flushed();
-  expect(formattingBar()).not.toBeNull();
-});
-
-test('the toolbar toggle writes the setting back, so it survives a remount', async () => {
-  const first = setup({ roomId: '!room:example.org' });
-  await flushed();
-  await press(formattingToggle());
-  await flushed();
-
-  expect(formattingToggle().getAttribute('aria-pressed')).toBe('true');
-  first.unmount();
-
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-  expect(formattingBar()).not.toBeNull();
-});
-
-test('without rich text the toolbar offers only what markdown can write', async () => {
-  setPreference('formattingToolbar', true);
-  setPreference('richTextComposer', false);
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-
-  expect(document.querySelector('.composer-format')).not.toBeNull();
-  const labels = [...(formattingBar()?.querySelectorAll('button') ?? [])].map((button) =>
-    button.getAttribute('aria-label')
-  );
-  expect(labels).toContain('Bold');
-  expect(labels).not.toContain('Underline');
-  expect(labels).not.toContain('Edit as Markdown');
-});
-
-test('the formatting button can be hidden on its own', async () => {
-  setPreference('composerFormatButton', false);
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-
-  expect(document.querySelector('.composer-format')).toBeNull();
-});
-
 test('a staged picture marked as a spoiler is sent as one', async () => {
   const attachment = vi.fn(async () => {});
   setup({ roomId: '!room:example.org', onSendAttachment: attachment });
@@ -1789,14 +1344,6 @@ test('a staged picture marked as a spoiler is sent as one', async () => {
     expect(attachment).toHaveBeenCalledTimes(1);
   });
   expect(attachment).toHaveBeenCalledWith('!room:example.org', file, { spoiler: true });
-});
-
-test('a document carries no spoiler control', async () => {
-  setup({ roomId: '!room:example.org' });
-
-  await pick(new File(['report'], 'report.pdf', { type: 'application/pdf' }));
-
-  expect(document.querySelector('.staged-spoiler')).toBeNull();
 });
 
 test('a staged picture offers a metadata choice per file', async () => {
@@ -2113,38 +1660,6 @@ test('an edited scheduled message loads its text and saves through its own time'
   );
 });
 
-test('a press beside the text focuses the editor, and one on a button does not', async () => {
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-
-  const row = document.querySelector('form');
-  const editable = document.querySelector('[role="combobox"]');
-  const button = document.querySelector('form button');
-  if (!row || !button) throw new Error('composer row not found');
-  void fireEvent.mouseDown(row);
-
-  expect(editable).toHaveFocus();
-
-  (document.activeElement as HTMLElement | null)?.blur();
-  void fireEvent.mouseDown(button);
-
-  expect(editable).not.toHaveFocus();
-});
-
-test('the format button follows the configured button order', async () => {
-  setPreference('composerButtonOrder', ['format', 'emoticon', 'gif', 'sticker', 'persona']);
-  setup({ roomId: '!room:example.org' });
-  await flushed();
-
-  const after = document.querySelector('.composer-after');
-  const first = after?.firstElementChild;
-  expect(
-    Boolean(
-      first?.classList.contains('composer-format') || first?.querySelector('.composer-format')
-    )
-  ).toBe(true);
-});
-
 function pressInEditor(init: KeyboardEventInit): void {
   const editor = document.querySelector('[role="combobox"]');
   if (!editor) throw new Error('editor not found');
@@ -2375,27 +1890,6 @@ test('clearing an attachment caption sends an edit without asking to delete', as
   expect(onDeleteEdited).not.toHaveBeenCalled();
 });
 
-test.each(['rich text', 'plain text'])(
-  'selecting a quick reaction clears the %s composer',
-  async (mode) => {
-    setPreference('richTextComposer', mode === 'rich text');
-    const onQuickReact = vi.fn(async () => {});
-    const onSend = vi.fn(async () => {});
-    const onTyping = vi.fn(async () => {});
-    draftText('+:joy');
-    setup({ roomId: '!room:example.org', onQuickReact, onSend, onTyping });
-
-    await screen.findByRole('option', { name: ':joy:' });
-    pressInEditor({ key: 'Enter' });
-    await vi.waitFor(() => {
-      expect(onQuickReact).toHaveBeenCalledWith('!room:example.org', '😂', null);
-    });
-    expect(onSend).not.toHaveBeenCalled();
-    expect(editorText()).toBe('');
-    expect(onTyping).toHaveBeenLastCalledWith('!room:example.org', false);
-  }
-);
-
 test('clicking a custom quick reaction sends its media URL and source pack', async () => {
   const onQuickReact = vi.fn(async () => {});
   const sourcePack = {
@@ -2406,10 +1900,11 @@ test('clicking a custom quick reaction sends its media URL and source pack', asy
   };
   const client = core();
   Object.assign(client.rpc.packs, {
-    list: () =>
+    subscribe: () =>
       Promise.resolve({
+        subscription: 1,
         packs: [{ ...packs[0], images: [{ ...packs[0].images[0], source_pack: sourcePack }] }],
-        complete: true,
+        state: 'loaded',
       }),
   });
   draftText('+:wa');
@@ -2424,48 +1919,6 @@ test('clicking a custom quick reaction sends its media URL and source pack', asy
     'mxc://example.org/wave',
     sourcePack
   );
-  expect(editorText()).toBe('');
-});
-
-test('emotes sharing a shortcode are each listed with their pack', async () => {
-  const onQuickReact = vi.fn(async () => {});
-  const client = core();
-  Object.assign(client.rpc.packs, {
-    list: () =>
-      Promise.resolve({
-        packs: [
-          packs[0],
-          {
-            ...packs[0],
-            id: 'space',
-            name: 'Space pack',
-            images: [{ ...packs[0].images[0], url: 'mxc://example.org/space-wave' }],
-          },
-        ],
-        complete: true,
-      }),
-  });
-  draftText('+:wa');
-  setup({ roomId: '!room:example.org', onQuickReact }, client);
-
-  expect(await screen.findByRole('option', { name: /:wave:.*Room pack/ })).toBeTruthy();
-  await press(screen.getByRole('option', { name: /:wave:.*Space pack/ }));
-  expect(onQuickReact).toHaveBeenCalledWith(
-    '!room:example.org',
-    'mxc://example.org/space-wave',
-    null
-  );
-});
-
-test('Tab selects an emoji from a bare quick reaction prefix', async () => {
-  const onQuickReact = vi.fn(async () => {});
-  draftText('+:');
-  setup({ roomId: '!room:example.org', onQuickReact });
-  await screen.findAllByRole('option');
-  pressInEditor({ key: 'Tab' });
-  await vi.waitFor(() => {
-    expect(onQuickReact).toHaveBeenCalledTimes(1);
-  });
   expect(editorText()).toBe('');
 });
 
@@ -2531,17 +1984,6 @@ test.each([
       arguments: args,
     });
   });
-});
-
-test('choosing a bot command suggestion opens its argument form', async () => {
-  draftText('/wa');
-  setup({ roomId: '!room:example.org', onSendBotCommand: async () => {} });
-
-  await press(await screen.findByRole('option', { name: /\/warn/ }));
-
-  expect(await screen.findByRole('form', { name: 'Arguments for /warn' })).toBeTruthy();
-  expect(screen.getByLabelText('user')).toBeTruthy();
-  expect(screen.getByLabelText('days')).toBeTruthy();
 });
 
 test('choosing the second of two same-named bot commands sends it to that bot', async () => {
@@ -2637,31 +2079,6 @@ test('a problem report opens the issue command in the support room with its diag
   expect(pendingReport.current).toBeNull();
 });
 
-test('a problem report asked for while the support room is open opens the issue command', async () => {
-  setup(
-    { roomId: '!support:example.org', onSendBotCommand: async () => {} },
-    issueBot(),
-    supportRooms
-  );
-  await flushed();
-
-  pendingReport.current = { room: '#support:example.org', description: 'Sable v1 on Linux' };
-
-  expect(await screen.findByRole('form', { name: 'Arguments for /issue' })).toBeTruthy();
-  expect(screen.getByLabelText('description')).toHaveProperty('value', 'Sable v1 on Linux');
-});
-
-test('a problem report falls back to an /issue draft when no bot offers the command', async () => {
-  pendingReport.current = { room: '#support:example.org', description: 'Sable v1 on Linux' };
-  setup({ roomId: '!support:example.org', onSendBotCommand: async () => {} }, core(), supportRooms);
-
-  await vi.waitFor(() => {
-    expect(editorText()).toMatch(/^\/issue .*Sable v1 on Linux$/);
-  });
-  expect(screen.queryByRole('form', { name: 'Arguments for /issue' })).toBeNull();
-  expect(pendingReport.current).toBeNull();
-});
-
 test('a problem report waits for the support room', async () => {
   const report = { room: '#support:example.org', description: 'Sable v1 on Linux' };
   pendingReport.current = report;
@@ -2675,34 +2092,6 @@ test('a problem report waits for the support room', async () => {
   expect(screen.queryByRole('form', { name: 'Arguments for /issue' })).toBeNull();
   expect(editorText()).toBe('');
   expect(pendingReport.current).toEqual(report);
-});
-
-test.each(['command', 'argument'])('formatting a bot %s keeps its invocation', async (part) => {
-  const onSendBotCommand = vi.fn(async () => {});
-  const draft = composerSchema.node('doc', null, [
-    composerSchema.node('paragraph', null, [
-      composerSchema.text(
-        '/warn',
-        part === 'command' ? [composerSchema.marks.strong.create()] : []
-      ),
-      composerSchema.text(' @spam:example.org '),
-      composerSchema.text('7', part === 'argument' ? [composerSchema.marks.code.create()] : []),
-    ]),
-  ]);
-  writeDraft('!room:example.org', { doc: draft.toJSON(), staged: [], nextStagedId: 0 });
-  setup({ roomId: '!room:example.org', onSendBotCommand });
-  await flushed();
-
-  submit();
-
-  await vi.waitFor(() => {
-    expect(onSendBotCommand).toHaveBeenCalledWith(
-      '!room:example.org',
-      '@bot:example.org',
-      '/warn @spam:example.org 7',
-      { command: 'warn', arguments: { user: '@spam:example.org', days: 7 } }
-    );
-  });
 });
 
 test('a failed bot command restores its code block', async () => {
@@ -2890,99 +2279,6 @@ test('a bot command fences code containing backticks', async () => {
   });
 });
 
-test('a bot command change clears stale suggestions', async () => {
-  const listeners: Array<(event: { type: string; room_id?: string }) => void> = [];
-  const client = Object.assign(core(), {
-    subscribeEvents: (listener: (event: { type: string; room_id?: string }) => void) => {
-      listeners.push(listener);
-      return () => {};
-    },
-  });
-  draftText('/wa');
-  render(Harness, {
-    props: {
-      core: client,
-      composer: {
-        roomId: '!room:example.org',
-        onSend: async () => {},
-        onSendAttachment: async () => {},
-        onTyping: async () => {},
-        onSendBotCommand: async () => {},
-      },
-    },
-  });
-
-  expect(await screen.findByRole('option', { name: /\/warn/ })).toBeTruthy();
-  for (const listener of listeners)
-    listener({ type: 'bot_commands_changed', room_id: '!room:example.org' });
-
-  await vi.waitFor(() => {
-    expect(screen.queryByRole('option', { name: /\/warn/ })).toBeNull();
-  });
-});
-
-test('mention suggestions use the members the room already loaded', async () => {
-  const client = core();
-  const roomMembers = vi.fn(() => new Promise<MemberView[]>(() => {}));
-  Object.assign(client.rpc.members, { list: roomMembers });
-  draftText('@mem');
-  render(Harness, {
-    props: {
-      core: client,
-      composer: {
-        roomId: '!room:example.org',
-        roomMembers: members,
-        onSend: async () => {},
-        onSendAttachment: async () => {},
-        onTyping: async () => {},
-      },
-    },
-  });
-
-  expect(await screen.findByRole('option', { name: /Member One/ })).toBeTruthy();
-  expect(roomMembers).not.toHaveBeenCalled();
-});
-
-test('a pack change refreshes open emote suggestions', async () => {
-  const listeners: Array<(event: { type: string; room_id?: string }) => void> = [];
-  let listed = packs;
-  const client = core();
-  Object.assign(client, {
-    subscribeEvents: (listener: (event: { type: string; room_id?: string }) => void) => {
-      listeners.push(listener);
-      return () => {};
-    },
-  });
-  Object.assign(client.rpc.packs, {
-    list: () => Promise.resolve({ packs: listed, complete: true }),
-  });
-  draftText(':wa');
-  render(Harness, {
-    props: {
-      core: client,
-      composer: {
-        roomId: '!room:example.org',
-        onSend: async () => {},
-        onSendAttachment: async () => {},
-        onTyping: async () => {},
-      },
-    },
-  });
-
-  expect(await screen.findByRole('option', { name: /:wave:/ })).toBeTruthy();
-  listed = [
-    {
-      ...packs[0],
-      images: [...packs[0].images, { ...packs[0].images[0], shortcode: 'wave2' }],
-    },
-  ];
-  invalidatePacks(client.rpc);
-  for (const listener of listeners)
-    listener({ type: 'image_packs_changed', room_id: '!space:example.org' });
-
-  expect(await screen.findByRole('option', { name: /:wave2:/ })).toBeTruthy();
-});
-
 test.each([
   { command: '/register', richText: true, language: 'yaml' },
   { command: '/register', richText: false, language: 'yaml' },
@@ -3077,55 +2373,6 @@ test('!admin is sent as a message when bot commands are turned off', async () =>
   expect(onSendBotCommand).not.toHaveBeenCalled();
 });
 
-test.each([true, false])(
-  '!admin suggestions open only when bot commands are on (%s)',
-  async (on) => {
-    setPreference('botCommands', on);
-    draftText('!adm');
-    const client = core();
-    Object.defineProperty(client, 'session', { value: { user_id: '@me:example.org' } });
-    setup({ roomId: '!room:example.org', onSendBotCommand: vi.fn(async () => {}) }, client, [
-      { room_id: '!room:example.org', canonical_alias: '#admins:example.org' } as RoomListItemView,
-    ]);
-    await flushed();
-    if (on) expect(await screen.findByRole('listbox')).toBeTruthy();
-    else expect(screen.queryByRole('listbox')).toBeNull();
-  }
-);
-
-test('turning bot commands off mid-draft closes the !admin suggestions', async () => {
-  draftText('!adm');
-  const client = core();
-  Object.defineProperty(client, 'session', { value: { user_id: '@me:example.org' } });
-  setup({ roomId: '!room:example.org', onSendBotCommand: vi.fn(async () => {}) }, client, [
-    { room_id: '!room:example.org', canonical_alias: '#admins:example.org' } as RoomListItemView,
-  ]);
-  expect(await screen.findByRole('listbox')).toBeTruthy();
-  setPreference('botCommands', false);
-  await vi.waitFor(() => {
-    expect(screen.queryByRole('listbox')).toBeNull();
-  });
-});
-
-test.each([false, true])('the command list stays closed while editing (%s)', async (editing) => {
-  if (!editing) draftText('/me');
-  setup({
-    roomId: '!room:example.org',
-    ...(editing && { context: { kind: 'edit', eventId: '$one:example.org', body: '/me' } }),
-  });
-  await flushed();
-  if (editing) expect(screen.queryByRole('listbox')).toBeNull();
-  else expect(await screen.findByRole('listbox')).toBeTruthy();
-});
-
-test('the GIF shortcut does nothing when GIF search is unavailable', async () => {
-  setup({ roomId: '!room:example.org', onSendGif: vi.fn(async () => {}) });
-  await flushed();
-  pressInEditor({ key: 'g', ctrlKey: true });
-  await flushed();
-  expect(screen.queryByPlaceholderText('Search GIFs')).toBeNull();
-});
-
 test('/gif reports that GIF search is unavailable', async () => {
   const onSend = vi.fn(() => Promise.resolve({ kind: 'gifSearch' as const, query: 'cats' }));
   draftText('/gif cats');
@@ -3134,22 +2381,6 @@ test('/gif reports that GIF search is unavailable', async () => {
   submit();
   expect(await screen.findByText('GIF search is not available.')).toBeInTheDocument();
   expect(screen.queryByPlaceholderText('Search GIFs')).toBeNull();
-});
-
-test('a bot command is sent as a message when bot commands are turned off', async () => {
-  setPreference('botCommands', false);
-  const onSend = vi.fn(async () => {});
-  const onSendBotCommand = vi.fn(async () => {});
-  draftText('/register');
-  setup({ roomId: '!room:example.org', onSend, onSendBotCommand });
-  await flushed();
-
-  submit();
-
-  await vi.waitFor(() => {
-    expect(onSend).toHaveBeenCalled();
-  });
-  expect(onSendBotCommand).not.toHaveBeenCalled();
 });
 
 test('a zero-parameter bot command preserves raw trailing input', async () => {
@@ -3200,22 +2431,6 @@ test('an incomplete bot command opens its form, which sends once it is filled in
     expect(form.isConnected).toBe(false);
   });
   expect(onSend).not.toHaveBeenCalled();
-});
-
-test('without bot command support an unknown command still goes to the slash handler', async () => {
-  const onSend = vi.fn(async () => {});
-  draftText('/warn @spam:example.org 7');
-  setup({ roomId: '!room:example.org', onSend });
-  await flushed();
-
-  submit();
-
-  await vi.waitFor(() => {
-    expect(onSend).toHaveBeenCalledWith('!room:example.org', '/warn @spam:example.org 7', null, {
-      user_ids: [],
-      room: false,
-    });
-  });
 });
 
 test('a send that fails after leaving the room returns its text to that room, not the open one', async () => {

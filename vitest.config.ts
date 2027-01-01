@@ -75,7 +75,7 @@ const HAPPY_DOM_TESTS = [
   'src/lib/platform/keyboard.test.ts',
   'src/lib/settings/theme-styles.test.ts',
   'src/lib/ui/pwa.test.ts',
-  'src/lib/features/room/messages/reply-preview.test.ts',
+  'src/lib/timeline/reply-preview.test.ts',
   'src/lib/ui/primitives/Switcher.svelte.test.ts',
 ];
 
@@ -86,6 +86,7 @@ export default mergeConfig(
     test: {
       maxWorkers: 4,
       silent: 'passed-only',
+      execArgv: ['--no-experimental-webstorage'],
       setupFiles: ['./tests/vitest-setup.ts'],
       // Async mode schedules updates on animation frames, which would never fire if faked.
       fakeTimers: {

@@ -249,7 +249,6 @@ class OcrSearch {
           event.type === 'search_coverage' ||
           event.type === 'room_list_diff' ||
           event.type === 'timeline_diff' ||
-          event.type === 'timeline_gap' ||
           event.type === 'sync_status' ||
           event.type === 'account_lock_changed'
         )

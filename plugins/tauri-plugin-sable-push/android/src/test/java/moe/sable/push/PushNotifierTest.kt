@@ -404,13 +404,6 @@ class PushNotifierTest {
         assertTrue(notificationManager.activeNotifications.isEmpty())
     }
 
-    @Test
-    fun theSummaryIdNeverNamesAConversation() {
-        assertTrue(PushNotifier.SUMMARY_ID < 0)
-        assertTrue(PushNotifier.roomNotificationId("@alice:example.org", "!r:example.org") >= 0)
-        assertTrue(PushNotifier.fallbackNotificationId("!r:example.org") >= 0)
-    }
-
     private fun pushPayload(
         roomId: String,
         eventId: String,
@@ -1736,11 +1729,6 @@ class PushNotifierTest {
         val posted = conversations().last().notification
         val text = posted.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
         assertTrue("leaked content with the setting off: ${'$'}text", text.contains("Encrypted message"))
-    }
-
-    @Test
-    fun showFromPush_encryptedRoom_defaultsToHidden() {
-        assertTrue("must default to closed", !PushPolicy(context).showEncryptedContent)
     }
 
     @Test

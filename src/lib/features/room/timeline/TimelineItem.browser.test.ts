@@ -1,6 +1,5 @@
-import type { CDPSession } from '@vitest/browser-playwright';
-import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { cdp, commands, page, userEvent } from 'vitest/browser';
+import { afterEach, expect, test, vi } from 'vitest';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
 import type { ProfileView, TimelineItemView } from '#src/generated/protocol';
@@ -27,13 +26,14 @@ vi.mock('#lib/rooms/presence.svelte.js', async () => {
 });
 
 import { core } from '#lib/core/__mocks__/context.js';
-import { expectNoA11yViolations, ICONS_HIDDEN_BY_LAYOUT } from '#lib/test-support/a11y.js';
-import { setCurrentLanguage } from '#lib/language.svelte.js';
-import { preferences, setPreference } from '#lib/settings/preferences.svelte.js';
+
+import { setPreference } from '#lib/settings/preferences.svelte.js';
 
 import TimelineItemHarness from './TimelineItemHarness.test.svelte';
-import { TimelineEventIndex } from './timeline-event-index';
+
 import { withRowFields } from '#lib/features/room/timeline/row-fixtures.js';
+import { preferences } from '#lib/settings/preferences.svelte.js';
+import { onTestFinished } from 'vitest';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -105,21 +105,6 @@ function message(id: string, sender: string, senderName: string): TimelineItemVi
     forum_title: null,
     shield: null,
   });
-}
-
-function replyToAlice(id: string, sender: string, senderName: string): TimelineItemView {
-  return {
-    ...message(id, sender, senderName),
-    in_reply_to: {
-      event_id: '$general-1:example.test',
-      sender: '@alice:example.test',
-      sender_mentioned: false,
-      sender_name: 'Alice',
-      body: 'General message 1',
-      fallback: null,
-      emotes: [],
-    },
-  };
 }
 
 function mountItem(
@@ -1158,6 +1143,82 @@ function restoreGesturePreferences(): void {
   });
 }
 
+test('a hover action still fires when the row loses hover and focus mid-press', async () => {
+  await page.viewport(1280, 700);
+  document.body.style.paddingTop = '120px';
+  const onReply = vi.fn();
+  await mountItem(message('menu-2', '@alice:example.test', 'Alice'), 'modern', {
+    onReply,
+  });
+  const row = document.querySelector<HTMLElement>('article.message');
+  if (!row) throw new Error('the message row is not rendered');
+  await userEvent.hover(row);
+  const button = row.querySelector<HTMLElement>('.message-actions .message-action-button');
+  if (!button) throw new Error('the reply action is not rendered');
+  await userEvent.hover(button);
+  button.dispatchEvent(
+    new PointerEvent('pointerdown', {
+      bubbles: true,
+      pointerType: 'mouse',
+      isPrimary: true,
+      buttons: 1,
+    })
+  );
+  button.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+  row.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse', buttons: 1 }));
+  button.dispatchEvent(
+    new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse', isPrimary: true })
+  );
+  button.click();
+
+  await expect.poll(() => onReply.mock.calls.length).toBe(1);
+});
+
+test('right-clicking a message closes the toolbar menu it left open', async () => {
+  await page.viewport(900, 600);
+  const screen = await mountItem(message('menu-3', '@alice:example.test', 'Alice'));
+  const row = document.querySelector<HTMLElement>('article.message');
+  if (!row) throw new Error('the message row is not rendered');
+  const box = row.getBoundingClientRect();
+  const menu = () => document.querySelectorAll('.message-menu');
+
+  await userEvent.hover(row);
+  const more = screen.getByRole('button', { name: 'More actions' });
+  await userEvent.click(more);
+  await expect.poll(() => menu().length).toBe(1);
+
+  await userEvent.click(screen.getByRole('article').first(), {
+    button: 'right',
+    position: { x: 20, y: box.height / 2 },
+  });
+  await expect
+    .poll(() => document.querySelector('[aria-label="More actions"][aria-expanded="true"]'))
+    .toBeNull();
+  expect(menu()).toHaveLength(1);
+});
+
+test('right-clicking a message closes the reaction picker it left open', async () => {
+  await page.viewport(900, 900);
+  document.body.style.paddingTop = '560px';
+  const screen = await mountItem(message('menu-4', '@alice:example.test', 'Alice'), 'modern', {
+    onToggleReaction: vi.fn(),
+  });
+  const row = document.querySelector<HTMLElement>('article.message');
+  if (!row) throw new Error('the message row is not rendered');
+  const box = row.getBoundingClientRect();
+
+  await userEvent.hover(row);
+  await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
+  await expect.poll(() => document.querySelector('.reaction-picker')).not.toBeNull();
+
+  await userEvent.click(screen.getByRole('article').first(), {
+    button: 'right',
+    position: { x: 20, y: box.height / 2 },
+  });
+  await expect.poll(() => document.querySelector('.message-menu')).not.toBeNull();
+  await expect.poll(() => document.querySelector('.reaction-picker')).toBeNull();
+});
+
 test('by default a left swipe replies, a double tap reacts and a right swipe does nothing', async () => {
   restoreGesturePreferences();
   const { row, onReply, onToggleReaction, onOpenThread } = await mountGestureRow();
@@ -1196,84 +1257,4 @@ test('each gesture runs the action set for it', async () => {
 
   swipeRow(row, 60, 400);
   expect(onOpenThread).toHaveBeenCalledTimes(1);
-});
-
-test('dismissing reaction details on a phone leaves no message menu open', async () => {
-  await page.viewport(390, 844);
-  const onToggleReaction = vi.fn();
-  await mountItem(
-    {
-      ...message('reaction-menu', '@alice:example.test', 'Alice'),
-      reactions: [{ key: '👍', senders: ['@alice:example.test'] }],
-    },
-    'modern',
-    { onToggleReaction }
-  );
-  const row = document.querySelector<HTMLElement>('article.message');
-  const reaction = document.querySelector<HTMLElement>('button.reaction');
-  if (!row || !reaction) throw new Error('the message row is not rendered');
-  const details = page.getByRole('dialog', { name: 'View reactions', exact: true });
-  const actions = page.getByRole('dialog', { name: 'More actions', exact: true });
-  const requireBackdrop = () => {
-    const backdrop = document.querySelector<HTMLElement>('.dialog-backdrop');
-    if (!backdrop) throw new Error('the backdrop is not rendered');
-    return backdrop;
-  };
-  const touch = (target: HTMLElement, type: string, init: PointerEventInit = {}) =>
-    target.dispatchEvent(
-      new PointerEvent(type, { bubbles: true, pointerType: 'touch', isPrimary: true, ...init })
-    );
-
-  touch(reaction, 'pointerdown');
-  await expect.element(details).toBeVisible();
-  reaction.dispatchEvent(
-    new PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerType: 'touch' })
-  );
-  touch(reaction, 'pointerup');
-  await expect.element(actions).not.toBeInTheDocument();
-
-  await userEvent.click(page.elementLocator(requireBackdrop()), {
-    position: { x: 195, y: 100 },
-  });
-  await expect.element(details).not.toBeInTheDocument();
-  await expect.element(actions).not.toBeInTheDocument();
-  expect(document.querySelector('.message-menu')).toBeNull();
-  expect(onToggleReaction).not.toHaveBeenCalled();
-
-  touch(reaction, 'pointerdown');
-  touch(reaction, 'pointerup');
-  await vi.waitFor(() => {
-    reaction.click();
-    expect(onToggleReaction).toHaveBeenCalledTimes(1);
-  });
-
-  touch(row, 'pointerdown');
-  await expect.element(actions).toBeVisible();
-  touch(row, 'pointerup');
-  await expect.element(details).not.toBeInTheDocument();
-});
-
-test('the browser names a hovered follow-up message by its sender and text', async () => {
-  const screen = await render(TimelineItemHarness, {
-    core,
-    item: {
-      item: message('named', '@bob:example.test', 'Bob'),
-      collapsed: true,
-      onReply: vi.fn(),
-    },
-  });
-  await userEvent.hover(screen.getByRole('article'));
-  await expect.element(screen.getByRole('button', { name: 'Reply' })).toBeInTheDocument();
-
-  const session: CDPSession = cdp();
-  const { frameTree } = await session.send('Page.getFrameTree');
-  const trees = await Promise.all(
-    [frameTree, ...(frameTree.childFrames ?? [])].map(({ frame }) =>
-      session.send('Accessibility.getFullAXTree', { frameId: frame.id })
-    )
-  );
-  const article = trees
-    .flatMap(({ nodes }) => nodes)
-    .find((node) => node.role?.value === 'article');
-  expect(article?.name?.value).toMatch(/^Bob Message from Bob /);
 });

@@ -23,7 +23,7 @@ const LATER_EVENTS: usize = 50;
 
 /// Your message that the row of `room` shows, when someone else has read it. Only the store and
 /// the room's cached events are read: nothing is fetched.
-pub(super) async fn read_latest(room: &Room) -> Option<OwnedEventId> {
+pub(crate) async fn read_latest(room: &Room) -> Option<OwnedEventId> {
     let event_id = own_latest(room)?;
     let events = events_since(room, &event_id).await;
     let events: Vec<&EventId> = events.iter().map(|id| &**id).collect();
@@ -92,7 +92,7 @@ fn counts(user: &UserId, own: &UserId, ignored: &[OwnedUserId]) -> bool {
 }
 
 /// Marks the row's latest event as read when it is the message `read` names.
-pub(super) fn apply(event: &mut LatestEventView, read: Option<&EventId>) {
+pub(crate) fn apply(event: &mut LatestEventView, read: Option<&EventId>) {
     event.zobel_read = event.own && read.is_some() && event.event_id.as_deref() == read;
 }
 

@@ -1,3 +1,10 @@
+import {
+  fromAbsolute,
+  getLocalTimeZone,
+  parseDateTime,
+  toCalendarDateTime,
+} from '@internationalized/date';
+
 import type { CalendarItem, Frequency, RsvpStatusView } from '#src/generated/protocol';
 
 import { isRecord } from '#lib/guards.js';
@@ -7,11 +14,9 @@ import { buildCalendarEvent, calendarWallTimes } from '#lib/model/model.js';
 export type { CalendarItem, Frequency } from '#src/generated/protocol';
 export { readCalendarEntries as readEntries, tallyRsvps } from '#lib/model/model.js';
 
-export const RSVP_EVENT = 'moe.sable.calendar.rsvp';
-
 export type RsvpStatus = RsvpStatusView;
 
-const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
 
 export interface Occurrence {
   item: CalendarItem;
@@ -20,45 +25,12 @@ export interface Occurrence {
   end: number;
 }
 
-function groups(match: RegExpExecArray): [number, number, number, number, number, number] {
-  const parts: (string | undefined)[] = match.slice(1);
-  const at = (index: number): number => Number(parts[index] ?? 0);
-  return [at(0), at(1), at(2), at(3), at(4), at(5)];
-}
-
-function zoneOffset(utc: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(utc);
-  const part = (type: Intl.DateTimeFormatPartTypes): number =>
-    Number(parts.find((entry) => entry.type === type)?.value ?? 0);
-  const asUtc = Date.UTC(
-    part('year'),
-    part('month') - 1,
-    part('day'),
-    part('hour'),
-    part('minute'),
-    part('second')
-  );
-  return asUtc - Math.floor(utc / 1000) * 1000;
-}
-
 export function localToEpoch(local: string, timeZone: string | null): number | null {
-  const match = LOCAL_DATE_TIME.exec(local);
-  if (!match) return null;
-  const [year, month, day, hour, minute, second] = groups(match);
-  if (timeZone === null) return new Date(year, month - 1, day, hour, minute, second).getTime();
-  const wall = Date.UTC(year, month - 1, day, hour, minute, second);
+  if (!LOCAL_DATE_TIME.test(local)) return null;
   try {
-    const guess = wall - zoneOffset(wall, timeZone);
-    return wall - zoneOffset(guess, timeZone);
+    return parseDateTime(local)
+      .toDate(timeZone ?? getLocalTimeZone())
+      .getTime();
   } catch {
     return null;
   }
@@ -75,7 +47,7 @@ export function epochToLocal(epoch: number): string {
 
 export function wallTime(epoch: number, timeZone: string | null): string {
   if (timeZone === null) return epochToLocal(epoch);
-  return new Date(epoch + zoneOffset(epoch, timeZone)).toISOString().slice(0, 19);
+  return toCalendarDateTime(fromAbsolute(epoch, timeZone)).toString().slice(0, 19);
 }
 
 /** A wall time past every start before `to` in `timeZone`, with a day to spare for its offset. */

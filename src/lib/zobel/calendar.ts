@@ -139,7 +139,8 @@ function editedEvent(
 }
 
 interface CalendarRpc {
-  calendar: Pick<Rpc['calendar'], 'saveEvent' | 'entries'>;
+  calendar: Pick<Rpc['calendar'], 'saveEvent' | 'subscribe'>;
+  timeline: Pick<Rpc['timeline'], 'unsubscribe'>;
   messages: Pick<Rpc['messages'], 'redact'>;
 }
 
@@ -172,9 +173,10 @@ export async function writeCalendarChange(
     const logFailure = (cause: unknown) => {
       console.warn('[zobel calendar] undoing a failed change', cause);
     };
-    const view = await rpc.calendar.entries({ room_id }).catch(logFailure);
-    if (view) {
-      const current = readEntries(view.entries);
+    const view = await rpc.calendar.subscribe({ room_id }).catch(logFailure);
+    if (view) await rpc.timeline.unsubscribe({ subscription: view.subscription }).catch(logFailure);
+    if (view && !view.failed && view.calendar) {
+      const current = readEntries(view.calendar.entries);
       if (current.some((entry) => entry.event_id === replaces)) {
         for (const entry of current) {
           if (

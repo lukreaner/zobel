@@ -85,6 +85,7 @@ contextBridge.exposeInMainWorld('sableElectron', {
   // Zobel: which disk image a Mac's update note offers (src/lib/zobel/mac-update.ts).
   zobelArch: process.arch,
   wayland: process.argv.includes('--sable-wayland'),
+  networkProxyAvailable: process.argv.includes('--sable-network-proxy'),
   setBadge: (count: number, overlay: string | null) =>
     ipcRenderer.invoke('sable-badge', count, overlay) as Promise<void>,
   setTaskbarProgress: (progress: number, mode: 'normal' | 'error') => {
@@ -139,15 +140,6 @@ contextBridge.exposeInMainWorld('sableElectron', {
     ipcRenderer.send('sable-window-close');
   },
   isWindowMaximized: () => ipcRenderer.invoke('sable-window-is-maximized') as Promise<boolean>,
-  onWindowHiddenToTray: (callback: () => void) => {
-    const listener = () => {
-      callback();
-    };
-    ipcRenderer.on('sable-window-hidden-to-tray', listener);
-    return () => {
-      ipcRenderer.removeListener('sable-window-hidden-to-tray', listener);
-    };
-  },
   onWindowMaximized: (callback: (maximized: boolean) => void) => {
     const listener = (_event: IpcRendererEvent, maximized: boolean) => {
       callback(maximized);

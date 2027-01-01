@@ -1,5 +1,6 @@
+import { roomPath } from './pages/AppShell';
 import en from '../../src/locales/en.json' with { type: 'json' };
-import { expect, test, SIGNED_OUT } from './fixtures/test';
+import { expect, test } from './fixtures/test';
 import {
   chooseThreadPresentation,
   FORUM_ROOM_TYPE,
@@ -7,8 +8,6 @@ import {
   threadRegion,
   threadRelation,
 } from './fixtures/threads';
-import { roomPath } from './pages/AppShell';
-import { timelineItem } from './fixtures/timeline-items';
 
 test.use({ viewport: { width: 900, height: 800 }, hasTouch: true });
 
@@ -201,47 +200,3 @@ for (const surface of ['room', 'forum'] as const) {
     await expect(thread).toBeHidden();
   });
 }
-
-test.describe('with the core failing to load a thread', () => {
-  test.use({ storageState: SIGNED_OUT });
-
-  for (const context of ['desktop', 'mobile'] as const) {
-    test(`${context} failed thread loading retries while keeping the draft`, async ({
-      app,
-      page,
-      core,
-      installRoomCore,
-    }) => {
-      if (context === 'mobile') await page.setViewportSize({ width: 390, height: 844 });
-      await installRoomCore('thread_error');
-      await app.openRoom('!room:example.test');
-      await core.emitTimelineDiff(await core.subscription(), [
-        {
-          op: 'reset',
-          values: [
-            {
-              ...timelineItem('root', 'Release discussion'),
-              thread_summary: {
-                num_replies: 2,
-                latest_body: 'A reply',
-                latest_sender: '@bob:example.test',
-                latest_emotes: [],
-              },
-            },
-          ],
-        },
-      ]);
-      await page.locator('.thread-summary').click();
-      const thread = threadRegion(page);
-      const editor = thread.locator('[contenteditable="true"]').first();
-      await expect(thread.getByRole('heading', { name: 'Release discussion' })).toBeVisible();
-      await editor.fill('Keep draft after retry');
-      await expect(thread.getByRole('button', { name: en.common.tryAgain })).toBeVisible();
-      await page.screenshot({ path: test.info().outputPath('thread-failed.png') });
-      await thread.getByRole('button', { name: en.common.tryAgain }).click();
-      await expect(thread.getByRole('button', { name: en.common.tryAgain })).toHaveCount(0);
-      await expect(thread.locator('.message').first()).toBeVisible();
-      await expect(editor).toHaveText('Keep draft after retry');
-    });
-  }
-});

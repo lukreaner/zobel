@@ -4,6 +4,8 @@
   import { useLinkPreviewsShown } from '#lib/zobel/room-link-previews.svelte.js';
 
   import LinkPreviewCard from '../LinkPreviewCard.svelte';
+  import { usesTunnel } from '#lib/rooms/link-preview-cache.js';
+  import { hasRoomMediaPreviews, useRoomMediaPreviews } from '../room-media-previews.svelte.js';
   import { findEmbed } from './providers';
 
   // Zobel: a chat can have its link previews switched off (room-link-previews.svelte.ts).
@@ -16,13 +18,15 @@
   }
 
   let { url, encrypted, bundled = null }: Props = $props();
+  const roomMedia = hasRoomMediaPreviews() ? useRoomMediaPreviews() : null;
+  let tunnel = $derived(usesTunnel(encrypted, roomMedia?.isPublic ?? false));
   let Embed = $derived(findEmbed(url, encrypted));
 </script>
 
 {#if !linkPreviewsShown()}
   <!-- Zobel: no link previews in this chat. -->
 {:else if Embed}
-  <Embed {url} {encrypted} {bundled} />
+  <Embed {url} {encrypted} {bundled} {tunnel} />
 {:else}
   <LinkPreviewCard {url} {encrypted} {bundled} />
 {/if}

@@ -3,7 +3,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 
-import DeleteMessageDialog from '#lib/features/room/messages/DeleteMessageDialog.svelte';
+import DeleteMessageDialog from '#lib/features/composer/DeleteMessageDialog.svelte';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 
 test.each([true, false])('warns about copies with local retention set to %s', async (enabled) => {

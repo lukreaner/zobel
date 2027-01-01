@@ -27,6 +27,7 @@ mod share_inbox;
 mod system_time_format;
 #[cfg(desktop)]
 mod theme_files;
+mod transfers;
 
 use std::{
     collections::HashMap,
@@ -43,6 +44,8 @@ use tauri::{
     ipc::{Channel, InvokeBody, Request, Response},
 };
 use tauri_plugin_opener::OpenerExt;
+
+use crate::transfers::Transfers;
 
 struct AppState {
     #[cfg(not(target_os = "android"))]
@@ -127,6 +130,23 @@ async fn fetch_media(
 }
 
 #[tauri::command]
+async fn fetch_media_held(
+    state: State<'_, AppState>,
+    transfers: State<'_, Transfers>,
+    transfer: String,
+    source: String,
+    width: u32,
+    height: u32,
+    background: Option<bool>,
+) -> Result<usize, RpcError> {
+    let bytes = state
+        .core
+        .fetch_media(source, width, height, background.unwrap_or(false))
+        .await?;
+    Ok(transfers.hold(transfer, bytes))
+}
+
+#[tauri::command]
 async fn forget_media(state: State<'_, AppState>, source: String) -> Result<(), RpcError> {
     state.core.forget_media(source).await
 }
@@ -155,13 +175,39 @@ fn decode_header_value(value: &str) -> Option<String> {
 
 #[derive(serde::Deserialize)]
 struct Base64Invoke {
-    bytes: String,
+    #[serde(flatten)]
+    body: Base64Body,
     headers: HashMap<String, String>,
 }
 
-trait Carried {
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Base64Body {
+    Bytes(String),
+    Transfer(String),
+}
+
+struct ReceivedInvoke {
+    bytes: Vec<u8>,
+    headers: HashMap<String, String>,
+}
+
+impl Base64Invoke {
+    fn receive(self, transfers: &Transfers) -> Result<ReceivedInvoke, RpcError> {
+        let bytes = match self.body {
+            Base64Body::Bytes(bytes) => STANDARD.decode(bytes).ok(),
+            Base64Body::Transfer(transfer) => transfers.take(&transfer),
+        };
+        Ok(ReceivedInvoke {
+            bytes: bytes.ok_or(RpcCode::InvalidMedia)?,
+            headers: self.headers,
+        })
+    }
+}
+
+trait Carried: Sized {
     fn header(&self, name: &str) -> Option<String>;
-    fn bytes(&self) -> Result<Vec<u8>, RpcError>;
+    fn into_bytes(self) -> Result<Vec<u8>, RpcError>;
 
     fn metadata<T: serde::de::DeserializeOwned>(&self) -> Result<T, RpcError> {
         self.header("request")
@@ -170,11 +216,9 @@ trait Carried {
     }
 }
 
-impl Carried for Base64Invoke {
-    fn bytes(&self) -> Result<Vec<u8>, RpcError> {
-        STANDARD
-            .decode(&self.bytes)
-            .map_err(|_| RpcCode::InvalidMedia.into())
+impl Carried for ReceivedInvoke {
+    fn into_bytes(self) -> Result<Vec<u8>, RpcError> {
+        Ok(self.bytes)
     }
 
     fn header(&self, name: &str) -> Option<String> {
@@ -189,7 +233,7 @@ impl Carried for Request<'_> {
         decode_header(self, name)
     }
 
-    fn bytes(&self) -> Result<Vec<u8>, RpcError> {
+    fn into_bytes(self) -> Result<Vec<u8>, RpcError> {
         let InvokeBody::Raw(bytes) = self.body() else {
             return Err(RpcCode::InvalidMedia.into());
         };
@@ -197,55 +241,57 @@ impl Carried for Request<'_> {
     }
 }
 
-async fn carried_attachment(core: &Arc<Core>, request: &impl Carried) -> Result<(), RpcError> {
-    Box::pin(core.send_attachment(request.metadata()?, request.bytes()?)).await
+async fn carried_attachment(core: &Arc<Core>, request: impl Carried) -> Result<(), RpcError> {
+    Box::pin(core.send_attachment(request.metadata()?, request.into_bytes()?)).await
 }
 
-async fn carried_upload(core: &Arc<Core>, request: &impl Carried) -> Result<String, RpcError> {
+async fn carried_upload(core: &Arc<Core>, request: impl Carried) -> Result<String, RpcError> {
     let mime = request.header("mime").ok_or(RpcCode::InvalidMedia)?;
-    core.upload_media(mime, request.bytes()?).await
+    core.upload_media(mime, request.into_bytes()?).await
 }
 
-async fn carried_gallery(core: &Arc<Core>, request: &impl Carried) -> Result<(), RpcError> {
-    core.send_gallery(request.metadata()?, request.bytes()?)
+async fn carried_gallery(core: &Arc<Core>, request: impl Carried) -> Result<(), RpcError> {
+    core.send_gallery(request.metadata()?, request.into_bytes()?)
         .await
 }
 
-async fn carried_rtc(core: &Arc<Core>, request: &impl Carried) -> Result<Response, RpcError> {
+async fn carried_rtc(core: &Arc<Core>, request: impl Carried) -> Result<Response, RpcError> {
     let session = request.header("session").ok_or(RpcCode::InvalidMedia)?;
-    let bytes = core.rtc_data(&session, &request.bytes()?).await?;
+    let bytes = core.rtc_data(&session, &request.into_bytes()?).await?;
     Ok(Response::new(bytes))
 }
 
 #[tauri::command]
 async fn rtc_data(state: State<'_, AppState>, request: Request<'_>) -> Result<Response, RpcError> {
-    carried_rtc(&state.core, &request).await
+    carried_rtc(&state.core, request).await
 }
 
 #[tauri::command]
 async fn rtc_data_base64(
     state: State<'_, AppState>,
+    transfers: State<'_, Transfers>,
     request: Base64Invoke,
 ) -> Result<Response, RpcError> {
-    carried_rtc(&state.core, &request).await
+    carried_rtc(&state.core, request.receive(&transfers)?).await
 }
 
 #[tauri::command]
 async fn send_gallery(state: State<'_, AppState>, request: Request<'_>) -> Result<(), RpcError> {
-    carried_gallery(&state.core, &request).await
+    carried_gallery(&state.core, request).await
 }
 
 #[tauri::command]
 async fn send_gallery_base64(
     state: State<'_, AppState>,
+    transfers: State<'_, Transfers>,
     request: Base64Invoke,
 ) -> Result<(), RpcError> {
-    carried_gallery(&state.core, &request).await
+    carried_gallery(&state.core, request.receive(&transfers)?).await
 }
 
 #[tauri::command]
 async fn send_attachment(state: State<'_, AppState>, request: Request<'_>) -> Result<(), RpcError> {
-    carried_attachment(&state.core, &request).await
+    carried_attachment(&state.core, request).await
 }
 
 /// Returns the `mxc:` URI.
@@ -254,15 +300,16 @@ async fn upload_media(
     state: State<'_, AppState>,
     request: Request<'_>,
 ) -> Result<String, RpcError> {
-    carried_upload(&state.core, &request).await
+    carried_upload(&state.core, request).await
 }
 
 #[tauri::command]
 async fn send_attachment_base64(
     state: State<'_, AppState>,
+    transfers: State<'_, Transfers>,
     request: Base64Invoke,
 ) -> Result<(), RpcError> {
-    carried_attachment(&state.core, &request).await
+    carried_attachment(&state.core, request.receive(&transfers)?).await
 }
 
 #[tauri::command]
@@ -273,9 +320,10 @@ const fn has_geolocation() -> bool {
 #[tauri::command]
 async fn upload_media_base64(
     state: State<'_, AppState>,
+    transfers: State<'_, Transfers>,
     request: Base64Invoke,
 ) -> Result<String, RpcError> {
-    carried_upload(&state.core, &request).await
+    carried_upload(&state.core, request.receive(&transfers)?).await
 }
 
 #[tauri::command]
@@ -335,7 +383,11 @@ async fn test_notification(
 
 /// The webview sends `camelCase`, the iOS push extension reads the `snake_case` file.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all(serialize = "snake_case", deserialize = "camelCase"))]
+#[cfg_attr(target_os = "android", serde(rename_all = "camelCase"))]
+#[cfg_attr(
+    not(target_os = "android"),
+    serde(rename_all(serialize = "snake_case", deserialize = "camelCase"))
+)]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "independent notification switches"
@@ -379,35 +431,8 @@ async fn set_notification_policy(
     #[cfg(target_os = "android")]
     {
         use tauri_plugin_sable_push::SablePushExt;
-        let NotificationPolicy {
-            enabled,
-            names,
-            content,
-            encrypted_content,
-            sounds,
-            notify_once,
-            clear_on_read,
-            private_receipts,
-            quiet_when_active_elsewhere,
-            in_app_banners,
-            sync_on_push,
-            muted_room_tags,
-        } = policy;
         app.sable_push()
-            .set_policy(tauri_plugin_sable_push::Policy {
-                enabled,
-                names,
-                content,
-                encrypted_content,
-                sounds,
-                notify_once,
-                clear_on_read,
-                private_receipts,
-                quiet_when_active_elsewhere,
-                in_app_banners,
-                sync_on_push,
-                muted_room_tags,
-            })
+            .set_policy(policy)
             .await
             .map_err(|_| RpcCode::Unavailable)?;
     }
@@ -644,6 +669,26 @@ fn follow_ios_lifecycle(core: &Arc<Core>) {
         ios::Lifecycle::BecomeActive => {
             preparation.borrow_mut().take();
         }
+        ios::Lifecycle::SystemCallPending => hold_for_system_call(&core),
+        ios::Lifecycle::SystemCallSettled => core.release_system_call(),
+        ios::Lifecycle::SystemAnswerExpired => tracing::warn!(
+            reported = true,
+            app_active = core.is_app_active(),
+            "an answered system call was not joined in time"
+        ),
+    });
+}
+
+#[cfg(target_os = "ios")]
+fn hold_for_system_call(core: &Arc<Core>) {
+    let expiring = core.clone();
+    let task = ios::BackgroundTask::begin_until_dropped("System call", move || {
+        expiring.expire_background();
+    });
+    let hold = core.hold_for_system_call();
+    tauri::async_runtime::spawn(async move {
+        hold.await;
+        drop(task);
     });
 }
 
@@ -944,6 +989,7 @@ fn app_builder(sentry_client: Option<&::sentry::Client>) -> tauri::Builder<tauri
                 return;
             }
             debug_log::detach();
+            webview.state::<Transfers>().clear();
             if let Some(state) = webview.try_state::<AppState>()
                 && state.event_sink.detach()
             {
@@ -955,6 +1001,7 @@ fn app_builder(sentry_client: Option<&::sentry::Client>) -> tauri::Builder<tauri
                 });
             }
         })
+        .manage(Transfers::default())
         .setup(setup)
 }
 
@@ -973,6 +1020,10 @@ pub fn run() {
             call,
             subscribe_events,
             fetch_media,
+            fetch_media_held,
+            transfers::transfer_write,
+            transfers::transfer_read,
+            transfers::transfer_drop,
             media_scheme::media_url,
             forget_media,
             import_persona_avatar,
@@ -1000,6 +1051,7 @@ pub fn run() {
             set_android_quiet,
             share_inbox::share_inbox_drain,
             share_inbox::share_inbox_read,
+            share_inbox::share_inbox_read_held,
             share_inbox::share_inbox_clear,
             sentry::set_native_sentry_enabled,
             debug_log::set_debug_logs,

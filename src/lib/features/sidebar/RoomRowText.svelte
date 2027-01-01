@@ -1,17 +1,7 @@
-<script module lang="ts">
-  import type { PreviewEmote } from '#src/generated/protocol';
-
-  export interface RoomPreview {
-    sender: string | null;
-    text: string;
-    emotes: readonly PreviewEmote[];
-  }
-</script>
-
 <script lang="ts">
   import type { RoomListItemView, StatusView } from '#src/generated/protocol';
-  import PreviewSegments from '#lib/features/room/messages/PreviewSegments.svelte';
-  import { previewSegments } from '#lib/features/room/messages/reply-preview.js';
+  import PreviewSegments from '#lib/ui/PreviewSegments.svelte';
+  import { previewSegments } from '#lib/timeline/reply-preview.js';
   import { mediaPreviewSettings } from '#lib/settings/media-previews.svelte.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
   import CalendarRowEvent from '#lib/features/calendar/CalendarRowEvent.svelte';
@@ -19,6 +9,8 @@
   import Tooltip from '#lib/ui/primitives/Tooltip.svelte';
   import { i18n } from '#lib/i18n.js';
   import RowMessageStatus from '#lib/zobel/RowMessageStatus.svelte';
+
+  import type { RoomPreview } from './room-preview.js';
 
   interface Props {
     name: string;

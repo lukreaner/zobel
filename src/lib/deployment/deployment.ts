@@ -83,7 +83,3 @@ export function clearLoginConfiguration(): void {
 export function loginConfiguration(): RuntimeConfig {
   return configuration.login ?? configuration.base;
 }
-
-export function deployment(): RuntimeConfig {
-  return configuration.account;
-}

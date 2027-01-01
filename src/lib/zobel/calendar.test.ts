@@ -39,8 +39,9 @@ function mockRpc() {
   return {
     calendar: {
       saveEvent: vi.fn<Rpc['calendar']['saveEvent']>().mockResolvedValue(null),
-      entries: vi.fn<Rpc['calendar']['entries']>(),
+      subscribe: vi.fn<Rpc['calendar']['subscribe']>(),
     },
+    timeline: { unsubscribe: vi.fn().mockResolvedValue(null) },
     messages: { redact: vi.fn<Rpc['messages']['redact']>().mockResolvedValue(null) },
   };
 }
@@ -180,7 +181,7 @@ test.each([1, 2])('failure at write %i keeps the original and undoes new posts',
     entries.push(entry(event, '$' + String(entries.length)));
     return entries.length === step + 1 ? Promise.reject(failure) : Promise.resolve(null);
   });
-  rpc.calendar.entries.mockResolvedValue({ entries, rsvps: [] });
+  rpc.calendar.subscribe.mockResolvedValue({ subscription: 1, failed: false, calendar: { entries, rsvps: [] } });
   await expect(
     writeCalendarChange(rpc, 'room', changeFor(occurrence, 'following'), draft(occurrence))
   ).rejects.toBe(failure);
@@ -209,13 +210,13 @@ test('a lost acknowledgement after replacement must not undo the only surviving 
   const rpc = mockRpc();
   const occurrence = expand(series)[1];
   rpc.calendar.saveEvent.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('timeout'));
-  rpc.calendar.entries.mockImplementation(() =>
-    Promise.resolve({
+  rpc.calendar.subscribe.mockImplementation(() =>
+    Promise.resolve({ subscription: 1, failed: false, calendar: {
       entries: rpc.calendar.saveEvent.mock.calls.map(([{ event }], i) =>
         entry(event, '$new' + String(i))
       ),
       rsvps: [],
-    })
+    }})
   );
   await expect(
     writeCalendarChange(rpc, 'room', changeFor(occurrence, 'following'), draft(occurrence))

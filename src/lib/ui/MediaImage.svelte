@@ -19,8 +19,7 @@
   import { mediaFailureHold, mediaRetryDelay } from '#lib/ui/media-retry.js';
   import { CoreError } from '#src/transport';
   import {
-    cachedMediaAnimated,
-    cachedMediaType,
+    cachedMedia,
     cachedMediaUrl,
     discardMediaUrl,
     holdMediaUrl,
@@ -237,7 +236,7 @@
     mayAnimate &&
       (animatedHint !== null ||
         url === null ||
-        cachedMediaAnimated(core, requested, requestedWidth, requestedHeight) !== false)
+        cachedMedia(core, requested, requestedWidth, requestedHeight)?.animated !== false)
   );
   let naturalImage = $derived(
     imageLoaded && asIs && requested === source ? (imageElement ?? null) : null
@@ -263,7 +262,7 @@
     tint &&
       preferences.tintRoomIcons &&
       imageLoaded &&
-      cachedMediaType(core, requested, requestedWidth, requestedHeight) === 'image/svg+xml'
+      cachedMedia(core, requested, requestedWidth, requestedHeight)?.type === 'image/svg+xml'
   );
   let manualGif = $derived(animated && !emoticon && !(autoplay ?? preferences.autoplayGifs));
   let paused = $derived(
@@ -279,7 +278,10 @@
     const image = imageElement;
     const source = url;
     if (!paused || !imageLoaded || !image || !source) return;
-    if (!animated && cachedMediaAnimated(core, requested, requestedWidth, requestedHeight) !== true)
+    if (
+      !animated &&
+      cachedMedia(core, requested, requestedWidth, requestedHeight)?.animated !== true
+    )
       return;
     let current = true;
     void stillFrame(image, source).then((still) => {
@@ -488,7 +490,7 @@
 
   $effect(() => {
     if (!url || !manualGif) return;
-    const type = cachedMediaType(core, requested, requestedWidth, requestedHeight) || mime;
+    const type = cachedMedia(core, requested, requestedWidth, requestedHeight)?.type || mime;
     let playback: GifPlayback | null = null;
     let active = true;
     void openGifPlayback(url, type || undefined).then((opened) => {

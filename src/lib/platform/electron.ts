@@ -45,6 +45,7 @@ export interface ElectronBridge {
   /** Zobel: the architecture the app was built for. */
   zobelArch?: string;
   wayland: boolean;
+  networkProxyAvailable: boolean;
   setCallShortcuts(bindings: DesktopCallShortcut[]): Promise<void>;
   onCallShortcut(callback: (event: DesktopCallShortcutEvent) => void): () => void;
   showNotification(request: DesktopNotificationRequest): Promise<ShownDesktopNotification>;
@@ -69,7 +70,6 @@ export interface ElectronBridge {
   closeWindow(): void;
   isWindowMaximized(): Promise<boolean>;
   onWindowMaximized(callback: (maximized: boolean) => void): () => void;
-  onWindowHiddenToTray(callback: () => void): () => void;
   applySettings(settings: ElectronSettings): void;
   setTelemetryConsent(enabled: boolean): void;
   takeDeepLinks(): Promise<string[]>;

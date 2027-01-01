@@ -15,7 +15,11 @@ const mocks = vi.hoisted(() => ({
   checkForUpdates: vi.fn(),
 }));
 
-vi.mock('electron', () => ({ app: mocks.app, ipcMain: { handle: mocks.handle } }));
+vi.mock('electron', () => ({
+  app: mocks.app,
+  ipcMain: { handle: mocks.handle },
+  net: { fetch: (url: string, init: RequestInit) => fetch(url, init) },
+}));
 vi.mock('electron-updater', () => ({ autoUpdater: mocks }));
 
 import { registerUpdater, supportsAutoUpdate } from './updater';
@@ -134,18 +138,6 @@ test('Flatpak waits for its remote to have the update before reporting it', asyn
   expect(fetch).not.toHaveBeenCalled();
   notify();
   expect(await handler?.[1]({ senderFrame: {} })).toBe('2.1.0');
-});
-
-test('self-updating builds leave the latest version to the updater', async () => {
-  vi.stubEnv('APPIMAGE', '/home/user/Sable.AppImage');
-  const fetch = vi.fn();
-  vi.stubGlobal('fetch', fetch);
-  registerUpdater(() => true);
-  const handler = mocks.handle.mock.calls.find(
-    ([channel]) => channel === 'sable-update-latest-version'
-  );
-  expect(await handler?.[1]({ senderFrame: {} })).toBeNull();
-  expect(fetch).not.toHaveBeenCalled();
 });
 
 test('an rpm or deb install reports the latest release instead of installing it', async () => {

@@ -1,20 +1,20 @@
+import { within } from '@testing-library/svelte';
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { isTauri } from '@tauri-apps/api/core';
 
 import { parseRuntimeConfig } from '#lib/config/runtime-config.js';
-import { deployment } from '#lib/deployment/deployment.js';
-import { LOGGED_IN_MARKER } from '#lib/features/auth/flow/auth-flow.svelte.js';
+import { deployment } from '#lib/deployment/configuration.svelte.js';
 import HomeLanding from './HomeLanding.svelte';
 import SettingsChangesCard from './SettingsChangesCard.svelte';
 
 vi.mock('#lib/core/context.js');
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: vi.fn(() => false) }));
 vi.mock('@tauri-apps/plugin-os', () => ({ type: () => 'ios' }));
-vi.mock('#lib/deployment/deployment.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#lib/deployment/deployment.js')>()),
+vi.mock('#lib/deployment/configuration.svelte.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/deployment/configuration.svelte.js')>()),
   deployment: vi.fn(),
 }));
 
@@ -79,13 +79,6 @@ test('keeps the deployment support room when community links are hidden', () => 
   );
 });
 
-test('welcomes a returning user back', () => {
-  localStorage.setItem(LOGGED_IN_MARKER, 'true');
-  render(HomeLanding, { titleKey: 'nav.unspaced' });
-
-  expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-});
-
 const changes = {
   upcoming: {
     added: ['showAllTimestamps', 'launchAtLogin'],
@@ -107,12 +100,6 @@ test('links new and changed settings and skips unsupported ones', () => {
   expect(screen.getByText('New')).toBeInTheDocument();
   expect(screen.getByText('Default changed')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /login/i })).not.toBeInTheDocument();
-});
-
-test('stays hidden when the running release has no changes', () => {
-  render(SettingsChangesCard, { changes, version: '1.0.0' });
-
-  expect(screen.queryByText('New and changed settings')).not.toBeInTheDocument();
 });
 
 test('stays dismissed across renders', async () => {

@@ -13,13 +13,13 @@
   import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 
-  import type { CalendarView, MemberView } from '#src/generated/protocol';
+  import type { CalendarView } from '#src/generated/protocol';
 
   import { goto } from '$app/navigation';
   import { useCoreClient } from '#lib/core/context.js';
-  import { countNotificationsElsewhere } from '#lib/features/inbox/inbox.js';
+  import { countNotificationsElsewhere } from '#lib/inbox/inbox.js';
   import { eventTimelinePath } from '#lib/features/room/event-timeline.js';
-  import { memberName } from '#lib/features/room/members/members.js';
+  import { memberName } from '#lib/rooms/member-identity.js';
   import LeaveRoomDialog from '#lib/features/room/LeaveRoomDialog.svelte';
   import RoomBannerStrip from '#lib/features/room/RoomBannerStrip.svelte';
   import RoomHeaderMenu from '#lib/features/room/RoomHeaderMenu.svelte';
@@ -38,6 +38,7 @@
   import { firstWeekday, formatDate, formatTime } from '#lib/ui/date-time.js';
   import { topicToHtml } from '#lib/model/model.js';
   import { currentLocale, i18n } from '#lib/i18n.js';
+  import { RoomMemberLoader } from '#lib/rooms/room-members.svelte.js';
   import { findRoomByPathId, useRoomList } from '#lib/rooms/room-list.svelte.js';
   import { preferences } from '#lib/settings/preferences.svelte.js';
   import Avatar from '#lib/ui/primitives/Avatar.svelte';
@@ -69,6 +70,7 @@
   } from '#lib/zobel/calendar.js';
   import SeriesDialog from '#lib/zobel/SeriesDialog.svelte';
   import CalendarLink from '#lib/zobel/organizer/CalendarLink.svelte';
+  import { openCalendar } from '#lib/calendar/open-calendar.js';
   import CalendarEventDialog from './CalendarEventDialog.svelte';
 
   const WINDOW = 365 * DAY_MS;
@@ -97,8 +99,9 @@
 
   let view = $state.raw<CalendarView | null>(null);
   let failed = $state(false);
+  let attempt = $state(0);
   let permissions = $derived(roomPermissions.get(resolvedRoomId));
-  let members = $state.raw<MemberView[]>([]);
+  const memberLoader = new RoomMemberLoader(core, () => resolvedRoomId);
   let showPast = $state(false);
   let mode = $state(remembered.mode);
   let monthStart = $state(remembered.monthStart ?? startOfMonth(Date.now()));
@@ -160,11 +163,13 @@
   );
 
   $effect(() => {
-    const activeRoomId = resolvedRoomId;
-    void load(activeRoomId);
-    return core.subscribeEvents((event) => {
-      if (event.type === 'calendar_changed' && event.room_id === activeRoomId)
-        void load(activeRoomId);
+    void attempt;
+    view = null;
+    failed = false;
+    return openCalendar(core, resolvedRoomId, (calendar, readFailed) => {
+      view = calendar;
+      failed = readFailed;
+      now = Date.now();
     });
   });
 
@@ -174,39 +179,10 @@
     });
   });
 
-  $effect(() => {
-    const activeRoomId = resolvedRoomId;
-    let current = true;
-    core.rpc.members
-      .list({ room_id: activeRoomId, memberships: [] })
-      .then((next) => {
-        if (current) members = next;
-      })
-      .catch((error: unknown) => {
-        console.warn('[sable calendar] loading members failed', error);
-      });
-    return () => {
-      current = false;
-    };
-  });
-
   function people(userIds: readonly string[]): string {
     return new Intl.ListFormat(currentLocale(), { type: 'conjunction' }).format(
-      userIds.map((userId) => memberName(members, userId))
+      userIds.map((userId) => memberName(memberLoader.members, userId))
     );
-  }
-
-  async function load(activeRoomId: string): Promise<void> {
-    try {
-      const next = await core.rpc.calendar.entries({ room_id: activeRoomId });
-      if (activeRoomId !== resolvedRoomId) return;
-      view = next;
-      now = Date.now();
-      failed = false;
-    } catch (error) {
-      console.warn('[sable calendar] loading events failed', error);
-      if (activeRoomId === resolvedRoomId) failed = true;
-    }
   }
 
   interface Day {
@@ -352,7 +328,6 @@
       monthStart = startOfMonth(draft.start);
       pickedDay = startOfDay(draft.start);
     }
-    await load(resolvedRoomId);
   }
 
   async function remove(): Promise<void> {
@@ -361,7 +336,6 @@
     try {
       await writeCalendarChange(core.rpc, resolvedRoomId, deleting, null);
       deleting = null;
-      await load(resolvedRoomId);
     } catch (error) {
       console.warn('[sable calendar] deleting an event failed', error);
       toasts.error(i18n.t('errors.actionFailed'));
@@ -380,7 +354,6 @@
         recurrence_id: occurrence.recurrenceId,
         status,
       });
-      await load(resolvedRoomId);
     } catch (error) {
       console.warn('[sable calendar] answering failed', error);
       toasts.error(i18n.t('errors.actionFailed'));
@@ -578,7 +551,7 @@
         {#if failed}
           <EmptyState title={i18n.t('calendar.loadFailed')}>
             {#snippet actions()}
-              <Button size="small" onclick={() => void load(resolvedRoomId)}>
+              <Button size="small" onclick={() => (attempt += 1)}>
                 {i18n.t('common.tryAgain')}
               </Button>
             {/snippet}

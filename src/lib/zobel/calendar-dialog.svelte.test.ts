@@ -28,7 +28,7 @@ test.each(['Edit', 'Delete'])(
   '%s only offers the whole series for an unsupported rule',
   async (action) => {
     const user = userEvent.setup();
-    calendar.entries.mockResolvedValue({
+    calendar.subscribe.mockResolvedValue({subscription: 1, failed: false, calendar: {
       entries: [
         {
           event_id: '$a',
@@ -43,7 +43,7 @@ test.each(['Edit', 'Delete'])(
         },
       ],
       rsvps: [],
-    });
+    }});
     renderWithTooltips(CalendarPage, { roomId: '!cal:x' });
     await user.click(await screen.findByRole('button', { name: action }));
     const dialog = within(await screen.findByRole('dialog'));
@@ -60,7 +60,7 @@ test.each(['Edit', 'Delete'])(
 
 test('the header plus uses the selected outside day and saving switches months', async () => {
   const user = userEvent.setup();
-  calendar.entries.mockResolvedValue({ entries: [], rsvps: [] });
+  calendar.subscribe.mockResolvedValue({subscription: 1, failed: false, calendar: { entries: [], rsvps: [] }});
   calendar.saveEvent.mockResolvedValue(null);
   renderWithTooltips(CalendarPage, { roomId: '!cal:x' });
   await user.click(button('Month'));

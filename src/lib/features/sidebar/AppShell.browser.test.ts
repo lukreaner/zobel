@@ -19,9 +19,7 @@ vi.mock('#lib/rooms/presence.svelte.js', async (importOriginal) => ({
 
 import type { CoreClient } from '#lib/core/client.svelte.js';
 import { core } from '#lib/core/__mocks__/context.js';
-import { expectNoA11yViolations, ICONS_HIDDEN_BY_LAYOUT } from '#lib/test-support/a11y.js';
 import { visit } from '#lib/test-support/app-state.js';
-import { matchesAppLayout } from '#lib/ui/app-layout.svelte.js';
 import Harness from './AppShellHarness.test.svelte';
 
 const shellCore = core as unknown as CoreClient;
@@ -31,8 +29,7 @@ beforeEach(() => {
     accounts: [],
     crashed: null,
     deviceList: [],
-    localNetworkBlocked: null,
-    localNetworkOffer: null,
+    localNetwork: { blocked: null, offer: null },
     verification: null,
   });
   visit('/inbox');

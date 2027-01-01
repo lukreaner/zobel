@@ -71,15 +71,16 @@
   import RoomListSortButton from './RoomListSortButton.svelte';
   import RoomNavHeader from './RoomNavHeader.svelte';
   import RoomOptionsButton from './RoomOptionsButton.svelte';
-  import RoomOptionsMenu from './RoomOptionsMenu.svelte';
+  import RoomOptionsMenu from '#lib/features/room/RoomOptionsMenu.svelte';
   import RoomRowStatus from './RoomRowStatus.svelte';
-  import RoomRowText, { type RoomPreview } from './RoomRowText.svelte';
+  import RoomRowText from './RoomRowText.svelte';
+  import type { RoomPreview } from './room-preview.js';
   import RoomThreadLines from './RoomThreadLines.svelte';
   import {
     saveThreadSidebarAction,
     useThreadSidebar,
     type SidebarThread,
-  } from './thread-sidebar.svelte.js';
+  } from '#lib/rooms/thread-sidebar.svelte.js';
   import RoomVoiceLive from './RoomVoiceLive.svelte';
   import { replacesOpenChat } from '#lib/zobel/room-history.svelte.js';
   import { facesOf, hasFace, soleFace } from '#lib/zobel/chat-faces.js';
@@ -91,7 +92,7 @@
   import { reorderSmoothly } from '#lib/zobel/list-motion.js';
   import { edgeStretch } from '#lib/zobel/edge-stretch.js';
   import { bannerAway } from '#lib/zobel/banner-away.js';
-  import { claimedRoomIds, markRoomsRead } from './nav-rooms.js';
+  import { claimedRoomIds, markRoomsRead } from '#lib/rooms/nav-rooms.js';
   import { sectionClosed, toggleSection } from './closed-sections.svelte.js';
   import { roomRow, type RoomNavRow } from './nav-rows.js';
   import { mutedByPriority, sortIntoInbox } from '#lib/zobel/chat-inbox.svelte.js';
